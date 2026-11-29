@@ -37,12 +37,12 @@ public static class TypeScale
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(baseline);
-        foreach (var key in Keys)
+        var sizes = Keys
+            .Select(key => (Key: key, Size: baseline.TryGetResource(key, theme, out var value) ? value as double? : null))
+            .Where(step => step.Size.HasValue);
+        foreach (var (key, size) in sizes)
         {
-            if (baseline.TryGetResource(key, theme, out var value) && value is double size)
-            {
-                target[key] = size * scale;
-            }
+            target[key] = size.GetValueOrDefault() * scale;
         }
     }
 }
