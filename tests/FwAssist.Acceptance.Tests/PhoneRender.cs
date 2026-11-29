@@ -14,7 +14,8 @@ namespace FwAssist.Acceptance.Tests;
 /// <summary>
 /// The whole app in a phone-sized window, the way MainActivity builds it. RENDER_OUT, RENDER_WIDTH
 /// and RENDER_HEIGHT turn every <see cref="Capture"/> into a PNG for a pull request or the Play
-/// listing (`make phone-screenshots`, `make play-screenshots`).
+/// listing (`make phone-screenshots`, `make play-screenshots`). RENDER_TEXTSIZE (Klein, Mittel,
+/// Gross) renders every page at that SCHRIFTGRÖSSE, to check none of them clips.
 /// </summary>
 internal sealed class PhoneRender
 {
@@ -41,6 +42,11 @@ internal sealed class PhoneRender
             Icons,
             new FakeExternalLinks(),
             "0.1.0");
+        if (Enum.TryParse<TextSize>(Environment.GetEnvironmentVariable("RENDER_TEXTSIZE"), out var textSize) && Enum.IsDefined(textSize))
+        {
+            Shell.TextSize.Selected = textSize;
+        }
+
         Window = new Window
         {
             Content = new ShellView { DataContext = Shell },

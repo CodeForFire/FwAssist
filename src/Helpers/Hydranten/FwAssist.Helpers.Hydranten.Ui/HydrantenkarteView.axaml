@@ -26,7 +26,7 @@
     <Style Selector="Panel.est-pin > TextBlock">
       <Setter Property="Foreground" Value="White" />
       <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Top" />
       <Setter Property="Margin" Value="0,8,0,0" />
@@ -37,7 +37,7 @@
     </Style>
     <Style Selector="Border#Attribution TextBlock">
       <Setter Property="Foreground" Value="#FF333333" />
-      <Setter Property="FontSize" Value="10" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeTiny}" />
     </Style>
     <Style Selector="Border.map-banner">
       <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
@@ -49,7 +49,7 @@
     </Style>
     <Style Selector="Button.zoom">
       <Setter Property="Width" Value="{StaticResource ControlHeight}" />
-      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeDisplay}" />
       <Setter Property="Padding" Value="0" />
     </Style>
     <Style Selector="Button.zoom PathIcon">
@@ -77,7 +77,7 @@
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="TextAlignment" Value="Center" />
       <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="FontSize" Value="44" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeGiant}" />
       <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="Foreground" Value="{StaticResource ActiveBrush}" />
       <Setter Property="Margin" Value="0,24,0,0" />
@@ -239,7 +239,7 @@
     <Panel Grid.RowSpan="2" IsVisible="{Binding HasPfeil}" Background="{StaticResource SurfaceBrush}">
       <Grid x:Name="Richtungspfeil" DataContext="{Binding Pfeil}" x:DataType="vm:RichtungspfeilViewModel"
             RowDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto" Margin="16">
-        <TextBlock Grid.Row="0" HorizontalAlignment="Center" FontSize="18" Text="{Binding Target.Title, StringFormat='Zum {0}'}" />
+        <TextBlock Grid.Row="0" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeHeading}" Text="{Binding Target.Title, StringFormat='Zum {0}'}" />
         <TextBlock x:Name="Angekommen" Grid.Row="1" Classes="angekommen" Text="AM HYDRANTEN"
                    IsVisible="{Binding IsArrived}" />
         <Viewbox x:Name="ArrowBox" Grid.Row="2" Classes="pfeil" Classes.angekommen="{Binding IsArrived}"
@@ -257,10 +257,10 @@
         </Viewbox>
         <TextBlock x:Name="Distance" Grid.Row="3" Classes="metric" HorizontalAlignment="Center"
                    Text="{Binding DistanceText}" IsVisible="{Binding DistanceText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <TextBlock x:Name="Direction" Grid.Row="4" HorizontalAlignment="Center" FontSize="20"
+        <TextBlock x:Name="Direction" Grid.Row="4" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeLarge}"
                    Text="{Binding DirectionText}" IsVisible="{Binding DirectionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <StackPanel Grid.Row="5" Spacing="4" Margin="0,8">
-          <TextBlock x:Name="PfeilStatus" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="18"
+          <TextBlock x:Name="PfeilStatus" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="{DynamicResource FontSizeHeading}"
                      Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="{Binding AccuracyText}"
                      IsVisible="{Binding AccuracyText, Converter={x:Static ObjectConverters.IsNotNull}}" />

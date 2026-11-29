@@ -24,7 +24,7 @@
   <Style Selector="TextBlock, SelectableTextBlock">
     <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
     <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
   </Style>
   <!-- Selectable text is for the mouse and a finger: it is no Tab stop, or every value on a card
        would stand between the user and the next field or button. -->
@@ -37,14 +37,14 @@
   <Style Selector="TextBlock.display">
     <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
     <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="FontSize" Value="22" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeDisplay}" />
     <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
   </Style>
 
   <!-- Section / overline label: condensed, tracked-out, muted -->
   <Style Selector="TextBlock.overline">
     <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
     <Setter Property="LetterSpacing" Value="2.5" />
@@ -57,7 +57,7 @@
   <!-- A field's "you still have to fill this in" line: red, because it is the reason a press did
        nothing. -->
   <Style Selector="TextBlock.field-error">
-    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
@@ -66,14 +66,14 @@
   <!-- Tactical monospace: timestamps, call-signs, numbers -->
   <Style Selector="TextBlock.mono, SelectableTextBlock.mono">
     <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
     <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
   </Style>
 
   <Style Selector="TextBlock.metric">
     <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
     <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="FontSize" Value="28" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeMetric}" />
     <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
   </Style>
 
@@ -82,7 +82,7 @@
        ========================================================= -->
   <Style Selector="Button">
     <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
     <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="Height" Value="{StaticResource ControlHeight}" />
     <Setter Property="Padding" Value="16,0" />
@@ -197,7 +197,7 @@
        ========================================================= -->
   <Style Selector="TextBox">
     <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
-    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
     <Setter Property="Padding" Value="11,7" />
     <Setter Property="Background" Value="#0C1119" />
@@ -255,7 +255,7 @@
   <!-- ComboBox -->
   <Style Selector="ComboBox">
     <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
-    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
     <Setter Property="Padding" Value="11,5" />
     <Setter Property="Background" Value="#0C1119" />
@@ -275,6 +275,7 @@
   </Style>
   <Style Selector="ComboBoxItem">
     <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
     <Setter Property="Padding" Value="11,8" />
   </Style>
@@ -340,6 +341,7 @@
     <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="RadioButton:checked /template/ Ellipse#CheckOuterEllipse">

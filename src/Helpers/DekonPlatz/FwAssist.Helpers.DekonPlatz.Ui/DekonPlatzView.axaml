@@ -7,10 +7,10 @@
   <UserControl.Styles>
     <StyleInclude Source="avares://FwAssist.Helpers.DekonPlatz.Ui/Drawings/DrawingStyles.axaml" />
     <Style Selector="TextBlock.heading">
-      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
     </Style>
     <Style Selector="TextBlock.line">
-      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLine}" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
   </UserControl.Styles>

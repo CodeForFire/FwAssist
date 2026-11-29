@@ -4,6 +4,16 @@
              xmlns:conv="clr-namespace:FwAssist.Ui.Converters"
              x:Class="FwAssist.Ui.Views.HomeView"
              x:DataType="vm:HomeViewModel">
+  <!-- Sizes inside a DataTemplate come from a style, not a FontSize on the element: there a
+       DynamicResource takes template priority, below the .display style's own size. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.group-title">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
+    </Style>
+    <Style Selector="TextBlock.tile-title">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
+    </Style>
+  </UserControl.Styles>
   <DockPanel>
     <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="8">
       <Button x:Name="AboutButton" Grid.Column="0" Classes="ghost" Content="INFO"
@@ -26,7 +36,7 @@
               <ToggleButton Classes="group-header" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
                             AutomationProperties.Name="{Binding Title}">
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Grid.Column="0" Classes="display" FontSize="16" VerticalAlignment="Center"
+                  <TextBlock Grid.Column="0" Classes="display group-title" VerticalAlignment="Center"
                              Text="{Binding Title}" />
                   <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding IsExpanded}"
                             Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
@@ -49,7 +59,7 @@
                                   Foreground="{StaticResource SignalBrush}"
                                   Data="{Binding IconPathData, Converter={x:Static conv:PathDataConverter.Instance}}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                          <TextBlock Classes="display" FontSize="18" Text="{Binding Title}" />
+                          <TextBlock Classes="display tile-title" Text="{Binding Title}" />
                           <TextBlock Classes="secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
                         </StackPanel>
                       </Grid>

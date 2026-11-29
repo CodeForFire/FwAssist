@@ -276,19 +276,19 @@ uninstall: ## Remove the app from the attached device/emulator
 # Writes into docs/: the set the README shows, at the phone size the layout is written for.
 screenshots: ## Regenerate docs/screenshots/*.png (DemoFlowRenderTests with RENDER_OUT)
 	RENDER_OUT=$(CURDIR)/docs/screenshots $(DOTNET) test tests/FwAssist.Acceptance.Tests -c $(CONFIG) \
-	  --filter FullyQualifiedName~DemoFlowRenderTests
+	  --filter "FullyQualifiedName~DemoFlowRenderTests|FullyQualifiedName~TextSizeRenderTests"
 
 # Writes outside docs/ on purpose: these are for a pull request's before/after pair, not for the
 # repository.
 phone-screenshots: ## Render the phone screens to out/phone-screenshots (412x915, for a PR)
 	RENDER_OUT=$(CURDIR)/out/phone-screenshots $(DOTNET) test tests/FwAssist.Acceptance.Tests -c $(CONFIG) \
-	  --filter FullyQualifiedName~DemoFlowRenderTests
+	  --filter "FullyQualifiedName~DemoFlowRenderTests|FullyQualifiedName~TextSizeRenderTests"
 
 # Google Play rejects a phone screenshot that is not exactly 9:16 (or 16:9).
 play-screenshots: ## Regenerate docs/play/screenshots/*.png at 9:16 for the Play listing
 	RENDER_OUT=$(CURDIR)/docs/play/screenshots RENDER_WIDTH=540 RENDER_HEIGHT=960 \
 	  $(DOTNET) test tests/FwAssist.Acceptance.Tests -c $(CONFIG) \
-	  --filter FullyQualifiedName~DemoFlowRenderTests
+	  --filter "FullyQualifiedName~DemoFlowRenderTests|FullyQualifiedName~TextSizeRenderTests"
 
 feature-graphic: ## Regenerate docs/play/feature-graphic-1024x500.png (needs magick and rsvg-convert)
 	scripts/build-feature-graphic.sh

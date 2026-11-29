@@ -1,18 +1,23 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using FwAssist.AppLogic.ViewModels;
+using FwAssist.Ui.Theme;
 
 namespace FwAssist.Ui.Views;
 
 public partial class ShellView : UserControl
 {
     private TopLevel? _topLevel;
+    private TextSizeSection? _textSize;
 
     public ShellView() => InitializeComponent();
 
     // The system Back gesture reaches the TopLevel, not the view. Forward it to the shell; when
     // the shell does not take it, the platform's own Back runs and Android backgrounds the app.
+    // SCHRIFTGRÖSSE is heard only while the view is attached: the shell outlives the Activity,
+    // and with it this view, so a recreated Activity must not leave the old view subscribed.
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
@@ -21,6 +26,8 @@ public partial class ShellView : UserControl
         {
             _topLevel.BackRequested += OnBackRequested;
         }
+
+        FollowTextSize();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -31,7 +38,17 @@ public partial class ShellView : UserControl
             _topLevel = null;
         }
 
+        StopFollowingTextSize();
         base.OnDetachedFromVisualTree(e);
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_topLevel is not null)
+        {
+            FollowTextSize();
+        }
     }
 
     private void OnBackRequested(object? sender, RoutedEventArgs e)
@@ -39,6 +56,43 @@ public partial class ShellView : UserControl
         if (DataContext is ShellViewModel shell)
         {
             e.Handled = shell.HandleSystemBack();
+        }
+    }
+
+    private void FollowTextSize()
+    {
+        StopFollowingTextSize();
+        _textSize = (DataContext as ShellViewModel)?.TextSize;
+        if (_textSize is not null)
+        {
+            _textSize.PropertyChanged += OnTextSizeChanged;
+        }
+
+        ApplyTextSize();
+    }
+
+    private void StopFollowingTextSize()
+    {
+        if (_textSize is not null)
+        {
+            _textSize.PropertyChanged -= OnTextSizeChanged;
+            _textSize = null;
+        }
+    }
+
+    private void OnTextSizeChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (string.Equals(e.PropertyName, nameof(TextSizeSection.Scale), StringComparison.Ordinal))
+        {
+            ApplyTextSize();
+        }
+    }
+
+    private void ApplyTextSize()
+    {
+        if (Application.Current is { } app)
+        {
+            TypeScale.Apply(Resources, app, ActualThemeVariant, _textSize?.Scale ?? 1.0);
         }
     }
 }

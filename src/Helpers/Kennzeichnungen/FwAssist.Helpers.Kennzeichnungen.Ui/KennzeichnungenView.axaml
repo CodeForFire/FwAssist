@@ -20,16 +20,16 @@
 
   <UserControl.Styles>
     <Style Selector="TextBlock.heading">
-      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="TextBlock.line">
-      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLine}" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="TextBlock.plate">
       <Setter Property="Foreground" Value="{StaticResource WarntafelInkBrush}" />
-      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLarge}" />
       <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -85,7 +85,7 @@
                 Background="{DynamicResource SurfaceRaisedBrush}" CornerRadius="8" Padding="12">
           <StackPanel Spacing="6">
             <TextBlock Classes="overline" Text="NUMMER ZUR KENNZEICHNUNG DER GEFAHR" />
-            <TextBlock x:Name="GefahrnummerText" Classes="display mono" FontSize="32"
+            <TextBlock x:Name="GefahrnummerText" Classes="display mono" FontSize="{DynamicResource FontSizeHero}"
                        Text="{Binding Gefahrnummer.Number, FallbackValue=''}" />
             <TextBlock x:Name="GefahrnummerMeaning" Classes="heading" Text="{Binding GefahrnummerMeaning}" />
             <ItemsControl x:Name="GefahrnummerNotes" ItemsSource="{Binding GefahrnummerNotes}">

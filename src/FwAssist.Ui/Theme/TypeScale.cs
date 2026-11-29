@@ -1,0 +1,48 @@
+using Avalonia.Controls;
+using Avalonia.Styling;
+
+namespace FwAssist.Ui.Theme;
+
+/// <summary>
+/// Scales the type ramp of <c>Theme/Tokens.axaml</c> for SCHRIFTGRÖSSE. The tokens keep their
+/// MITTEL sizes; the scaled ones are written into a dictionary nearer the controls, the shell
+/// view's, which every <c>DynamicResource</c> below it finds first.
+/// </summary>
+public static class TypeScale
+{
+    /// <summary>Every step of the ramp. Fluent's own sizes are compiled into its templates, so a
+    /// control that would show one gets a step in <c>Theme/Styles.axaml</c> instead.</summary>
+    public static IReadOnlyList<string> Keys { get; } =
+    [
+        "FontSizeTiny",
+        "FontSizeSmall",
+        "FontSizeLabel",
+        "FontSizeBody",
+        "FontSizeLine",
+        "FontSizeSubtitle",
+        "FontSizeHeading",
+        "FontSizeLarge",
+        "FontSizeDisplay",
+        "FontSizeMetric",
+        "FontSizeHero",
+        "FontSizeGiant",
+    ];
+
+    /// <summary>
+    /// Writes each of <see cref="Keys"/> into <paramref name="target"/>, at its size in
+    /// <paramref name="baseline"/> times <paramref name="scale"/>. A key the baseline does not
+    /// hold is left out, so it falls through to whatever defines it.
+    /// </summary>
+    public static void Apply(IResourceDictionary target, IResourceNode baseline, ThemeVariant? theme, double scale)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(baseline);
+        foreach (var key in Keys)
+        {
+            if (baseline.TryGetResource(key, theme, out var value) && value is double size)
+            {
+                target[key] = size * scale;
+            }
+        }
+    }
+}

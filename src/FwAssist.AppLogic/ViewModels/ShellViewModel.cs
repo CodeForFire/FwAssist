@@ -44,7 +44,8 @@ public sealed partial class ShellViewModel : ObservableObject
         var arranged = HelperOrderSection.Arrange(modules, settings.Get(HelperOrderSection.SettingsKey));
         Home = new HomeViewModel(arranged, settings, Open, OpenSettings, OpenAbout);
         var order = new HelperOrderSection(modules, settings, Home.Arrange);
-        _settings = new SettingsViewModel(modules, launcherIcons, services.Maps, order);
+        TextSize = new TextSizeSection(settings);
+        _settings = new SettingsViewModel(modules, launcherIcons, services.Maps, order, TextSize);
         _about = new AboutViewModel(externalLinks, appVersion);
         _current = Home;
         _title = HomeTitle;
@@ -54,6 +55,9 @@ public sealed partial class ShellViewModel : ObservableObject
     public const string HomeTitle = "FwAssist";
 
     public HomeViewModel Home { get; }
+
+    /// <summary>SCHRIFTGRÖSSE: the shell's view scales every type size by its <see cref="TextSizeSection.Scale"/>.</summary>
+    public TextSizeSection TextSize { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsHome))]
