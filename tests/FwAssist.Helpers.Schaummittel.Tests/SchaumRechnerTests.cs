@@ -84,10 +84,10 @@ public class SchaumRechnerTests
     {
         var result = SchaumRechner.Raum(1m, 1m, 1m, 0m, 3m, 75m);
 
-        // 13,33 l Gemisch, 0,4 l Schaummittel, 12,93 l Wasser.
+        // 13,33 l Gemisch is 14 l, and the shares are of those 14 l: 0,42 l Schaummittel, 13,58 l Wasser.
         Assert.Equal(14m, result.GemischLiter);
         Assert.Equal(1m, result.SchaummittelLiter);
-        Assert.Equal(13m, result.WasserLiter);
+        Assert.Equal(14m, result.WasserLiter);
     }
 
     [Fact]
@@ -96,6 +96,28 @@ public class SchaumRechnerTests
         var result = SchaumRechner.Raum(1.01m, 1m, 1m, 0m, 3m, 10m);
 
         Assert.Equal(1.1m, result.SchaumKubikmeter);
+    }
+
+    [Fact]
+    public void Raum_goes_on_from_the_rounded_room_the_screen_shows()
+    {
+        // 1,01 m³ is shown as 1,1 m³, and 1,1 m³ of foam at 10 takes 110 l, not 101 l.
+        var result = SchaumRechner.Raum(1.01m, 1m, 1m, 0m, 3m, 10m);
+
+        Assert.Equal(1.1m, result.VolumenKubikmeter);
+        Assert.Equal(110m, result.GemischLiter);
+    }
+
+    [Fact]
+    public void Vorrat_goes_on_from_the_whole_litres_of_gemisch_the_screen_shows()
+    {
+        // 4,6 l Gemisch is shown as 4 l, and the shares are of those 4 l: 2 l each, not 2,3 l rounded to 3 l.
+        var result = SchaumRechner.Vorrat(2.3m, null, 50m, 10m);
+
+        Assert.Equal(4m, result.GemischLiter);
+        Assert.Equal(2m, result.SchaummittelLiter);
+        Assert.Equal(2m, result.WasserLiter);
+        Assert.Equal(4m, SchaumRechner.Vorrat(2.3m, null, 50m, 1000m).SchaumKubikmeter);
     }
 
     [Theory]

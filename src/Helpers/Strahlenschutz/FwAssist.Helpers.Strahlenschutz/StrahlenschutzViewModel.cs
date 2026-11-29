@@ -18,8 +18,7 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
     private const string MeterError = "Von 0,1 bis 10.000 m möglich.";
     private const decimal MinMeter = 0.1m;
     private const decimal MaxMeter = 10000m;
-    private const decimal MikroJeMilli = 1000m;
-    private const decimal Kleinstwert = 0.01m;
+    private const decimal Kleinstwert = StrahlenRechenweg.Kleinstwert;
 
     private static readonly string GrenzwertText =
         Strahlenschutzvorgaben.GrenzwertGefahrenbereich.ToString(CultureInfo.InvariantCulture);
@@ -99,6 +98,14 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
 
     public bool HasResults => Results.Count > 0;
 
+    /// <summary>How the TKZ is worked out, one step per line, with the values entered so far (#103).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRechenweg))]
+    private IReadOnlyList<string> _rechenweg = [];
+
+    /// <summary>Only TKZ explains itself: ABSTAND and ABSPERRUNG are removed by #113.</summary>
+    public bool HasRechenweg => Rechenweg.Count > 0;
+
     private static string PunktQuelle =>
         "Gilt für eine punktförmige Quelle. Nah an großen Quellen fällt die Dosisleistung langsamer.";
 
@@ -122,33 +129,9 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
         Zielabstand.Text = string.Empty;
     }
 
-    /// <summary>A dose rate as read: mSv/h from 1.000 µSv/h on, two significant figures either way.</summary>
-    private static string Dosis(decimal mikroProStunde)
-    {
-        if (mikroProStunde < Kleinstwert)
-        {
-            return $"unter {Formatting.Number(Kleinstwert, 2)} µSv/h";
-        }
+    private static string Dosis(decimal mikroProStunde) => StrahlenRechenweg.Dosis(mikroProStunde);
 
-        return mikroProStunde >= MikroJeMilli
-            ? $"{Zahl(mikroProStunde / MikroJeMilli)} mSv/h"
-            : $"{Zahl(mikroProStunde)} µSv/h";
-    }
-
-    // Two significant figures need one decimal below 10, two below 1, and so on.
-    private static string Zahl(decimal value)
-    {
-        var decimals = 0;
-        for (var limit = 10m; value < limit && decimals < 3; limit /= 10m)
-        {
-            decimals++;
-        }
-
-        return Formatting.Number(value, decimals);
-    }
-
-    /// <summary>A distance as typed: "2,5 m" stays 2,5, never rounded to what the user did not type.</summary>
-    private static string Meter(decimal value) => $"{Formatting.Number(value, value.Scale)} m";
+    private static string Meter(decimal value) => StrahlenRechenweg.Meter(value);
 
     private void Select(Modus modus, bool selected)
     {
@@ -161,12 +144,16 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
     private NumberField Field(NumberFieldRule rule) =>
         new(_settings, rule with { Key = $"{StrahlenschutzModule.HelperId}.{rule.Key}" }, Recalculate);
 
-    private void Recalculate() => Results = Modus switch
+    private void Recalculate()
     {
-        Modus.Tkz => ShowTkz(),
-        Modus.Abstand => ShowAbstand(),
-        _ => ShowAbsperrung(),
-    };
+        Rechenweg = Modus == Modus.Tkz ? StrahlenRechenweg.Tkz(Tkz.Value, TkzAbstand.Value) : [];
+        Results = Modus switch
+        {
+            Modus.Tkz => ShowTkz(),
+            Modus.Abstand => ShowAbstand(),
+            _ => ShowAbsperrung(),
+        };
+    }
 
     private IReadOnlyList<ResultLine> ShowTkz()
     {

@@ -11,37 +11,47 @@ namespace FwAssist.Helpers.Schaummittel;
 /// </summary>
 public static class SchaumRechner
 {
-    private const decimal LiterPerKubikmeter = 1000m;
+    /// <summary>Litres in a cubic metre: foam is counted in m³, Gemisch in litres.</summary>
+    public const decimal LiterJeKubikmeter = 1000m;
+
+    /// <summary>The whole of the Gemisch, in per cent: Wasser is what the Zumischrate leaves of it.</summary>
+    public const decimal Ganzes = 100m;
 
     // Repeating decimals land just beside the true value, and a ceiling would turn 100.00000001 into
     // 101. Six places are far finer than anything shown and far coarser than that noise.
-    private const int NoiseDecimals = 6;
+    internal const int NoiseDecimals = 6;
 
-    /// <summary>What the supplies make. Without a <paramref name="wasserLiter"/> water is unlimited.</summary>
+    /// <summary>
+    /// What the supplies make. Without a <paramref name="wasserLiter"/> water is unlimited. Each step
+    /// starts from the rounded result of the one before, so every figure can be worked through by
+    /// hand from the figures on screen (#103).
+    /// </summary>
     public static VorratErgebnis Vorrat(
         decimal schaummittelLiter,
         decimal? wasserLiter,
         decimal zumischProzent,
         decimal verschaeumungszahl)
     {
-        var anteil = zumischProzent / 100m;
-        var gemisch = schaummittelLiter / anteil;
+        var gemisch = GemischAusVorrat(schaummittelLiter, zumischProzent);
         var limit = Limit.Schaummittel;
-        if (wasserLiter is { } wasser && wasser / (1m - anteil) < gemisch)
+        if (wasserLiter is { } wasser && GemischAusVorrat(wasser, Ganzes - zumischProzent) < gemisch)
         {
-            gemisch = wasser / (1m - anteil);
+            gemisch = GemischAusVorrat(wasser, Ganzes - zumischProzent);
             limit = Limit.Wasser;
         }
 
         return new VorratErgebnis(
-            RoundDown(gemisch * verschaeumungszahl / LiterPerKubikmeter, 1),
-            RoundDown(gemisch, 0),
-            RoundUp(gemisch * anteil, 0),
-            RoundUp(gemisch * (1m - anteil), 0),
+            SchaumAusGemisch(gemisch, verschaeumungszahl),
+            gemisch,
+            Anteil(gemisch, zumischProzent),
+            Anteil(gemisch, Ganzes - zumischProzent),
             limit);
     }
 
-    /// <summary>What it takes to fill a room, with a Zuschlag on top for foam that is lost.</summary>
+    /// <summary>
+    /// What it takes to fill a room, with a Zuschlag on top for foam that is lost. Each step starts
+    /// from the rounded result of the one before, as in <see cref="Vorrat"/>.
+    /// </summary>
     public static RaumErgebnis Raum(
         decimal laengeMeter,
         decimal breiteMeter,
@@ -50,18 +60,39 @@ public static class SchaumRechner
         decimal zumischProzent,
         decimal verschaeumungszahl)
     {
-        var anteil = zumischProzent / 100m;
-        var volumen = laengeMeter * breiteMeter * hoeheMeter;
-        var schaum = volumen * (1m + (zuschlagProzent / 100m));
-        var gemisch = schaum * LiterPerKubikmeter / verschaeumungszahl;
+        var volumen = Raumvolumen(laengeMeter, breiteMeter, hoeheMeter);
+        var schaum = SchaumMitZuschlag(volumen, zuschlagProzent);
+        var gemisch = GemischFuerSchaum(schaum, verschaeumungszahl);
 
         return new RaumErgebnis(
-            RoundUp(volumen, 1),
-            RoundUp(schaum, 1),
-            RoundUp(gemisch, 0),
-            RoundUp(gemisch * anteil, 0),
-            RoundUp(gemisch * (1m - anteil), 0));
+            volumen,
+            schaum,
+            gemisch,
+            Anteil(gemisch, zumischProzent),
+            Anteil(gemisch, Ganzes - zumischProzent));
     }
+
+    /// <summary>How much Gemisch a supply that is <paramref name="prozent"/> of it lasts for, in whole litres, rounded down.</summary>
+    public static decimal GemischAusVorrat(decimal liter, decimal prozent) => RoundDown(liter * Ganzes / prozent, 0);
+
+    /// <summary>The foam a Gemisch makes, in m³, rounded down to a tenth.</summary>
+    public static decimal SchaumAusGemisch(decimal gemischLiter, decimal verschaeumungszahl) =>
+        RoundDown(gemischLiter * verschaeumungszahl / LiterJeKubikmeter, 1);
+
+    /// <summary>How much of a Gemisch is <paramref name="prozent"/> of it, in whole litres, rounded up.</summary>
+    public static decimal Anteil(decimal gemischLiter, decimal prozent) => RoundUp(gemischLiter * prozent / Ganzes, 0);
+
+    /// <summary>A room's volume, in m³, rounded up to a tenth.</summary>
+    public static decimal Raumvolumen(decimal laengeMeter, decimal breiteMeter, decimal hoeheMeter) =>
+        RoundUp(laengeMeter * breiteMeter * hoeheMeter, 1);
+
+    /// <summary>The foam a room needs with a Zuschlag for losses, in m³, rounded up to a tenth.</summary>
+    public static decimal SchaumMitZuschlag(decimal volumenKubikmeter, decimal zuschlagProzent) =>
+        RoundUp(volumenKubikmeter * (Ganzes + zuschlagProzent) / Ganzes, 1);
+
+    /// <summary>The Gemisch that makes this much foam, in whole litres, rounded up.</summary>
+    public static decimal GemischFuerSchaum(decimal schaumKubikmeter, decimal verschaeumungszahl) =>
+        RoundUp(schaumKubikmeter * LiterJeKubikmeter / verschaeumungszahl, 0);
 
     private static decimal RoundUp(decimal value, int decimals)
     {

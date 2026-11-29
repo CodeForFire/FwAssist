@@ -55,6 +55,54 @@ public class SchaummittelViewModelTests
     }
 
     [Fact]
+    public void Before_anything_is_typed_the_explanation_shows_the_rules_at_the_zumischrate_set() =>
+        Assert.Equal(
+            SchaumRechenweg.Vorrat(null, null, 3m, null),
+            new SchaummittelViewModel(_settings).Rechenweg);
+
+    [Fact]
+    public void Every_vorrat_result_is_worked_through_in_the_explanation()
+    {
+        var vm = FilledVorrat();
+        vm.WasserVorrat.Text = "2000";
+
+        Assert.Equal(SchaumRechenweg.Vorrat(100m, 2000m, 3m, 10m), vm.Rechenweg);
+        Assert.All(vm.Results, r => Assert.Contains(vm.Rechenweg, z => z.Contains($"= {r.Value}", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void Every_raum_result_is_worked_through_in_the_explanation()
+    {
+        var vm = FilledRaum();
+        vm.Zuschlag.Text = "10";
+
+        Assert.Equal(SchaumRechenweg.Raum(10m, 5m, 3m, 10m, 3m, 10m), vm.Rechenweg);
+        Assert.All(vm.Results, r => Assert.Contains(vm.Rechenweg, z => z.Contains($"= {r.Value}", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void An_empty_zuschlag_is_explained_as_none_and_a_bad_one_by_its_name()
+    {
+        var vm = FilledRaum();
+
+        vm.Zuschlag.Text = string.Empty;
+        Assert.Equal("Schaum: 150,0 m³ × (100 % + 0 % Zuschlag) = 150,0 m³.", vm.Rechenweg[1]);
+
+        vm.Zuschlag.Text = "abc";
+        Assert.Equal("Schaum: 150,0 m³ × (100 % + Zuschlag), aufgerundet auf 0,1 m³.", vm.Rechenweg[1]);
+    }
+
+    [Fact]
+    public void Switching_mode_switches_the_explanation()
+    {
+        var vm = FilledRaum();
+
+        vm.IsVorrat = true;
+
+        Assert.Equal(SchaumRechenweg.Vorrat(null, null, 3m, 10m), vm.Rechenweg);
+    }
+
+    [Fact]
     public void Vorrat_names_the_water_when_the_tank_runs_out_first()
     {
         var vm = FilledVorrat();

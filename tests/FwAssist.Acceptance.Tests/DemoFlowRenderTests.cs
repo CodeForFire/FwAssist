@@ -436,24 +436,48 @@ public class DemoFlowRenderTests
     }
 
     // 780 dp is about what a 915 dp phone leaves between its status and navigation bars.
+    // The explanation below may scroll; the fields and every result may not.
     [AvaloniaFact]
-    public void A_whole_schaummittel_room_calculation_fits_without_scrolling()
+    public void A_whole_schaummittel_room_result_fits_without_scrolling()
     {
         var phone = new PhoneRender();
         phone.Window.Height = 780;
-        var page = OpenSchaummittel(phone);
+        FilledSchaummittelRaum(phone);
 
+        AssertResultsFit(phone);
+    }
+
+    [AvaloniaFact]
+    public void The_schaummittel_explains_its_calculation_below_the_result()
+    {
+        var phone = new PhoneRender();
+        var page = FilledSchaummittelRaum(phone);
+
+        Assert.Equal(page.Rechenweg, VisibleTexts(Named(phone, "Rechenweg")));
+        Assert.Contains("Gemisch: 150,0 m³ × 1.000 l/m³ ÷ 10 = 15.000 l.", page.Rechenweg);
+    }
+
+    private static SchaummittelViewModel FilledSchaummittelRaum(PhoneRender phone)
+    {
+        var page = OpenSchaummittel(phone);
         page.IsRaum = true;
         page.Verschaeumungszahl.Text = "10";
         page.Laenge.Text = "10";
         page.Breite.Text = "5";
         page.Hoehe.Text = "3";
         PhoneRender.Settle();
+        return page;
+    }
 
+    private static void AssertResultsFit(PhoneRender phone)
+    {
         var form = phone.Window.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "Form");
+        var results = Named(phone, "ResultPanel");
+        var bottom = results.TranslatePoint(new Point(0, results.Bounds.Height), form);
+        Assert.NotNull(bottom);
         Assert.True(
-            form.Extent.Height <= form.Viewport.Height + 1,
-            $"The form is {form.Extent.Height} high in a viewport of {form.Viewport.Height}");
+            bottom.Value.Y <= form.Viewport.Height + 1,
+            $"The results end at {bottom.Value.Y} in a viewport of {form.Viewport.Height}");
     }
 
     private static StrahlenschutzViewModel OpenStrahlenschutz(PhoneRender phone)
@@ -496,6 +520,21 @@ public class DemoFlowRenderTests
 
         Assert.False(Named(phone, "MessungFields").IsVisible);
         Assert.Equal(["In 1 m", "20 µSv/h", "In 2 m", "5,0 µSv/h"], ResultTexts(phone.Window));
+        Assert.Equal(page.Rechenweg, VisibleTexts(Named(phone, "Rechenweg")));
+        Assert.Contains("In 2 m: 20 µSv/h × (1 m ÷ 2 m)² = 5,0 µSv/h.", page.Rechenweg);
+        AssertResultsFit(phone);
+    }
+
+    [AvaloniaFact]
+    public void The_strahlenschutz_explains_only_the_tkz()
+    {
+        var phone = new PhoneRender();
+        var page = OpenStrahlenschutz(phone);
+
+        page.IsAbsperrung = true;
+        PhoneRender.Settle();
+
+        Assert.False(Named(phone, "RechenwegPanel").IsVisible);
     }
 
     [AvaloniaFact]
@@ -624,13 +663,7 @@ public class DemoFlowRenderTests
         phone.Window.Height = 780;
         FilledSandsack(phone);
 
-        var form = phone.Window.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "Form");
-        var results = Named(phone, "ResultPanel");
-        var bottom = results.TranslatePoint(new Point(0, results.Bounds.Height), form);
-        Assert.NotNull(bottom);
-        Assert.True(
-            bottom.Value.Y <= form.Viewport.Height + 1,
-            $"The results end at {bottom.Value.Y} in a viewport of {form.Viewport.Height}");
+        AssertResultsFit(phone);
     }
 
     [AvaloniaFact]

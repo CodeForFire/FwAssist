@@ -105,6 +105,16 @@ each can have its own launcher icon on the phone's home screen.
 `HelperRegistrationTests` fails when the module list, the views and the
 manifest disagree. `AutomationPropertiesTests` walks every helper's page.
 
+**A Rechner shows its working.** Every helper that computes a result has a
+`SO WIRD GERECHNET` section below it, from the first pull request on: the rule
+before anything is typed, the user's own numbers worked through once they are.
+A Kommandant has to be able to explain the number to the Einsatzleitung. The
+lines come from a `<Name>Rechenweg` class in the helper's logic project, built
+from the same constants and step methods that compute the result. Each step
+starts from the rounded figure the screen shows, so every line can be
+recomputed by hand. A test asserts that every result appears in the
+explanation. `SandsackRechenweg` and `SchaumRechenweg` are the pattern (#103).
+
 A helper's view model is created once per process and kept while the user
 visits other helpers, so a running timer keeps running. A helper whose state
 must survive the process being killed persists it itself, through

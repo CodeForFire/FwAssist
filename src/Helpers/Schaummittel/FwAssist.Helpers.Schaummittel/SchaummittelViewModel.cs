@@ -75,6 +75,10 @@ public sealed partial class SchaummittelViewModel : ObservableObject
 
     public bool HasResults => Results.Count > 0;
 
+    /// <summary>How the results are calculated, one step per line, with the values entered so far (#103).</summary>
+    [ObservableProperty]
+    private IReadOnlyList<string> _rechenweg = [];
+
     partial void OnIsRaumChanged(bool value)
     {
         _settings.Set(RaumKey, value.ToString(CultureInfo.InvariantCulture));
@@ -120,6 +124,8 @@ public sealed partial class SchaummittelViewModel : ObservableObject
 
     private void ShowVorrat()
     {
+        Rechenweg = SchaumRechenweg.Vorrat(
+            SchaummittelVorrat.Value, WasserVorrat.Value, Zumischrate.Value, Verschaeumungszahl.Value);
         if (!WasserVorrat.IsValid
             || Zumischrate.Value is not { } zumisch
             || Verschaeumungszahl.Value is not { } zahl
@@ -144,6 +150,14 @@ public sealed partial class SchaummittelViewModel : ObservableObject
 
     private void ShowRaum()
     {
+        // An empty Zuschlag counts as none, as in the result; a bad one is not known.
+        Rechenweg = SchaumRechenweg.Raum(
+            Laenge.Value,
+            Breite.Value,
+            Hoehe.Value,
+            Zuschlag.IsValid ? Zuschlag.Value ?? 0m : null,
+            Zumischrate.Value,
+            Verschaeumungszahl.Value);
         if (!Zuschlag.IsValid
             || Zumischrate.Value is not { } zumisch
             || Verschaeumungszahl.Value is not { } zahl
