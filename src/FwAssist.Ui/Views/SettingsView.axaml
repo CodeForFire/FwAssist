@@ -33,7 +33,7 @@
                     x:DataType="vm:HelperOrderSection">
           <TextBlock Classes="overline" Text="REIHENFOLGE IN DER ÜBERSICHT" TextWrapping="Wrap" />
           <TextBlock Classes="secondary" TextWrapping="Wrap"
-                     Text="Am Griff rechts festhalten und an die neue Stelle ziehen." />
+                     Text="Am Griff rechts festhalten und an die neue Stelle ziehen. In der Übersicht steht jeder Bereich dort, wo sein erster Helfer steht." />
           <ItemsControl x:Name="HelperOrderRows" ItemsSource="{Binding Rows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:HelperOrderRow">

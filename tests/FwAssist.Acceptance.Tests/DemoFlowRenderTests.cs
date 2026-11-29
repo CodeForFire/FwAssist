@@ -76,14 +76,20 @@ public class DemoFlowRenderTests
         phone.Window.GetVisualDescendants().OfType<Button>()
             .Single(b => b.Classes.Contains("tile") && AutomationProperties.GetName(b) == title);
 
+    // The phone keeps the render size, so a screenshot run gets the size it asked for.
     [AvaloniaTheory]
-    [InlineData(412)]
-    [InlineData(800)]
-    public void Tapping_a_group_header_folds_and_unfolds_only_that_group(double width)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Tapping_a_group_header_folds_and_unfolds_only_that_group(bool tablet)
     {
         var phone = new PhoneRender();
-        phone.Window.Width = width;
+        if (tablet)
+        {
+            phone.Window.Width = 800;
+        }
+
         PhoneRender.Settle();
+        var width = phone.Window.Width;
         var brand = GroupHeaders(phone)[0];
         var schaummittel = TileOf(phone, new SchaummittelModule().Title);
         var rth = TileOf(phone, new RthLandeplatzModule().Title);
@@ -98,7 +104,7 @@ public class DemoFlowRenderTests
         Assert.False(schaummittel.IsEffectivelyVisible);
         Assert.True(rth.IsEffectivelyVisible);
         Assert.False(phone.Shell.Home.Groups[0].IsExpanded);
-        if (width < 500)
+        if (!tablet)
         {
             // A phone has no hover; a mouse left on the header would paint one into the picture.
             phone.Window.MouseMove(new Point(0, phone.Window.Height - 1));
@@ -209,7 +215,7 @@ public class DemoFlowRenderTests
 
         // The third helper's group moves up with it, and its other helper follows it there.
         var group = CompositionRoot.Modules[2].Category;
-        var partner = CompositionRoot.Modules.First(m => m.Category == group && m != CompositionRoot.Modules[2]).Title;
+        var partner = CompositionRoot.Modules.First(m => m.Category == group && !string.Equals(m.Id, CompositionRoot.Modules[2].Id, StringComparison.Ordinal)).Title;
         Assert.NotEqual(group, CompositionRoot.Modules[0].Category);
         var tiles = Named(phone, "Groups").GetVisualDescendants().OfType<Button>()
             .Where(b => b.Classes.Contains("tile")).Select(AutomationProperties.GetName).ToList();

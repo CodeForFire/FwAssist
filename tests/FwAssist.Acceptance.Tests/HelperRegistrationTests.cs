@@ -72,14 +72,8 @@ public class HelperRegistrationTests
     [Fact]
     public void The_shipped_order_keeps_each_categorys_helpers_together_brand_first()
     {
-        var runs = new List<HelperCategory>();
-        foreach (var module in CompositionRoot.Modules)
-        {
-            if (runs.Count == 0 || runs[^1] != module.Category)
-            {
-                runs.Add(module.Category);
-            }
-        }
+        var categories = CompositionRoot.Modules.Select(m => m.Category).ToList();
+        var runs = categories.Where((c, i) => i == 0 || c != categories[i - 1]).ToList();
 
         Assert.Equal([HelperCategory.Brand, HelperCategory.Thl, HelperCategory.Gefahrgut, HelperCategory.Allgemein], runs);
     }
