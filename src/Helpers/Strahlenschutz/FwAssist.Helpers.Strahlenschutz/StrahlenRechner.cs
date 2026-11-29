@@ -12,21 +12,26 @@ public static class StrahlenRechner
 {
     // Repeating decimals land just beside the true value, and a ceiling would turn 2.0000000001 into
     // 3. Six places are far finer than anything shown and far coarser than that noise.
-    private const int NoiseDecimals = 6;
+    internal const int NoiseDecimals = 6;
 
     // Two significant figures: the mantissa a dose rate is rounded to lies from 10 to 99.
     private const decimal MantissaLimit = 100m;
 
     /// <summary>
     /// The dose rate an undamaged package with this <paramref name="tkz"/> gives at
-    /// <paramref name="abstandMeter"/> from its surface, at most.
+    /// <paramref name="abstandMeter"/> from its surface, at most. It starts from the rounded dose
+    /// rate at 1 m, so the step to another distance can be worked through from the figure on screen
+    /// (#103).
     /// </summary>
-    public static decimal Tkz(decimal tkz, decimal abstandMeter)
-    {
-        var amBezugsabstand = Math.Max(tkz, Strahlenschutzvorgaben.TkzNullBis)
-            * Strahlenschutzvorgaben.MikrosievertProStundeJeTkz;
-        return Abstand(amBezugsabstand, Strahlenschutzvorgaben.TkzBezugsabstandMeter, abstandMeter);
-    }
+    public static decimal Tkz(decimal tkz, decimal abstandMeter) =>
+        Abstand(TkzAmBezugsabstand(tkz), Strahlenschutzvorgaben.TkzBezugsabstandMeter, abstandMeter);
+
+    /// <summary>The dose rate at 1 m from the package, rounded up: a TKZ of 0 counts as 0,05.</summary>
+    public static decimal TkzAmBezugsabstand(decimal tkz) =>
+        RoundUpSignificant(TkzGezaehlt(tkz) * Strahlenschutzvorgaben.MikrosievertProStundeJeTkz);
+
+    /// <summary>The TKZ the dose rate is worked out from: what is given, and 0,05 at least.</summary>
+    public static decimal TkzGezaehlt(decimal tkz) => Math.Max(tkz, Strahlenschutzvorgaben.TkzNullBis);
 
     /// <summary>The dose rate at <paramref name="zielMeter"/>, from one measured at <paramref name="messMeter"/>.</summary>
     public static decimal Abstand(decimal dosisleistung, decimal messMeter, decimal zielMeter)

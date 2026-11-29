@@ -20,6 +20,36 @@ public class StrahlenschutzViewModelTests
     }
 
     [Fact]
+    public void Tkz_explains_its_result_with_the_values_typed()
+    {
+        var vm = Page();
+        Assert.Equal(StrahlenRechenweg.Tkz(null, 1m), vm.Rechenweg);
+
+        vm.Tkz.Text = "2";
+        vm.TkzAbstand.Text = "2";
+
+        Assert.True(vm.HasRechenweg);
+        Assert.Equal(StrahlenRechenweg.Tkz(2m, 2m), vm.Rechenweg);
+        Assert.All(vm.Results, r => Assert.Contains(vm.Rechenweg, z => z.Contains($"= {r.Value}", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData(Modus.Abstand)]
+    [InlineData(Modus.Absperrung)]
+    public void Only_tkz_has_an_explanation(Modus modus)
+    {
+        var vm = Page();
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        vm.Modus = modus;
+
+        Assert.False(vm.HasRechenweg);
+        Assert.Empty(vm.Rechenweg);
+        Assert.Contains(nameof(vm.HasRechenweg), changed);
+    }
+
+    [Fact]
     public void A_tkz_at_one_metre_gives_one_line()
     {
         var vm = Page();
