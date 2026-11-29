@@ -5,6 +5,23 @@
              x:DataType="vm:SettingsViewModel">
   <ScrollViewer>
     <StackPanel Margin="16" Spacing="12">
+      <!-- SCHRIFTGRÖSSE, for every page at once. RadioButtons: a screen reader hears which one is
+           chosen. -->
+      <Panel IsVisible="{Binding TextSize, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel x:Name="TextSize" Spacing="12" Margin="0,0,0,12" DataContext="{Binding TextSize}"
+                    x:DataType="vm:TextSizeSection">
+          <TextBlock Classes="overline" Text="SCHRIFTGRÖSSE" />
+          <Grid ColumnDefinitions="*,8,*,8,*">
+            <RadioButton x:Name="TextSizeKlein" Grid.Column="0" GroupName="TextSize" Content="KLEIN"
+                         HorizontalAlignment="Stretch" IsChecked="{Binding IsKlein}" />
+            <RadioButton x:Name="TextSizeMittel" Grid.Column="2" GroupName="TextSize" Content="MITTEL"
+                         HorizontalAlignment="Stretch" IsChecked="{Binding IsMittel}" />
+            <RadioButton x:Name="TextSizeGross" Grid.Column="4" GroupName="TextSize" Content="GROSS"
+                         HorizontalAlignment="Stretch" IsChecked="{Binding IsGross}" />
+          </Grid>
+        </StackPanel>
+      </Panel>
+
       <TextBlock Classes="overline" Text="EIGENES SYMBOL AUF DEM STARTBILDSCHIRM" TextWrapping="Wrap" />
       <TextBlock Classes="secondary" TextWrapping="Wrap"
                  Text="Ein Helfer mit eigenem Symbol öffnet sich mit einem Tipp direkt." />

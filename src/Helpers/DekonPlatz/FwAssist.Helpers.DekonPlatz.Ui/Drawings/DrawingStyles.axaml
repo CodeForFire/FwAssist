@@ -4,7 +4,9 @@
   <!-- The look of the three drawings: token colours only, and every zone also says its colour in
        words, so colour alone carries no meaning (AGENTS.md, "Mobile"). -->
 
-  <!-- Text -->
+  <!-- Text. Fixed sizes on purpose, not the type ramp: each label stands at a fixed place in its
+       Canvas, and the Viewbox scales the whole drawing to the page. SCHRIFTGRÖSSE would push a
+       label out of its box. -->
   <Style Selector="Canvas TextBlock">
     <Setter Property="FontSize" Value="14" />
     <Setter Property="FontWeight" Value="Medium" />

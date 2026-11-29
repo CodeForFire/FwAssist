@@ -4,7 +4,9 @@
   <!-- The look of the seven drawings: token colours only, and hatches and words where a colour alone
        would have to carry a meaning (AGENTS.md, "Mobile"). -->
 
-  <!-- Text -->
+  <!-- Text. Fixed sizes on purpose, not the type ramp: each label stands at a fixed place in its
+       Canvas, and the Viewbox scales the whole drawing to the page. SCHRIFTGRÖSSE would push a
+       label out of its box. -->
   <Style Selector="Canvas TextBlock">
     <Setter Property="FontSize" Value="14" />
     <Setter Property="FontWeight" Value="Medium" />
