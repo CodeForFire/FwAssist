@@ -41,13 +41,15 @@
        what is being typed. The group switch sits at the bottom, in thumb reach. RadioButtons: a
        screen reader hears which group is selected, and the line above the list names it in words. -->
   <DockPanel Margin="16">
-    <!-- Six groups do not fit one row at 412 dp with glove-sized targets, so they take two of three. -->
-    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,8,*,8,*" RowDefinitions="Auto,4,Auto" Margin="0,12,0,0">
+    <!-- Six groups do not fit one row at 412 dp with glove-sized targets, so they take two of three.
+         The middle column is as wide as GEFAHRZETTEL needs, so the longest label stays whole at the
+         large text size; the outer columns, with shorter labels, share what is left. -->
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,8,Auto,8,*" RowDefinitions="Auto,4,Auto" Margin="0,12,0,0">
       <RadioButton x:Name="WarntafelGroup" Grid.Column="0" GroupName="Gruppe" Content="WARNTAFEL"
                    HorizontalAlignment="Stretch"
                    IsChecked="{Binding IsWarntafel}"
                    IsCheckedChanged="OnGruppeChanged" />
-      <RadioButton x:Name="GefahrzettelGroup" Grid.Column="2" GroupName="Gruppe" Content="ZETTEL"
+      <RadioButton x:Name="GefahrzettelGroup" Grid.Column="2" GroupName="Gruppe" Content="GEFAHRZETTEL"
                    HorizontalAlignment="Stretch"
                    IsChecked="{Binding IsGefahrzettel}"
                    IsCheckedChanged="OnGruppeChanged" />
