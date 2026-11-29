@@ -29,18 +29,22 @@ namespace FwAssist.Composition;
 /// </summary>
 public static class CompositionRoot
 {
-    /// <summary>Every helper, in the order the home screen lists them.</summary>
+    /// <summary>
+    /// Every helper, in the order the home screen lists them. The home screen groups them by
+    /// category, each group where its first helper stands, so a category's helpers stay together
+    /// here: Brand, THL, Gefahrgut / CBRN, Allgemein.
+    /// </summary>
     public static IReadOnlyList<IHelperModule> Modules { get; } =
     [
-        new StoppuhrModule(),
-        new FunkalphabetModule(),
         new SchaummittelModule(),
-        new RthLandeplatzModule(),
-        new DekonPlatzModule(),
         new HydrantenModule(),
+        new RthLandeplatzModule(),
+        new SandsackModule(),
         new KennzeichnungenModule(),
         new StrahlenschutzModule(),
-        new SandsackModule(),
+        new DekonPlatzModule(),
+        new StoppuhrModule(),
+        new FunkalphabetModule(),
     ];
 
     public static void RegisterViews(ViewRegistry views)

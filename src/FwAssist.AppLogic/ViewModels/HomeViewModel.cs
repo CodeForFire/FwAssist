@@ -2,50 +2,88 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FwAssist.AppLogic.Helpers;
+using FwAssist.AppLogic.Services;
 
 namespace FwAssist.AppLogic.ViewModels;
 
-/// <summary>The list of helpers, one tile each, in the order chosen in Einstellungen.</summary>
+/// <summary>
+/// The helpers, one tile each, grouped by <see cref="HelperCategory"/>. The order chosen in
+/// Einstellungen decides both: a group stands where its first helper stands, and inside a group
+/// the helpers keep that order. Which groups are folded is kept in <see cref="IHelperSettings"/>.
+/// </summary>
 public sealed partial class HomeViewModel : ObservableObject
 {
+    /// <summary>
+    /// The settings key for the folded groups, their category ids joined by commas. It belongs to
+    /// the shell, so it starts with <c>shell</c>, which no helper id is.
+    /// </summary>
+    public const string FoldedKey = "shell.folded";
+
+    private readonly IHelperSettings _settings;
     private readonly Action _openSettings;
     private readonly Action _openAbout;
-    private readonly ObservableCollection<HelperTileViewModel> _tiles;
+    private readonly ObservableCollection<HelperGroupViewModel> _groups = [];
+    private readonly List<HelperTileViewModel> _tiles = [];
+    private readonly Dictionary<HelperTileViewModel, HelperGroupViewModel> _groupOf = [];
 
     public HomeViewModel(
         IReadOnlyList<IHelperModule> modules,
+        IHelperSettings settings,
         Action<string> open,
         Action openSettings,
         Action openAbout)
     {
         ArgumentNullException.ThrowIfNull(modules);
+        ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(open);
         ArgumentNullException.ThrowIfNull(openSettings);
         ArgumentNullException.ThrowIfNull(openAbout);
 
+        _settings = settings;
         _openSettings = openSettings;
         _openAbout = openAbout;
-        _tiles = new(modules.Select(m => new HelperTileViewModel(m, open)));
-        Tiles = new(_tiles);
+        var folded = (settings.Get(FoldedKey) ?? string.Empty).Split(',').ToHashSet(StringComparer.Ordinal);
+        foreach (var module in modules)
+        {
+            var group = _groups.FirstOrDefault(g => string.Equals(g.Id, module.Category.Id, StringComparison.Ordinal));
+            if (group is null)
+            {
+                group = new HelperGroupViewModel(module.Category, !folded.Contains(module.Category.Id), StoreFolded);
+                _groups.Add(group);
+            }
+
+            var tile = new HelperTileViewModel(module, open);
+            group.Items.Add(tile);
+            _tiles.Add(tile);
+            _groupOf.Add(tile, group);
+        }
+
+        Groups = new(_groups);
     }
 
-    public ReadOnlyObservableCollection<HelperTileViewModel> Tiles { get; }
+    public ReadOnlyObservableCollection<HelperGroupViewModel> Groups { get; }
 
-    /// <summary>Puts the tiles in the given order of helper ids. A tile whose id is not given keeps its place after the others.</summary>
+    /// <summary>
+    /// Puts the tiles in the given order of helper ids, and the groups where their first tile now
+    /// stands. A tile whose id is not given keeps its place after the others. A group stays folded
+    /// or unfolded.
+    /// </summary>
     public void Arrange(IReadOnlyList<string> ids)
     {
         ArgumentNullException.ThrowIfNull(ids);
-        var place = 0;
+        var given = ids
+            .Select(id => _tiles.Find(t => string.Equals(t.Id, id, StringComparison.Ordinal)))
+            .OfType<HelperTileViewModel>()
+            .Distinct()
+            .ToList();
+        var order = given.Concat(_tiles.Except(given)).ToList();
+        _tiles.Clear();
+        _tiles.AddRange(order);
 
-        // Lazy, so each id is looked up after the moves before it, as the tiles stand then.
-        foreach (var from in ids.Select(IndexOf).Where(from => from >= 0))
+        Reorder(_groups, order.Select(t => _groupOf[t]).Distinct().ToList());
+        foreach (var group in _groups)
         {
-            if (from != place)
-            {
-                _tiles.Move(from, place);
-            }
-
-            place++;
+            Reorder(group.Items, order.Where(t => ReferenceEquals(_groupOf[t], group)).ToList());
         }
     }
 
@@ -55,16 +93,19 @@ public sealed partial class HomeViewModel : ObservableObject
     [RelayCommand]
     private void OpenAbout() => _openAbout();
 
-    private int IndexOf(string id)
+    // Moves rather than rebuilds, so the views keep their tiles and a group its fold.
+    private static void Reorder<T>(ObservableCollection<T> items, List<T> wanted)
     {
-        for (var i = 0; i < _tiles.Count; i++)
+        for (var place = 0; place < wanted.Count; place++)
         {
-            if (string.Equals(_tiles[i].Id, id, StringComparison.Ordinal))
+            var from = items.IndexOf(wanted[place]);
+            if (from != place)
             {
-                return i;
+                items.Move(from, place);
             }
         }
-
-        return -1;
     }
+
+    private void StoreFolded() =>
+        _settings.Set(FoldedKey, string.Join(',', _groups.Where(g => !g.IsExpanded).Select(g => g.Id)));
 }

@@ -21,17 +21,37 @@ deshalb auch so aus.
 
 ## Die Helfer
 
+In der Übersicht stehen die Helfer nach Bereichen sortiert. Jeden Bereich
+klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das.
+
+### Brand
+
+| Helfer | Was er tut |
+|---|---|
+| **Schaummittel** | Rechnet in beide Richtungen: wie viel Schaum der Vorrat ergibt und wie viel Wasser und Schaummittel ein Raum braucht. |
+| **Hydrantenkarte** | Hydranten rund um die Einsatzstelle auf einer Offline-Karte aus OpenStreetMap: die nächsten mit Entfernung (Luftlinie) und Zahl der B-Schläuche, und ein Richtungspfeil vom eigenen Standort zum gewählten Hydranten. Kartenpakete gibt es bisher für Landkreise in Bayern. |
+
+### THL
+
+| Helfer | Was er tut |
+|---|---|
+| **RTH-Landeplatz** | Vorgaben und Ablauf, wenn die Feuerwehr einen Landeplatz für den Rettungshubschrauber vorbereitet, getrennt für Tag und Nacht. |
+| **Sandsack** | Richtwerte für einen Sandsackdamm: aus Länge, Höhe und Zahl der Helfer die Sandsäcke, der Sand in m³ und Tonnen und die Arbeitszeit für Füllen, Tragen und Verlegen, nach der THW-Taschenkarte Deichverteidigung. |
+
+### Gefahrgut / CBRN
+
+| Helfer | Was er tut |
+|---|---|
+| **Kennzeichnungen** | Orange Warntafeln, Gefahrzettel nach ADR, GHS-Piktogramme, die Farben von Rohrleitungen und die Schulterfarben von Gasflaschen mit Bild und Bedeutung, offline und durchsuchbar. Die obere Nummer einer Warntafel wird Ziffer für Ziffer erklärt, das X für die Gefahr mit Wasser eingeschlossen. Die untere, die UN-Nummer, nennt den Stoff mit Klasse, Gefahrzettel und passender oberer Nummer nach Tabelle A des ADR 2025; auch die Suche nach dem Namen des Stoffs geht. |
+| **Strahlenschutz** | Richtwerte: die Dosisleistung aus der Transportkennzahl (TKZ) eines Versandstücks, die Dosisleistung in einem anderen Abstand und wo die Absperrgrenze liegt. Ersetzt keine Messung. |
+| **Dekon-Platz** | Dekon-Stufen I bis III: Sofortmaßnahmen, Aufbau und Plan für Stufe II, Technik und Ablauf für Stufe III. |
+
+### Allgemein
+
 | Helfer | Was er tut |
 |---|---|
 | **Stoppuhr** | Zeit messen, zum Beispiel bei einer Übung. Läuft weiter, während ein anderer Helfer offen ist. |
 | **Buchstabieralphabet** | Wörter für den Funk buchstabieren, wahlweise mit der alten Tafel (Anton, Berta, …), nach DIN 5009:2022 (Aachen, Berlin, …) oder mit dem NATO-Alphabet (Alfa, Bravo, …). |
-| **Schaummittel** | Rechnet in beide Richtungen: wie viel Schaum der Vorrat ergibt und wie viel Wasser und Schaummittel ein Raum braucht. |
-| **RTH-Landeplatz** | Vorgaben und Ablauf, wenn die Feuerwehr einen Landeplatz für den Rettungshubschrauber vorbereitet, getrennt für Tag und Nacht. |
-| **Dekon-Platz** | Dekon-Stufen I bis III: Sofortmaßnahmen, Aufbau und Plan für Stufe II, Technik und Ablauf für Stufe III. |
-| **Hydrantenkarte** | Hydranten rund um die Einsatzstelle auf einer Offline-Karte aus OpenStreetMap: die nächsten mit Entfernung (Luftlinie) und Zahl der B-Schläuche, und ein Richtungspfeil vom eigenen Standort zum gewählten Hydranten. Kartenpakete gibt es bisher für Landkreise in Bayern. |
-| **Kennzeichnungen** | Orange Warntafeln, Gefahrzettel nach ADR, GHS-Piktogramme, die Farben von Rohrleitungen und die Schulterfarben von Gasflaschen mit Bild und Bedeutung, offline und durchsuchbar. Die obere Nummer einer Warntafel wird Ziffer für Ziffer erklärt, das X für die Gefahr mit Wasser eingeschlossen. Die untere, die UN-Nummer, nennt den Stoff mit Klasse, Gefahrzettel und passender oberer Nummer nach Tabelle A des ADR 2025; auch die Suche nach dem Namen des Stoffs geht. |
-| **Strahlenschutz** | Richtwerte: die Dosisleistung aus der Transportkennzahl (TKZ) eines Versandstücks, die Dosisleistung in einem anderen Abstand und wo die Absperrgrenze liegt. Ersetzt keine Messung. |
-| **Sandsack** | Richtwerte für einen Sandsackdamm: aus Länge, Höhe und Zahl der Helfer die Sandsäcke, der Sand in m³ und Tonnen und die Arbeitszeit für Füllen, Tragen und Verlegen, nach der THW-Taschenkarte Deichverteidigung. |
 
 Weitere Helfer folgen. Welcher fehlt euch? Schreibt es unter
 [Ideen](https://github.com/CodeForFire/FwAssist/discussions/categories/ideen).

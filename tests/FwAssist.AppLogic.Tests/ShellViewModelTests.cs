@@ -24,7 +24,7 @@ public class ShellViewModelTests
 
         Assert.True(shell.IsHome);
         Assert.Equal(ShellViewModel.HomeTitle, shell.Title);
-        Assert.Equal(["Stoppuhr", "Anderes"], shell.Home.Tiles.Select(t => t.Title));
+        Assert.Equal(["Stoppuhr", "Anderes"], shell.Home.Groups.SelectMany(g => g.Tiles).Select(t => t.Title));
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public class ShellViewModelTests
         settings.Order.Move(1, 0);
         shell.GoHome();
 
-        Assert.Equal(["Anderes", "Stoppuhr"], shell.Home.Tiles.Select(t => t.Title));
+        Assert.Equal(["Anderes", "Stoppuhr"], shell.Home.Groups.SelectMany(g => g.Tiles).Select(t => t.Title));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class ShellViewModelTests
         var restarted = Started();
         restarted.Home.OpenSettingsCommand.Execute(null);
 
-        Assert.Equal(["Anderes", "Stoppuhr"], restarted.Home.Tiles.Select(t => t.Title));
+        Assert.Equal(["Anderes", "Stoppuhr"], restarted.Home.Groups.SelectMany(g => g.Tiles).Select(t => t.Title));
         Assert.Equal(["Stoppuhr", "Anderes"], Assert.IsType<SettingsViewModel>(restarted.Current).LauncherIcons.Select(t => t.Title));
     }
 
@@ -100,7 +100,7 @@ public class ShellViewModelTests
     {
         var shell = Shell();
 
-        shell.Home.Tiles[0].OpenCommand.Execute(null);
+        shell.Home.Groups[0].Tiles[0].OpenCommand.Execute(null);
 
         Assert.IsType<TestModule.Page>(shell.Current);
         Assert.Equal("Stoppuhr", shell.Title);
