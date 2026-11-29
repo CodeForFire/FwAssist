@@ -55,7 +55,7 @@ public class KennzeichenkatalogTests
     public void The_warntafel_group_lists_the_marks_on_vehicle_and_unit()
     {
         Assert.Equal(
-            ["warntafel-leer", "warntafel-nummern", "erwaermt", "abfall-a", "begasung"],
+            ["warntafel-leer", "warntafel-nummern", "erwaermt", "lq", "abfall-a", "begasung"],
             Kennzeichenkatalog.Warntafeln.Select(e => e.PictureKey));
     }
 

@@ -906,6 +906,22 @@
     </DrawingGroup>
   </DrawingImage>
 
+  <!-- https://commons.wikimedia.org/wiki/File:UN_ADR_-_Limited_Quantity_-_Surface.svg (Public domain).
+       The light keyline round the diamond is ours, added after conversion: the mark's black edges
+       would vanish into the dark theme, as the Rohrleitung and Gasflasche drawings' keylines prevent. -->
+  <DrawingImage x:Key="lq">
+    <DrawingGroup ClipGeometry="M0,0 H100 V100 H0 Z">
+      <GeometryDrawing Brush="#FFFFFF" Geometry="F1 M50,0.68 L99.32,50 L50,99.32 L0.68,50 Z">
+        <GeometryDrawing.Pen><Pen Brush="#000000" Thickness="0.96" LineJoin="Miter" LineCap="Flat" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="#000000" Geometry="F1 M23.45,72.77 L76.63,72.77 L49.99,99.32 Z" />
+      <GeometryDrawing Brush="#000000" Geometry="F1 M76.55,27.23 L23.36,27.23 L50,0.68 Z" />
+      <GeometryDrawing Geometry="F1 M50,0.68 L99.32,50 L50,99.32 L0.68,50 Z">
+        <GeometryDrawing.Pen><Pen Brush="#C8CDD4" Thickness="1" LineJoin="Miter" /></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage>
+
   <!-- Own drawing after AbfVerbrG § 10 Abs. 1 (with KrWG § 55): a white board at least 40 cm wide
        and 30 cm high, a black "A" 20 cm high with a 2 cm stroke, drawn to those proportions. -->
   <DrawingImage x:Key="abfall-a">

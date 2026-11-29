@@ -42,7 +42,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 
 | Helfer | Was er tut |
 |---|---|
-| **Kennzeichnungen** | Orange Warntafeln, A-Schild für Abfall, Warnkennzeichen für Begasung, Gefahrzettel nach ADR samt den Kennzeichen für umweltgefährdende Stoffe und Batterien, GHS-Piktogramme, die Farben von Rohrleitungen und die Schulterfarben von Gasflaschen mit Bild und Bedeutung, offline und durchsuchbar. Die obere Nummer einer Warntafel wird Ziffer für Ziffer erklärt, das X für die Gefahr mit Wasser eingeschlossen. Die untere, die UN-Nummer, nennt den Stoff mit Klasse, Gefahrzettel und passender oberer Nummer nach Tabelle A des ADR 2025; auch die Suche nach dem Namen des Stoffs geht. |
+| **Kennzeichnungen** | Orange Warntafeln, A-Schild für Abfall, LQ-Kennzeichen für begrenzte Mengen, Warnkennzeichen für Begasung, Gefahrzettel nach ADR samt den Kennzeichen für umweltgefährdende Stoffe und Batterien, GHS-Piktogramme, die Farben von Rohrleitungen und die Schulterfarben von Gasflaschen mit Bild und Bedeutung, offline und durchsuchbar. Die obere Nummer einer Warntafel wird Ziffer für Ziffer erklärt, das X für die Gefahr mit Wasser eingeschlossen. Die untere, die UN-Nummer, nennt den Stoff mit Klasse, Gefahrzettel und passender oberer Nummer nach Tabelle A des ADR 2025; auch die Suche nach dem Namen des Stoffs geht. |
 | **Strahlenschutz** | Richtwerte: die Dosisleistung aus der Transportkennzahl (TKZ) eines Versandstücks, die Dosisleistung in einem anderen Abstand und wo die Absperrgrenze liegt. Ersetzt keine Messung. |
 | **Dekon-Platz** | Dekon-Stufen I bis III: Sofortmaßnahmen, Aufbau und Plan für Stufe II, Technik und Ablauf für Stufe III. |
 

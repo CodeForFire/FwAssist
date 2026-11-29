@@ -7,7 +7,7 @@ namespace FwAssist.Helpers.Kennzeichnungen;
 /// by the draft for 2027. The GHS entries are CLP, Verordnung (EG) Nr. 1272/2008, Anhang V, in the
 /// consolidated version of 1 September 2025, shortened to the hazard classes without their
 /// categories where the screen has no room. Rohrleitungen and Gasflaschen are documented on their
-/// lists. The marks besides the Gefahrzettel (Batterien 5.2.1.9, Begasung 5.5.2.3, the electronic
+/// lists. The marks besides the Gefahrzettel (begrenzte Mengen 3.4, Batterien 5.2.1.9, Begasung 5.5.2.3, the electronic
 /// Beförderungspapier 5.4.0.2) were checked against the German text of ADR 2025, the A-Schild against
 /// AbfVerbrG § 10 and KrWG § 55, and the device for an electronic Beförderungspapier against
 /// Verordnung (EU) 2020/1056, Artikel 4 (#110). The wording is our own and states the sources' facts
@@ -21,7 +21,7 @@ public static class Kennzeichenkatalog
     /// <summary>Named on screen, and no more than named.</summary>
     public static IReadOnlyList<string> Sources { get; } =
     [
-        "ADR 2025, Teil 5: Gefahrzettel 5.2.2.2.2, Kennzeichen 5.2.1.8, 5.2.1.9, 5.3.3 und 5.5.2.3, Warntafeln 5.3.2, Beförderungspapier 5.4",
+        "ADR 2025, begrenzte Mengen 3.4; Teil 5: Gefahrzettel 5.2.2.2.2, Kennzeichen 5.2.1.8, 5.2.1.9, 5.3.3 und 5.5.2.3, Warntafeln 5.3.2, Beförderungspapier 5.4",
         "Abfallverbringungsgesetz § 10 und Kreislaufwirtschaftsgesetz § 55: A-Schild für Abfall",
         "Verordnung (EU) 2020/1056 (eFTI), Artikel 4: elektronische Angaben zur Fracht",
         "Verordnung (EG) Nr. 1272/2008 (CLP), Anhang V: Gefahrenpiktogramme, Fassung vom 1. September 2025",
@@ -57,6 +57,14 @@ public static class Kennzeichenkatalog
             "rotes Dreieck mit der Spitze nach oben, Thermometer",
             "Flüssig bei 100 °C oder mehr oder fest bei 240 °C oder mehr befördert.",
             "ADR 5.3.3"),
+        new(
+            KennzeichenGruppe.Warntafel,
+            "lq",
+            "LQ",
+            "Kennzeichen für begrenzte Mengen (LQ)",
+            "Raute, oberes und unteres Dreieck schwarz, Mitte weiß; mit Y in der Mitte, wenn nach den Regeln der Luftfracht gekennzeichnet",
+            "Gefahrgut in begrenzten Mengen verpackt, ohne Gefahrzettel. Am Versandstück immer. Am Fahrzeug über 12 t vorn und hinten, wenn mehr als 8 t solcher Versandstücke geladen sind, auch ohne orange Warntafel.",
+            "ADR 3.4.1, 3.4.7, 3.4.8, 3.4.13 bis 3.4.15"),
         new(
             KennzeichenGruppe.Warntafel,
             "abfall-a",

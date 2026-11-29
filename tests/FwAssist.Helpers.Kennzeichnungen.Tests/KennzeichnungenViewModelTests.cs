@@ -151,6 +151,8 @@ public class KennzeichnungenViewModelTests
 
     [Theory]
     [InlineData("Abfall", "abfall-a")]
+    [InlineData("begrenzte Mengen", "lq")]
+    [InlineData("LQ", "lq")]
     [InlineData("begast", "begasung")]
     [InlineData("UN 3359", "begasung")]
     [InlineData("Lithium", "batterien")]
