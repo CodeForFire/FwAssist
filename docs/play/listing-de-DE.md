@@ -45,7 +45,7 @@ THL
 • Sandsack — Sandsäcke, Sand und Arbeitszeit für einen Sandsackdamm, als Richtwerte
 
 GEFAHRGUT / CBRN
-• Kennzeichnungen — Warntafeln, Gefahrzettel, GHS-Piktogramme, Rohrleitungen und Gasflaschen erkennen; die obere Nummer der Warntafel Ziffer für Ziffer erklärt, die untere, die UN-Nummer, mit Stoff, Klasse und Gefahrzettel nach ADR nachgeschlagen
+• Kennzeichnungen — Warntafeln, A-Schild, LQ, Begasung, Gefahrzettel, Batterie-Kennzeichen, GHS-Piktogramme, Rohrleitungen und Gasflaschen erkennen; die obere Nummer der Warntafel Ziffer für Ziffer erklärt, die untere, die UN-Nummer, mit Stoff, Klasse und Gefahrzettel nach ADR nachgeschlagen
 • Strahlenschutz — Dosisleistung aus TKZ und Abstand, Absperrgrenze, als Richtwerte neben der Messung
 • Dekon-Platz — Sofortmaßnahmen, Aufbau und Technik für die Dekon-Stufen I bis III
 

@@ -137,7 +137,7 @@ public sealed partial class KennzeichnungenViewModel : ObservableObject
         ? "TREFFER IN ALLEN GRUPPEN"
         : Gruppe switch
         {
-            KennzeichenGruppe.Gefahrzettel => "GEFAHRZETTEL (ADR, BEFÖRDERUNG)",
+            KennzeichenGruppe.Gefahrzettel => "GEFAHRZETTEL UND KENNZEICHEN (ADR)",
             KennzeichenGruppe.Ghs => "GHS-PIKTOGRAMME (CLP, VERPACKUNG UND ARBEITSPLATZ)",
             KennzeichenGruppe.Rohrleitung => "ROHRLEITUNGEN NACH DEM DURCHFLUSSSTOFF",
             KennzeichenGruppe.Gasflasche => "GASFLASCHEN: FARBE DER SCHULTER (EN 1089-3)",
