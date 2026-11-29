@@ -1,10 +1,12 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
 using FwAssist.Helpers.DekonPlatz;
@@ -62,7 +64,52 @@ public class DemoFlowRenderTests
             Assert.Contains(module.Summary, texts);
         }
 
+        Assert.Equal(HelperCategory.All.Select(c => c.Title), GroupHeaders(phone).Select(AutomationProperties.GetName));
+
         phone.Capture("01-uebersicht.png");
+    }
+
+    private static List<ToggleButton> GroupHeaders(PhoneRender phone) =>
+        phone.Window.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Classes.Contains("group-header")).ToList();
+
+    private static Button TileOf(PhoneRender phone, string title) =>
+        phone.Window.GetVisualDescendants().OfType<Button>()
+            .Single(b => b.Classes.Contains("tile") && AutomationProperties.GetName(b) == title);
+
+    [AvaloniaTheory]
+    [InlineData(412)]
+    [InlineData(800)]
+    public void Tapping_a_group_header_folds_and_unfolds_only_that_group(double width)
+    {
+        var phone = new PhoneRender();
+        phone.Window.Width = width;
+        PhoneRender.Settle();
+        var brand = GroupHeaders(phone)[0];
+        var schaummittel = TileOf(phone, new SchaummittelModule().Title);
+        var rth = TileOf(phone, new RthLandeplatzModule().Title);
+
+        Assert.All(GroupHeaders(phone), h => Assert.True(h.Bounds.Height >= 48, $"{AutomationProperties.GetName(h)} is {h.Bounds.Height} high"));
+        Assert.True(brand.Bounds.Width >= width - 40, $"the header is {brand.Bounds.Width} wide");
+        Assert.True(brand.IsChecked);
+
+        Tap(phone, brand);
+
+        Assert.False(brand.IsChecked);
+        Assert.False(schaummittel.IsEffectivelyVisible);
+        Assert.True(rth.IsEffectivelyVisible);
+        Assert.False(phone.Shell.Home.Groups[0].IsExpanded);
+        if (width < 500)
+        {
+            // A phone has no hover; a mouse left on the header would paint one into the picture.
+            phone.Window.MouseMove(new Point(0, phone.Window.Height - 1));
+            PhoneRender.Settle();
+            phone.Capture("uebersicht-zugeklappt.png");
+        }
+
+        Tap(phone, brand);
+
+        Assert.True(brand.IsChecked);
+        Assert.True(schaummittel.IsEffectivelyVisible);
     }
 
     [AvaloniaFact]
@@ -98,7 +145,7 @@ public class DemoFlowRenderTests
     public void Tapping_the_stoppuhr_tile_opens_it_and_the_time_runs()
     {
         var phone = new PhoneRender();
-        var tile = phone.Window.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("tile"));
+        var tile = TileOf(phone, "Stoppuhr");
 
         Assert.NotNull(tile.Command);
         tile.Command.Execute(null);
@@ -160,8 +207,14 @@ public class DemoFlowRenderTests
         phone.Shell.GoHome();
         PhoneRender.Settle();
 
-        var tiles = Named(phone, "Tiles").GetVisualDescendants().OfType<Button>().Select(AutomationProperties.GetName).ToList();
-        Assert.Equal([third, first], tiles.Take(2));
+        // The third helper's group moves up with it, and its other helper follows it there.
+        var group = CompositionRoot.Modules[2].Category;
+        var partner = CompositionRoot.Modules.First(m => m.Category == group && m != CompositionRoot.Modules[2]).Title;
+        Assert.NotEqual(group, CompositionRoot.Modules[0].Category);
+        var tiles = Named(phone, "Groups").GetVisualDescendants().OfType<Button>()
+            .Where(b => b.Classes.Contains("tile")).Select(AutomationProperties.GetName).ToList();
+        Assert.Equal([third, partner, first], tiles.Take(3));
+        Assert.Equal(group.Title, AutomationProperties.GetName(GroupHeaders(phone)[0]));
     }
 
     // A drag in Einstellungen, picked up at the grip of the helper at index, and moved up by rows.

@@ -34,15 +34,24 @@ Jeder Helfer kann ein eigenes Symbol auf dem Startbildschirm bekommen und öffne
 
 DIE HELFER
 
-• Stoppuhr — Zeit messen, zum Beispiel bei einer Übung
-• Buchstabieralphabet — Wörter für den Funk buchstabieren, mit der alten Tafel, nach DIN 5009:2022 oder mit dem NATO-Alphabet
+In der Übersicht sind die Helfer nach Bereichen sortiert; jeden Bereich klappst du mit einem Tipp zu und wieder auf.
+
+BRAND
 • Schaummittel — Schaum aus dem Vorrat und Bedarf für einen Raum berechnen
-• RTH-Landeplatz — Vorgaben und Ablauf für den Landeplatz, bei Tag und bei Nacht
-• Dekon-Platz — Sofortmaßnahmen, Aufbau und Technik für die Dekon-Stufen I bis III
 • Hydrantenkarte — Hydranten an der Einsatzstelle auf einer Offline-Karte, die nächsten mit Entfernung und B-Schläuchen, und ein Richtungspfeil zum gewählten Hydranten
+
+THL
+• RTH-Landeplatz — Vorgaben und Ablauf für den Landeplatz, bei Tag und bei Nacht
+• Sandsack — Sandsäcke, Sand und Arbeitszeit für einen Sandsackdamm, als Richtwerte
+
+GEFAHRGUT / CBRN
 • Kennzeichnungen — Warntafeln, Gefahrzettel, GHS-Piktogramme, Rohrleitungen und Gasflaschen erkennen; die obere Nummer der Warntafel Ziffer für Ziffer erklärt, die untere, die UN-Nummer, mit Stoff, Klasse und Gefahrzettel nach ADR nachgeschlagen
 • Strahlenschutz — Dosisleistung aus TKZ und Abstand, Absperrgrenze, als Richtwerte neben der Messung
-• Sandsack — Sandsäcke, Sand und Arbeitszeit für einen Sandsackdamm, als Richtwerte
+• Dekon-Platz — Sofortmaßnahmen, Aufbau und Technik für die Dekon-Stufen I bis III
+
+ALLGEMEIN
+• Stoppuhr — Zeit messen, zum Beispiel bei einer Übung
+• Buchstabieralphabet — Wörter für den Funk buchstabieren, mit der alten Tafel, nach DIN 5009:2022 oder mit dem NATO-Alphabet
 
 Weitere Helfer folgen. Ideen dafür sammeln wir offen auf GitHub.
 

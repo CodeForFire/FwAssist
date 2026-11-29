@@ -21,6 +21,9 @@ public interface IHelperModule
     /// <summary>One short German line under the title on the home screen.</summary>
     string Summary { get; }
 
+    /// <summary>The group the tile is listed in on the home screen; one of <see cref="HelperCategory.All"/>.</summary>
+    HelperCategory Category { get; }
+
     /// <summary>
     /// The tile icon as SVG-style path data on a 24×24 grid. Plain data rather than an Avalonia
     /// geometry, so this project stays free of Avalonia.

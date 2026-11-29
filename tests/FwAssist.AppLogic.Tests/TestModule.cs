@@ -3,7 +3,7 @@ using FwAssist.AppLogic.Helpers;
 
 namespace FwAssist.AppLogic.Tests;
 
-internal sealed class TestModule(string id, string title) : IHelperModule
+internal sealed class TestModule(string id, string title, HelperCategory? category = null) : IHelperModule
 {
     public int Created { get; private set; }
 
@@ -12,6 +12,8 @@ internal sealed class TestModule(string id, string title) : IHelperModule
     public string Title => title;
 
     public string Summary => "Zum Testen.";
+
+    public HelperCategory Category => category ?? HelperCategory.Allgemein;
 
     public string IconPathData => "M0,0 H24 V24 H0 Z";
 

@@ -52,6 +52,38 @@ public class HelperRegistrationTests
         Assert.All(ids, id => Assert.Matches("^[a-z][a-z0-9]*$", id));
     }
 
+    [Fact]
+    public void Every_helper_is_listed_under_one_of_the_categories()
+    {
+        Assert.All(CompositionRoot.Modules, m => Assert.Contains(m.Category, HelperCategory.All));
+    }
+
+    [Fact]
+    public void Category_ids_are_unique_lower_case_ascii()
+    {
+        var ids = HelperCategory.All.Select(c => c.Id).ToList();
+
+        Assert.Equal(ids.Count, ids.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(ids, id => Assert.Matches("^[a-z][a-z0-9]*$", id));
+    }
+
+    // The home screen puts a group where its first helper stands, so the shipped order keeps each
+    // category's helpers together; otherwise a helper would show up far from where it is listed here.
+    [Fact]
+    public void The_shipped_order_keeps_each_categorys_helpers_together_brand_first()
+    {
+        var runs = new List<HelperCategory>();
+        foreach (var module in CompositionRoot.Modules)
+        {
+            if (runs.Count == 0 || runs[^1] != module.Category)
+            {
+                runs.Add(module.Category);
+            }
+        }
+
+        Assert.Equal([HelperCategory.Brand, HelperCategory.Thl, HelperCategory.Gefahrgut, HelperCategory.Allgemein], runs);
+    }
+
     [AvaloniaFact]
     public void Every_helper_page_has_a_registered_view()
     {

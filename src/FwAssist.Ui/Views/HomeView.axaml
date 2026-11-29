@@ -12,26 +12,52 @@
               Command="{Binding OpenSettingsCommand}" />
     </Grid>
     <ScrollViewer>
-      <ItemsControl x:Name="Tiles" ItemsSource="{Binding Tiles}" Margin="16,16,16,0">
+      <ItemsControl x:Name="Groups" ItemsSource="{Binding Groups}" Margin="16,8,16,16">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <StackPanel Spacing="12" />
+            <StackPanel Spacing="8" />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:HelperTileViewModel">
-            <Button Classes="tile" Command="{Binding OpenCommand}"
-                    AutomationProperties.Name="{Binding Title}">
-              <Grid ColumnDefinitions="Auto,*">
-                <PathIcon Grid.Column="0" Width="32" Height="32" Margin="0,0,16,0"
-                          Foreground="{StaticResource SignalBrush}"
-                          Data="{Binding IconPathData, Converter={x:Static conv:PathDataConverter.Instance}}" />
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Classes="display" FontSize="18" Text="{Binding Title}" />
-                  <TextBlock Classes="secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
-                </StackPanel>
-              </Grid>
-            </Button>
+          <DataTemplate x:DataType="vm:HelperGroupViewModel">
+            <StackPanel Spacing="8">
+              <!-- The whole heading folds the group. The chevron, not a colour, says which way it
+                   is; the toggle state tells a screen reader. -->
+              <ToggleButton Classes="group-header" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
+                            AutomationProperties.Name="{Binding Title}">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0" Classes="display" FontSize="16" VerticalAlignment="Center"
+                             Text="{Binding Title}" />
+                  <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding IsExpanded}"
+                            Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+                  <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !IsExpanded}"
+                            Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+                </Grid>
+              </ToggleButton>
+              <ItemsControl ItemsSource="{Binding Tiles}" IsVisible="{Binding IsExpanded}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Spacing="12" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:HelperTileViewModel">
+                    <Button Classes="tile" Command="{Binding OpenCommand}"
+                            AutomationProperties.Name="{Binding Title}">
+                      <Grid ColumnDefinitions="Auto,*">
+                        <PathIcon Grid.Column="0" Width="32" Height="32" Margin="0,0,16,0"
+                                  Foreground="{StaticResource SignalBrush}"
+                                  Data="{Binding IconPathData, Converter={x:Static conv:PathDataConverter.Instance}}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                          <TextBlock Classes="display" FontSize="18" Text="{Binding Title}" />
+                          <TextBlock Classes="secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
+                        </StackPanel>
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
