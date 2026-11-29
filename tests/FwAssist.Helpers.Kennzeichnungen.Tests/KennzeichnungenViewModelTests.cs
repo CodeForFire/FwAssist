@@ -149,6 +149,29 @@ public class KennzeichnungenViewModelTests
         Assert.Contains(vm.Entries, e => e.PictureKey == "adr-8");
     }
 
+    [Theory]
+    [InlineData("Abfall", "abfall-a")]
+    [InlineData("begast", "begasung")]
+    [InlineData("UN 3359", "begasung")]
+    [InlineData("Lithium", "batterien")]
+    [InlineData("Natrium-Ionen", "batterien")]
+    [InlineData("elektronisch", "warntafel-leer")]
+    [InlineData("umweltgefährdend", "umwelt")]
+    public void A_mark_is_found_by_its_search_term(string query, string key)
+    {
+        var vm = new KennzeichnungenViewModel(_settings) { Query = query };
+
+        Assert.Contains(vm.Entries, e => e.PictureKey == key);
+    }
+
+    [Fact]
+    public void The_gefahrzettel_heading_names_the_marks_too()
+    {
+        var vm = new KennzeichnungenViewModel(_settings) { IsGefahrzettel = true };
+
+        Assert.Equal("GEFAHRZETTEL UND KENNZEICHEN (ADR)", vm.ListTitle);
+    }
+
     [Fact]
     public void A_search_matches_the_code()
     {

@@ -35,7 +35,28 @@ public class KennzeichenkatalogTests
     {
         Assert.Equal(
             ["1", "1.4", "1.5", "1.6", "2.1", "2.2", "2.3", "3", "4.1", "4.2", "4.3", "5.1", "5.2", "6.1", "6.2", "7A", "7B", "7C", "7E", "8", "9", "9A"],
-            Kennzeichenkatalog.Gefahrzettel.Select(e => e.Code));
+            Kennzeichenkatalog.Gefahrzettel.Take(22).Select(e => e.Code));
+    }
+
+    [Fact]
+    public void The_package_marks_follow_the_gefahrzettel()
+    {
+        Assert.Equal(["umwelt", "batterien"], Kennzeichenkatalog.Gefahrzettel.Skip(22).Select(e => e.PictureKey));
+    }
+
+    [Fact]
+    public void The_mark_for_umweltgefaehrdende_stoffe_is_listed_with_the_gefahrzettel()
+    {
+        Assert.Contains(Kennzeichenkatalog.Gefahrzettel, e => e.PictureKey == "umwelt");
+        Assert.DoesNotContain(Kennzeichenkatalog.Warntafeln, e => e.PictureKey == "umwelt");
+    }
+
+    [Fact]
+    public void The_warntafel_group_lists_the_marks_on_vehicle_and_unit()
+    {
+        Assert.Equal(
+            ["warntafel-leer", "warntafel-nummern", "erwaermt", "abfall-a", "begasung"],
+            Kennzeichenkatalog.Warntafeln.Select(e => e.PictureKey));
     }
 
     [Fact]

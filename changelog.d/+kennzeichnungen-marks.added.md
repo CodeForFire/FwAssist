@@ -1,0 +1,1 @@
+Kennzeichnungen lists the A-Schild for Abfall, the Warnkennzeichen für Begasung and the Kennzeichen für Batterien, moves the mark for umweltgefährdende Stoffe to the Gefahrzettel, and says that the Beförderungspapier may be electronic (#110).

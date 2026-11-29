@@ -7,8 +7,11 @@ namespace FwAssist.Helpers.Kennzeichnungen;
 /// by the draft for 2027. The GHS entries are CLP, Verordnung (EG) Nr. 1272/2008, Anhang V, in the
 /// consolidated version of 1 September 2025, shortened to the hazard classes without their
 /// categories where the screen has no room. Rohrleitungen and Gasflaschen are documented on their
-/// lists. The wording is our own and states the sources' facts in new sentences. Every entry names
-/// its paragraph in <see cref="Kennzeichen.Source"/>.
+/// lists. The marks besides the Gefahrzettel (Batterien 5.2.1.9, Begasung 5.5.2.3, the electronic
+/// Beförderungspapier 5.4.0.2) were checked against the German text of ADR 2025, the A-Schild against
+/// AbfVerbrG § 10 and KrWG § 55, and the device for an electronic Beförderungspapier against
+/// Verordnung (EU) 2020/1056, Artikel 4 (#110). The wording is our own and states the sources' facts
+/// in new sentences. Every entry names its paragraph in <see cref="Kennzeichen.Source"/>.
 /// </summary>
 public static class Kennzeichenkatalog
 {
@@ -18,12 +21,14 @@ public static class Kennzeichenkatalog
     /// <summary>Named on screen, and no more than named.</summary>
     public static IReadOnlyList<string> Sources { get; } =
     [
-        "ADR 2025, Teil 5: Gefahrzettel 5.2.2.2.2, Kennzeichen 5.2.1.8 und 5.3.3, Warntafeln 5.3.2",
+        "ADR 2025, Teil 5: Gefahrzettel 5.2.2.2.2, Kennzeichen 5.2.1.8, 5.2.1.9, 5.3.3 und 5.5.2.3, Warntafeln 5.3.2, Beförderungspapier 5.4",
+        "Abfallverbringungsgesetz § 10 und Kreislaufwirtschaftsgesetz § 55: A-Schild für Abfall",
+        "Verordnung (EU) 2020/1056 (eFTI), Artikel 4: elektronische Angaben zur Fracht",
         "Verordnung (EG) Nr. 1272/2008 (CLP), Anhang V: Gefahrenpiktogramme, Fassung vom 1. September 2025",
         "TRGS 201, Anhang 3: Kennzeichnung von Rohrleitungen nach den Durchflussstoffen (nach DIN 2403)",
         "DIN EN 1089-3:2011, Farbcodierung von Gasflaschen, deutscher Text wie in BGBl. II Nr. 458/2011 (Österreich)",
         "Industriegaseverband (IGV): Faltblatt Farbkennzeichnung von Gasflaschen",
-        "Bilder: Wikimedia Commons, gemeinfrei (Public Domain); Rohrleitungen und Gasflaschen eigene Zeichnungen",
+        "Bilder: Wikimedia Commons, gemeinfrei (Public Domain); Rohrleitungen, Gasflaschen, A-Schild und Batterien eigene Zeichnungen",
     ];
 
     public static IReadOnlyList<Kennzeichen> Warntafeln { get; } =
@@ -34,8 +39,8 @@ public static class Kennzeichenkatalog
             "ohne Nummern",
             "Warntafel ohne Nummern",
             "orange Rechteck, schwarzer Rand, leer",
-            "Gefahrgut an Bord, vorn und hinten am Fahrzeug. Welcher Stoff, steht im Beförderungspapier.",
-            "ADR 5.3.2.1.1, 5.4.1"),
+            "Gefahrgut an Bord, vorn und hinten am Fahrzeug. Welcher Stoff, steht im Beförderungspapier. Es darf auch elektronisch sein; dann müssen die Angaben während der Fahrt abrufbar sein, zum Beispiel auf einem Gerät des Fahrers.",
+            "ADR 5.3.2.1.1, 5.4.0.2, 5.4.1; VO (EU) 2020/1056 Art. 4"),
         new(
             KennzeichenGruppe.Warntafel,
             "warntafel-nummern",
@@ -54,12 +59,20 @@ public static class Kennzeichenkatalog
             "ADR 5.3.3"),
         new(
             KennzeichenGruppe.Warntafel,
-            "umwelt",
-            "umweltgefährdend",
-            "Kennzeichen für umweltgefährdende Stoffe",
-            "Raute, schwarzer Fisch und toter Baum auf Weiß",
-            "Umweltgefährdender Stoff, an Versandstück, Container, Tank oder Fahrzeug.",
-            "ADR 5.2.1.8, 5.3.6"),
+            "abfall-a",
+            "A",
+            "A-Schild für Abfall",
+            "weißes rechteckiges Schild mit schwarzem A, vorn und hinten am Fahrzeug",
+            "Das Fahrzeug befördert Abfall. Über Gefahrgut sagt das A nichts, das zeigt die orange Warntafel.",
+            "AbfVerbrG § 10, KrWG § 55"),
+        new(
+            KennzeichenGruppe.Warntafel,
+            "begasung",
+            "begast",
+            "Warnkennzeichen für Begasung",
+            "weißes Rechteck mit schwarzem Rand und schwarzer Schrift: Gefahr, Begasungsmittel, seit wann, belüftet am, nicht betreten",
+            "Die Ladung wurde begast (UN 3359), in der Einheit kann giftiges Gas sein. Nicht betreten. Das Zeichen hängt an jedem Zugang, bis belüftet und entladen ist.",
+            "ADR 5.5.2.3"),
     ];
 
     public static IReadOnlyList<Kennzeichen> Gefahrzettel { get; } =
@@ -86,6 +99,24 @@ public static class Kennzeichenkatalog
         Zettel("adr-8", "8", "Ätzende Stoffe", "Flüssigkeit aus zwei Reagenzgläsern greift Hand und Metall an; obere Hälfte weiß, untere schwarz", "Klasse 8"),
         Zettel("adr-9", "9", "Verschiedene gefährliche Stoffe und Gegenstände", "sieben senkrechte schwarze Streifen oben auf Weiß", "Klasse 9"),
         Zettel("adr-9a", "9A", "Verschiedene gefährliche Stoffe und Gegenstände: Batterien", "sieben schwarze Streifen oben, unten Batterien, eine beschädigt und brennend", "Klasse 9"),
+
+        // Kennzeichen, not Gefahrzettel, but a crew looks for them on the same Versandstück (#110).
+        new(
+            KennzeichenGruppe.Gefahrzettel,
+            "umwelt",
+            "umweltgefährdend",
+            "Kennzeichen für umweltgefährdende Stoffe",
+            "Raute, schwarzer Fisch und toter Baum auf Weiß",
+            "Umweltgefährdender Stoff, an Versandstück, Container, Tank oder Fahrzeug.",
+            "ADR 5.2.1.8, 5.3.6"),
+        new(
+            KennzeichenGruppe.Gefahrzettel,
+            "batterien",
+            "Batterien",
+            "Kennzeichen für Batterien",
+            "weißes Rechteck mit rot schraffiertem Rand, schwarze Batterien, eine beschädigt und brennend, darunter die UN-Nummer",
+            "Lithium- oder Natrium-Ionen-Batterien, nach den Erleichterungen für kleine Batterien verpackt (Sondervorschrift 188 oder 400). Die UN-Nummer sagt welche: UN 3090, 3091, 3480, 3481, 3551 oder 3552.",
+            "ADR 5.2.1.9"),
     ];
 
     public static IReadOnlyList<Kennzeichen> Ghs { get; } =
