@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -526,6 +527,36 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
+    public void The_strahlenschutz_tkz_shows_on_the_gefahrzettel_where_to_read_the_tkz()
+    {
+        var phone = new PhoneRender();
+        _ = OpenStrahlenschutz(phone);
+
+        Assert.True(Named(phone, "TkzHilfe").IsEffectivelyVisible);
+        var zettel = Named(phone, "TkzZettel");
+        Assert.Equal("Gefahrzettel 7B und 7C, das Feld für die TKZ ist markiert", AutomationProperties.GetName(zettel));
+        var images = zettel.GetVisualDescendants().OfType<Image>().ToList();
+        Assert.Equal(2, images.Count);
+        Assert.All(images, i => Assert.NotNull(i.Source));
+        Assert.Equal(2, zettel.GetVisualDescendants().OfType<Rectangle>().Count(r => r.Classes.Contains("tkz-mark")));
+        Assert.Contains("7A (I-WEISS) hat kein TKZ-Feld: TKZ 0. Auch das Beförderungspapier nennt die TKZ.", VisibleTexts(Named(phone, "TkzHilfe")));
+
+        phone.Capture("strahlenschutz-tkz.png");
+    }
+
+    [AvaloniaFact]
+    public void The_tkz_picture_is_hidden_outside_the_tkz_mode()
+    {
+        var phone = new PhoneRender();
+        var page = OpenStrahlenschutz(phone);
+
+        page.IsAbsperrung = true;
+        PhoneRender.Settle();
+
+        Assert.False(Named(phone, "TkzHilfe").IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
     public void The_strahlenschutz_explains_only_the_tkz()
     {
         var phone = new PhoneRender();
@@ -1018,7 +1049,7 @@ public class DemoFlowRenderTests
         PhoneRender.Settle();
 
         Assert.Equal(FictionalRegionPack.Musterstrasse1, vm.Map.Center);
-        Assert.Single(Named(phone, "StandortDot").GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>());
+        Assert.Single(Named(phone, "StandortDot").GetVisualDescendants().OfType<Ellipse>());
         Assert.False(phone.Location.IsRunning);
 
         phone.Capture("standort.png");

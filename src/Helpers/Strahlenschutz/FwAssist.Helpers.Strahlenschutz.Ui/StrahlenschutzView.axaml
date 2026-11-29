@@ -4,11 +4,33 @@
              xmlns:views="clr-namespace:FwAssist.Ui.Views;assembly=FwAssist.Ui"
              x:Class="FwAssist.Helpers.Strahlenschutz.Ui.StrahlenschutzView"
              x:DataType="vm:StrahlenschutzViewModel">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://FwAssist.Ui/Pictures/Klasse7.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
   <UserControl.Styles>
     <!-- Three modes share a phone's width: the text is what has to fit, not Fluent's padding. -->
     <Style Selector="RadioButton.mode">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="Padding" Value="4,0,0,0" />
+    </Style>
+    <!-- The frame on the TKZ box: thick, so the shape marks the field and not the colour alone.
+         Its place is the box's in the 0..100 drawing (see Klasse7.axaml). -->
+    <Style Selector="Rectangle.tkz-mark">
+      <Setter Property="Canvas.Left" Value="36.5" />
+      <Setter Property="Canvas.Top" Value="64" />
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="18" />
+      <Setter Property="Stroke" Value="{DynamicResource SignalBrush}" />
+      <Setter Property="StrokeThickness" Value="3" />
+    </Style>
+    <Style Selector="Viewbox.zettel">
+      <Setter Property="MaxWidth" Value="110" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
   </UserControl.Styles>
 
@@ -30,6 +52,32 @@
 
         <StackPanel x:Name="TkzFields" Spacing="12" IsVisible="{Binding IsTkz}">
           <ContentControl Content="{Binding Tkz}" />
+          <!-- Where the TKZ is read, right under its field, for whoever does not know Klasse 7 by heart (#112). -->
+          <StackPanel x:Name="TkzHilfe" Spacing="4">
+            <Grid x:Name="TkzZettel" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto"
+                  AutomationProperties.Name="Gefahrzettel 7B und 7C, das Feld für die TKZ ist markiert">
+              <Viewbox Grid.Column="0" Classes="zettel">
+                <Canvas Width="100" Height="100">
+                  <Image Width="100" Height="100" Source="{StaticResource adr-7b}" />
+                  <Rectangle Classes="tkz-mark" />
+                </Canvas>
+              </Viewbox>
+              <Viewbox Grid.Column="1" Classes="zettel">
+                <Canvas Width="100" Height="100">
+                  <Image Width="100" Height="100" Source="{StaticResource adr-7c}" />
+                  <Rectangle Classes="tkz-mark" />
+                </Canvas>
+              </Viewbox>
+              <TextBlock Grid.Row="1" Grid.Column="0" Classes="secondary" HorizontalAlignment="Center"
+                         Text="7B (II-GELB)" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Classes="secondary" HorizontalAlignment="Center"
+                         Text="7C (III-GELB)" />
+            </Grid>
+            <TextBlock Classes="secondary" TextWrapping="Wrap"
+                       Text="Die TKZ steht im markierten Feld. Der Zettel klebt auf zwei gegenüberliegenden Seiten des Versandstücks." />
+            <TextBlock Classes="secondary" TextWrapping="Wrap"
+                       Text="7A (I-WEISS) hat kein TKZ-Feld: TKZ 0. Auch das Beförderungspapier nennt die TKZ." />
+          </StackPanel>
           <ContentControl Content="{Binding TkzAbstand}" />
         </StackPanel>
 

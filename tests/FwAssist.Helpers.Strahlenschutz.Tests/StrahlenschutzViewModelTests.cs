@@ -346,6 +346,8 @@ public class StrahlenschutzViewModelTests
     public void The_sources_are_named()
     {
         Assert.Contains("ADR 5.1.5.3.1", StrahlenschutzViewModel.Quellen, StringComparison.Ordinal);
+        Assert.Contains("5.2.2.1.11.1 und 5.2.2.2.2 (Gefahrzettel)", StrahlenschutzViewModel.Quellen, StringComparison.Ordinal);
+        Assert.Contains("5.4.1.2.5.1 (Beförderungspapier)", StrahlenschutzViewModel.Quellen, StringComparison.Ordinal);
         Assert.Contains("Taschenkarte ABC", StrahlenschutzViewModel.Quellen, StringComparison.Ordinal);
     }
 

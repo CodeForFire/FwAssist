@@ -3,7 +3,9 @@ namespace FwAssist.Helpers.Strahlenschutz;
 /// <summary>
 /// Every reference value the Strahlenschutz helper uses, each with its source:
 /// <list type="bullet">
-/// <item>ADR: ADR 5.1.5.3.1, how the Transportkennzahl (TKZ, Transport Index) is set.</item>
+/// <item>ADR: ADR 5.1.5.3.1, how the Transportkennzahl (TKZ, Transport Index) is set; 5.2.2.2.2, the
+/// Gefahrzettel 7B and 7C the screen shows; 5.2.2.1.11.1, labels on two opposite sides of the package;
+/// 5.4.1.2.5.1, the TKZ in the Beförderungspapier (#112).</item>
 /// <item>TK: Taschenkarte ABC, AK Gefahrgut, 2023, "Absperren" (the source attached to #25).</item>
 /// </list>
 /// After #22 was merged, the maintainer checked the limits from TK against the current FwDV 500
@@ -40,6 +42,7 @@ public static class Strahlenschutzvorgaben
 
     /// <summary>Named on screen, and no more than named. A number and its unit never wrap apart.</summary>
     public const string Quellen =
-        "Quellen: ADR 5.1.5.3.1 (TKZ), Taschenkarte ABC (25 µSv/h, 50 m). "
+        "Quellen: ADR 5.1.5.3.1 (TKZ), 5.2.2.1.11.1 und 5.2.2.2.2 (Gefahrzettel), "
+        + "5.4.1.2.5.1 (Beförderungspapier), Taschenkarte ABC (25 µSv/h, 50 m). "
         + "Keine dieser Stellen hat diese App geprüft oder herausgegeben.";
 }

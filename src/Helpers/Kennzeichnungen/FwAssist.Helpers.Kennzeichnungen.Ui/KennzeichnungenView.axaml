@@ -8,6 +8,7 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://FwAssist.Helpers.Kennzeichnungen.Ui/Pictures.axaml" />
+        <ResourceInclude Source="avares://FwAssist.Ui/Pictures/Klasse7.axaml" />
         <ResourceInclude Source="avares://FwAssist.Helpers.Kennzeichnungen.Ui/Farbkennzeichen.axaml" />
       </ResourceDictionary.MergedDictionaries>
       <!-- The plate's own colours, as Pictures.axaml draws them: orange with black numbers is what
