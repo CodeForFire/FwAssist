@@ -1,1 +1,0 @@
-The Hydrantenkarte marks the chosen water point with a larger blue Hydrantenschild carrying its DIN 4066 letters, such as UH or SS, on a thick shaft that ends in a point on the water point, instead of a small red arrow that read like a second Einsatzstelle (#105).

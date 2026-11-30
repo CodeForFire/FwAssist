@@ -1,1 +1,0 @@
-The Stoppuhr can hold a run to the Zeitansagen and Höchstzeit of the Bavarian Leistungsprüfung Brand or THL, or to own Zeitmarken, ringing at each mark and turning red with "ZEIT ÜBERSCHRITTEN" past the Höchstzeit (#99).
