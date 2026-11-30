@@ -97,13 +97,29 @@ public class BuchstabiertafelTests
         Assert.Equal(["Ärger"], Words(Buchstabiertafel.Alt, "Ä"));
 
     [Fact]
-    public void A_digit_is_spoken_as_its_word_and_a_sign_stands_for_itself()
+    public void A_digit_is_spoken_as_its_word_and_an_unknown_sign_stands_for_itself()
     {
-        var spelled = Buchstabiertafel.Alt.Spell("B-7");
+        var spelled = Buchstabiertafel.Alt.Spell("B+7");
 
-        Assert.Equal(["Berta", "-", "sieben"], spelled.Select(c => c.Word));
-        Assert.Equal(["B", "-", "7"], spelled.Select(c => c.Symbol));
+        Assert.Equal(["Berta", "+", "sieben"], spelled.Select(c => c.Word));
+        Assert.Equal(["B", "+", "7"], spelled.Select(c => c.Symbol));
     }
+
+    [Theory]
+    [InlineData("-", "Minus")]
+    [InlineData("/", "Schrägstrich")]
+    [InlineData("(", "Klammer auf")]
+    [InlineData(")", "Klammer zu")]
+    public void A_minus_a_slash_and_brackets_are_spoken_alike_in_every_table(string sign, string word)
+    {
+        Assert.Equal([word], Words(Buchstabiertafel.Alt, sign));
+        Assert.Equal([word], Words(Buchstabiertafel.Din2022, sign));
+        Assert.Equal([word], Words(Buchstabiertafel.Nato, sign));
+    }
+
+    [Fact]
+    public void A_bracketed_letter_is_spoken_inside_its_brackets() =>
+        Assert.Equal(["Klammer auf", "Anton", "Klammer zu"], Words(Buchstabiertafel.Alt, "(A)"));
 
     [Fact]
     public void Every_digit_has_its_word_and_two_is_zwo()
@@ -117,17 +133,18 @@ public class BuchstabiertafelTests
     [Fact]
     public void A_number_is_spoken_digit_by_digit_in_either_table()
     {
-        string[] words = ["eins", "/", "vier", "vier", "-", "zwo"];
+        string[] words = ["eins", "Schrägstrich", "vier", "vier", "Minus", "zwo"];
 
         Assert.Equal(words, Words(Buchstabiertafel.Alt, "1/44-2"));
         Assert.Equal(words, Words(Buchstabiertafel.Din2022, "1/44-2"));
     }
 
     [Fact]
-    public void The_digits_stay_out_of_the_reference_tables()
+    public void The_digits_and_signs_stay_out_of_the_reference_tables()
     {
-        Assert.DoesNotContain(Buchstabiertafel.Alt.Entries, e => char.IsDigit(e.Symbol[0]));
-        Assert.DoesNotContain(Buchstabiertafel.Din2022.Entries, e => char.IsDigit(e.Symbol[0]));
+        Assert.DoesNotContain(Buchstabiertafel.Alt.Entries, e => !char.IsLetter(e.Symbol[0]));
+        Assert.DoesNotContain(Buchstabiertafel.Din2022.Entries, e => !char.IsLetter(e.Symbol[0]));
+        Assert.DoesNotContain(Buchstabiertafel.Nato.Entries, e => !char.IsLetter(e.Symbol[0]));
     }
 
     [Fact]

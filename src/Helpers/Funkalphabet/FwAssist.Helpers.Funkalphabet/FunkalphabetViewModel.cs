@@ -19,7 +19,8 @@ public sealed partial class FunkalphabetViewModel : ObservableObject
     private const string Din2022Value = "din2022";
     private const string NatoValue = "nato";
 
-    private const string CodeWordSeparator = " - ";
+    // A middle dot, not " - ": a typed minus is spelled out, and the two must not look alike.
+    private const string CodeWordSeparator = " · ";
     private const string WordSeparator = " / ";
 
     private readonly IHelperSettings _settings;
@@ -77,7 +78,7 @@ public sealed partial class FunkalphabetViewModel : ObservableObject
 
     public bool HasSpelling => Spelled.Count > 0;
 
-    /// <summary>The spelling as one line that wraps: " - " between code words, " / " between typed words.</summary>
+    /// <summary>The spelling as one line that wraps: " · " between code words, " / " between typed words.</summary>
     public string SpelledText
     {
         get

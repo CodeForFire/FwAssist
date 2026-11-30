@@ -1,0 +1,1 @@
+The Buchstabieralphabet spells a typed minus, slash and brackets as Minus, Schrägstrich, Klammer auf and Klammer zu, and separates the code words with a middle dot so a spelled minus cannot be mistaken for the separator (#101).
