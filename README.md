@@ -50,7 +50,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 
 | Helfer | Was er tut |
 |---|---|
-| **Stoppuhr** | Zeit messen, zum Beispiel bei einer Übung. Läuft weiter, während ein anderer Helfer offen ist. |
+| **Stoppuhr** | Zeit messen, zum Beispiel bei einer Übung. Läuft weiter, während ein anderer Helfer offen ist. Für die Leistungsprüfung Brand oder THL (Bayern) mit den Zeitansagen und der Höchstzeit der Richtlinie, oder mit eigenen Zeitmarken: Ton und Vibration an jeder Marke, über der Höchstzeit rot mit ZEIT ÜBERSCHRITTEN. |
 | **Buchstabieralphabet** | Wörter für den Funk buchstabieren, wahlweise mit der alten Tafel (Anton, Berta, …), nach DIN 5009:2022 (Aachen, Berlin, …) oder mit dem NATO-Alphabet (Alfa, Bravo, …). |
 
 Weitere Helfer folgen. Welcher fehlt euch? Schreibt es unter
@@ -110,6 +110,10 @@ weiteren Helfer.
 | Übersicht | Stoppuhr | Einstellungen |
 |---|---|---|
 | ![Übersicht](docs/screenshots/01-uebersicht.png) | ![Stoppuhr](docs/screenshots/02-stoppuhr.png) | ![Einstellungen](docs/screenshots/03-einstellungen.png) |
+
+| Stoppuhr: Leistungsprüfung über der Höchstzeit |
+|---|
+| ![Stoppuhr: Leistungsprüfung über der Höchstzeit](docs/screenshots/24-stoppuhr-leistungspruefung.png) |
 
 | Buchstabieralphabet | Schaummittel |
 |---|---|

@@ -3,13 +3,94 @@
              xmlns:vm="clr-namespace:FwAssist.Helpers.Stoppuhr;assembly=FwAssist.Helpers.Stoppuhr"
              x:Class="FwAssist.Helpers.Stoppuhr.Ui.StoppuhrView"
              x:DataType="vm:StoppuhrViewModel">
-  <!-- The time fills the top, the two buttons sit at the bottom: in thumb reach, wide enough to
-       hit with a glove. -->
-  <Grid RowDefinitions="*,Auto" Margin="16">
-    <Viewbox Grid.Row="0" Stretch="Uniform" StretchDirection="Both" MaxHeight="160">
-      <TextBlock x:Name="Display" Classes="metric" Text="{Binding Display}" />
+  <UserControl.Styles>
+    <!-- Past the Höchstzeit the time turns red, and ZEIT ÜBERSCHRITTEN says so in words: colour
+         never carries the meaning alone. -->
+    <Style Selector="TextBlock#Display.ueberschritten">
+      <Setter Property="Foreground" Value="{StaticResource SignalBrush}" />
+    </Style>
+    <Style Selector="TextBlock.alarm">
+      <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLarge}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.line">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLine}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- The time and what it means sit at the top, the two buttons at the bottom: in thumb reach,
+       wide enough to hit with a glove. The choice of Zeitmarken scrolls between them, so the soft
+       keyboard never covers an own time being typed. -->
+  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16">
+    <Viewbox Grid.Row="0" Stretch="Uniform" StretchDirection="Both" MaxHeight="140">
+      <TextBlock x:Name="Display" Classes="metric" Classes.ueberschritten="{Binding IsUeberschritten}"
+                 Text="{Binding Display}" />
     </Viewbox>
-    <Grid Grid.Row="1" ColumnDefinitions="*,12,*">
+
+    <StackPanel Grid.Row="1" Spacing="4">
+      <TextBlock x:Name="Ueberschritten" Classes="alarm" Foreground="{StaticResource SignalBrush}"
+                 Text="{x:Static vm:StoppuhrViewModel.UeberschrittenText}"
+                 IsVisible="{Binding IsUeberschritten}" />
+      <TextBlock x:Name="Marke" Classes="alarm" Text="{Binding Marke}" IsVisible="{Binding HasMarke}" />
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="2" Margin="0,12">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="overline" Text="ZEITMARKEN UND HÖCHSTZEIT" />
+        <!-- Seven choices in rows of three: the Leistungsprüfungen first, then EIGENE and OHNE. -->
+        <ItemsControl x:Name="Vorgaben" ItemsSource="{Binding Vorgaben}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="3" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:VorgabeOption">
+              <RadioButton GroupName="Vorgabe" HorizontalAlignment="Stretch" Margin="0,0,4,0"
+                           Content="{Binding Label}"
+                           AutomationProperties.Name="{Binding Name}"
+                           IsChecked="{Binding IsSelected}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock x:Name="VorgabeTitle" Classes="line" FontWeight="SemiBold" Text="{Binding VorgabeTitle}" />
+        <TextBlock x:Name="VorgabeTimes" Classes="line" Text="{Binding VorgabeTimes}"
+                   IsVisible="{Binding HasVorgabeTimes}" />
+        <TextBlock x:Name="VorgabeStart" Classes="line" Text="{Binding VorgabeStart}"
+                   IsVisible="{Binding IsLeistungspruefung}" />
+
+        <StackPanel x:Name="EigeneZeiten" Spacing="4" IsVisible="{Binding IsEigene}">
+          <TextBlock Classes="overline" Text="HÖCHSTZEIT (m:ss, leer: keine)" />
+          <TextBox x:Name="Hoechstzeit" MaxLength="5" PlaceholderText="z. B. 3:10"
+                   AutomationProperties.Name="Höchstzeit in Minuten und Sekunden"
+                   TextInputOptions.ShowSuggestions="False"
+                   Text="{Binding Hoechstzeit}" />
+          <TextBlock Classes="field-error" Text="{Binding HoechstzeitError}"
+                     IsVisible="{Binding HasHoechstzeitError}" />
+          <TextBlock Classes="overline" Margin="0,8,0,0" Text="ZEITMARKEN (m:ss und Text, durch Komma getrennt)" TextWrapping="Wrap" />
+          <TextBox x:Name="Zeitmarken" MaxLength="400" TextWrapping="Wrap"
+                   PlaceholderText="z. B. 1:30 Wasser am Verteiler, 2:00"
+                   AutomationProperties.Name="Zeitmarken"
+                   Text="{Binding Marken}" />
+          <TextBlock Classes="field-error" Text="{Binding MarkenError}"
+                     IsVisible="{Binding HasMarkenError}" />
+        </StackPanel>
+
+        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:StoppuhrViewModel.Abweichungen}"
+                   IsVisible="{Binding IsLeistungspruefung}" />
+        <TextBlock x:Name="VorgabeSource" Classes="secondary" TextWrapping="Wrap"
+                   Text="{Binding VorgabeSource, StringFormat='Quelle: {0}'}"
+                   IsVisible="{Binding IsLeistungspruefung}" />
+      </StackPanel>
+    </ScrollViewer>
+
+    <Grid Grid.Row="3" ColumnDefinitions="*,12,*">
       <Button Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch"
               Content="{Binding StartStopLabel}" Command="{Binding StartStopCommand}" />
       <Button Grid.Column="2" HorizontalAlignment="Stretch"

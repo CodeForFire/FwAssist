@@ -1,4 +1,5 @@
 using FwAssist.AppLogic.Helpers;
+using FwAssist.AppLogic.Services;
 using FwAssist.Testing;
 
 namespace FwAssist.Helpers.Stoppuhr.Tests;
@@ -7,6 +8,8 @@ public class StoppuhrViewModelTests
 {
     private readonly FakeTimeProvider _time = new();
     private readonly ManualTicker _ticker = new();
+    private readonly InMemoryHelperSettings _settings = new();
+    private readonly FakeAttentionSignal _signal = new();
 
     private StoppuhrViewModel Vm() => new(_time, _ticker);
 
@@ -100,5 +103,304 @@ public class StoppuhrViewModelTests
 
         Assert.IsType<StoppuhrViewModel>(vm);
         Assert.Equal(StoppuhrModule.HelperId, module.Id);
+    }
+
+    [Fact]
+    public void The_module_hands_on_the_settings_and_the_signal()
+    {
+        _settings.Set("stoppuhr.vorgabe", "lp-brand-1");
+        var vm = Assert.IsType<StoppuhrViewModel>(new StoppuhrModule().CreateViewModel(new HelperServices(_time, _ticker, _settings, Signal: _signal)));
+
+        vm.StartStopCommand.Execute(null);
+        _time.Advance(TimeSpan.FromSeconds(60));
+        _ticker.Tick();
+
+        Assert.Equal(1, _signal.Played);
+    }
+
+    [Fact]
+    public void Without_a_stored_choice_it_opens_without_marks_and_never_rings()
+    {
+        var vm = Marked();
+
+        Assert.Equal("ohne", vm.Vorgaben.Single(o => o.IsSelected).Id);
+        Assert.Equal("Ohne Zeitmarken", vm.VorgabeTitle);
+        Assert.False(vm.HasVorgabeTimes);
+        Assert.False(vm.IsLeistungspruefung);
+        Assert.False(vm.IsEigene);
+        RunFor(TimeSpan.FromHours(2));
+
+        Assert.Equal(0, _signal.Played);
+        Assert.False(vm.HasMarke);
+        Assert.False(vm.IsUeberschritten);
+    }
+
+    [Fact]
+    public void The_selector_offers_the_leistungspruefungen_then_eigene_and_ohne()
+    {
+        var vm = Marked();
+
+        Assert.Equal(["BRAND I", "BRAND II", "BRAND III", "THL A", "THL B", "EIGENE", "OHNE"], vm.Vorgaben.Select(o => o.Label));
+        Assert.Equal("LP THL, Aufbau A: Fahrzeuge nach früherer Norm, z. B. LF 16 mit RW", vm.Vorgaben[3].Name);
+    }
+
+    [Fact]
+    public void A_leistungspruefung_shows_its_times_its_start_and_its_source()
+    {
+        var vm = Marked();
+
+        Choose(vm, "lp-brand-1");
+
+        Assert.Equal("LP Brand, Variante I: Außenangriff, Wasser aus Hydranten", vm.VorgabeTitle);
+        Assert.True(vm.HasVorgabeTimes);
+        Assert.Equal("Höchstzeit 03:10 · Zeitmarken 01:00, 02:00, 03:00", vm.VorgabeTimes);
+        Assert.True(vm.IsLeistungspruefung);
+        Assert.Equal(Leistungspruefung.Vorgaben[0].Start, vm.VorgabeStart);
+        Assert.Equal(Leistungspruefung.Vorgaben[0].Source, vm.VorgabeSource);
+        Assert.Equal(Leistungspruefung.Abweichungen, StoppuhrViewModel.Abweichungen);
+    }
+
+    [Fact]
+    public void Each_zeitansage_rings_exactly_once_and_says_which_it_was()
+    {
+        var vm = Marked();
+        Choose(vm, "lp-brand-1");
+        vm.StartStopCommand.Execute(null);
+
+        for (var second = 1; second <= 185; second++)
+        {
+            _time.Advance(TimeSpan.FromSeconds(1));
+            _ticker.Tick();
+            if (second == 59)
+            {
+                Assert.Equal(0, _signal.Played);
+                Assert.False(vm.HasMarke);
+            }
+
+            if (second == 60)
+            {
+                Assert.Equal(1, _signal.Played);
+                Assert.True(vm.HasMarke);
+                Assert.Equal("01:00 – Zeitansage", vm.Marke);
+            }
+        }
+
+        Assert.Equal(3, _signal.Played);
+        Assert.Equal("03:00 – Zeitansage", vm.Marke);
+        Assert.False(vm.IsUeberschritten);
+    }
+
+    [Fact]
+    public void Past_the_hoechstzeit_the_time_is_exceeded_and_it_rings_once_more()
+    {
+        var vm = Marked();
+        Choose(vm, "lp-brand-1");
+        vm.StartStopCommand.Execute(null);
+        RunFor(TimeSpan.FromSeconds(190));
+        Assert.False(vm.IsUeberschritten);
+        var played = _signal.Played;
+
+        RunFor(TimeSpan.FromSeconds(1));
+        RunFor(TimeSpan.FromSeconds(30));
+
+        Assert.True(vm.IsUeberschritten);
+        Assert.Equal(played + 1, _signal.Played);
+        Assert.Equal("ZEIT ÜBERSCHRITTEN", StoppuhrViewModel.UeberschrittenText);
+    }
+
+    [Fact]
+    public void Marks_passed_while_the_phone_slept_ring_once_when_it_wakes()
+    {
+        var vm = Marked();
+        Choose(vm, "lp-thl-a");
+        vm.StartStopCommand.Execute(null);
+
+        _time.Advance(TimeSpan.FromSeconds(250));
+        _ticker.Tick();
+
+        Assert.Equal(1, _signal.Played);
+        Assert.Equal("04:00 – Zeitansage", vm.Marke);
+    }
+
+    [Fact]
+    public void A_stopped_stopwatch_shows_the_mark_when_stopped_and_rings_no_more()
+    {
+        var vm = Marked();
+        Choose(vm, "lp-thl-b");
+        vm.StartStopCommand.Execute(null);
+        _time.Advance(TimeSpan.FromSeconds(70));
+        vm.StartStopCommand.Execute(null);
+
+        Assert.Equal("01:00 – Zeitansage", vm.Marke);
+        _time.Advance(TimeSpan.FromMinutes(10));
+        _ticker.Tick();
+        Assert.Equal(1, _signal.Played);
+        Assert.False(vm.IsUeberschritten);
+    }
+
+    [Fact]
+    public void Zuruecksetzen_clears_the_mark_and_the_exceeded_time_and_the_marks_ring_again()
+    {
+        var vm = Marked();
+        Choose(vm, "lp-brand-1");
+        vm.StartStopCommand.Execute(null);
+        RunFor(TimeSpan.FromSeconds(200));
+        vm.StartStopCommand.Execute(null);
+        Assert.True(vm.IsUeberschritten);
+
+        vm.ResetCommand.Execute(null);
+
+        Assert.False(vm.IsUeberschritten);
+        Assert.False(vm.HasMarke);
+        Assert.Equal("00:00", vm.Display);
+        var played = _signal.Played;
+        vm.StartStopCommand.Execute(null);
+        RunFor(TimeSpan.FromSeconds(60));
+        Assert.Equal(played + 1, _signal.Played);
+    }
+
+    [Fact]
+    public void Choosing_a_vorgabe_mid_run_rings_for_nothing_already_behind()
+    {
+        var vm = Marked();
+        vm.StartStopCommand.Execute(null);
+        RunFor(TimeSpan.FromSeconds(200));
+
+        Choose(vm, "lp-brand-1");
+
+        Assert.Equal(0, _signal.Played);
+        Assert.Equal("03:00 – Zeitansage", vm.Marke);
+        Assert.True(vm.IsUeberschritten);
+
+        Choose(vm, "lp-brand-3");
+        Assert.False(vm.IsUeberschritten);
+        RunFor(TimeSpan.FromSeconds(40));
+        Assert.Equal(1, _signal.Played);
+        Assert.Equal("04:00 – Zeitansage", vm.Marke);
+    }
+
+    [Fact]
+    public void Own_times_ring_with_their_own_text()
+    {
+        var vm = Marked();
+        Choose(vm, "eigene");
+        vm.Hoechstzeit = "2:00";
+        vm.Marken = "1:30 Wasser am Verteiler";
+
+        Assert.True(vm.IsEigene);
+        Assert.False(vm.IsLeistungspruefung);
+        Assert.Equal("Eigene Zeitmarken", vm.VorgabeTitle);
+        Assert.Equal("Höchstzeit 02:00 · Zeitmarken 01:30", vm.VorgabeTimes);
+        vm.StartStopCommand.Execute(null);
+        RunFor(TimeSpan.FromSeconds(90));
+        Assert.Equal("01:30 – Wasser am Verteiler", vm.Marke);
+        RunFor(TimeSpan.FromSeconds(31));
+        Assert.True(vm.IsUeberschritten);
+        Assert.Equal(2, _signal.Played);
+    }
+
+    [Fact]
+    public void Own_times_that_do_not_read_say_why_and_leave_only_that_part_out()
+    {
+        var vm = Marked();
+        Choose(vm, "eigene");
+
+        vm.Hoechstzeit = "3:75";
+        vm.Marken = "1:00";
+
+        Assert.True(vm.HasHoechstzeitError);
+        Assert.Equal(EigeneZeiten.HoechstzeitError, vm.HoechstzeitError);
+        Assert.False(vm.HasMarkenError);
+        Assert.Equal("Zeitmarken 01:00", vm.VorgabeTimes);
+
+        vm.Hoechstzeit = "3:15";
+        vm.Marken = "eins";
+
+        Assert.False(vm.HasHoechstzeitError);
+        Assert.True(vm.HasMarkenError);
+        Assert.StartsWith("„eins“", vm.MarkenError, StringComparison.Ordinal);
+        Assert.Equal("Höchstzeit 03:15", vm.VorgabeTimes);
+    }
+
+    [Fact]
+    public void Changing_only_the_own_hoechstzeit_applies_it()
+    {
+        var vm = Marked();
+        Choose(vm, "eigene");
+        vm.Marken = "1:00";
+
+        vm.Hoechstzeit = "2:30";
+
+        Assert.Equal("Höchstzeit 02:30 · Zeitmarken 01:00", vm.VorgabeTimes);
+    }
+
+    [Fact]
+    public void Own_times_count_only_while_eigene_is_chosen()
+    {
+        var vm = Marked();
+        Choose(vm, "eigene");
+        vm.Marken = "0:10 Los";
+        vm.Hoechstzeit = "x";
+
+        Choose(vm, "ohne");
+
+        Assert.False(vm.HasHoechstzeitError);
+        Assert.False(vm.IsEigene);
+        vm.StartStopCommand.Execute(null);
+        RunFor(TimeSpan.FromSeconds(20));
+        Assert.Equal(0, _signal.Played);
+    }
+
+    [Fact]
+    public void The_choice_and_the_own_times_survive_the_process()
+    {
+        var vm = Marked();
+        Choose(vm, "eigene");
+        vm.Hoechstzeit = "4:00";
+        vm.Marken = "1:30 Wasser";
+
+        var again = Marked();
+
+        Assert.Equal("eigene", again.Vorgaben.Single(o => o.IsSelected).Id);
+        Assert.True(again.IsEigene);
+        Assert.Equal("4:00", again.Hoechstzeit);
+        Assert.Equal("1:30 Wasser", again.Marken);
+        Assert.Equal("Höchstzeit 04:00 · Zeitmarken 01:30", again.VorgabeTimes);
+
+        Choose(again, "lp-thl-b");
+        Assert.Equal("lp-thl-b", Marked().Vorgaben.Single(o => o.IsSelected).Id);
+    }
+
+    [Fact]
+    public void An_unknown_stored_choice_opens_without_marks()
+    {
+        _settings.Set("stoppuhr.vorgabe", "lp-brand-9");
+
+        Assert.Equal("ohne", Marked().Vorgaben.Single(o => o.IsSelected).Id);
+    }
+
+    [Fact]
+    public void Only_one_vorgabe_is_chosen_at_a_time()
+    {
+        var vm = Marked();
+
+        Choose(vm, "lp-brand-2");
+        Choose(vm, "lp-thl-a");
+
+        Assert.Equal("lp-thl-a", Assert.Single(vm.Vorgaben, o => o.IsSelected).Id);
+    }
+
+    private StoppuhrViewModel Marked() => new(_time, _ticker, _settings, _signal);
+
+    private static void Choose(StoppuhrViewModel vm, string id) => vm.Vorgaben.Single(o => o.Id == id).IsSelected = true;
+
+    // Ticks once a second, as the real ticker does, so every mark sees its own tick.
+    private void RunFor(TimeSpan span)
+    {
+        for (var left = span; left > TimeSpan.Zero; left -= TimeSpan.FromSeconds(1))
+        {
+            _time.Advance(left < TimeSpan.FromSeconds(1) ? left : TimeSpan.FromSeconds(1));
+            _ticker.Tick();
+        }
     }
 }
