@@ -12,7 +12,7 @@ public class SchaummittelViewModelTests
 
     private SchaummittelViewModel FilledVorrat()
     {
-        var vm = new SchaummittelViewModel(_settings);
+        var vm = new SchaummittelViewModel(_settings) { IsVorrat = true };
         vm.Verschaeumungszahl.Text = "10";
         vm.SchaummittelVorrat.Text = "100";
         return vm;
@@ -29,12 +29,12 @@ public class SchaummittelViewModelTests
     }
 
     [Fact]
-    public void Starts_on_vorrat_at_three_percent_with_no_result()
+    public void Starts_on_the_room_at_three_percent_with_no_result()
     {
         var vm = new SchaummittelViewModel(_settings);
 
-        Assert.True(vm.IsVorrat);
-        Assert.False(vm.IsRaum);
+        Assert.True(vm.IsRaum);
+        Assert.False(vm.IsVorrat);
         Assert.Equal("3", vm.Zumischrate.Text);
         Assert.Equal("0", vm.Zuschlag.Text);
         Assert.Empty(vm.Verschaeumungszahl.Text);
@@ -57,7 +57,7 @@ public class SchaummittelViewModelTests
     [Fact]
     public void Before_anything_is_typed_the_explanation_shows_the_rules_at_the_zumischrate_set() =>
         Assert.Equal(
-            SchaumRechenweg.Vorrat(null, null, 3m, null),
+            SchaumRechenweg.Raum(null, null, null, 0m, 3m, null),
             new SchaummittelViewModel(_settings).Rechenweg);
 
     [Fact]
@@ -383,6 +383,20 @@ public class SchaummittelViewModelTests
         vm.IsRaum = false;
 
         Assert.False(new SchaummittelViewModel(_settings).IsRaum);
+    }
+
+    [Theory]
+    [InlineData("False", false)]
+    [InlineData("True", true)]
+    [InlineData("kaputt", true)]
+    public void A_mode_stored_before_the_rename_opens_the_same_mode(string stored, bool raum)
+    {
+        _settings.Set("schaummittel.raum", stored);
+
+        var vm = new SchaummittelViewModel(_settings);
+
+        Assert.Equal(raum, vm.IsRaum);
+        Assert.Equal(!raum, vm.IsVorrat);
     }
 
     [Fact]

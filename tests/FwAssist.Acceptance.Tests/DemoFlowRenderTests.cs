@@ -338,9 +338,14 @@ public class DemoFlowRenderTests
         var phone = new PhoneRender();
         var page = OpenSchaummittel(phone);
         var panels = phone.Window.GetVisualDescendants().OfType<StackPanel>().ToList();
-        Assert.False(panels.Single(p => p.Name == "RaumFields").IsVisible);
+        var raum = phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(b => b.Name == "RaumMode");
+        var vorrat = phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(b => b.Name == "VorratMode");
+        Assert.True(raum.IsChecked);
+        Assert.Equal(0, Grid.GetColumn(raum));
+        Assert.Equal(1, Grid.GetColumn(vorrat));
+        Assert.Equal(["BENÖTIGTES MATERIAL"], VisibleTexts(raum));
+        Assert.Equal(["MAX. MÖGLICHES VOLUMEN"], VisibleTexts(vorrat));
 
-        phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(b => b.Name == "RaumMode").IsChecked = true;
         page.Verschaeumungszahl.Text = "10";
         page.Laenge.Text = "10";
         page.Breite.Text = "5";
@@ -355,6 +360,22 @@ public class DemoFlowRenderTests
             ResultTexts(phone.Window));
 
         phone.Capture("05-schaummittel.png");
+    }
+
+    [AvaloniaFact]
+    public void The_schaummittel_mode_labels_wrap_rather_than_clip_on_a_320_dp_phone()
+    {
+        var phone = new PhoneRender();
+        phone.Window.Width = 320;
+        OpenSchaummittel(phone);
+
+        foreach (var mode in phone.Window.GetVisualDescendants().OfType<RadioButton>().Where(b => b.Classes.Contains("mode")))
+        {
+            var label = mode.GetVisualDescendants().OfType<TextBlock>().Single();
+            Assert.True(label.Bounds.Right <= mode.Bounds.Width, $"{label.Text} runs {label.Bounds.Right} into {mode.Bounds.Width}");
+            Assert.True(label.DesiredSize.Width <= label.Bounds.Width + 1, $"{label.Text} is cut at {label.Bounds.Width}");
+            Assert.True(mode.Bounds.Height >= 48, $"{label.Text} is {mode.Bounds.Height} high");
+        }
     }
 
     [AvaloniaFact]
