@@ -53,6 +53,25 @@ public static class WaterPointMarking
         return string.Join(Separator, new[] { point.Lage, point.Outlets, point.IsPrivate ? "privat" : null }.OfType<string>());
     }
 
+    /// <summary>
+    /// The Kennbuchstaben on the Hydrantenschild over the chosen water point, as a DIN 4066
+    /// Hinweisschild gives them for its <see cref="WaterPoint.Symbol"/>: UH, ÜH, WH, SS, BR, ZI or OW.
+    /// </summary>
+    public static string SignCode(WaterPoint point)
+    {
+        ArgumentNullException.ThrowIfNull(point);
+        return point.Symbol switch
+        {
+            WaterPointSymbol.Ueberflurhydrant => "ÜH",
+            WaterPointSymbol.Wandhydrant => "WH",
+            WaterPointSymbol.Saugstelle => "SS",
+            WaterPointSymbol.Loeschwasserbrunnen => "BR",
+            WaterPointSymbol.Zisterne => "ZI",
+            WaterPointSymbol.OffenesGewaesser => "OW",
+            _ => "UH",
+        };
+    }
+
     /// <summary>"DN 100", or "DN ?" when the Nennweite is unknown.</summary>
     public static string DiameterText(WaterPoint point)
     {
