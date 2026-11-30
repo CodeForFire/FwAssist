@@ -30,8 +30,8 @@ public sealed class Buchstabiertafel
     ];
 
     // The signs a Funkrufname, Kennzeichen or Hausnummer carries, said the same way in every table.
-    // Spelled out, a minus cannot be mistaken for the separator between code words, nor a slash for
-    // the one between typed words. Like the digits, they stay out of Entries.
+    // Spelled out, none of them can be mistaken for a separator in the spelled line. Like the digits,
+    // they stay out of Entries.
     private static readonly CodeWord[] Signs =
     [
         new("-", "Minus"),

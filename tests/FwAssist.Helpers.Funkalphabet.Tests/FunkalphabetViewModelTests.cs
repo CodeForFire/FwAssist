@@ -110,11 +110,11 @@ public class FunkalphabetViewModelTests
     [InlineData("", "")]
     [InlineData("a", "Anton")]
     [InlineData("hlf", "Heinrich · Ludwig · Friedrich")]
-    [InlineData("ab c", "Anton · Berta / Cäsar")]
-    [InlineData("  a   b  ", "Anton / Berta")]
+    [InlineData("ab c", "Anton · Berta | Cäsar")]
+    [InlineData("  a   b  ", "Anton | Berta")]
     [InlineData("a-b", "Anton · Minus · Berta")]
     [InlineData("a/b", "Anton · Schrägstrich · Berta")]
-    [InlineData("40/1 (b)", "vier · null · Schrägstrich · eins / Klammer auf · Berta · Klammer zu")]
+    [InlineData("40/1 (b)", "vier · null · Schrägstrich · eins | Klammer auf · Berta · Klammer zu")]
     public void The_spelling_reads_as_one_line(string text, string expected)
     {
         var vm = new FunkalphabetViewModel(_settings) { Text = text };
