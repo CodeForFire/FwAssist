@@ -34,6 +34,58 @@
                  IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
       <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Veröffentlicht unter der MIT-Lizenz." />
       <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Copyright (C) 2026 Christian Arlt" />
+
+      <!-- The licence texts of FwAssist and of everything it ships from others (#42). They fold out
+           here rather than on a page of their own, because the arrow in the title bar always goes
+           to the overview. The texts stay verbatim, in their own language. -->
+      <StackPanel Spacing="8">
+        <ToggleButton x:Name="LicencesToggle" Classes="group-header" IsChecked="{Binding ShowLicences}"
+                      AutomationProperties.Name="Lizenzen">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0" Classes="overline" VerticalAlignment="Center" Text="LIZENZEN" />
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding ShowLicences}"
+                      Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !ShowLicences}"
+                      Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+          </Grid>
+        </ToggleButton>
+        <StackPanel x:Name="Licences" Spacing="8" IsVisible="{Binding ShowLicences}">
+          <TextBlock Classes="secondary" TextWrapping="Wrap"
+                     Text="FwAssist und alles, was die App von anderen enthält, mit den Lizenztexten im Original." />
+          <ItemsControl ItemsSource="{Binding Licences}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LicenceComponentViewModel">
+                <Border Background="{DynamicResource SurfaceRaisedBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,0,8">
+                  <StackPanel Spacing="2">
+                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Name}" />
+                    <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Licence}" />
+                    <ItemsControl ItemsSource="{Binding Documents}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LicenceDocumentViewModel">
+                          <StackPanel>
+                            <ToggleButton Classes="group-header" IsChecked="{Binding IsOpen}"
+                                          AutomationProperties.Name="{Binding Title, StringFormat='Lizenztext {0}'}">
+                              <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="mono" VerticalAlignment="Center" Text="{Binding Title}" />
+                                <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding IsOpen}"
+                                          Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+                                <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !IsOpen}"
+                                          Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+                              </Grid>
+                            </ToggleButton>
+                            <SelectableTextBlock Classes="mono" TextWrapping="Wrap" Text="{Binding Text}"
+                                                 IsVisible="{Binding IsOpen}" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </StackPanel>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

@@ -18,4 +18,12 @@
     <InternalsVisibleTo Include="FwAssist.AppLogic.Tests" />
   </ItemGroup>
 
+  <!-- The licence texts of the about page's LIZENZEN section (#42), verbatim. FwAssist's own LICENSE
+       and the fonts' OFL.txt are linked from where they live, so the app cannot show a stale copy. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Licences\Texts\*" Exclude="Licences\Texts\README.md" LogicalName="FwAssist.Licences.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="FwAssist.Licences.FwAssist-LICENSE" />
+    <EmbeddedResource Include="..\FwAssist.Ui\Assets\Fonts\OFL.txt" LogicalName="FwAssist.Licences.Fonts-OFL.txt" />
+  </ItemGroup>
+
 </Project>

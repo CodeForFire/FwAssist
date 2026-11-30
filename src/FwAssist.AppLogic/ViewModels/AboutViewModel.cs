@@ -1,10 +1,14 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FwAssist.AppLogic.Licences;
 using FwAssist.AppLogic.Services;
 
 namespace FwAssist.AppLogic.ViewModels;
 
-/// <summary>Which version this is, whose project it is, and where its source lives.</summary>
+/// <summary>
+/// Which version this is, whose project it is, where its source lives, and the licence texts of
+/// FwAssist and of everything it ships from others (#42), folded until asked for.
+/// </summary>
 public sealed partial class AboutViewModel : ObservableObject
 {
     public const string PageTitle = "Über FwAssist";
@@ -21,6 +25,14 @@ public sealed partial class AboutViewModel : ObservableObject
     }
 
     public string VersionText { get; }
+
+    /// <summary>FwAssist first, then everything the APK ships from others.</summary>
+    public IReadOnlyList<LicenceComponentViewModel> Licences { get; } =
+        [.. ThirdPartyLicences.Components.Select(c => new LicenceComponentViewModel(c))];
+
+    /// <summary>Whether the LIZENZEN section is unfolded.</summary>
+    [ObservableProperty]
+    private bool _showLicences;
 
     public string RepositoryText { get; init; } = "https://www.github.com/codeforfire/FwAssist";
 

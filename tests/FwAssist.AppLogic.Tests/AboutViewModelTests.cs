@@ -1,3 +1,4 @@
+using FwAssist.AppLogic.Licences;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Testing;
 
@@ -101,4 +102,39 @@ public class AboutViewModelTests
     [Fact]
     public void Null_links_are_refused() =>
         Assert.Throws<ArgumentNullException>(() => new AboutViewModel(null!, "1.2.3"));
+
+    [Fact]
+    public void The_licences_are_folded_and_list_every_component_fwassist_first()
+    {
+        var about = About();
+
+        Assert.False(about.ShowLicences);
+        Assert.Equal(ThirdPartyLicences.Components.Select(c => c.Name), about.Licences.Select(l => l.Name));
+        Assert.Equal(ThirdPartyLicences.Components.Select(c => c.Licence), about.Licences.Select(l => l.Licence));
+        Assert.Equal("FwAssist", about.Licences[0].Name);
+        Assert.Equal(["LICENSE"], about.Licences[0].Documents.Select(d => d.Title));
+    }
+
+    [Fact]
+    public void A_licence_text_is_read_when_first_opened_and_kept_when_folded()
+    {
+        var document = About().Licences[0].Documents[0];
+        Assert.False(document.IsOpen);
+        Assert.Equal(string.Empty, document.Text);
+
+        document.IsOpen = true;
+
+        Assert.Equal(ThirdPartyLicences.Read(ThirdPartyLicences.Components[0].Documents[0]), document.Text);
+        Assert.Contains("Permission is hereby granted, free of charge", document.Text, StringComparison.Ordinal);
+        document.IsOpen = false;
+        Assert.NotEmpty(document.Text);
+    }
+
+    [Fact]
+    public void A_missing_licence_text_says_which()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => ThirdPartyLicences.Read(new LicenceDocument("X", "Missing.txt")));
+
+        Assert.Equal("The licence text Missing.txt is not embedded.", error.Message);
+    }
 }

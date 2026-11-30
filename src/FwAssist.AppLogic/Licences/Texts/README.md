@@ -1,0 +1,29 @@
+# Licence texts shipped in the app
+
+The about page's LIZENZEN section (#42) shows these files verbatim. Each is a byte-for-byte copy of
+its origin; git normalises the line endings to LF. Do not edit them: replace them from the origin.
+
+| File | Origin |
+|---|---|
+| `Avalonia-licence.md` | `licence.md` of [AvaloniaUI/Avalonia](https://github.com/AvaloniaUI/Avalonia); the packages carry no licence file |
+| `MicroCom-LICENSE` | `LICENSE` of [kekekeks/MicroCom](https://github.com/kekekeks/MicroCom); the package carries no licence file |
+| `CommunityToolkit.Mvvm-License.md`, `CommunityToolkit.Mvvm-ThirdPartyNotices.txt` | NuGet package `CommunityToolkit.Mvvm` |
+| `SkiaSharp-LICENSE.txt` | NuGet packages `SkiaSharp`, `HarfBuzzSharp` and their `NativeAssets` (identical) |
+| `SkiaSharp-THIRD-PARTY-NOTICES.txt` | NuGet packages `SkiaSharp.NativeAssets.Android` and `HarfBuzzSharp.NativeAssets.Android` (identical) |
+| `Xamarin-LICENSE.md` | every `Xamarin.*` NuGet package (identical) |
+| `AndroidX-THIRD-PARTY-NOTICES.txt` | NuGet packages `Xamarin.AndroidX.*` and `Xamarin.Google.Guava.ListenableFuture` |
+| `Kotlin.StdLib-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.Kotlin.StdLib` |
+| `KotlinX-THIRD-PARTY-NOTICES.txt` | NuGet packages `Xamarin.KotlinX.*` |
+| `JSpecify-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.JSpecify` |
+| `Jetbrains.Annotations-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.Jetbrains.Annotations` |
+| `DotNet-LICENSE.TXT` | workload packs `Microsoft.NETCore.App.Runtime.Mono.android-*` and `Microsoft.Android.Runtime.*` (identical) |
+| `DotNet-THIRD-PARTY-NOTICES.TXT` | workload pack `Microsoft.NETCore.App.Runtime.Mono.android-*` |
+| `DotNetAndroid-THIRD-PARTY-NOTICES.TXT` | workload pack `Microsoft.Android.Runtime.*` |
+
+FwAssist's own `LICENSE` and the fonts' `src/FwAssist.Ui/Assets/Fonts/OFL.txt` are embedded from
+where they live, not copied here.
+
+`ThirdPartyLicencesTests` compares every file that comes from a NuGet package with that package's
+copy whenever the package is restored, as it is in CI. When a Dependabot bump changes a text, that
+test names the file: copy the new version over it. The workload packs and the repositories above
+are not checked; refresh those by hand when the .NET SDK or Avalonia moves a major version.

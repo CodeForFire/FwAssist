@@ -1,5 +1,6 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using FwAssist.Composition;
@@ -42,6 +43,14 @@ public class AutomationPropertiesTests
         phone.Shell.Home.OpenAboutCommand.Execute(null);
         PhoneRender.Settle();
         problems.AddRange(Unnamed(phone.Window).Select(p => "Info: " + p));
+
+        // The LIZENZEN section folded out, with a text open (#42).
+        var licences = phone.Window.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.Name == "LicencesToggle");
+        licences.IsChecked = true;
+        PhoneRender.Settle();
+        phone.Window.GetVisualDescendants().OfType<ToggleButton>().First(b => b.Name != "LicencesToggle").IsChecked = true;
+        PhoneRender.Settle();
+        problems.AddRange(Unnamed(phone.Window).Select(p => "Info, Lizenzen: " + p));
 
         Assert.Empty(problems);
     }
