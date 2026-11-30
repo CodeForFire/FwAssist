@@ -91,7 +91,7 @@ public class FunkalphabetViewModelTests
         Assert.True(vm.IsNato);
         Assert.False(vm.IsAlt);
         Assert.False(vm.IsDin2022);
-        Assert.Equal("Alfa - Bravo", vm.SpelledText);
+        Assert.Equal("Alfa · Bravo", vm.SpelledText);
         Assert.Equal(Buchstabiertafel.Nato.Entries, vm.Entries);
         Assert.Contains(nameof(vm.IsNato), changed);
         Assert.Contains(nameof(vm.SpelledText), changed);
@@ -109,9 +109,12 @@ public class FunkalphabetViewModelTests
     [Theory]
     [InlineData("", "")]
     [InlineData("a", "Anton")]
-    [InlineData("hlf", "Heinrich - Ludwig - Friedrich")]
-    [InlineData("ab c", "Anton - Berta / Cäsar")]
-    [InlineData("  a   b  ", "Anton / Berta")]
+    [InlineData("hlf", "Heinrich · Ludwig · Friedrich")]
+    [InlineData("ab c", "Anton · Berta | Cäsar")]
+    [InlineData("  a   b  ", "Anton | Berta")]
+    [InlineData("a-b", "Anton · Minus · Berta")]
+    [InlineData("a/b", "Anton · Schrägstrich · Berta")]
+    [InlineData("40/1 (b)", "vier · null · Schrägstrich · eins | Klammer auf · Berta · Klammer zu")]
     public void The_spelling_reads_as_one_line(string text, string expected)
     {
         var vm = new FunkalphabetViewModel(_settings) { Text = text };

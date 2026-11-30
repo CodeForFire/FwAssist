@@ -29,13 +29,26 @@ public sealed class Buchstabiertafel
         new("9", "neun"),
     ];
 
+    // The signs a Funkrufname, Kennzeichen or Hausnummer carries, said the same way in every table.
+    // Spelled out, none of them can be mistaken for a separator in the spelled line. Like the digits,
+    // they stay out of Entries.
+    private static readonly CodeWord[] Signs =
+    [
+        new("-", "Minus"),
+        new("/", "Schrägstrich"),
+        new("(", "Klammer auf"),
+        new(")", "Klammer zu"),
+    ];
+
     // Sch before S and Ch before C: the longest match wins.
     private readonly List<CodeWord> _longestFirst;
 
     private Buchstabiertafel(IReadOnlyList<CodeWord> entries)
     {
         Entries = entries;
-        _longestFirst = entries.Concat(Digits).OrderByDescending(e => e.Symbol.Length).ToList();
+
+        // Stryker disable once Linq : runs only in the static initializers of Alt, Din2022 and Nato, before a mutant is switched on; the digit, sign and Sch tests cover it.
+        _longestFirst = entries.Concat(Digits).Concat(Signs).OrderByDescending(e => e.Symbol.Length).ToList();
     }
 
     public static Buchstabiertafel Alt { get; } = new(
@@ -148,8 +161,8 @@ public sealed class Buchstabiertafel
     public IReadOnlyList<CodeWord> Entries { get; }
 
     /// <summary>
-    /// The text as it is said: one code word per letter, one word per digit, a sign as itself, and
-    /// one <see cref="CodeWord.Gap"/> between words.
+    /// The text as it is said: one code word per letter, one word per digit, minus, slash or bracket,
+    /// any other sign as itself, and one <see cref="CodeWord.Gap"/> between words.
     /// </summary>
     public IReadOnlyList<CodeWord> Spell(string text)
     {

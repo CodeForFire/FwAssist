@@ -19,8 +19,12 @@ public sealed partial class FunkalphabetViewModel : ObservableObject
     private const string Din2022Value = "din2022";
     private const string NatoValue = "nato";
 
-    private const string CodeWordSeparator = " - ";
-    private const string WordSeparator = " / ";
+    // A middle dot, not " - ": a typed minus is spelled out, and the two must not look alike.
+    private const string CodeWordSeparator = " · ";
+
+    // A vertical bar, not " / ": a typed slash is spelled Schrägstrich, and a bar is no sign a
+    // Funkrufname, Kennzeichen or Hausnummer carries.
+    private const string WordSeparator = " | ";
 
     private readonly IHelperSettings _settings;
 
@@ -77,7 +81,7 @@ public sealed partial class FunkalphabetViewModel : ObservableObject
 
     public bool HasSpelling => Spelled.Count > 0;
 
-    /// <summary>The spelling as one line that wraps: " - " between code words, " / " between typed words.</summary>
+    /// <summary>The spelling as one line that wraps: " · " between code words, " | " between typed words.</summary>
     public string SpelledText
     {
         get

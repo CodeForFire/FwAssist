@@ -297,7 +297,7 @@ public class DemoFlowRenderTests
         PhoneRender.Settle();
 
         Assert.Contains("BOS (DIN 5009:1983)", Texts(phone.Window));
-        Assert.Equal("Schule - Ludwig - Anton - Ulrich - Charlotte", SpelledLine(phone.Window));
+        Assert.Equal("Schule · Ludwig · Anton · Ulrich · Charlotte", SpelledLine(phone.Window));
 
         phone.Capture("04-funkalphabet.png");
 
@@ -310,7 +310,7 @@ public class DemoFlowRenderTests
         Assert.False(alt.IsChecked);
         Assert.Contains("DIN 5009:2022", Texts(phone.Window));
         Assert.Equal(
-            "Salzwedel - Chemnitz - Hamburg - Leipzig - Aachen - Unna - Chemnitz - Hamburg",
+            "Salzwedel · Chemnitz · Hamburg · Leipzig · Aachen · Unna · Chemnitz · Hamburg",
             SpelledLine(phone.Window));
 
         var nato = phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(b => b.Name == "NatoTable");
@@ -321,7 +321,7 @@ public class DemoFlowRenderTests
         Assert.True(nato.IsChecked);
         Assert.Contains("NATO", Texts(phone.Window));
         Assert.Equal(
-            "Sierra - Charlie - Hotel - Lima - Alfa - Uniform - Charlie - Hotel",
+            "Sierra · Charlie · Hotel · Lima · Alfa · Uniform · Charlie · Hotel",
             SpelledLine(phone.Window));
 
         var clear = phone.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ClearButton");
