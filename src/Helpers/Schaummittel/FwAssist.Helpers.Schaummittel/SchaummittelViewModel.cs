@@ -8,12 +8,15 @@ using FwAssist.Core;
 namespace FwAssist.Helpers.Schaummittel;
 
 /// <summary>
-/// The Schaummittel-Rechner in both directions. VORRAT works out what the supplies make, RAUM what a
-/// room needs. Everything is kept in <see cref="IHelperSettings"/> as it is typed: an Einsatz does
-/// not wait for a phone that was killed in the background.
+/// The Schaummittel-Rechner in both directions, each named after the answer it gives. BENÖTIGTES
+/// MATERIAL (<see cref="IsRaum"/>) works out what a room needs and comes first, because that is the
+/// more frequent question. MAX. MÖGLICHES VOLUMEN (<see cref="IsVorrat"/>) works out what the supplies
+/// fill. Everything is kept in <see cref="IHelperSettings"/> as it is typed: an Einsatz does not wait
+/// for a phone that was killed in the background.
 /// </summary>
 public sealed partial class SchaummittelViewModel : ObservableObject
 {
+    // The key and its "True"/"False" are permanent: a mode stored before the rename opens the same mode.
     private const string RaumKey = SchaummittelModule.HelperId + ".raum";
     private const string SupplyError = "Von 0,1 bis 1.000.000 l möglich.";
     private const string MeterError = "Von 0,1 bis 1.000 m möglich.";
@@ -27,7 +30,9 @@ public sealed partial class SchaummittelViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
-        _isRaum = bool.TryParse(settings.Get(RaumKey), out var raum) && raum;
+
+        // Nothing stored, or nothing readable, opens the room.
+        _isRaum = !bool.TryParse(settings.Get(RaumKey), out var raum) || raum;
 
         Zumischrate = Field(new("zumischrate", "Zumischrate in %", MinAmount, 50m, "Von 0,1 bis 50 % möglich.", "3"));
         Verschaeumungszahl = Field(new("verschaeumungszahl", "Verschäumungszahl", 1m, 1000m, "Von 1 bis 1.000 möglich."));
