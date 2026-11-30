@@ -10,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.Helpers;
+using FwAssist.AppLogic.Licences;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
@@ -150,6 +151,39 @@ public class DemoFlowRenderTests
         Assert.True(privacy.Bounds.Height >= 48, $"the privacy link is {privacy.Bounds.Height} high");
 
         phone.Capture("11-info.png");
+    }
+
+    // The MIT text and every shipped licence can be read in the app, folded out in place (#42).
+    [AvaloniaFact]
+    public void The_about_page_folds_out_the_licences_and_shows_a_text_verbatim()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Home.OpenAboutCommand.Execute(null);
+        PhoneRender.Settle();
+        var toggle = phone.Window.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.Name == "LicencesToggle");
+        Assert.True(toggle.Bounds.Height >= 48, $"LIZENZEN is {toggle.Bounds.Height} high");
+        Assert.False(Named(phone, "Licences").IsEffectivelyVisible);
+
+        Tap(phone, toggle);
+
+        var licences = Named(phone, "Licences");
+        Assert.True(licences.IsEffectivelyVisible);
+        var texts = VisibleTexts(licences);
+        Assert.All(ThirdPartyLicences.Components, c => Assert.Contains(c.Name, texts));
+        var documents = licences.GetVisualDescendants().OfType<ToggleButton>().ToList();
+        Assert.Equal(ThirdPartyLicences.Components.Sum(c => c.Documents.Count), documents.Count);
+        Assert.All(documents, d => Assert.True(d.Bounds.Height >= 48, $"{AutomationProperties.GetName(d)} is {d.Bounds.Height} high"));
+        Assert.Equal("Lizenztext LICENSE", AutomationProperties.GetName(documents[0]));
+
+        Tap(phone, documents[0]);
+
+        var text = licences.GetVisualDescendants().OfType<SelectableTextBlock>().Single(t => t.IsEffectivelyVisible);
+        Assert.Equal(ThirdPartyLicences.Read(ThirdPartyLicences.Components[0].Documents[0]), text.Text);
+        Assert.True(text.Bounds.Right <= licences.Bounds.Width, "The licence text runs off the screen.");
+        var scroller = phone.Window.GetVisualDescendants().OfType<ScrollViewer>().First(s => s.IsEffectivelyVisible);
+        scroller.Offset = new Vector(0, toggle.TranslatePoint(default, (Visual)scroller.Content!)?.Y ?? 0);
+        PhoneRender.Settle();
+        phone.Capture("lizenzen.png");
     }
 
     [AvaloniaFact]
