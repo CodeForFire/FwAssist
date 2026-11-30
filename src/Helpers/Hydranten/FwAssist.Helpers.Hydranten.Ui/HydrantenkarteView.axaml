@@ -56,6 +56,25 @@
       <Setter Property="Width" Value="22" />
       <Setter Property="Height" Value="22" />
     </Style>
+    <!-- The compass is always there, so it is found before it is needed. On a north-up map there is
+         nothing to turn back, but the needle still says where north is, so it stays fully drawn. -->
+    <Style Selector="Button#Kompass:disabled">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button#Kompass:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource SurfaceTopBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+    </Style>
+    <!-- North is the filled red half, south the hollow one: the shape tells them apart, not only the colour. -->
+    <Style Selector="Panel.nadel">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    </Style>
+    <Style Selector="Panel.nadel > Path">
+      <Setter Property="StrokeThickness" Value="1.5" />
+      <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
     <!-- Where MEIN STANDORT found the phone: a blue dot, never taken for the red ESt pin. -->
     <Style Selector="Ellipse.standort-dot">
       <Setter Property="Width" Value="18" />
@@ -144,6 +163,17 @@
       </Border>
 
       <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="8,8,8,28" Spacing="8">
+        <!-- Turns with the map, so its red tip always points north; tapping it turns the map north up. -->
+        <Button x:Name="Kompass" Classes="zoom" Command="{Binding Map.FaceNorthCommand}"
+                AutomationProperties.Name="Karte nach Norden ausrichten">
+          <Panel x:Name="Nadel" Classes="nadel">
+            <Panel.RenderTransform>
+              <RotateTransform Angle="{Binding Map.Rotation}" />
+            </Panel.RenderTransform>
+            <Path Data="M15,1 L21,15 L9,15 Z" Fill="{StaticResource SignalBrush}" Stroke="{StaticResource SignalBrush}" />
+            <Path Data="M9,15 L21,15 L15,29 Z" Stroke="{StaticResource TextPrimaryBrush}" />
+          </Panel>
+        </Button>
         <!-- Drawn for this app: a ring with four ticks and a centre dot, filled even-odd. -->
         <Button x:Name="Standort" Classes="zoom" Command="{Binding StandortZeigenCommand}"
                 IsVisible="{Binding CanGuide}" AutomationProperties.Name="Mein Standort">

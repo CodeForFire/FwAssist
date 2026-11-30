@@ -6,8 +6,10 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.Helpers;
+using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
 using FwAssist.Helpers.DekonPlatz;
@@ -1075,6 +1077,34 @@ public class DemoFlowRenderTests
         Assert.False(phone.Location.IsRunning);
 
         phone.Capture("standort.png");
+    }
+
+    // The compass turns with the map and is always there; a tap on it brings north back up (#107).
+    [AvaloniaFact]
+    public void The_compass_needle_turns_with_the_map_and_a_tap_turns_the_map_north_up()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenHydrantenkarte(phone);
+        var kompass = Named(phone, "Kompass");
+        var nadel = Assert.IsType<RotateTransform>(Named(phone, "Nadel").RenderTransform);
+
+        Assert.True(kompass.IsEffectivelyVisible);
+        Assert.Equal("Karte nach Norden ausrichten", AutomationProperties.GetName(kompass));
+        Assert.True(kompass.Bounds.Bottom <= Named(phone, "Standort").Bounds.Top, "The compass sits above MEIN STANDORT.");
+        Assert.True(kompass.Bounds.Height >= 48, "The compass is at least 48 dp.");
+        Assert.Equal(0, nadel.Angle, precision: 3);
+
+        vm.Map.ChangeViewCommand.Execute(new MapViewChange(vm.Map.Center, vm.Map.Zoom, 300));
+        PhoneRender.Settle();
+        Assert.Equal(300, nadel.Angle, precision: 3);
+        phone.Capture("kompass-gedreht.png");
+
+        Tap(phone, kompass);
+
+        Assert.Equal(0, vm.Map.Rotation, precision: 3);
+        Assert.Equal(0, nadel.Angle, precision: 3);
+        Assert.True(kompass.IsEffectivelyVisible);
+        phone.Capture("kompass-norden.png");
     }
 
     // Tapped where they are drawn, so nothing laid over the map may catch the tap instead (#68).
