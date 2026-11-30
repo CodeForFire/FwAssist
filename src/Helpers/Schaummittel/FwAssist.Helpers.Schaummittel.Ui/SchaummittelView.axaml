@@ -11,12 +11,6 @@
       <Setter Property="Padding" Value="4,0" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
-    <!-- A mode's label wraps rather than being cut short at 412 dp; the TextBlock would otherwise
-         take the body font from the global TextBlock style instead of the RadioButton's. -->
-    <Style Selector="RadioButton.mode TextBlock">
-      <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
     <!-- Only the box: the label and the error are wider than the number. -->
     <Style Selector="ContentControl.short TextBox">
       <Setter Property="Width" Value="64" />
@@ -24,29 +18,29 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- A form scrolls, so the soft keyboard leaves the field being typed into visible. -->
+  <!-- The two directions are tabs at the top, under the title bar, as in every helper with pages
+       (#100), outside the form so they never scroll away. Each is named after the answer it gives,
+       the more frequent one first; a label too long for half of 412 dp wraps. The form scrolls, so
+       the soft keyboard leaves the field being typed into visible. -->
   <DockPanel Margin="16">
+    <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
+      <UniformGrid Columns="2">
+        <RadioButton x:Name="RaumMode" Classes="tab" GroupName="Mode"
+                     AutomationProperties.Name="Benötigtes Material"
+                     IsChecked="{Binding IsRaum}">
+          <TextBlock Text="BENÖTIGTES MATERIAL" />
+        </RadioButton>
+        <RadioButton x:Name="VorratMode" Classes="tab" GroupName="Mode"
+                     AutomationProperties.Name="Max. mögliches Volumen"
+                     IsChecked="{Binding IsVorrat}">
+          <TextBlock Text="MAX. MÖGLICHES VOLUMEN" />
+        </RadioButton>
+      </UniformGrid>
+    </Border>
     <Button x:Name="ResetButton" DockPanel.Dock="Bottom" Margin="0,12,0,0" HorizontalAlignment="Stretch"
             Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
     <ScrollViewer x:Name="Form">
       <StackPanel Spacing="12">
-        <!-- RadioButtons: a screen reader hears which direction is selected. Each is named after the
-             answer it gives, the more frequent one first. -->
-        <Grid ColumnDefinitions="*,*">
-          <RadioButton x:Name="RaumMode" Grid.Column="0" Classes="mode" GroupName="Mode"
-                       HorizontalAlignment="Stretch"
-                       AutomationProperties.Name="Benötigtes Material"
-                       IsChecked="{Binding IsRaum}">
-            <TextBlock Text="BENÖTIGTES MATERIAL" />
-          </RadioButton>
-          <RadioButton x:Name="VorratMode" Grid.Column="1" Classes="mode" GroupName="Mode"
-                       HorizontalAlignment="Stretch"
-                       AutomationProperties.Name="Max. mögliches Volumen"
-                       IsChecked="{Binding IsVorrat}">
-            <TextBlock Text="MAX. MÖGLICHES VOLUMEN" />
-          </RadioButton>
-        </Grid>
-
         <!-- These two hold a short number, so their presets share the row. The label is wider than
              the field and the error can be too, so both keep the whole width. -->
         <StackPanel Spacing="4">

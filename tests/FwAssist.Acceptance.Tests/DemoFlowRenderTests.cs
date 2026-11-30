@@ -376,8 +376,8 @@ public class DemoFlowRenderTests
         var raum = phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(b => b.Name == "RaumMode");
         var vorrat = phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(b => b.Name == "VorratMode");
         Assert.True(raum.IsChecked);
-        Assert.Equal(0, Grid.GetColumn(raum));
-        Assert.Equal(1, Grid.GetColumn(vorrat));
+        var tabs = Assert.IsType<UniformGrid>(raum.Parent);
+        Assert.Equal([raum, vorrat], tabs.Children);
         Assert.Equal(["BENÖTIGTES MATERIAL"], VisibleTexts(raum));
         Assert.Equal(["MAX. MÖGLICHES VOLUMEN"], VisibleTexts(vorrat));
 
@@ -404,7 +404,9 @@ public class DemoFlowRenderTests
         phone.Window.Width = 320;
         OpenSchaummittel(phone);
 
-        foreach (var mode in phone.Window.GetVisualDescendants().OfType<RadioButton>().Where(b => b.Classes.Contains("mode")))
+        var modes = phone.Window.GetVisualDescendants().OfType<RadioButton>().Where(b => b.Classes.Contains("tab")).ToList();
+        Assert.Equal(2, modes.Count);
+        foreach (var mode in modes)
         {
             var label = mode.GetVisualDescendants().OfType<TextBlock>().Single();
             Assert.True(label.Bounds.Right <= mode.Bounds.Width, $"{label.Text} runs {label.Bounds.Right} into {mode.Bounds.Width}");

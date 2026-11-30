@@ -130,6 +130,13 @@ first and checked on a tablet second (`make emulator-tablet`).
 
 - **Gloves and one hand.** Every control is at least 48 dp (`ControlHeight` in
   `Theme/Tokens.axaml`). The primary action sits at the bottom, in thumb reach.
+- **Pages of a helper are tabs at the top.** A helper with several pages shows
+  them as secondary tabs, text only, the selected one underlined, in the same
+  place in every helper: directly under the title bar, outside the scrolling
+  content. Every tab stays visible; a strip that does not fit one row at 412 dp
+  takes a second. Use `Border.tabs` with `RadioButton.tab` from
+  `Theme/Styles.axaml`, docked first at the top of the root `DockPanel`.
+  `TabStripTests` lists every helper that has them (#100).
 - **Daylight.** Use the token colours, and never carry meaning by colour alone.
 - **No hover, no right click, no keyboard shortcuts.** Nothing may depend on
   them. A long press is not discoverable either; use a visible button.

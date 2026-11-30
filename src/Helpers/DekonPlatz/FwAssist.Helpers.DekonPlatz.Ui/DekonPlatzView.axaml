@@ -19,23 +19,21 @@
     <ui:DrawingTemplate />
   </UserControl.DataTemplates>
 
-  <!-- The Stufe switch sits at the bottom, in thumb reach. RadioButtons: a screen reader hears which
-       Stufe is selected. -->
+  <!-- The Stufen are tabs at the top, under the title bar, as in every helper with pages (#100). -->
   <DockPanel Margin="16">
-    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,8,*,8,*" Margin="0,12,0,0">
-      <RadioButton x:Name="StufeEins" Grid.Column="0" GroupName="Stufe" Content="STUFE I"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsStufeEins}"
-                   IsCheckedChanged="OnStufeChanged" />
-      <RadioButton x:Name="StufeZwei" Grid.Column="2" GroupName="Stufe" Content="STUFE II"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsStufeZwei}"
-                   IsCheckedChanged="OnStufeChanged" />
-      <RadioButton x:Name="StufeDrei" Grid.Column="4" GroupName="Stufe" Content="STUFE III"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsStufeDrei}"
-                   IsCheckedChanged="OnStufeChanged" />
-    </Grid>
+    <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
+      <UniformGrid Columns="3">
+        <RadioButton x:Name="StufeEins" Classes="tab" GroupName="Stufe" Content="STUFE I"
+                     IsChecked="{Binding IsStufeEins}"
+                     IsCheckedChanged="OnStufeChanged" />
+        <RadioButton x:Name="StufeZwei" Classes="tab" GroupName="Stufe" Content="STUFE II"
+                     IsChecked="{Binding IsStufeZwei}"
+                     IsCheckedChanged="OnStufeChanged" />
+        <RadioButton x:Name="StufeDrei" Classes="tab" GroupName="Stufe" Content="STUFE III"
+                     IsChecked="{Binding IsStufeDrei}"
+                     IsCheckedChanged="OnStufeChanged" />
+      </UniformGrid>
+    </Border>
 
     <ScrollViewer x:Name="Scroller">
       <StackPanel Spacing="20">
