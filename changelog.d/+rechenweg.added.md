@@ -1,1 +1,0 @@
-The Schaummittel-Rechner and the Strahlenschutz TKZ-Rechner show below their result how it is calculated, worked through with the values entered, and each step now goes on from the rounded figure on screen, so RAUM may ask for a litre more Wasser than before (#103).

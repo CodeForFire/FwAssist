@@ -1,1 +1,0 @@
-The Schaummittel Rechner opens on the room and names its two modes after the answer they give, BENÖTIGTES MATERIAL first and MAX. MÖGLICHES VOLUMEN second, instead of VORRAT and RAUM; a mode chosen before still opens (#102).

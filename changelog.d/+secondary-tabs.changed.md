@@ -1,1 +1,0 @@
-Helpers with several pages now show them as secondary tabs under the title bar, in the same place in every helper and all visible at once, instead of radio buttons at the bottom or inside the form (#100).
