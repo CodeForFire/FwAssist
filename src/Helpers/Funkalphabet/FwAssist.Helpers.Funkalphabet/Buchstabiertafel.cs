@@ -46,6 +46,8 @@ public sealed class Buchstabiertafel
     private Buchstabiertafel(IReadOnlyList<CodeWord> entries)
     {
         Entries = entries;
+
+        // Stryker disable once Linq : runs only in the static initializers of Alt, Din2022 and Nato, before a mutant is switched on; the digit, sign and Sch tests cover it.
         _longestFirst = entries.Concat(Digits).Concat(Signs).OrderByDescending(e => e.Symbol.Length).ToList();
     }
 
