@@ -6,24 +6,58 @@ using FwAssist.Core;
 namespace FwAssist.Helpers.Stoppuhr;
 
 /// <summary>
-/// The demo helper: start, stop, zurücksetzen. Small on purpose: it exists to prove the shell, the
-/// launcher icon and the ticker end to end, and to be the pattern the next helper copies.
+/// Start, stop, zurücksetzen, and the times a run is held to (#99): the Zeitansagen and Höchstzeit
+/// of a Leistungsprüfung, the user's own Zeitmarken, or none. A mark reached rings the
+/// <see cref="IAttentionSignal"/> and says which mark it was; past the Höchstzeit the time turns red
+/// and says ZEIT ÜBERSCHRITTEN. Every check reads the clock, so a mark passed while the phone slept
+/// rings once when it wakes. The chosen Vorgabe and the own times are kept in
+/// <see cref="IHelperSettings"/>; the running time is not.
 /// </summary>
 public sealed partial class StoppuhrViewModel : ObservableObject
 {
+    public const string UeberschrittenText = "ZEIT ÜBERSCHRITTEN";
+
+    private const string VorgabeKey = StoppuhrModule.HelperId + ".vorgabe";
+    private const string HoechstzeitKey = StoppuhrModule.HelperId + ".hoechstzeit";
+    private const string MarkenKey = StoppuhrModule.HelperId + ".zeitmarken";
+
     private readonly TimeProvider _time;
     private readonly ITicker _ticker;
+    private readonly IHelperSettings _settings;
+    private readonly IAttentionSignal? _signal;
     private StopwatchState _state = StopwatchState.Zero;
     private IDisposable? _tick;
+    private VorgabeOption _selected;
+    private Zeitvorgabe _vorgabe = Zeitvorgabe.Ohne;
+    private Zeitmarkenlauf _lauf = new(Zeitvorgabe.Ohne, TimeSpan.Zero);
 
-    public StoppuhrViewModel(TimeProvider time, ITicker ticker)
+    public StoppuhrViewModel(TimeProvider time, ITicker ticker, IHelperSettings? settings = null, IAttentionSignal? signal = null)
     {
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(ticker);
         _time = time;
         _ticker = ticker;
+        _settings = settings ?? new InMemoryHelperSettings();
+        _signal = signal;
         _display = Formatting.Duration(TimeSpan.Zero);
+        _hoechstzeit = _settings.Get(HoechstzeitKey) ?? string.Empty;
+        _marken = _settings.Get(MarkenKey) ?? string.Empty;
+
+        Vorgaben =
+        [
+            .. Leistungspruefung.Vorgaben.Select(v => new VorgabeOption(v.Id, v.Label, v.Title, Select)),
+            new VorgabeOption(EigeneZeiten.Id, "EIGENE", "Eigene Zeitmarken", Select),
+            new VorgabeOption(Zeitvorgabe.Ohne.Id, Zeitvorgabe.Ohne.Label, Zeitvorgabe.Ohne.Title, Select),
+        ];
+
+        // An id no option has, from an older or damaged file, opens without marks.
+        var stored = _settings.Get(VorgabeKey);
+        _selected = Vorgaben.FirstOrDefault(o => string.Equals(o.Id, stored, StringComparison.Ordinal)) ?? Vorgaben[^1];
+        _selected.IsSelected = true;
     }
+
+    /// <summary>The selector: the Leistungsprüfungen, then EIGENE, then OHNE.</summary>
+    public IReadOnlyList<VorgabeOption> Vorgaben { get; }
 
     [ObservableProperty]
     private string _display;
@@ -34,6 +68,63 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     private bool _isRunning;
 
     public string StartStopLabel => IsRunning ? "STOPP" : "START";
+
+    /// <summary>The last mark reached, e.g. "01:30 – Wasser am Verteiler"; empty before the first.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMarke))]
+    private string _marke = string.Empty;
+
+    public bool HasMarke => Marke.Length > 0;
+
+    [ObservableProperty]
+    private bool _isUeberschritten;
+
+    [ObservableProperty]
+    private bool _isEigene;
+
+    /// <summary>The own Höchstzeit as typed, m:ss; empty for none.</summary>
+    [ObservableProperty]
+    private string _hoechstzeit;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasHoechstzeitError))]
+    private string _hoechstzeitError = string.Empty;
+
+    public bool HasHoechstzeitError => HoechstzeitError.Length > 0;
+
+    /// <summary>The own Zeitmarken as typed, e.g. "1:30 Wasser am Verteiler, 2:00".</summary>
+    [ObservableProperty]
+    private string _marken;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMarkenError))]
+    private string _markenError = string.Empty;
+
+    public bool HasMarkenError => MarkenError.Length > 0;
+
+    /// <summary>What the chosen Vorgabe is, in words.</summary>
+    [ObservableProperty]
+    private string _vorgabeTitle = string.Empty;
+
+    /// <summary>Its times, e.g. "Höchstzeit 03:10 · Zeitmarken 01:00, 02:00, 03:00"; empty for none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasVorgabeTimes))]
+    private string _vorgabeTimes = string.Empty;
+
+    public bool HasVorgabeTimes => VorgabeTimes.Length > 0;
+
+    /// <summary>When to start the clock, for a Leistungsprüfung; empty otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLeistungspruefung))]
+    private string _vorgabeStart = string.Empty;
+
+    /// <summary>Whether a Leistungsprüfung is chosen, which shows its start, its Quelle and its exceptions.</summary>
+    public bool IsLeistungspruefung => VorgabeStart.Length > 0;
+
+    [ObservableProperty]
+    private string _vorgabeSource = string.Empty;
+
+    public static string Abweichungen => Leistungspruefung.Abweichungen;
 
     [RelayCommand]
     private void StartStop()
@@ -63,10 +154,96 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     private void Reset()
     {
         _state = StopwatchState.Zero;
+        _lauf = new Zeitmarkenlauf(_vorgabe, TimeSpan.Zero);
         Refresh();
     }
 
-    private void Refresh() => Display = Formatting.Duration(_state.ElapsedAt(Now()));
+    partial void OnHoechstzeitChanged(string value)
+    {
+        _settings.Set(HoechstzeitKey, value);
+        ApplyVorgabe();
+    }
+
+    partial void OnMarkenChanged(string value)
+    {
+        _settings.Set(MarkenKey, value);
+        ApplyVorgabe();
+    }
+
+    private void Select(VorgabeOption option)
+    {
+        _selected = option;
+        foreach (var other in Vorgaben.Where(o => !ReferenceEquals(o, option)))
+        {
+            other.IsSelected = false;
+        }
+
+        _settings.Set(VorgabeKey, option.Id);
+        IsEigene = string.Equals(option.Id, EigeneZeiten.Id, StringComparison.Ordinal);
+        ApplyVorgabe();
+    }
+
+    // Builds the chosen Vorgabe and follows it from the time already run: switching mid-run rings
+    // for nothing that lies behind. An own entry that does not read leaves out only that part.
+    private void ApplyVorgabe()
+    {
+        HoechstzeitError = string.Empty;
+        MarkenError = string.Empty;
+        if (IsEigene)
+        {
+            if (!EigeneZeiten.TryParseHoechstzeit(Hoechstzeit, out var hoechstzeit))
+            {
+                HoechstzeitError = EigeneZeiten.HoechstzeitError;
+            }
+
+            if (!EigeneZeiten.TryParseMarken(Marken, out var marken, out var error))
+            {
+                MarkenError = error;
+            }
+
+            _vorgabe = EigeneZeiten.Vorgabe(hoechstzeit, marken);
+        }
+        else
+        {
+            _vorgabe = Leistungspruefung.Vorgaben.FirstOrDefault(v => string.Equals(v.Id, _selected.Id, StringComparison.Ordinal)) ?? Zeitvorgabe.Ohne;
+        }
+
+        VorgabeTitle = _selected.Name;
+        VorgabeTimes = Times(_vorgabe);
+        VorgabeStart = _vorgabe.Start;
+        VorgabeSource = _vorgabe.Source;
+        _lauf = new Zeitmarkenlauf(_vorgabe, _state.ElapsedAt(Now()));
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        var elapsed = _state.ElapsedAt(Now());
+        Display = Formatting.Duration(elapsed);
+        if (_lauf.Advance(elapsed))
+        {
+            _signal?.Play();
+        }
+
+        Marke = _lauf.Erreicht is { } erreicht ? $"{Formatting.Duration(erreicht.At)} – {erreicht.Text}" : string.Empty;
+        IsUeberschritten = _lauf.IsUeberschritten;
+    }
+
+    private static string Times(Zeitvorgabe vorgabe)
+    {
+        var parts = new List<string>(2);
+        if (vorgabe.Hoechstzeit is { } hoechstzeit)
+        {
+            parts.Add($"Höchstzeit {Formatting.Duration(hoechstzeit)}");
+        }
+
+        if (vorgabe.Marken.Count > 0)
+        {
+            parts.Add($"Zeitmarken {string.Join(", ", vorgabe.Marken.Select(m => Formatting.Duration(m.At)))}");
+        }
+
+        return string.Join(" · ", parts);
+    }
 
     // The monotonic clock as a span since its own arbitrary zero: only differences mean anything.
     private TimeSpan Now() => _time.GetElapsedTime(0, _time.GetTimestamp());

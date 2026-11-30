@@ -21,6 +21,7 @@ using FwAssist.Helpers.Kennzeichnungen.Ui;
 using FwAssist.Helpers.RthLandeplatz;
 using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
+using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Strahlenschutz;
 
 namespace FwAssist.Acceptance.Tests;
@@ -173,6 +174,37 @@ public class DemoFlowRenderTests
         Assert.True(phone.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "HomeButton").IsVisible);
 
         phone.Capture("02-stoppuhr.png");
+    }
+
+    // Past the Höchstzeit the time turns red and says so in words; the last Zeitansage stays on screen (#99).
+    [AvaloniaFact]
+    public void The_stoppuhr_holds_a_leistungspruefung_to_its_zeitansagen_and_hoechstzeit()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(StoppuhrModule.HelperId);
+        PhoneRender.Settle();
+        var brand = phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(b => Equals(b.Content, "BRAND I"));
+        Assert.Equal(Leistungspruefung.Vorgaben[0].Title, AutomationProperties.GetName(brand));
+        Assert.True(brand.Bounds.Height >= 48, $"BRAND I is {brand.Bounds.Height} high");
+
+        brand.IsChecked = true;
+        PhoneRender.Settle();
+        var start = phone.Window.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, "START"));
+        start.Command?.Execute(null);
+        phone.Time.Advance(TimeSpan.FromSeconds(195));
+        phone.Ticker.Tick();
+        PhoneRender.Settle();
+
+        var texts = VisibleTexts(phone.Window);
+        Assert.Contains("03:15", texts);
+        Assert.Contains(StoppuhrViewModel.UeberschrittenText, texts);
+        Assert.Contains("03:00 – Zeitansage", texts);
+        Assert.Contains("Höchstzeit 03:10 · Zeitmarken 01:00, 02:00, 03:00", texts);
+        Assert.Contains(Leistungspruefung.Vorgaben[0].Start, texts);
+        var display = (TextBlock)Named(phone, "Display");
+        Assert.Equal(Color.Parse("#FF3D2E"), Assert.IsType<ISolidColorBrush>(display.Foreground, exactMatch: false).Color);
+
+        phone.Capture("24-stoppuhr-leistungspruefung.png");
     }
 
     [AvaloniaFact]

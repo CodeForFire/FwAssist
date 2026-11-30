@@ -50,7 +50,7 @@ GEFAHRGUT / CBRN
 • Dekon-Platz — Sofortmaßnahmen, Aufbau und Technik für die Dekon-Stufen I bis III
 
 ALLGEMEIN
-• Stoppuhr — Zeit messen, zum Beispiel bei einer Übung
+• Stoppuhr — Zeit messen, zum Beispiel bei einer Übung, auch mit den Zeitansagen und der Höchstzeit der Leistungsprüfung Brand oder THL
 • Buchstabieralphabet — Wörter für den Funk buchstabieren, mit der alten Tafel, nach DIN 5009:2022 oder mit dem NATO-Alphabet
 
 Weitere Helfer folgen. Ideen dafür sammeln wir offen auf GitHub.
