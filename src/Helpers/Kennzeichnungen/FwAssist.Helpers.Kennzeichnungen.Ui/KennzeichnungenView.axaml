@@ -74,8 +74,8 @@
     <!-- A Gefahrnummer or a UN-Nummer is typed as read off the plate, so the keyboard may not correct it. -->
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,8,Auto">
       <TextBox x:Name="Search" Grid.Column="0" MaxLength="60"
-               PlaceholderText="Nummer oder Stichwort"
-               AutomationProperties.Name="Nummer von der Warntafel oder Stichwort"
+               PlaceholderText="Gefahrnummer oder Kennzeichnung"
+               AutomationProperties.Name="Gefahrnummer von der Warntafel oder Kennzeichnung suchen"
                TextInputOptions.ShowSuggestions="False"
                TextInputOptions.AutoCapitalization="False"
                Text="{Binding Query}" />

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -1207,6 +1208,30 @@ public class DemoFlowRenderTests
 
         Assert.True(Named(phone, "NoHits").IsEffectivelyVisible);
         Assert.Empty(Named(phone, "Entries").GetVisualDescendants().OfType<PictureImage>());
+    }
+
+    // "Nummer" alone did not say which number to type (#108).
+    [AvaloniaFact]
+    public void The_kennzeichnungen_search_asks_for_a_gefahrnummer_or_a_kennzeichnung_in_full()
+    {
+        var phone = new PhoneRender();
+        _ = OpenKennzeichnungen(phone);
+        var search = (TextBox)Named(phone, "Search");
+
+        const string Hint = "Gefahrnummer oder Kennzeichnung";
+        Assert.Equal(Hint, search.PlaceholderText);
+        Assert.Equal("Gefahrnummer von der Warntafel oder Kennzeichnung suchen", AutomationProperties.GetName(search));
+        var hint = search.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Hint && t.IsEffectivelyVisible);
+        var needed = new FormattedText(
+            Hint,
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            new Typeface(hint.FontFamily, hint.FontStyle, hint.FontWeight),
+            hint.FontSize,
+            null).Width;
+        var left = hint.TranslatePoint(default, search)?.X ?? throw new InvalidOperationException("The hint is not in the field.");
+        var room = search.Bounds.Width - search.Padding.Right - search.BorderThickness.Right - left;
+        Assert.True(needed <= room, $"the hint needs {needed} px, has {room}");
     }
 
     [AvaloniaFact]
