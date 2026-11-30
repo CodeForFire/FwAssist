@@ -30,14 +30,18 @@ public static class WaterPointMarkers
     // Where a flag has no text, the field alone, with this much white after it.
     private const double EmptyTextWidth = 2;
 
-    // How thick the outline of the chosen water point is, and how far its arrow keeps above it.
+    // How thick the outline of the chosen water point is.
     private const double SelectedOutline = 3.5;
-    private const double PointerGap = 3;
 
-    // The arrow over the chosen water point, its tip at the origin: a shaft and a head, so it reads as
-    // an arrow pointing at the marker and not as a second pin like the Einsatzstelle's.
-    private static readonly Geometry PointerShape = Geometry.Parse("M0,0 L-15,-16 L-6,-16 L-6,-32 L6,-32 L6,-16 L15,-16 Z");
-    private static readonly IPen PointerHalo = new ImmutablePen(Brushes.White, 3, lineJoin: PenLineJoin.Round);
+    // The Hydrantenschild over the chosen water point (#105): its height, the thickness of its blue
+    // frame, the room either side of its letters, how far it keeps above the marker, and how wide its
+    // shaft is where it leaves the sign. The shaft narrows from there to a point on the water point.
+    private const double SignHeight = 34;
+    private const double SignFrame = 3;
+    private const double SignPadding = 8;
+    private const double SignGap = 16;
+    private const double SignFontSize = 19;
+    private const double ShaftWidth = 9;
 
     private static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
     private static readonly IImmutableBrush Ink = new ImmutableSolidColorBrush(Color.FromRgb(0x21, 0x21, 0x21));
@@ -45,6 +49,8 @@ public static class WaterPointMarkers
     private static readonly IPen GlyphPen = new ImmutablePen(Brushes.White, 1.4, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
     private static readonly IPen BlockingBar = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromRgb(0xD3, 0x2F, 0x2F)), 2, lineCap: PenLineCap.Round);
     private static readonly Typeface Regular = new(FontFamily.Default);
+    private static readonly Typeface Bold = new(FontFamily.Default, weight: FontWeight.Bold);
+    private static readonly IPen SignHalo = new ImmutablePen(Brushes.White, 3, lineJoin: PenLineJoin.Round);
 
     /// <summary>A hydrant: fed from the Trinkwassernetz. 5.6:1 against the white body.</summary>
     public static IImmutableBrush MainsBrush { get; } = Solid(0xC6, 0x28, 0x28);
@@ -55,8 +61,12 @@ public static class WaterPointMarkers
     /// <summary>Außer Betrieb: the colour gone, whatever the source.</summary>
     public static IImmutableBrush OutOfServiceBrush { get; } = Solid(0x8A, 0x91, 0x99);
 
-    /// <summary>The arrow over the chosen water point: the app's signal red, on a day and a night map alike.</summary>
-    public static IImmutableBrush PointerBrush { get; } = Solid(0xFF, 0x3D, 0x2E);
+    /// <summary>
+    /// The Hydrantenschild over the chosen water point: a darker blue than an independent source's,
+    /// 8.6:1 against its white face. Never the signal red, which is the Einsatzstelle's. Its white
+    /// face and contour carry it over the day map's light water and the night map's dark water alike.
+    /// </summary>
+    public static IImmutableBrush SignBrush { get; } = Solid(0x0D, 0x47, 0xA1);
 
     /// <summary>UH: a lid with its key hole.</summary>
     public static Geometry UnterflurhydrantGlyph { get; } = Geometry.Parse(
@@ -153,12 +163,20 @@ public static class WaterPointMarkers
     /// <summary>
     /// Paints <paramref name="marker"/>; the one whose card is open is outlined thick in
     /// <paramref name="selection"/>, the map style's, so it shows on a day and a night map alike,
-    /// and a red arrow above points down at it, so it is found at a glance by its shape as well.
-    /// The marker itself keeps its white body on either: its numbers are read on white.
+    /// and a blue Hydrantenschild stands over it on a shaft whose point is the water point itself,
+    /// so it is found at a glance. The shaft runs behind the marker, so a flag's mast continues it.
+    /// The marker itself keeps its white body on either map: its numbers are read on white.
     /// </summary>
     internal static void Draw(DrawingContext context, Marker marker, IImmutableBrush selection)
     {
         var selected = new ImmutablePen(selection, SelectedOutline);
+        if (marker.SignText is not null)
+        {
+            var shaft = marker.Shaft;
+            context.DrawGeometry(null, SignHalo, shaft);
+            context.DrawGeometry(SignBrush, null, shaft);
+        }
+
         if (marker.Level == WaterPointDetailLevel.Punkt)
         {
             DrawDisc(context, marker, selected);
@@ -168,13 +186,13 @@ public static class WaterPointMarkers
             DrawFlag(context, marker, selected);
         }
 
-        if (marker.IsSelected)
+        if (marker.SignText is { } code)
         {
-            using (context.PushTransform(Matrix.CreateTranslation(marker.PointerTip.X, marker.PointerTip.Y)))
-            {
-                context.DrawGeometry(null, PointerHalo, PointerShape);
-                context.DrawGeometry(PointerBrush, null, PointerShape);
-            }
+            // A white face in a thick blue frame, the frame drawn just inside the sign's edge.
+            var sign = marker.Sign;
+            context.DrawRectangle(null, SignHalo, sign, 5, 5);
+            context.DrawRectangle(Brushes.White, new ImmutablePen(SignBrush, SignFrame), sign.Deflate(SignFrame / 2), 4, 4);
+            context.DrawText(code, new Point(sign.Center.X - (code.Width / 2), sign.Center.Y - (code.Height / 2)));
         }
     }
 
@@ -252,7 +270,7 @@ public static class WaterPointMarkers
     /// A water point's marker as laid out on the screen: the anchor <see cref="At"/>, and for a
     /// flag its <see cref="Body"/>, as wide as its longest line of text.
     /// </summary>
-    internal sealed record Marker(WaterPoint Point, WaterPointDetailLevel Level, Point At, bool IsSelected, Rect Body, double FieldWidth, FormattedText Primary, FormattedText? Secondary)
+    internal sealed record Marker(WaterPoint Point, WaterPointDetailLevel Level, Point At, bool IsSelected, Rect Body, double FieldWidth, FormattedText Primary, FormattedText? Secondary, FormattedText? SignText)
     {
         /// <summary>Whether the marker carries text a map name must keep clear of: every flag, no disc.</summary>
         public bool HasText => Level != WaterPointDetailLevel.Punkt;
@@ -264,14 +282,44 @@ public static class WaterPointMarkers
         public double TextLeft => Body.Left + FieldWidth + 5;
 
         /// <summary>
-        /// Where the tip of the chosen marker's arrow is: a little above the disc's outline, or above
-        /// the flag's coloured field, which stands right over the mast.
+        /// The chosen marker's Hydrantenschild: centred over the water point and clear above the
+        /// disc's outline or the flag's body, as wide as its letters. Empty for any other marker.
         /// </summary>
-        public Point PointerTip => HasText
-            ? new Point(Body.Left + (FieldWidth / 2), Body.Top - 1 - (SelectedOutline / 2) - PointerGap)
-            : new Point(At.X, At.Y - SelectedReach - PointerGap);
+        public Rect Sign
+        {
+            get
+            {
+                if (SignText is null)
+                {
+                    return default;
+                }
 
-        /// <summary>Everything the marker covers, with its contour, and for the chosen one its outline and arrow.</summary>
+                var width = Math.Ceiling(SignText.Width + (2 * (SignPadding + SignFrame)));
+                var bottom = (HasText ? Body.Top - 1 - (SelectedOutline / 2) : At.Y - SelectedReach) - SignGap;
+                return new Rect(At.X - (width / 2), bottom - SignHeight, width, SignHeight);
+            }
+        }
+
+        /// <summary>The Hydrantenschild's shaft: from the sign's foot down to a point on the water point.</summary>
+        public Geometry Shaft
+        {
+            get
+            {
+                var foot = Sign.Bottom;
+                var shaft = new StreamGeometry();
+                using (var path = shaft.Open())
+                {
+                    path.BeginFigure(new Point(At.X - (ShaftWidth / 2), foot), isFilled: true);
+                    path.LineTo(new Point(At.X + (ShaftWidth / 2), foot));
+                    path.LineTo(At);
+                    path.EndFigure(isClosed: true);
+                }
+
+                return shaft;
+            }
+        }
+
+        /// <summary>Everything the marker covers, with its contour, and for the chosen one its outline and Hydrantenschild.</summary>
         public Rect Bounds
         {
             get
@@ -279,7 +327,9 @@ public static class WaterPointMarkers
                 var bounds = HasText
                     ? Body.Union(new Rect(At.X, Body.Bottom, WaterPointLayer.MastWidth, At.Y - Body.Bottom)).Inflate(Halo)
                     : new Rect(At.X - Reach, At.Y - Reach, 2 * Reach, 2 * Reach);
-                return IsSelected ? bounds.Union(PointerShape.Bounds.Translate((Vector)PointerTip).Inflate(PointerHalo.Thickness / 2)) : bounds;
+                return SignText is null
+                    ? bounds
+                    : bounds.Union(Sign.Union(new Rect(At.X - (ShaftWidth / 2), Sign.Bottom, ShaftWidth, At.Y - Sign.Bottom)).Inflate(SignHalo.Thickness / 2));
             }
         }
 
@@ -291,9 +341,10 @@ public static class WaterPointMarkers
         public static Marker For(WaterPoint point, WaterPointDetailLevel level, Point at, bool isSelected)
         {
             var primaryText = WaterPointMarking.PrimaryText(point);
+            var sign = isSelected ? Text(WaterPointMarking.SignCode(point), SignFontSize, SignBrush, Bold) : null;
             if (WaterPointLayer.FlagFor(level) is not { } flag)
             {
-                return new Marker(point, level, at, isSelected, default, 0, Text(primaryText, 12, Ink), null);
+                return new Marker(point, level, at, isSelected, default, 0, Text(primaryText, 12, Ink), null, sign);
             }
 
             var fieldWidth = Math.Round(flag.BodyHeight * 0.9);
@@ -304,10 +355,10 @@ public static class WaterPointMarkers
             var textWidth = Math.Max(primary.Width, secondary?.Width ?? 0);
             var width = textWidth > 0 ? Math.Ceiling(fieldWidth + 5 + textWidth + 6) : fieldWidth + EmptyTextWidth;
             var body = new Rect(at.X, at.Y - flag.MastLength - flag.BodyHeight, width, flag.BodyHeight);
-            return new Marker(point, level, at, isSelected, body, fieldWidth, primary, secondary);
+            return new Marker(point, level, at, isSelected, body, fieldWidth, primary, secondary, sign);
         }
 
-        private static FormattedText Text(string text, double size, IImmutableBrush ink) =>
-            new(text, De, FlowDirection.LeftToRight, Regular, size, ink);
+        private static FormattedText Text(string text, double size, IImmutableBrush ink, Typeface? typeface = null) =>
+            new(text, De, FlowDirection.LeftToRight, typeface ?? Regular, size, ink);
     }
 }

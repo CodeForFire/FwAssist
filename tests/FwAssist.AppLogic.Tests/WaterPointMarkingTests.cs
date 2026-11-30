@@ -8,6 +8,17 @@ public class WaterPointMarkingTests
     private static readonly WaterPoint Hydrant = new(new GeoPoint(48.1785, 11.2555), WaterPointKind.Hydrant, "UH 100");
 
     [Theory]
+    [InlineData(WaterPointSymbol.Unterflurhydrant, "UH")]
+    [InlineData(WaterPointSymbol.Ueberflurhydrant, "ÜH")]
+    [InlineData(WaterPointSymbol.Wandhydrant, "WH")]
+    [InlineData(WaterPointSymbol.Saugstelle, "SS")]
+    [InlineData(WaterPointSymbol.Loeschwasserbrunnen, "BR")]
+    [InlineData(WaterPointSymbol.Zisterne, "ZI")]
+    [InlineData(WaterPointSymbol.OffenesGewaesser, "OW")]
+    public void The_hydrantenschild_carries_the_din_4066_letters_of_the_kind(WaterPointSymbol symbol, string code) =>
+        Assert.Equal(code, WaterPointMarking.SignCode(Hydrant with { Symbol = symbol }));
+
+    [Theory]
     [InlineData(100, "DN 100")]
     [InlineData(null, "DN ?")]
     public void A_hydrant_s_first_line_is_its_dn_or_a_question_mark(int? dn, string expected) =>

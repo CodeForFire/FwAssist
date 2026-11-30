@@ -29,8 +29,14 @@ public class MapCanvasControlTests
     private static readonly Color Red = Color.FromRgb(0xC6, 0x28, 0x28);
     private static readonly Color Blue = Color.FromRgb(0x15, 0x65, 0xC0);
 
-    // The arrow over the water point whose card is open: the app's signal red.
-    private static readonly Color Signal = Color.FromRgb(0xFF, 0x3D, 0x2E);
+    // The Hydrantenschild over the water point whose card is open: a dark blue, never the signal red.
+    private static readonly Color Schild = Color.FromRgb(0x0D, 0x47, 0xA1);
+
+    // At zoom 16 the flag's body is 20 px high on an 8 px mast above the point at (200, 150), its top
+    // at y = 122. The Hydrantenschild stands centred over x = 200 and clear above it, from about
+    // y = 69 to 103, and its shaft runs from there down to the point (#105).
+    private static readonly PixelRect MediumSign = new(185, 70, 30, 33);
+    private static readonly PixelRect MediumShaft = new(198, 106, 5, 14);
 
     // A pixel inside a flag's coloured field at zoom 16, off its glyph: the body is 20 px high and
     // stands on an 8 px mast above the point at (200, 150).
@@ -311,28 +317,60 @@ public class MapCanvasControlTests
         Assert.True(Has(after, frameTop, Color.FromRgb(0x21, 0x21, 0x21)));
     }
 
-    // The flag's body is 20 px high on an 8 px mast above (200, 150); its coloured field is 18 px wide,
-    // so the arrow stands over x = 209 and ends a few pixels above the body's top at y = 122 (#69).
     [AvaloniaFact]
-    public void A_red_arrow_above_the_open_card_s_flag_points_down_at_it()
+    public void A_blue_hydrantenschild_stands_over_the_open_card_s_flag_on_a_shaft_down_to_it()
     {
         var hydrant = Hydrant();
         var (window, control, _) = ShowWaterPoints(WaterPointLayer.MediumMinZoom, hydrant);
-        var arrow = new PixelRect(204, 95, 10, 15);
         using (var before = window.CaptureRenderedFrame()!)
         {
-            Assert.False(Has(before, arrow, Signal));
+            Assert.False(Has(before, MediumSign, Schild));
+            Assert.False(Has(before, MediumShaft, Schild));
         }
 
         control.SelectedWaterPoint = hydrant;
         Dispatcher.UIThread.RunJobs();
 
         using var after = window.CaptureRenderedFrame()!;
-        Assert.True(Has(after, arrow, Signal));
+        Assert.True(Has(after, MediumSign, Schild));
+        Assert.True(Has(after, MediumSign, Colors.White));
+        Assert.True(Has(after, MediumShaft, Schild));
     }
 
     [AvaloniaFact]
-    public void Further_out_than_zoom_15_the_open_card_s_water_point_is_still_drawn_with_its_arrow()
+    public void The_hydrantenschild_stays_over_its_water_point_on_a_turned_map()
+    {
+        var hydrant = Hydrant();
+        var (window, control, viewport) = ShowWaterPoints(WaterPointLayer.MediumMinZoom, hydrant);
+        control.SelectedWaterPoint = hydrant;
+        viewport.ChangeViewCommand.Execute(new MapViewChange(Fuerstenfeldbruck, WaterPointLayer.MediumMinZoom, 90));
+        Dispatcher.UIThread.RunJobs();
+
+        using var frame = window.CaptureRenderedFrame()!;
+
+        Assert.True(Has(frame, MediumSign, Schild));
+        Assert.True(Has(frame, MediumShaft, Schild));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Over_water_the_hydrantenschild_keeps_its_white_face_and_blue_frame_by_day_and_night(bool night)
+    {
+        var hydrant = Hydrant();
+        var (window, control, _) = ShowWaterPoints(WaterPointLayer.MediumMinZoom, "water", hydrant);
+        control.IsNight = night;
+        control.SelectedWaterPoint = hydrant;
+        Dispatcher.UIThread.RunJobs();
+
+        using var frame = window.CaptureRenderedFrame()!;
+
+        Assert.True(Has(frame, MediumSign, Schild));
+        Assert.True(Has(frame, MediumSign, Colors.White));
+    }
+
+    [AvaloniaFact]
+    public void Further_out_than_zoom_15_the_open_card_s_water_point_is_still_drawn_with_its_hydrantenschild()
     {
         var chosen = Hydrant();
         var other = new WaterPoint(new GeoPoint(Fuerstenfeldbruck.Latitude, Fuerstenfeldbruck.Longitude + 0.002), WaterPointKind.Hydrant, "UH 80") { NominalDiameter = 80 };
@@ -343,7 +381,9 @@ public class MapCanvasControlTests
         using var frame = window.CaptureRenderedFrame()!;
 
         AssertNear(Red, PixelAt(frame, 200, 150));
-        Assert.True(Has(frame, new PixelRect(196, 110, 8, 15), Signal));
+
+        // The dot's chosen outline reaches about 10 px; the sign stands clear above it.
+        Assert.True(Has(frame, new PixelRect(185, 92, 30, 30), Schild));
         var (x, _) = WebMercator.ToWorldPixel(other.Position, WaterPointLayer.MinZoom - 1);
         var (centreX, _) = WebMercator.ToWorldPixel(Fuerstenfeldbruck, WaterPointLayer.MinZoom - 1);
         Assert.Equal(Land, PixelAt(frame, 200 + (int)Math.Round(x - centreX), 150));
@@ -548,9 +588,12 @@ public class MapCanvasControlTests
     private static WaterPoint Hydrant() =>
         new(Fuerstenfeldbruck, WaterPointKind.Hydrant, "UH 100") { NominalDiameter = 100 };
 
-    private static (Window Window, MapCanvasControl Control, MapViewport Viewport) ShowWaterPoints(int zoom, params WaterPoint[] points)
+    private static (Window Window, MapCanvasControl Control, MapViewport Viewport) ShowWaterPoints(int zoom, params WaterPoint[] points) =>
+        ShowWaterPoints(zoom, "earth", points);
+
+    private static (Window Window, MapCanvasControl Control, MapViewport Viewport) ShowWaterPoints(int zoom, string layer, params WaterPoint[] points)
     {
-        var (window, control, viewport) = Show(new SolidTiles());
+        var (window, control, viewport) = Show(new SolidTiles(layer));
         control.WaterPoints = points;
         viewport.ChangeViewCommand.Execute(new MapViewChange(Fuerstenfeldbruck, zoom));
         Dispatcher.UIThread.RunJobs();
