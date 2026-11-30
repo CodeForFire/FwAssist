@@ -41,18 +41,19 @@
     <ui:DrawingTemplate />
   </UserControl.DataTemplates>
 
-  <!-- The mode with its timeframe, the pilot's decision and the abort rule stay put while the steps
-       scroll under them, so none can be scrolled away. The mode switch sits at the bottom, in thumb reach. RadioButtons: a screen
-       reader hears which mode is selected, and the section headings say which phase a line is from. -->
+  <!-- TAG and NACHT are tabs at the top, under the title bar, as in every helper with pages (#100).
+       The mode with its timeframe, the pilot's decision and the abort rule stay put under them
+       while the steps scroll, so none can be scrolled away; the section headings say which phase a
+       line is from. -->
   <DockPanel Margin="16">
-    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,12,*" Margin="0,12,0,0">
-      <RadioButton x:Name="TagMode" Grid.Column="0" GroupName="Mode" Content="TAG"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsTag}" />
-      <RadioButton x:Name="NachtMode" Grid.Column="2" GroupName="Mode" Content="NACHT"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsNacht}" />
-    </Grid>
+    <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
+      <UniformGrid Columns="2">
+        <RadioButton x:Name="TagMode" Classes="tab" GroupName="Mode" Content="TAG"
+                     IsChecked="{Binding IsTag}" />
+        <RadioButton x:Name="NachtMode" Classes="tab" GroupName="Mode" Content="NACHT"
+                     IsChecked="{Binding IsNacht}" />
+      </UniformGrid>
+    </Border>
 
     <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
       <StackPanel Spacing="2">

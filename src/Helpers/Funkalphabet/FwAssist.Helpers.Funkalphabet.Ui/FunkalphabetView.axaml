@@ -3,21 +3,20 @@
              xmlns:vm="clr-namespace:FwAssist.Helpers.Funkalphabet;assembly=FwAssist.Helpers.Funkalphabet"
              x:Class="FwAssist.Helpers.Funkalphabet.Ui.FunkalphabetView"
              x:DataType="vm:FunkalphabetViewModel">
-  <!-- The field stays at the top and the list scrolls under it, so the soft keyboard never covers
-       what is being typed. The table switch sits at the bottom, in thumb reach. RadioButtons: a
-       screen reader hears which table is selected, and the line above the list names it in words. -->
+  <!-- The tables are tabs at the top, under the title bar, as in every helper with pages (#100); the
+       line above the list names the table in words. The field stays under them and the list
+       scrolls below, so the soft keyboard never covers what is being typed. -->
   <DockPanel Margin="16">
-    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,8,*,8,*" Margin="0,12,0,0">
-      <RadioButton x:Name="AltTable" Grid.Column="0" GroupName="Table" Content="BOS"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsAlt}" />
-      <RadioButton x:Name="Din2022Table" Grid.Column="2" GroupName="Table" Content="DIN 2022"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsDin2022}" />
-      <RadioButton x:Name="NatoTable" Grid.Column="4" GroupName="Table" Content="NATO"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsNato}" />
-    </Grid>
+    <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
+      <UniformGrid Columns="3">
+        <RadioButton x:Name="AltTable" Classes="tab" GroupName="Table" Content="BOS"
+                     IsChecked="{Binding IsAlt}" />
+        <RadioButton x:Name="Din2022Table" Classes="tab" GroupName="Table" Content="DIN 2022"
+                     IsChecked="{Binding IsDin2022}" />
+        <RadioButton x:Name="NatoTable" Classes="tab" GroupName="Table" Content="NATO"
+                     IsChecked="{Binding IsNato}" />
+      </UniformGrid>
+    </Border>
     <!-- A word on the radio is spelled as typed, so the keyboard may not correct it: HLF stays HLF. -->
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,8,Auto">
       <TextBox x:Name="Input" Grid.Column="0" MaxLength="40"

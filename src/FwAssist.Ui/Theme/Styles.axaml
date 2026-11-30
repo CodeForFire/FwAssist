@@ -350,6 +350,63 @@
   </Style>
 
   <!-- =========================================================
+       SECONDARY TABS — the pages of one helper (#100)
+       A helper with several pages docks a Border.tabs at the top of its root DockPanel, ahead of
+       everything else, holding a UniformGrid of RadioButton.tab: the same place in every helper,
+       directly under the title bar and outside the scrolling content. The Border cancels the
+       root's 16 px margin, so the strip runs edge to edge under the title bar. Every tab stays
+       visible: a strip that does not fit one row at 412 dp takes a second row of the grid.
+       RadioButtons, restyled as text with an underline: a screen reader still hears which tab is
+       selected.
+       ========================================================= -->
+  <Style Selector="Border.tabs">
+    <Setter Property="Margin" Value="-16,-16,-16,12" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="RadioButton.tab">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="TabUnderline" Background="Transparent" Padding="4,0"
+                MinHeight="{StaticResource ControlHeight}"
+                BorderBrush="Transparent" BorderThickness="0,0,0,3">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                            TextWrapping="Wrap" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="RadioButton.tab:checked">
+    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="RadioButton.tab:checked /template/ Border#TabUnderline">
+    <Setter Property="BorderBrush" Value="{StaticResource SignalBrush}" />
+  </Style>
+  <Style Selector="RadioButton.tab:focus-visible /template/ Border#TabUnderline">
+    <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
+  </Style>
+  <!-- The label is a TextBlock, made by the presenter or given as content, so the global TextBlock
+       style would set its font and colour: these set them back, centred when the label wraps. -->
+  <Style Selector="RadioButton.tab TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="RadioButton.tab:checked TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+  </Style>
+
+  <!-- =========================================================
        TOGGLESWITCH — on is ActiveColor, the "läuft / an" green, not Fluent's accent blue
        ========================================================= -->
   <Style Selector="ToggleSwitch:checked /template/ Border#SwitchKnobBounds">

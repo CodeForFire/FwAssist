@@ -37,39 +37,34 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- The field stays at the top and the list scrolls under it, so the soft keyboard never covers
-       what is being typed. The group switch sits at the bottom, in thumb reach. RadioButtons: a
-       screen reader hears which group is selected, and the line above the list names it in words. -->
+  <!-- The groups are tabs at the top, under the title bar, as in every helper with pages (#100); the
+       line above the list names the group in words. The field stays under them and the list
+       scrolls below, so the soft keyboard never covers what is being typed. -->
   <DockPanel Margin="16">
-    <!-- Six groups do not fit one row at 412 dp with glove-sized targets, so they take two of three.
-         The middle column is as wide as GEFAHRZETTEL needs, so the longest label stays whole at the
-         large text size; the outer columns, with shorter labels, share what is left. -->
-    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,8,Auto,8,*" RowDefinitions="Auto,4,Auto" Margin="0,12,0,0">
-      <RadioButton x:Name="WarntafelGroup" Grid.Column="0" GroupName="Gruppe" Content="WARNTAFEL"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsWarntafel}"
-                   IsCheckedChanged="OnGruppeChanged" />
-      <RadioButton x:Name="GefahrzettelGroup" Grid.Column="2" GroupName="Gruppe" Content="GEFAHRZETTEL"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsGefahrzettel}"
-                   IsCheckedChanged="OnGruppeChanged" />
-      <RadioButton x:Name="GhsGroup" Grid.Column="4" GroupName="Gruppe" Content="GHS"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsGhs}"
-                   IsCheckedChanged="OnGruppeChanged" />
-      <RadioButton x:Name="RohrleitungGroup" Grid.Row="2" Grid.Column="0" GroupName="Gruppe" Content="ROHR"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsRohrleitung}"
-                   IsCheckedChanged="OnGruppeChanged" />
-      <RadioButton x:Name="GasflascheGroup" Grid.Row="2" Grid.Column="2" GroupName="Gruppe" Content="GASFLASCHE"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsGasflasche}"
-                   IsCheckedChanged="OnGruppeChanged" />
-      <RadioButton x:Name="UnNummerGroup" Grid.Row="2" Grid.Column="4" GroupName="Gruppe" Content="UN-NUMMER"
-                   HorizontalAlignment="Stretch"
-                   IsChecked="{Binding IsUnNummer}"
-                   IsCheckedChanged="OnGruppeChanged" />
-    </Grid>
+    <!-- Six groups do not fit one row at 412 dp, so they take two rows of three: every tab stays
+         visible. -->
+    <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
+      <UniformGrid Columns="3">
+        <RadioButton x:Name="WarntafelGroup" Classes="tab" GroupName="Gruppe" Content="WARNTAFEL"
+                     IsChecked="{Binding IsWarntafel}"
+                     IsCheckedChanged="OnGruppeChanged" />
+        <RadioButton x:Name="GefahrzettelGroup" Classes="tab" GroupName="Gruppe" Content="GEFAHRZETTEL"
+                     IsChecked="{Binding IsGefahrzettel}"
+                     IsCheckedChanged="OnGruppeChanged" />
+        <RadioButton x:Name="GhsGroup" Classes="tab" GroupName="Gruppe" Content="GHS"
+                     IsChecked="{Binding IsGhs}"
+                     IsCheckedChanged="OnGruppeChanged" />
+        <RadioButton x:Name="RohrleitungGroup" Classes="tab" GroupName="Gruppe" Content="ROHR"
+                     IsChecked="{Binding IsRohrleitung}"
+                     IsCheckedChanged="OnGruppeChanged" />
+        <RadioButton x:Name="GasflascheGroup" Classes="tab" GroupName="Gruppe" Content="GASFLASCHE"
+                     IsChecked="{Binding IsGasflasche}"
+                     IsCheckedChanged="OnGruppeChanged" />
+        <RadioButton x:Name="UnNummerGroup" Classes="tab" GroupName="Gruppe" Content="UN-NUMMER"
+                     IsChecked="{Binding IsUnNummer}"
+                     IsCheckedChanged="OnGruppeChanged" />
+      </UniformGrid>
+    </Border>
 
     <!-- A Gefahrnummer or a UN-Nummer is typed as read off the plate, so the keyboard may not correct it. -->
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,8,Auto">

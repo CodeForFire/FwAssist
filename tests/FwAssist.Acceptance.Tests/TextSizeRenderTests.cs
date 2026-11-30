@@ -40,9 +40,9 @@ public partial class TextSizeRenderTests
         Assert.Equal(HeadingSize * scale, Named<TextBlock>(phone, "GefahrnummerMeaning").FontSize, precision: 3);
         Assert.Equal(BodySize * scale, Named<TextBox>(phone, "Search").FontSize, precision: 3);
 
-        // The group switch at the bottom keeps a glove-sized target and every label whole.
+        // The group tabs at the top keep a glove-sized target and every label whole.
         var group = Named<RadioButton>(phone, "WarntafelGroup");
-        Assert.True(group.Bounds.Height >= 48 - 0.5, $"The group switch is {group.Bounds.Height} high.");
+        Assert.True(group.Bounds.Height >= 48 - 0.5, $"The group tab is {group.Bounds.Height} high.");
         Assert.All(
             phone.Window.GetVisualDescendants().OfType<RadioButton>().Where(r => r.IsEffectivelyVisible)
                 .SelectMany(r => r.GetVisualDescendants().OfType<TextBlock>()),
