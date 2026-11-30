@@ -55,7 +55,7 @@ public class WaterPointsGeoJsonTests
             [
                 ("Bauart", "Überflur"), ("Durchmesser", "DN 150"), ("Druck", "4 bar"), ("Förderleistung", "1600 l/min"),
                 ("Kupplungen", "2"), ("Kupplungsart", "Storz"), ("Lage", "Gehweg"), ("Wasser aus", "Trinkwassernetz"),
-                ("Nummer", "H 17"), ("Betreiber", "Stadtwerke Musterstadt"), ("OSM", "node/10027951693"),
+                ("Nummer", "H 17"), ("Betreiber", "Stadtwerke Musterstadt"),
             ],
             point.Details.Select(d => (d.Label, d.Value)));
     }
@@ -73,14 +73,14 @@ public class WaterPointsGeoJsonTests
     }
 
     [Theory]
-    [InlineData("node/1; DROP")]
+    [InlineData("node/10027951693")]
+    [InlineData("way/2")]
     [InlineData("javascript:alert(1)")]
-    [InlineData("../node/1")]
-    public void An_OSM_reference_that_is_no_object_id_is_left_off_the_card(string osm)
+    public void The_OSM_reference_is_never_shown_on_the_card(string osm)
     {
         var point = Assert.Single(Points(Hydrant.Replace("node/1", osm, StringComparison.Ordinal)));
 
-        Assert.DoesNotContain(point.Details, d => d.Label == "OSM");
+        Assert.DoesNotContain(point.Details, d => d.Label == "OSM" || d.Value == osm);
     }
 
     [Theory]

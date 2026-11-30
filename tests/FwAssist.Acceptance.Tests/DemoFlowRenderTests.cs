@@ -926,6 +926,7 @@ public class DemoFlowRenderTests
         PhoneRender.Settle();
         Assert.True(Named(phone, "HydrantCard").IsVisible);
         Assert.Contains("DN 100", VisibleTexts(Named(phone, "HydrantCard")));
+        Assert.DoesNotContain("OSM", VisibleTexts(Named(phone, "HydrantCard")));
 
         phone.Capture("13-hydrantenkarte-hydrant.png");
     }
