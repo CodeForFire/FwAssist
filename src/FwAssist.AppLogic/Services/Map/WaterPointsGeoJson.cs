@@ -227,7 +227,6 @@ public static partial class WaterPointsGeoJson
         // A bare number gets its unit; "100 mm" or "DN100" is shown as it is.
         var diameter = Tag("fire_hydrant:diameter");
         var pressure = Tag("fire_hydrant:pressure");
-        var osm = Tag("osm");
         (string Label, string? Value)[] rows =
         [
             (WaterPointDetail.TypeLabel, HydrantType(Tag("fire_hydrant:type"))),
@@ -245,7 +244,6 @@ public static partial class WaterPointsGeoJson
             ("Betreiber", Tag("operator")),
             ("Zugang", Access(Tag("access"))),
             ("Zuletzt geprüft (OSM)", CheckDate(Tag("check_date") ?? Tag("survey:date"))),
-            ("OSM", osm is not null && OsmId().IsMatch(osm) ? osm : null),
         ];
         var details = new List<WaterPointDetail>();
         foreach (var (label, value) in rows)
@@ -315,9 +313,6 @@ public static partial class WaterPointsGeoJson
         var text = v.GetString()?.Trim();
         return string.IsNullOrEmpty(text) ? null : text.Length > maxLength ? text[..maxLength] : text;
     }
-
-    [GeneratedRegex(@"\A(?:node|way|relation)/[0-9]{1,15}\z", RegexOptions.CultureInvariant)]
-    private static partial Regex OsmId();
 
     [GeneratedRegex(@"\A(?<number>[0-9]{1,6}(?:[.,][0-9]{1,3})?)\s*(?<unit>m3|m³|cbm)?\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex VolumeValue();

@@ -32,11 +32,11 @@ internal static class FictionalRegionPack
 
     private const string WaterPoints = """
         {"type": "FeatureCollection", "features": [
-          {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.2549, 48.1788]}, "properties": {"emergency": "fire_hydrant", "fire_hydrant:type": "underground", "fire_hydrant:diameter": "100", "fire_hydrant:position": "lane"}},
-          {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.2566, 48.1781]}, "properties": {"emergency": "fire_hydrant", "fire_hydrant:type": "pillar", "fire_hydrant:diameter": "150", "fire_hydrant:position": "sidewalk", "couplings:diameters": "B;B;A"}},
-          {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.2537, 48.1776]}, "properties": {"emergency": "fire_hydrant", "fire_hydrant:type": "underground", "fire_hydrant:diameter": "80"}},
-          {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.2581, 48.1774]}, "properties": {"emergency": "suction_point", "name": "Musterbach"}},
-          {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.2560, 48.1792]}, "properties": {"emergency": "water_tank", "water_tank:volume": "100 m³", "access": "private"}}
+          {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.2549, 48.1788]}, "properties": {"emergency": "fire_hydrant", "osm": "node/900000001", "fire_hydrant:type": "underground", "fire_hydrant:diameter": "100", "fire_hydrant:position": "lane"}},
+          {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.2566, 48.1781]}, "properties": {"emergency": "fire_hydrant", "osm": "node/900000002", "fire_hydrant:type": "pillar", "fire_hydrant:diameter": "150", "fire_hydrant:position": "sidewalk", "couplings:diameters": "B;B;A"}},
+          {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.2537, 48.1776]}, "properties": {"emergency": "fire_hydrant", "osm": "node/900000003", "fire_hydrant:type": "underground", "fire_hydrant:diameter": "80"}},
+          {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.2581, 48.1774]}, "properties": {"emergency": "suction_point", "osm": "node/900000004", "name": "Musterbach"}},
+          {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.2560, 48.1792]}, "properties": {"emergency": "water_tank", "osm": "node/900000005", "water_tank:volume": "100 m³", "access": "private"}}
         ]}
         """;
 
