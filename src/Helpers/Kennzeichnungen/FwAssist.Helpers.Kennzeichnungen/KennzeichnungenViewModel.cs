@@ -119,12 +119,15 @@ public sealed partial class KennzeichnungenViewModel : ObservableObject
 
     public bool IsSearching => !string.IsNullOrWhiteSpace(Query);
 
-    /// <summary>What the field takes on this tab: a number only where the tab reads one.</summary>
+    /// <summary>Names the chosen tab, so the empty field says where it searches; a number only where the tab reads one.</summary>
     public string SearchHint => Gruppe switch
     {
-        KennzeichenGruppe.Warntafel => "Gefahrnummer oder Kennzeichnung",
+        KennzeichenGruppe.Gefahrzettel => "Gefahrzettel oder Klasse",
+        KennzeichenGruppe.Ghs => "GHS-Piktogramm oder Gefahr",
+        KennzeichenGruppe.Rohrleitung => "Rohrleitung oder Stoff",
+        KennzeichenGruppe.Gasflasche => "Gasflasche oder Gas",
         KennzeichenGruppe.UnNummer => "UN-Nummer oder Stoffname",
-        _ => "Kennzeichnung",
+        _ => "Gefahrnummer oder Warntafel",
     };
 
     /// <summary>

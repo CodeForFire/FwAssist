@@ -1278,28 +1278,35 @@ public class DemoFlowRenderTests
         Assert.Empty(Named(phone, "Entries").GetVisualDescendants().OfType<PictureImage>());
     }
 
-    // "Nummer" alone did not say which number to type (#108).
+    // "Nummer" alone did not say which number to type (#108); the hint names the chosen tab (#148)
+    // and has to fit the field in full on every one of them.
     [AvaloniaFact]
-    public void The_kennzeichnungen_search_asks_for_a_gefahrnummer_or_a_kennzeichnung_in_full()
+    public void The_kennzeichnungen_search_hint_names_the_chosen_tab_in_full()
     {
         var phone = new PhoneRender();
-        _ = OpenKennzeichnungen(phone);
+        var vm = OpenKennzeichnungen(phone);
         var search = (TextBox)Named(phone, "Search");
-
-        const string Hint = "Gefahrnummer oder Kennzeichnung";
-        Assert.Equal(Hint, search.PlaceholderText);
         Assert.Equal("In der gewählten Gruppe suchen", AutomationProperties.GetName(search));
-        var hint = search.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Hint && t.IsEffectivelyVisible);
-        var needed = new FormattedText(
-            Hint,
-            CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight,
-            new Typeface(hint.FontFamily, hint.FontStyle, hint.FontWeight),
-            hint.FontSize,
-            null).Width;
-        var left = hint.TranslatePoint(default, search)?.X ?? throw new InvalidOperationException("The hint is not in the field.");
-        var room = search.Bounds.Width - search.Padding.Right - search.BorderThickness.Right - left;
-        Assert.True(needed <= room, $"the hint needs {needed} px, has {room}");
+
+        foreach (var group in new[] { "WarntafelGroup", "GefahrzettelGroup", "GhsGroup", "RohrleitungGroup", "GasflascheGroup", "UnNummerGroup" })
+        {
+            ((RadioButton)Named(phone, group)).IsChecked = true;
+            PhoneRender.Settle();
+
+            var expected = vm.SearchHint;
+            Assert.Equal(expected, search.PlaceholderText);
+            var hint = search.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == expected && t.IsEffectivelyVisible);
+            var needed = new FormattedText(
+                expected,
+                CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight,
+                new Typeface(hint.FontFamily, hint.FontStyle, hint.FontWeight),
+                hint.FontSize,
+                null).Width;
+            var left = hint.TranslatePoint(default, search)?.X ?? throw new InvalidOperationException("The hint is not in the field.");
+            var room = search.Bounds.Width - search.Padding.Right - search.BorderThickness.Right - left;
+            Assert.True(needed <= room, $"{group}: the hint needs {needed} px, has {room}");
+        }
     }
 
     [AvaloniaFact]

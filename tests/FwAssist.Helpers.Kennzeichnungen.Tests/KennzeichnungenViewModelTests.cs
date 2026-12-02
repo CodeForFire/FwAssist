@@ -174,11 +174,13 @@ public class KennzeichnungenViewModelTests
     }
 
     [Theory]
-    [InlineData(KennzeichenGruppe.Warntafel, "Gefahrnummer oder Kennzeichnung")]
+    [InlineData(KennzeichenGruppe.Warntafel, "Gefahrnummer oder Warntafel")]
+    [InlineData(KennzeichenGruppe.Gefahrzettel, "Gefahrzettel oder Klasse")]
+    [InlineData(KennzeichenGruppe.Ghs, "GHS-Piktogramm oder Gefahr")]
+    [InlineData(KennzeichenGruppe.Rohrleitung, "Rohrleitung oder Stoff")]
+    [InlineData(KennzeichenGruppe.Gasflasche, "Gasflasche oder Gas")]
     [InlineData(KennzeichenGruppe.UnNummer, "UN-Nummer oder Stoffname")]
-    [InlineData(KennzeichenGruppe.Ghs, "Kennzeichnung")]
-    [InlineData(KennzeichenGruppe.Gasflasche, "Kennzeichnung")]
-    public void The_search_hint_follows_the_group(KennzeichenGruppe gruppe, string hint)
+    public void The_search_hint_names_the_chosen_group(KennzeichenGruppe gruppe, string hint)
     {
         var vm = new KennzeichnungenViewModel(_settings) { Gruppe = gruppe };
 
