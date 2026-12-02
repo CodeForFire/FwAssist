@@ -69,8 +69,8 @@
     <!-- A Gefahrnummer or a UN-Nummer is typed as read off the plate, so the keyboard may not correct it. -->
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,8,Auto">
       <TextBox x:Name="Search" Grid.Column="0" MaxLength="60"
-               PlaceholderText="Gefahrnummer oder Kennzeichnung"
-               AutomationProperties.Name="Gefahrnummer von der Warntafel oder Kennzeichnung suchen"
+               PlaceholderText="{Binding SearchHint}"
+               AutomationProperties.Name="In der gewählten Gruppe suchen"
                TextInputOptions.ShowSuggestions="False"
                TextInputOptions.AutoCapitalization="False"
                Text="{Binding Query}" />
@@ -101,7 +101,7 @@
                    IsVisible="{Binding HasEntries}" />
         <TextBlock x:Name="GroupNote" Classes="line" IsVisible="{Binding HasGroupNote}" Text="{Binding GroupNote}" />
         <TextBlock x:Name="NoHits" Classes="line" IsVisible="{Binding HasNoHits}"
-                   Text="Nichts gefunden. Anderes Stichwort versuchen oder die Gruppe unten wählen." />
+                   Text="In dieser Gruppe nichts gefunden. Anderes Stichwort oder oben eine andere Gruppe wählen." />
 
         <ItemsControl x:Name="Entries" ItemsSource="{Binding Entries}">
           <ItemsControl.ItemsPanel>

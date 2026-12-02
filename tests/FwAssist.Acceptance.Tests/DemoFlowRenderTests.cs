@@ -1288,7 +1288,7 @@ public class DemoFlowRenderTests
 
         const string Hint = "Gefahrnummer oder Kennzeichnung";
         Assert.Equal(Hint, search.PlaceholderText);
-        Assert.Equal("Gefahrnummer von der Warntafel oder Kennzeichnung suchen", AutomationProperties.GetName(search));
+        Assert.Equal("In der gewählten Gruppe suchen", AutomationProperties.GetName(search));
         var hint = search.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Hint && t.IsEffectivelyVisible);
         var needed = new FormattedText(
             Hint,
@@ -1338,7 +1338,7 @@ public class DemoFlowRenderTests
         ((TextBox)Named(phone, "Search")).Text = "1203";
         PhoneRender.Settle();
         var texts = VisibleTexts(phone.Window);
-        Assert.False(Named(phone, "GroupNote").IsEffectivelyVisible);
+        Assert.True(Named(phone, "GroupNote").IsEffectivelyVisible);
         Assert.False(Named(phone, "GefahrnummerCard").IsEffectivelyVisible);
         Assert.Contains("33", texts);
         Assert.Contains("1203", texts);
