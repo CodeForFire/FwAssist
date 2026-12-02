@@ -7,12 +7,12 @@ using FwAssist.Core;
 namespace FwAssist.Helpers.Kennzeichnungen;
 
 /// <summary>
-/// A picture reference in three groups with one search field above it. The field takes either the
-/// upper number of a Warntafel, which is read digit by digit, or a word, which searches every group
-/// at once: a crew that does not recognise a marking does not know its group either. The same field
-/// takes the lower number, the UN-Nummer: four digits find the Stoff in ADR Tabelle A, and a word
-/// searches its Benennungen too. The group is kept in <see cref="IHelperSettings"/>; the search is
-/// not, it is typed and read in the same breath.
+/// A picture reference in groups, one tab each, with one search field above it that searches only
+/// the chosen tab (#148): the tab is where the crew says what it is looking at. On the Warntafel tab
+/// the field also takes the upper number, which is read digit by digit; on the UN-Nummer tab it takes
+/// the lower number, and four digits find the Stoff in ADR Tabelle A, while a word searches its
+/// Benennungen. The group is kept in <see cref="IHelperSettings"/>; the search is not, it is typed
+/// and read in the same breath.
 /// </summary>
 public sealed partial class KennzeichnungenViewModel : ObservableObject
 {
@@ -50,13 +50,23 @@ public sealed partial class KennzeichnungenViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(Entries))]
     [NotifyPropertyChangedFor(nameof(ListTitle))]
     [NotifyPropertyChangedFor(nameof(HasEntries))]
+    [NotifyPropertyChangedFor(nameof(HasNoHits))]
+    [NotifyPropertyChangedFor(nameof(Gefahrnummer))]
+    [NotifyPropertyChangedFor(nameof(HasGefahrnummer))]
+    [NotifyPropertyChangedFor(nameof(GefahrnummerMeaning))]
+    [NotifyPropertyChangedFor(nameof(GefahrnummerNotes))]
+    [NotifyPropertyChangedFor(nameof(Stoffe))]
+    [NotifyPropertyChangedFor(nameof(HasStoffe))]
+    [NotifyPropertyChangedFor(nameof(StoffeTitle))]
+    [NotifyPropertyChangedFor(nameof(HasMoreStoffe))]
+    [NotifyPropertyChangedFor(nameof(MoreStoffeNote))]
+    [NotifyPropertyChangedFor(nameof(SearchHint))]
     private KennzeichenGruppe _gruppe;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Entries))]
     [NotifyPropertyChangedFor(nameof(ListTitle))]
     [NotifyPropertyChangedFor(nameof(IsSearching))]
-    [NotifyPropertyChangedFor(nameof(HasGroupNote))]
     [NotifyPropertyChangedFor(nameof(HasNoHits))]
     [NotifyPropertyChangedFor(nameof(HasEntries))]
     [NotifyPropertyChangedFor(nameof(Gefahrnummer))]
@@ -109,6 +119,17 @@ public sealed partial class KennzeichnungenViewModel : ObservableObject
 
     public bool IsSearching => !string.IsNullOrWhiteSpace(Query);
 
+    /// <summary>Names the chosen tab, so the empty field says where it searches; a number only where the tab reads one.</summary>
+    public string SearchHint => Gruppe switch
+    {
+        KennzeichenGruppe.Gefahrzettel => "Gefahrzettel oder Klasse",
+        KennzeichenGruppe.Ghs => "GHS-Piktogramm oder Gefahr",
+        KennzeichenGruppe.Rohrleitung => "Rohrleitung oder Stoff",
+        KennzeichenGruppe.Gasflasche => "Gasflasche oder Gas",
+        KennzeichenGruppe.UnNummer => "UN-Nummer oder Stoffname",
+        _ => "Gefahrnummer oder Warntafel",
+    };
+
     /// <summary>
     /// What a colour code cannot promise, said above the group that relies on one: EN 1089-3's
     /// introduction makes the Gefahrgutaufkleber the binding mark, and TRGS 201 Anhang 3 gives its
@@ -125,24 +146,15 @@ public sealed partial class KennzeichnungenViewModel : ObservableObject
         _ => string.Empty,
     };
 
-    /// <summary>Only on the group's own page: a search mixes groups, and the note would mislabel half of it.</summary>
-    public bool HasGroupNote => !IsSearching && GroupNote.Length > 0;
+    /// <summary>Shown during a search too: the hits are the group's own, and its caveat still holds.</summary>
+    public bool HasGroupNote => GroupNote.Length > 0;
 
-    /// <summary>While searching: the hits of every group. Otherwise: the chosen group.</summary>
+    /// <summary>The chosen group, narrowed to the hits while searching.</summary>
     public IReadOnlyList<Kennzeichen> Entries =>
-        IsSearching ? Kennzeichenkatalog.All.Where(Matches).ToArray() : Kennzeichenkatalog.Of(Gruppe);
+        IsSearching ? Kennzeichenkatalog.Of(Gruppe).Where(Matches).ToArray() : Kennzeichenkatalog.Of(Gruppe);
 
-    /// <summary>Above the list, so a crew always knows whether it reads a group or a search.</summary>
-    public string ListTitle => IsSearching
-        ? "TREFFER IN ALLEN GRUPPEN"
-        : Gruppe switch
-        {
-            KennzeichenGruppe.Gefahrzettel => "GEFAHRZETTEL UND KENNZEICHEN (ADR)",
-            KennzeichenGruppe.Ghs => "GHS-PIKTOGRAMME (CLP, VERPACKUNG UND ARBEITSPLATZ)",
-            KennzeichenGruppe.Rohrleitung => "ROHRLEITUNGEN NACH DEM DURCHFLUSSSTOFF",
-            KennzeichenGruppe.Gasflasche => "GASFLASCHEN: FARBE DER SCHULTER (EN 1089-3)",
-            _ => "WARNTAFELN UND KENNZEICHEN AM FAHRZEUG",
-        };
+    /// <summary>Above the list, so a crew always knows which group it reads and whether it is a search.</summary>
+    public string ListTitle => IsSearching ? "TREFFER: " + GroupHeading : GroupHeading;
 
     /// <summary>False only for a search that finds nothing, such as a Gefahrnummer: no heading over an empty list.</summary>
     public bool HasEntries => Entries.Count > 0;
@@ -150,8 +162,12 @@ public sealed partial class KennzeichnungenViewModel : ObservableObject
     /// <summary>A search that is neither a number nor found anywhere says so instead of an empty page.</summary>
     public bool HasNoHits => IsSearching && Gefahrnummer is null && Entries.Count == 0 && !HasStoffe;
 
-    /// <summary>The query read as the upper number of a Warntafel, or <see langword="null"/> when it is none.</summary>
-    public Gefahrnummer? Gefahrnummer => Gefahrnummern.TryRead(Query, out var number) ? number : null;
+    /// <summary>
+    /// The query read as the upper number of a Warntafel, or <see langword="null"/> when it is none or
+    /// another tab is chosen.
+    /// </summary>
+    public Gefahrnummer? Gefahrnummer =>
+        Gruppe == KennzeichenGruppe.Warntafel && Gefahrnummern.TryRead(Query, out var number) ? number : null;
 
     public bool HasGefahrnummer => Gefahrnummer is not null;
 
@@ -209,7 +225,18 @@ public sealed partial class KennzeichnungenViewModel : ObservableObject
         ? "Nur die ersten " + Count(MaxStoffe) + " Stoffe. Genauer suchen, um die übrigen zu sehen."
         : string.Empty;
 
-    private IReadOnlyList<Stoff> StoffHits => _stoffHits ??= TabelleA.Search(Query);
+    // Tabelle A is searched on its own tab only; the hits are kept per query, not per tab.
+    private IReadOnlyList<Stoff> StoffHits =>
+        Gruppe == KennzeichenGruppe.UnNummer ? _stoffHits ??= TabelleA.Search(Query) : [];
+
+    private string GroupHeading => Gruppe switch
+    {
+        KennzeichenGruppe.Gefahrzettel => "GEFAHRZETTEL UND KENNZEICHEN (ADR)",
+        KennzeichenGruppe.Ghs => "GHS-PIKTOGRAMME (CLP, VERPACKUNG UND ARBEITSPLATZ)",
+        KennzeichenGruppe.Rohrleitung => "ROHRLEITUNGEN NACH DEM DURCHFLUSSSTOFF",
+        KennzeichenGruppe.Gasflasche => "GASFLASCHEN: FARBE DER SCHULTER (EN 1089-3)",
+        _ => "WARNTAFELN UND KENNZEICHEN AM FAHRZEUG",
+    };
 
     // The Stoffe are worked out once per query, before the properties that read them are told.
     partial void OnQueryChanging(string? value) => _stoffHits = null;
