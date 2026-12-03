@@ -37,15 +37,15 @@ public partial class StrahlenschutzreferenzTests
     }
 
     [Fact]
-    public void The_referenzwerte_are_the_constants_of_fwdv_500_in_order()
+    public void The_referenzwerte_are_the_constants_of_fwdv_500_from_the_lowest()
     {
         Assert.Equal(
             [
+                $"1{N}mSv",
                 $"20{N}mSv",
                 $"100{N}mSv",
                 $"250{N}mSv",
                 $"500{N}mSv",
-                $"1{N}mSv",
             ],
             Strahlenschutzreferenz.Referenzwerte.Zeilen.Select(z => z.Schluessel));
         Assert.Equal(20m, Strahlenschutzvorgaben.ReferenzwertSachgueter);
@@ -61,11 +61,11 @@ public partial class StrahlenschutzreferenzTests
     {
         var text = Strahlenschutzreferenz.Referenzwerte.Zeilen.Select(z => z.Text).ToList();
 
-        Assert.StartsWith("Einsatz zum Schutz der Umwelt oder von Sachgütern. Früher 15" + N + "mSv", text[0], StringComparison.Ordinal);
-        Assert.Equal("Einsatz zum Schutz von Menschenleben oder der Gesundheit.", text[1]);
-        Assert.StartsWith("Einmal im Leben je Einsatzkraft. Einsatz zur Rettung von Menschenleben", text[2], StringComparison.Ordinal);
-        Assert.Contains("wenn 250" + N + "mSv überschritten werden können", text[3], StringComparison.Ordinal);
-        Assert.Equal("Aus- und Fortbildung: Die Körperdosis darf 1" + N + "mSv pro Kalenderjahr nicht überschreiten.", text[4]);
+        Assert.StartsWith("Einsatz zum Schutz der Umwelt oder von Sachgütern. Früher 15" + N + "mSv", text[1], StringComparison.Ordinal);
+        Assert.Equal("Einsatz zum Schutz von Menschenleben oder der Gesundheit.", text[2]);
+        Assert.StartsWith("Einmal im Leben je Einsatzkraft. Einsatz zur Rettung von Menschenleben", text[3], StringComparison.Ordinal);
+        Assert.Contains("wenn 250" + N + "mSv überschritten werden können", text[4], StringComparison.Ordinal);
+        Assert.Equal("Aus- und Fortbildung: Die Körperdosis darf 1" + N + "mSv pro Kalenderjahr nicht überschreiten.", text[0]);
         Assert.Contains(
             "Gebärmutter höchstens 2" + N + "mSv im Monat.",
             Strahlenschutzreferenz.Referenzwerte.Hinweise[1],

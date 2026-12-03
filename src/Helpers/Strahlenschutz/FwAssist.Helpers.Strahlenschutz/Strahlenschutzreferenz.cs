@@ -47,6 +47,9 @@ public static class Strahlenschutzreferenz
         "REFERENZWERTE",
         [
             new(
+                Milli(Strahlenschutzvorgaben.ReferenzwertAusbildung),
+                $"Aus- und Fortbildung: Die Körperdosis darf {Milli(Strahlenschutzvorgaben.ReferenzwertAusbildung)} pro Kalenderjahr nicht überschreiten."),
+            new(
                 Milli(Strahlenschutzvorgaben.ReferenzwertSachgueter),
                 $"Einsatz zum Schutz der Umwelt oder von Sachgütern. Früher {Milli(Strahlenschutzvorgaben.ReferenzwertSachgueterFrueher)}: " + $"ältere Dosiswarngeräte dürfen weiter {Milli(Strahlenschutzvorgaben.ReferenzwertSachgueterFrueher)} nutzen."),
             new(Milli(Strahlenschutzvorgaben.ReferenzwertMenschen), "Einsatz zum Schutz von Menschenleben oder der Gesundheit."),
@@ -56,9 +59,6 @@ public static class Strahlenschutzreferenz
             new(
                 Milli(Strahlenschutzvorgaben.ReferenzwertAusnahme),
                 $"Nur in Ausnahmefällen, von der Einsatzleitung festgelegt, wenn {Milli(Strahlenschutzvorgaben.ReferenzwertRettung)} überschritten werden können."),
-            new(
-                Milli(Strahlenschutzvorgaben.ReferenzwertAusbildung),
-                $"Aus- und Fortbildung: Die Körperdosis darf {Milli(Strahlenschutzvorgaben.ReferenzwertAusbildung)} pro Kalenderjahr nicht überschreiten."),
         ],
         [
             $"Über {Milli(Strahlenschutzvorgaben.ReferenzwertMenschen)} nur Freiwillige: vorher informiert, mit Zustimmung. Die Einsatzleitung fragt an der Einsatzstelle.",
