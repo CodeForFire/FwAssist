@@ -582,23 +582,47 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
-    public void The_strahlenschutz_absperrung_shows_the_absperrgrenze_and_only_its_fields()
+    public void The_strahlenschutz_opens_on_einsatz_with_the_referenzwerte_and_the_4a_regel_and_their_source()
     {
         var phone = new PhoneRender();
         var page = OpenStrahlenschutz(phone);
 
-        ((RadioButton)Named(phone, "AbsperrungMode")).IsChecked = true;
-        page.Dosisleistung.Text = "400";
-        page.Messabstand.Text = "5";
-        PhoneRender.Settle();
-
-        Assert.True(page.IsAbsperrung);
+        Assert.True(page.IsEinsatz);
+        Assert.True(((RadioButton)Named(phone, "EinsatzMode")).IsChecked);
         Assert.False(Named(phone, "TkzFields").IsVisible);
-        Assert.False(Named(phone, "ZielabstandField").IsVisible);
-        Assert.True(Named(phone, "GrenzwertField").IsVisible);
-        Assert.Equal(["Absperrgrenze", "20 m"], ResultTexts(phone.Window));
+        Assert.False(Named(phone, "ResetButton").IsVisible);
+        var texts = VisibleTexts(Named(phone, "Abschnitte"));
+        foreach (var abschnitt in Strahlenschutzreferenz.Of(Modus.Einsatz))
+        {
+            Assert.Contains(abschnitt.Titel, texts);
+            Assert.Contains(abschnitt.Quelle, texts);
+        }
+
+        Assert.Contains("Einsatz zum Schutz von Menschenleben oder der Gesundheit.", texts);
 
         phone.Capture("20-strahlenschutz.png");
+    }
+
+    [AvaloniaFact]
+    public void The_strahlenschutz_strahlung_tab_shows_every_section_with_its_source()
+    {
+        var phone = new PhoneRender();
+        var page = OpenStrahlenschutz(phone);
+
+        ((RadioButton)Named(phone, "StrahlungMode")).IsChecked = true;
+        PhoneRender.Settle();
+
+        Assert.True(page.IsStrahlung);
+
+        var texts = VisibleTexts(Named(phone, "Abschnitte"));
+        foreach (var abschnitt in Strahlenschutzreferenz.Of(Modus.Strahlung))
+        {
+            Assert.Contains(abschnitt.Titel, texts);
+            Assert.Contains(abschnitt.Quelle, texts);
+            Assert.All(abschnitt.Zeilen, z => Assert.Contains(z.Text, texts));
+        }
+
+        phone.Capture("strahlenschutz-strahlung.png");
     }
 
     [AvaloniaFact]
@@ -606,15 +630,16 @@ public class DemoFlowRenderTests
     {
         var phone = new PhoneRender();
         var page = OpenStrahlenschutz(phone);
+        page.IsTkz = true;
 
         page.Tkz.Text = "2";
         page.TkzAbstand.Text = "2";
         PhoneRender.Settle();
 
-        Assert.False(Named(phone, "MessungFields").IsVisible);
         Assert.Equal(["In 1 m", "20 µSv/h", "In 2 m", "5,0 µSv/h"], ResultTexts(phone.Window));
         Assert.Equal(page.Rechenweg, VisibleTexts(Named(phone, "Rechenweg")));
         Assert.Contains("In 2 m: 20 µSv/h × (1 m ÷ 2 m)² = 5,0 µSv/h.", page.Rechenweg);
+        Assert.Contains("VERSANDSTÜCK-KATEGORIEN", VisibleTexts(Named(phone, "Abschnitte")));
         AssertResultsFit(phone);
     }
 
@@ -622,7 +647,9 @@ public class DemoFlowRenderTests
     public void The_strahlenschutz_tkz_shows_on_the_gefahrzettel_where_to_read_the_tkz()
     {
         var phone = new PhoneRender();
-        _ = OpenStrahlenschutz(phone);
+        var page = OpenStrahlenschutz(phone);
+        page.IsTkz = true;
+        PhoneRender.Settle();
 
         Assert.True(Named(phone, "TkzHilfe").IsEffectivelyVisible);
         var zettel = Named(phone, "TkzZettel");
@@ -637,27 +664,16 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
-    public void The_tkz_picture_is_hidden_outside_the_tkz_mode()
+    public void The_tkz_rechner_and_its_explanation_are_hidden_on_the_reference_tabs()
     {
         var phone = new PhoneRender();
         var page = OpenStrahlenschutz(phone);
 
-        page.IsAbsperrung = true;
+        page.IsStrahlung = true;
         PhoneRender.Settle();
 
         Assert.False(Named(phone, "TkzHilfe").IsEffectivelyVisible);
-    }
-
-    [AvaloniaFact]
-    public void The_strahlenschutz_explains_only_the_tkz()
-    {
-        var phone = new PhoneRender();
-        var page = OpenStrahlenschutz(phone);
-
-        page.IsAbsperrung = true;
-        PhoneRender.Settle();
-
-        Assert.False(Named(phone, "RechenwegPanel").IsVisible);
+        Assert.False(Named(phone, "RechenwegPanel").IsEffectivelyVisible);
     }
 
     [AvaloniaFact]
@@ -665,6 +681,7 @@ public class DemoFlowRenderTests
     {
         var phone = new PhoneRender();
         var page = OpenStrahlenschutz(phone);
+        page.IsTkz = true;
 
         page.TkzAbstand.Text = "0";
         PhoneRender.Settle();
@@ -676,42 +693,49 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
-    public void The_strahlenschutz_modes_and_the_grenzwert_preset_stay_glove_sized_on_a_320_dp_phone()
+    public void The_strahlenschutz_tabs_stay_glove_sized_on_a_320_dp_phone()
     {
         var phone = new PhoneRender();
         phone.Window.Width = 320;
-        var page = OpenStrahlenschutz(phone);
-        page.IsAbsperrung = true;
+        _ = OpenStrahlenschutz(phone);
         PhoneRender.Settle();
 
-        foreach (var name in new[] { "TkzMode", "AbstandMode", "AbsperrungMode", "GrenzwertPreset" })
+        foreach (var name in new[] { "TkzMode", "EinsatzMode", "StrahlungMode" })
         {
             var control = Named(phone, name);
             Assert.True(control.Bounds.Height >= 48, $"{name} is {control.Bounds.Height} high");
             Assert.True(control.Bounds.Width >= 48, $"{name} is {control.Bounds.Width} wide");
         }
 
-        var label = Named(phone, "AbsperrungMode").GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "ABSPERRUNG");
-        Assert.True(label.Bounds.Right <= Named(phone, "AbsperrungMode").Bounds.Width + 1, "ABSPERRUNG is cut off");
+        var label = Named(phone, "StrahlungMode").GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "STRAHLUNG");
+        Assert.True(label.Bounds.Right <= Named(phone, "StrahlungMode").Bounds.Width + 1, "STRAHLUNG is cut off");
     }
 
-    // 780 dp is about what a 915 dp phone leaves between its status and navigation bars.
     [AvaloniaFact]
-    public void A_whole_strahlenschutz_calculation_fits_without_scrolling()
+    public void The_strahlenschutz_tabs_read_einsatz_strahlung_tkz_from_the_left()
     {
         var phone = new PhoneRender();
-        phone.Window.Height = 780;
-        var page = OpenStrahlenschutz(phone);
+        _ = OpenStrahlenschutz(phone);
 
-        page.IsAbsperrung = true;
-        page.Dosisleistung.Text = "400";
-        page.Messabstand.Text = "5";
-        PhoneRender.Settle();
+        var links = new[] { "EinsatzMode", "StrahlungMode", "TkzMode" }
+            .Select(name => Named(phone, name).TranslatePoint(default, phone.Window)?.X ?? double.NaN)
+            .ToList();
+        Assert.True(links[0] < links[1] && links[1] < links[2], string.Join(", ", links));
+    }
 
-        var form = phone.Window.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "Form");
-        Assert.True(
-            form.Extent.Height <= form.Viewport.Height + 1,
-            $"The form is {form.Extent.Height} high in a viewport of {form.Viewport.Height}");
+    // The keys of one section share a column, so the texts beside them start in one line.
+    [AvaloniaFact]
+    public void The_keys_of_a_reference_section_share_one_column()
+    {
+        var phone = new PhoneRender();
+        _ = OpenStrahlenschutz(phone);
+
+        var texts = Named(phone, "Abschnitte").GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => Strahlenschutzreferenz.Referenzwerte.Zeilen.Any(z => z.Text == t.Text))
+            .Select(t => t.TranslatePoint(default, phone.Window)?.X ?? double.NaN)
+            .ToList();
+        Assert.Equal(Strahlenschutzreferenz.Referenzwerte.Zeilen.Count, texts.Count);
+        Assert.All(texts, x => Assert.Equal(texts[0], x, precision: 0));
     }
 
     private static SandsackViewModel OpenSandsack(PhoneRender phone)

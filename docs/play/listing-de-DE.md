@@ -46,7 +46,7 @@ THL
 
 GEFAHRGUT / CBRN
 • Kennzeichnungen — Warntafeln, A-Schild, LQ, Begasung, Gefahrzettel, Batterie-Kennzeichen, GHS-Piktogramme, Rohrleitungen und Gasflaschen erkennen; die obere Nummer der Warntafel Ziffer für Ziffer erklärt, die untere, die UN-Nummer, mit Stoff, Klasse und Gefahrzettel nach ADR nachgeschlagen
-• Strahlenschutz — Dosisleistung aus TKZ und Abstand, Absperrgrenze, als Richtwerte neben der Messung
+• Strahlenschutz — Dosisleistung aus der TKZ als Richtwert; Referenzwerte, 4A-Regel, Gefahrengruppen und Strahlenarten nach FwDV 500 zum Nachschlagen
 • Dekon-Platz — Sofortmaßnahmen, Aufbau und Technik für die Dekon-Stufen I bis III
 
 ALLGEMEIN

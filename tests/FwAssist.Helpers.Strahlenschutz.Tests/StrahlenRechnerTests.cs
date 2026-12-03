@@ -40,26 +40,6 @@ public class StrahlenRechnerTests
     public void Arithmetic_noise_does_not_round_up_a_whole_step() =>
         Assert.Equal(25m, StrahlenRechner.Abstand(225m, 1m, 3m));
 
-    [Fact]
-    public void The_limit_is_reached_where_the_square_law_says() =>
-        Assert.Equal(2m, StrahlenRechner.Absperrgrenze(100m, 1m, 25m));
-
-    [Fact]
-    public void The_measuring_distance_scales_the_absperrgrenze() =>
-        Assert.Equal(20m, StrahlenRechner.Absperrgrenze(2500m, 2m, 25m));
-
-    [Fact]
-    public void An_absperrgrenze_between_metres_rounds_up_to_the_next_metre() =>
-        Assert.Equal(4m, StrahlenRechner.Absperrgrenze(100m, 1m, 10m));
-
-    [Fact]
-    public void A_dose_rate_already_below_the_limit_still_gives_a_whole_metre() =>
-        Assert.Equal(1m, StrahlenRechner.Absperrgrenze(10m, 1m, 25m));
-
-    [Fact]
-    public void A_dose_rate_at_the_limit_gives_the_measuring_distance() =>
-        Assert.Equal(3m, StrahlenRechner.Absperrgrenze(25m, 3m, 25m));
-
     [Theory]
     [InlineData("0.123", "0.13")]
     [InlineData("0.12", "0.12")]

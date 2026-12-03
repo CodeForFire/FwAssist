@@ -4,8 +4,7 @@ namespace FwAssist.Helpers.Strahlenschutz;
 /// The Strahlenschutz arithmetic. Dose rates are in µSv/h, distances in metres. All of it assumes a
 /// point source, whose dose rate falls with the square of the distance (Abstandsquadratgesetz).
 /// <para>
-/// Rounding always errs towards caution: a dose rate rounds up to two significant figures, a
-/// distance to keep away rounds up to the whole metre.
+/// Rounding always errs towards caution: a dose rate rounds up to two significant figures.
 /// </para>
 /// </summary>
 public static class StrahlenRechner
@@ -38,18 +37,6 @@ public static class StrahlenRechner
     {
         var verhaeltnis = messMeter / zielMeter;
         return RoundUpSignificant(dosisleistung * verhaeltnis * verhaeltnis);
-    }
-
-    /// <summary>
-    /// How far from the source the dose rate measured at <paramref name="messMeter"/> falls to
-    /// <paramref name="grenzwert"/>, in whole metres.
-    /// </summary>
-    public static decimal Absperrgrenze(decimal dosisleistung, decimal messMeter, decimal grenzwert)
-    {
-        // decimal has no square root. A double carries 15 significant digits, far more than a
-        // distance in whole metres needs, and the ceiling below absorbs what it loses.
-        var faktor = (decimal)Math.Sqrt((double)(dosisleistung / grenzwert));
-        return Math.Ceiling(Math.Round(messMeter * faktor, NoiseDecimals));
     }
 
     /// <summary>Rounds up to two significant figures: 0,123 becomes 0,13, and 1.234 becomes 1.300.</summary>

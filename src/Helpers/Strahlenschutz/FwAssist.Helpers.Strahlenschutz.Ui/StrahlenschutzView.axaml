@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:FwAssist.Helpers.Strahlenschutz;assembly=FwAssist.Helpers.Strahlenschutz"
-             xmlns:views="clr-namespace:FwAssist.Ui.Views;assembly=FwAssist.Ui"
              x:Class="FwAssist.Helpers.Strahlenschutz.Ui.StrahlenschutzView"
              x:DataType="vm:StrahlenschutzViewModel">
   <UserControl.Resources>
@@ -29,24 +28,24 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- The calculations are tabs at the top, under the title bar, as in every helper with pages
-       (#100), outside the form so they never scroll away. The form scrolls, so the soft keyboard
-       leaves the field being typed into visible. -->
+  <!-- The tabs sit at the top, under the title bar, as in every helper with pages (#100), outside
+       the page so they never scroll away. TKZ is the Rechner; EINSATZ and STRAHLUNG are reference
+       pages (#113). The page scrolls, so the soft keyboard leaves the field being typed into visible. -->
   <DockPanel Margin="16">
     <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
       <UniformGrid Columns="3">
+        <RadioButton x:Name="EinsatzMode" Classes="tab" GroupName="Modus" Content="EINSATZ"
+                     IsChecked="{Binding IsEinsatz}" />
+        <RadioButton x:Name="StrahlungMode" Classes="tab" GroupName="Modus" Content="STRAHLUNG"
+                     IsChecked="{Binding IsStrahlung}" />
         <RadioButton x:Name="TkzMode" Classes="tab" GroupName="Modus" Content="TKZ"
                      IsChecked="{Binding IsTkz}" />
-        <RadioButton x:Name="AbstandMode" Classes="tab" GroupName="Modus" Content="ABSTAND"
-                     IsChecked="{Binding IsAbstand}" />
-        <RadioButton x:Name="AbsperrungMode" Classes="tab" GroupName="Modus" Content="ABSPERRUNG"
-                     IsChecked="{Binding IsAbsperrung}" />
       </UniformGrid>
     </Border>
     <Button x:Name="ResetButton" DockPanel.Dock="Bottom" Margin="0,12,0,0" HorizontalAlignment="Stretch"
-            Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
+            Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" IsVisible="{Binding IsTkz}" />
     <ScrollViewer x:Name="Form">
-      <StackPanel Spacing="12">
+      <StackPanel Spacing="20">
         <StackPanel x:Name="TkzFields" Spacing="12" IsVisible="{Binding IsTkz}">
           <ContentControl Content="{Binding Tkz}" />
           <!-- Where the TKZ is read, right under its field, for whoever does not know Klasse 7 by heart (#112). -->
@@ -76,68 +75,95 @@
                        Text="7A (I-WEISS) hat kein TKZ-Feld: TKZ 0. Auch das Beförderungspapier nennt die TKZ." />
           </StackPanel>
           <ContentControl Content="{Binding TkzAbstand}" />
+
+          <!-- Inset on the right so the overlay scroll bar never sits on the right-aligned values. -->
+          <StackPanel x:Name="ResultPanel" Spacing="4" Margin="0,0,8,0" IsVisible="{Binding HasResults}">
+            <TextBlock Classes="overline" Text="RICHTWERT" />
+            <ItemsControl x:Name="Results" ItemsSource="{Binding Results}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ResultLine">
+                  <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+                    <TextBlock Grid.Column="0" Classes="secondary" VerticalAlignment="Center" Text="{Binding Label}" />
+                    <TextBlock Grid.Column="1" Classes="display" VerticalAlignment="Center" Text="{Binding Value}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <TextBlock x:Name="Hinweis" Classes="secondary" TextWrapping="Wrap"
+                     Text="{x:Static vm:StrahlenschutzViewModel.Hinweis}" />
+
+          <StackPanel x:Name="RechenwegPanel" Spacing="6" Margin="0,8,0,0">
+            <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
+            <ItemsControl x:Name="Rechenweg" ItemsSource="{Binding Rechenweg}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="6" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <TextBlock Classes="secondary" TextWrapping="Wrap"
+                     Text="Richtwerte. Ersetzen keine Messung." />
+          <TextBlock Classes="secondary" TextWrapping="Wrap"
+                     Text="{x:Static vm:StrahlenschutzViewModel.Quellen}" />
         </StackPanel>
 
-        <!-- ABSTAND and ABSPERRUNG start from the same measurement. -->
-        <StackPanel x:Name="MessungFields" Spacing="12" IsVisible="{Binding !IsTkz}">
-          <ContentControl Content="{Binding Dosisleistung}" />
-          <ContentControl Content="{Binding Messabstand}" />
-        </StackPanel>
-
-        <ContentControl x:Name="ZielabstandField" Content="{Binding Zielabstand}" IsVisible="{Binding IsAbstand}" />
-
-        <!-- The limit holds a short number, so its preset shares the row. -->
-        <StackPanel x:Name="GrenzwertField" Spacing="4" IsVisible="{Binding IsAbsperrung}">
-          <TextBlock Classes="overline" Text="{Binding Grenzwert.Label}" />
-          <Grid ColumnDefinitions="*,8,*">
-            <views:NumberBox Grid.Column="0" DataContext="{Binding Grenzwert}" />
-            <Button x:Name="GrenzwertPreset" Grid.Column="2" HorizontalAlignment="Stretch"
-                    Content="25 µSv/h"
-                    Command="{Binding SetGrenzwertCommand}"
-                    CommandParameter="{x:Static vm:StrahlenschutzViewModel.GrenzwertPreset}" />
-          </Grid>
-          <TextBlock Classes="field-error" Text="{Binding Grenzwert.Error}"
-                     IsVisible="{Binding !Grenzwert.IsValid}" />
-        </StackPanel>
-
-        <!-- Inset on the right so the overlay scroll bar, now that the explanation makes the page scroll,
-             never sits on the right-aligned values. -->
-        <StackPanel x:Name="ResultPanel" Spacing="4" Margin="0,0,8,0" IsVisible="{Binding HasResults}">
-          <TextBlock Classes="overline" Text="RICHTWERT" />
-          <ItemsControl x:Name="Results" ItemsSource="{Binding Results}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ResultLine">
-                <Grid ColumnDefinitions="*,Auto" MinHeight="32">
-                  <TextBlock Grid.Column="0" Classes="secondary" VerticalAlignment="Center" Text="{Binding Label}" />
-                  <TextBlock Grid.Column="1" Classes="display" VerticalAlignment="Center" Text="{Binding Value}" />
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-
-        <TextBlock x:Name="Hinweis" Classes="secondary" TextWrapping="Wrap" Text="{Binding Hinweis}" />
-
-        <!-- Only TKZ has a Rechenweg: ABSTAND and ABSPERRUNG are on their way out (#113). -->
-        <StackPanel x:Name="RechenwegPanel" Spacing="6" Margin="0,8,0,0" IsVisible="{Binding HasRechenweg}">
-          <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
-          <ItemsControl x:Name="Rechenweg" ItemsSource="{Binding Rechenweg}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Spacing="6" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="x:String">
-                <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-        <TextBlock Classes="secondary" TextWrapping="Wrap"
-                   Text="Richtwerte. Ersetzen keine Messung." />
-        <TextBlock Classes="secondary" TextWrapping="Wrap"
-                   Text="{x:Static vm:StrahlenschutzViewModel.Quellen}" />
+        <!-- The reference sections of the chosen tab (#113): a heading, rows with their key on the
+             left, plain lines, and the source. The keys of one section share one column width. -->
+        <ItemsControl x:Name="Abschnitte" ItemsSource="{Binding Abschnitte}" Margin="0,0,8,0">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="20" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ReferenzAbschnitt">
+              <StackPanel Spacing="8" Grid.IsSharedSizeScope="True">
+                <TextBlock Classes="overline" Text="{Binding Titel}" />
+                <ItemsControl ItemsSource="{Binding Zeilen}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Spacing="8" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReferenzZeile">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="Schluessel" MaxWidth="132" />
+                          <ColumnDefinition Width="12" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Schluessel}" />
+                        <TextBlock Grid.Column="2" TextWrapping="Wrap" Text="{Binding Text}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Hinweise}" IsVisible="{Binding HasHinweise}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Spacing="6" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Quelle}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
       </StackPanel>
     </ScrollViewer>
   </DockPanel>
