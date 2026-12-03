@@ -111,6 +111,21 @@ public class StrahlenschutzViewModelTests
         Assert.Equal(Strahlenschutzreferenz.Of(modus), vm.Abschnitte);
     }
 
+    [Theory]
+    [InlineData(Modus.Tkz)]
+    [InlineData(Modus.Einsatz)]
+    [InlineData(Modus.Strahlung)]
+    public void Only_the_chosen_tab_button_is_checked(Modus modus)
+    {
+        var vm = Page();
+
+        vm.Modus = modus;
+
+        Assert.Equal(
+            (modus == Modus.Tkz, modus == Modus.Einsatz, modus == Modus.Strahlung),
+            (vm.IsTkz, vm.IsEinsatz, vm.IsStrahlung));
+    }
+
     [Fact]
     public void Switching_tab_announces_every_tab_button_and_the_sections()
     {
