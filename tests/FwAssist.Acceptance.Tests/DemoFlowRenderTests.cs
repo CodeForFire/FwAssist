@@ -582,15 +582,13 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
-    public void The_strahlenschutz_einsatz_tab_shows_the_referenzwerte_and_the_4a_regel_with_their_source()
+    public void The_strahlenschutz_opens_on_einsatz_with_the_referenzwerte_and_the_4a_regel_and_their_source()
     {
         var phone = new PhoneRender();
         var page = OpenStrahlenschutz(phone);
 
-        ((RadioButton)Named(phone, "EinsatzMode")).IsChecked = true;
-        PhoneRender.Settle();
-
         Assert.True(page.IsEinsatz);
+        Assert.True(((RadioButton)Named(phone, "EinsatzMode")).IsChecked);
         Assert.False(Named(phone, "TkzFields").IsVisible);
         Assert.False(Named(phone, "ResetButton").IsVisible);
         var texts = VisibleTexts(Named(phone, "Abschnitte"));
@@ -611,8 +609,10 @@ public class DemoFlowRenderTests
         var phone = new PhoneRender();
         var page = OpenStrahlenschutz(phone);
 
-        page.IsStrahlung = true;
+        ((RadioButton)Named(phone, "StrahlungMode")).IsChecked = true;
         PhoneRender.Settle();
+
+        Assert.True(page.IsStrahlung);
 
         var texts = VisibleTexts(Named(phone, "Abschnitte"));
         foreach (var abschnitt in Strahlenschutzreferenz.Of(Modus.Strahlung))
@@ -630,6 +630,7 @@ public class DemoFlowRenderTests
     {
         var phone = new PhoneRender();
         var page = OpenStrahlenschutz(phone);
+        page.IsTkz = true;
 
         page.Tkz.Text = "2";
         page.TkzAbstand.Text = "2";
@@ -646,7 +647,9 @@ public class DemoFlowRenderTests
     public void The_strahlenschutz_tkz_shows_on_the_gefahrzettel_where_to_read_the_tkz()
     {
         var phone = new PhoneRender();
-        _ = OpenStrahlenschutz(phone);
+        var page = OpenStrahlenschutz(phone);
+        page.IsTkz = true;
+        PhoneRender.Settle();
 
         Assert.True(Named(phone, "TkzHilfe").IsEffectivelyVisible);
         var zettel = Named(phone, "TkzZettel");
@@ -678,6 +681,7 @@ public class DemoFlowRenderTests
     {
         var phone = new PhoneRender();
         var page = OpenStrahlenschutz(phone);
+        page.IsTkz = true;
 
         page.TkzAbstand.Text = "0";
         PhoneRender.Settle();
@@ -724,10 +728,7 @@ public class DemoFlowRenderTests
     public void The_keys_of_a_reference_section_share_one_column()
     {
         var phone = new PhoneRender();
-        var page = OpenStrahlenschutz(phone);
-
-        page.IsEinsatz = true;
-        PhoneRender.Settle();
+        _ = OpenStrahlenschutz(phone);
 
         var texts = Named(phone, "Abschnitte").GetVisualDescendants().OfType<TextBlock>()
             .Where(t => Strahlenschutzreferenz.Referenzwerte.Zeilen.Any(z => z.Text == t.Text))

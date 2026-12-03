@@ -27,10 +27,11 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
 
-        // A tab that is gone, such as ABSTAND or ABSPERRUNG before #113, opens on TKZ.
+        // The page opens on EINSATZ, its first tab, and so does a tab that is gone, such as
+        // ABSTAND or ABSPERRUNG before #113.
         _modus = Enum.TryParse<Modus>(settings.Get(ModusKey), out var modus) && Enum.IsDefined(modus)
             ? modus
-            : Modus.Tkz;
+            : Modus.Einsatz;
 
         Tkz = Field(new("tkz", "Transportkennzahl (TKZ)", 0m, 1000m, "Von 0 bis 1.000 möglich."));
         TkzAbstand = Field(new("tkz.abstand", "Abstand zum Versandstück in m", MinMeter, MaxMeter, "Von 0,1 bis 10.000 m möglich.", BezugsabstandText));

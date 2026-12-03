@@ -8,14 +8,14 @@ public class StrahlenschutzViewModelTests
     private readonly InMemoryHelperSettings _settings = new();
 
     [Fact]
-    public void A_new_page_opens_on_tkz_with_nothing_to_show()
+    public void A_new_page_opens_on_einsatz_with_no_tkz_result()
     {
         var vm = Page();
 
-        Assert.True(vm.IsTkz);
+        Assert.True(vm.IsEinsatz);
         Assert.False(vm.HasResults);
         Assert.Equal("1", vm.TkzAbstand.Text);
-        Assert.Equal([Strahlenschutzreferenz.Versandstuecke], vm.Abschnitte);
+        Assert.Equal(Strahlenschutzreferenz.Of(Modus.Einsatz), vm.Abschnitte);
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public class StrahlenschutzViewModelTests
         var announced = new List<string?>();
         vm.PropertyChanged += (_, e) => announced.Add(e.PropertyName);
 
-        vm.IsEinsatz = true;
+        vm.IsStrahlung = true;
 
         Assert.Contains(nameof(StrahlenschutzViewModel.IsTkz), announced);
         Assert.Contains(nameof(StrahlenschutzViewModel.IsEinsatz), announced);
@@ -181,15 +181,23 @@ public class StrahlenschutzViewModelTests
         Assert.Equal("Strahlung", _settings.Get("strahlenschutz.modus"));
     }
 
-    // ABSTAND and ABSPERRUNG were tabs until #113. A phone that was left on one opens on TKZ.
+    // ABSTAND and ABSPERRUNG were tabs until #113. A phone that was left on one opens on EINSATZ.
     [Theory]
     [InlineData("Abstand")]
     [InlineData("Absperrung")]
     [InlineData("99")]
     [InlineData("Unsinn")]
-    public void A_stored_tab_that_is_gone_or_means_nothing_opens_on_tkz(string stored)
+    public void A_stored_tab_that_is_gone_or_means_nothing_opens_on_einsatz(string stored)
     {
         _settings.Set("strahlenschutz.modus", stored);
+
+        Assert.True(Page().IsEinsatz);
+    }
+
+    [Fact]
+    public void A_stored_tkz_tab_still_opens_on_tkz()
+    {
+        _settings.Set("strahlenschutz.modus", "Tkz");
 
         Assert.True(Page().IsTkz);
     }
