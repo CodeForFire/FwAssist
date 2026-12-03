@@ -34,12 +34,12 @@
   <DockPanel Margin="16">
     <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
       <UniformGrid Columns="3">
-        <RadioButton x:Name="TkzMode" Classes="tab" GroupName="Modus" Content="TKZ"
-                     IsChecked="{Binding IsTkz}" />
         <RadioButton x:Name="EinsatzMode" Classes="tab" GroupName="Modus" Content="EINSATZ"
                      IsChecked="{Binding IsEinsatz}" />
         <RadioButton x:Name="StrahlungMode" Classes="tab" GroupName="Modus" Content="STRAHLUNG"
                      IsChecked="{Binding IsStrahlung}" />
+        <RadioButton x:Name="TkzMode" Classes="tab" GroupName="Modus" Content="TKZ"
+                     IsChecked="{Binding IsTkz}" />
       </UniformGrid>
     </Border>
     <Button x:Name="ResetButton" DockPanel.Dock="Bottom" Margin="0,12,0,0" HorizontalAlignment="Stretch"

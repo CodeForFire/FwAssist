@@ -707,6 +707,18 @@ public class DemoFlowRenderTests
         Assert.True(label.Bounds.Right <= Named(phone, "StrahlungMode").Bounds.Width + 1, "STRAHLUNG is cut off");
     }
 
+    [AvaloniaFact]
+    public void The_strahlenschutz_tabs_read_einsatz_strahlung_tkz_from_the_left()
+    {
+        var phone = new PhoneRender();
+        _ = OpenStrahlenschutz(phone);
+
+        var links = new[] { "EinsatzMode", "StrahlungMode", "TkzMode" }
+            .Select(name => Named(phone, name).TranslatePoint(default, phone.Window)?.X ?? double.NaN)
+            .ToList();
+        Assert.True(links[0] < links[1] && links[1] < links[2], string.Join(", ", links));
+    }
+
     // The keys of one section share a column, so the texts beside them start in one line.
     [AvaloniaFact]
     public void The_keys_of_a_reference_section_share_one_column()
