@@ -5,11 +5,11 @@ namespace FwAssist.Helpers.Strahlenschutz;
 /// <list type="bullet">
 /// <item>ADR: ADR 5.1.5.3.1, how the Transportkennzahl (TKZ, Transport Index) is set; 5.2.2.2.2, the
 /// Gefahrzettel 7B and 7C the screen shows; 5.2.2.1.11.1, labels on two opposite sides of the package;
-/// 5.4.1.2.5.1, the TKZ in the Beförderungspapier (#112).</item>
-/// <item>TK: Taschenkarte ABC, AK Gefahrgut, 2023, "Absperren" (the source attached to #25).</item>
+/// 5.4.1.2.5.1, the TKZ in the Beförderungspapier (#112); Tabelle 5.1.5.3.4, the Kategorien of a
+/// Versandstück (#113).</item>
+/// <item>FwDV 500: Feuerwehr-Dienstvorschrift 500 "Einheiten im ABC-Einsatz", Stand Januar 2022,
+/// for the Referenzwerte and the Grenze des Gefahrenbereichs (#113).</item>
 /// </list>
-/// After #22 was merged, the maintainer checked the limits from TK against the current FwDV 500
-/// (2022) and the TKZ rules against the current ADR, and both agree.
 /// </summary>
 public static class Strahlenschutzvorgaben
 {
@@ -30,19 +30,53 @@ public static class Strahlenschutzvorgaben
     public const decimal TkzBezugsabstandMeter = 1m;
 
     /// <summary>
-    /// TK, "Absperren": the Gefahrenbereich ends at 25 µSv/h at an A-Einsatz. Checked against FwDV 500 (2022).
+    /// FwDV 500 2.4.2.1: outside the Gefahrenbereich the Gamma dose rate does not exceed 25 µSv/h, and
+    /// 2.3.2: the Dosisleistungswarngerät is set to it.
     /// </summary>
     public const decimal GrenzwertGefahrenbereich = 25m;
 
-    /// <summary>
-    /// TK, "Absperren": the Gefahrenbereich is at least 50 m around the Schadenstelle. Checked against
-    /// FwDV 500 (2022).
-    /// </summary>
-    public const decimal MindestGefahrenbereichMeter = 50m;
+    /// <summary>FwDV 500 2.4.1: Referenzwert in mSv for an Einsatz zum Schutz der Umwelt oder von Sachgütern.</summary>
+    public const decimal ReferenzwertSachgueter = 20m;
+
+    /// <summary>FwDV 500 2.4.1, footnote 2: the former value, which older Dosiswarngeräte may still use.</summary>
+    public const decimal ReferenzwertSachgueterFrueher = 15m;
+
+    /// <summary>FwDV 500 2.4.1: Referenzwert in mSv for an Einsatz zum Schutz von Menschenleben oder der Gesundheit.</summary>
+    public const decimal ReferenzwertMenschen = 100m;
+
+    /// <summary>FwDV 500 2.4.1: Referenzwert in mSv for an Einsatz zur Rettung von Menschenleben, once in a life.</summary>
+    public const decimal ReferenzwertRettung = 250m;
+
+    /// <summary>FwDV 500 2.4.1: the raised Referenzwert in mSv the Einsatzleitung may set in an exceptional case.</summary>
+    public const decimal ReferenzwertAusnahme = 500m;
+
+    /// <summary>FwDV 500 2.4.1: the Körperdosis in mSv per Kalenderjahr in Aus- und Fortbildung.</summary>
+    public const decimal ReferenzwertAusbildung = 1m;
+
+    /// <summary>FwDV 500 2.4.1, footnote 2 (§ 114 (1) with § 78 (4) StrlSchG): Organdosis der Gebärmutter in mSv per month.</summary>
+    public const decimal GebaermutterProMonat = 2m;
+
+    /// <summary>ADR Tabelle 5.1.5.3.4: highest dose rate at the surface in mSv/h for I-WEISS.</summary>
+    public const decimal OberflaecheIWeiss = 0.005m;
+
+    /// <summary>ADR Tabelle 5.1.5.3.4: highest dose rate at the surface in mSv/h for II-GELB.</summary>
+    public const decimal OberflaecheIIGelb = 0.5m;
+
+    /// <summary>ADR Tabelle 5.1.5.3.4: highest dose rate at the surface in mSv/h for III-GELB.</summary>
+    public const decimal OberflaecheIIIGelb = 2m;
+
+    /// <summary>ADR Tabelle 5.1.5.3.4: the surface limit in mSv/h for III-GELB unter ausschließlicher Verwendung.</summary>
+    public const decimal OberflaecheAusschliesslich = 10m;
+
+    /// <summary>ADR Tabelle 5.1.5.3.4: the highest TKZ of II-GELB.</summary>
+    public const decimal TkzIIGelbBis = 1m;
+
+    /// <summary>ADR Tabelle 5.1.5.3.4: the highest TKZ of III-GELB without ausschließliche Verwendung.</summary>
+    public const decimal TkzIIIGelbBis = 10m;
 
     /// <summary>Named on screen, and no more than named. A number and its unit never wrap apart.</summary>
     public const string Quellen =
         "Quellen: ADR 5.1.5.3.1 (TKZ), 5.2.2.1.11.1 und 5.2.2.2.2 (Gefahrzettel), "
-        + "5.4.1.2.5.1 (Beförderungspapier), Taschenkarte ABC (25 µSv/h, 50 m). "
+        + "5.4.1.2.5.1 (Beförderungspapier). "
         + "Keine dieser Stellen hat diese App geprüft oder herausgegeben.";
 }
