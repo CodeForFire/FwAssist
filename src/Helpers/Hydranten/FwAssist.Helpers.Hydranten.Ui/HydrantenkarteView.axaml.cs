@@ -1,8 +1,31 @@
 using Avalonia.Controls;
+using Avalonia.Data.Converters;
 
 namespace FwAssist.Helpers.Hydranten.Ui;
 
 public partial class HydrantenkarteView : UserControl
 {
+    /// <summary>
+    /// What the map keeps of the page's height, in dp, as long as the actions leave it: room for
+    /// its four buttons, 48 dp each, with their spacing and margin.
+    /// </summary>
+    public const double MapShare = 264;
+
+    /// <summary>The least the hydrant's card or the list gets: two rows, so it can still be scrolled.</summary>
+    public const double LeastPanel = 112;
+
+    // The bottom panel's margin above and below, and its spacing above the actions.
+    private const double Around = 12 + 12 + 8;
+
+    /// <summary>
+    /// From the page's height and the height of the actions under the list: the most the hydrant's
+    /// card or the list of the nearest may take. Past that they scroll.
+    /// </summary>
+    public static readonly IMultiValueConverter PanelRoom = new FuncMultiValueConverter<double, double>(heights =>
+    {
+        var (page, actions) = heights.ToArray() is [var first, var second] ? (first, second) : (0, 0);
+        return Math.Max(LeastPanel, page - actions - Around - MapShare);
+    });
+
     public HydrantenkarteView() => InitializeComponent();
 }

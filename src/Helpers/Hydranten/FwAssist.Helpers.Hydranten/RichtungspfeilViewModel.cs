@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
@@ -37,6 +38,20 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
 
     public const string OhneKompassText = "Dieses Handy hat keinen Kompass. Richtung nach Himmelsrichtung gehen.";
 
+    /// <summary>Said before the permission is asked for a second time, as Android wants it.</summary>
+    public const string ErklaerungText = "Der Pfeil braucht den Standort des Handys, um zum Hydranten zu führen. Er wird nicht gespeichert und nicht gesendet.";
+
+    /// <summary>Said under the arrow when only the approximate position is granted.</summary>
+    public const string UngefaehrText = "Nur der ungefähre Standort ist freigegeben. Der Pfeil kann weit daneben zeigen.";
+
+    public const string EinstellungenFehlerText = "Die Android-Einstellungen ließen sich nicht öffnen.";
+
+    public const string FreigebenLabel = "STANDORT FREIGEBEN";
+    public const string AppEinstellungenLabel = "ANDROID-EINSTELLUNGEN";
+    public const string StandortEinschaltenLabel = "STANDORT EINSCHALTEN";
+    public const string GenauLabel = "GENAUEN STANDORT ERLAUBEN";
+    public const string ErneutLabel = "ERNEUT VERSUCHEN";
+
     /// <summary>A fix older than this no longer counts as where the phone is.</summary>
     public static readonly TimeSpan VerlorenNach = TimeSpan.FromSeconds(15);
 
@@ -44,8 +59,16 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     private readonly ICompass? _compass;
     private readonly TimeProvider _time;
     private readonly IAttentionSignal? _signal;
+    private readonly ISystemSettings? _systemSettings;
 
-    public RichtungspfeilViewModel(WaterPoint target, ILocationSource location, ICompass? compass = null, TimeProvider? time = null, IAttentionSignal? signal = null, IScreenReader? screenReader = null)
+    public RichtungspfeilViewModel(
+        WaterPoint target,
+        ILocationSource location,
+        ICompass? compass = null,
+        TimeProvider? time = null,
+        IAttentionSignal? signal = null,
+        IScreenReader? screenReader = null,
+        ISystemSettings? systemSettings = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(location);
@@ -54,10 +77,12 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
         _compass = compass;
         _time = time ?? TimeProvider.System;
         _signal = signal;
+        _systemSettings = systemSettings;
 
         // The distance changes with every step and is not read out; that the arrow has a problem,
         // and that the hydrant is reached, are.
         screenReader.AnnounceChanges(this, nameof(Status), () => Status);
+        screenReader.AnnounceChanges(this, nameof(Hinweis), () => Hinweis);
         screenReader.AnnounceChanges(this, nameof(IsArrived), () => IsArrived ? AngekommenText : null, atOnce: true);
     }
 
@@ -88,7 +113,31 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     /// <summary>What came of asking for the position; null while it is being asked.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
+    [NotifyPropertyChangedFor(nameof(Hinweis))]
+    [NotifyPropertyChangedFor(nameof(ActionLabel))]
     private LocationAccess? _access;
+
+    /// <summary>The reason for the permission is on screen, and STANDORT FREIGEBEN asks for it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Status))]
+    [NotifyPropertyChangedFor(nameof(ActionLabel))]
+    private bool _isExplaining;
+
+    /// <summary>Only the approximate position is granted: the arrow cannot be trusted.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Hinweis))]
+    [NotifyPropertyChangedFor(nameof(ActionLabel))]
+    private bool _isApproximate;
+
+    /// <summary>Android's settings were opened; coming back, the user tries again.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ActionLabel))]
+    private bool _settingsOpened;
+
+    /// <summary>Android's settings could not be opened.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Hinweis))]
+    private bool _settingsFailed;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
@@ -137,6 +186,7 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     /// <summary>What the user has to know, in German; null while the arrow simply works.</summary>
     public string? Status => Access switch
     {
+        _ when IsExplaining => ErklaerungText,
         LocationAccess.Denied => VerweigertText,
         LocationAccess.SwitchedOff => AusgeschaltetText,
         _ when Fix is null => IsRunning ? SuchtText : null,
@@ -145,14 +195,60 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
         _ => null,
     };
 
+    /// <summary>A second line under <see cref="Status"/>, in German: what limits the arrow while it works. Null for nothing.</summary>
+    public string? Hinweis =>
+        SettingsFailed ? EinstellungenFehlerText :
+        IsApproximate && Access == LocationAccess.Granted ? UngefaehrText :
+        null;
+
+    /// <summary>
+    /// The label of the button that does something about <see cref="Status"/> or
+    /// <see cref="Hinweis"/>: ask for the permission, open Android's settings, try again. Null when
+    /// there is nothing to do.
+    /// </summary>
+    public string? ActionLabel => Aktion switch
+    {
+        PfeilAktion.Freigeben => FreigebenLabel,
+        PfeilAktion.AppEinstellungen => AppEinstellungenLabel,
+        PfeilAktion.StandortEinschalten => StandortEinschaltenLabel,
+        PfeilAktion.Genau => GenauLabel,
+        PfeilAktion.Erneut => ErneutLabel,
+        _ => null,
+    };
+
+    // Without a way to Android's settings, or once they were opened, all that is left is to try again.
+    private PfeilAktion Aktion => Access switch
+    {
+        _ when IsExplaining => PfeilAktion.Freigeben,
+        LocationAccess.Denied or LocationAccess.SwitchedOff when SettingsOpened || _systemSettings is null => PfeilAktion.Erneut,
+        LocationAccess.Denied => PfeilAktion.AppEinstellungen,
+        LocationAccess.SwitchedOff => PfeilAktion.StandortEinschalten,
+        LocationAccess.Granted when IsApproximate && _systemSettings is not null => PfeilAktion.Genau,
+        _ => PfeilAktion.Keine,
+    };
+
     /// <summary>Asks for the position and starts the GPS and the compass.</summary>
-    public async Task StartAsync(CancellationToken cancellationToken = default)
+    public Task StartAsync(CancellationToken cancellationToken = default) => StartAsync(explained: false, cancellationToken);
+
+    private async Task StartAsync(bool explained, CancellationToken cancellationToken = default)
     {
         if (IsRunning)
         {
             return;
         }
 
+        SettingsOpened = false;
+        SettingsFailed = false;
+
+        // Refused once: Android wants the reason said before the dialog comes a second time.
+        if (!explained && _location.NeedsExplanation)
+        {
+            Access = null;
+            IsExplaining = true;
+            return;
+        }
+
+        IsExplaining = false;
         IsRunning = true;
         Access = null;
         _location.FixChanged += OnFix;
@@ -171,8 +267,13 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
         {
             _location.FixChanged -= OnFix;
             IsRunning = false;
+
+            // Refused, but Android would still ask: the reason, and the way back to the dialog.
+            IsExplaining = access == LocationAccess.Denied && _location.NeedsExplanation;
             return;
         }
+
+        IsApproximate = _location.IsApproximate;
 
         if (_compass is null)
         {
@@ -206,7 +307,45 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
         }
     }
 
-    private void OnFix(object? sender, GeoFixEventArgs e) => Fix = e.Fix;
+    /// <summary>What the button under the status does: see <see cref="ActionLabel"/>.</summary>
+    [RelayCommand]
+    private async Task Action()
+    {
+        switch (Aktion)
+        {
+            case PfeilAktion.Freigeben:
+                await StartAsync(explained: true);
+                break;
+            case PfeilAktion.Erneut:
+                await StartAsync(explained: false);
+                break;
+            case PfeilAktion.AppEinstellungen:
+                Opened(_systemSettings?.OpenAppSettings(), retry: true);
+                break;
+            case PfeilAktion.StandortEinschalten:
+                Opened(_systemSettings?.OpenLocationSettings(), retry: true);
+                break;
+            case PfeilAktion.Genau:
+                Opened(_systemSettings?.OpenAppSettings(), retry: false);
+                break;
+            default:
+                break;
+        }
+    }
+
+    // A page that opened leaves ERNEUT VERSUCHEN for the way back; one that did not says so.
+    private void Opened(bool? opened, bool retry)
+    {
+        SettingsFailed = opened == false;
+        SettingsOpened = opened == true && retry;
+    }
+
+    // The permission can change in Android's settings while the arrow runs, so each fix asks again.
+    private void OnFix(object? sender, GeoFixEventArgs e)
+    {
+        IsApproximate = _location.IsApproximate;
+        Fix = e.Fix;
+    }
 
     // Arriving signals once; only leaving clearly, past VerlassenMetres, lets the next arrival signal again.
     partial void OnFixChanged(GeoFix? value)
@@ -235,5 +374,15 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
         OnPropertyChanged(nameof(IsLost));
         OnPropertyChanged(nameof(ShowsArrow));
         OnPropertyChanged(nameof(Status));
+    }
+
+    private enum PfeilAktion
+    {
+        Keine,
+        Freigeben,
+        AppEinstellungen,
+        StandortEinschalten,
+        Genau,
+        Erneut,
     }
 }

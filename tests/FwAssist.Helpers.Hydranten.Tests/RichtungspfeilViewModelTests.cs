@@ -20,8 +20,10 @@ public class RichtungspfeilViewModelTests
 
     private readonly FakeScreenReader _reader = new();
 
+    private readonly FakeSystemSettings _system = new();
+
     private RichtungspfeilViewModel Pfeil(ICompass? compass = null) =>
-        new(Hydrant, _location, compass ?? _compass, _time, _signal, _reader);
+        new(Hydrant, _location, compass ?? _compass, _time, _signal, _reader, _system);
 
     private async Task<RichtungspfeilViewModel> Running()
     {
@@ -301,5 +303,223 @@ public class RichtungspfeilViewModelTests
 
         Assert.Equal([RichtungspfeilViewModel.SuchtText], _reader.Said);
         Assert.Empty(_reader.SaidAtOnce);
+    }
+
+    // Android: say what the position is for before asking a second time (#129).
+    [Fact]
+    public async Task Refused_once_the_arrow_says_what_the_position_is_for_before_it_asks_again()
+    {
+        _location.NeedsExplanation = true;
+        var pfeil = Pfeil();
+
+        await pfeil.StartAsync();
+
+        Assert.Equal(0, _location.Starts);
+        Assert.False(pfeil.IsRunning);
+        Assert.True(pfeil.IsExplaining);
+        Assert.Equal(RichtungspfeilViewModel.ErklaerungText, pfeil.Status);
+        Assert.Equal(RichtungspfeilViewModel.FreigebenLabel, pfeil.ActionLabel);
+        Assert.Contains(RichtungspfeilViewModel.ErklaerungText, _reader.Said);
+
+        await pfeil.ActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _location.Starts);
+        Assert.True(pfeil.IsRunning);
+        Assert.False(pfeil.IsExplaining);
+        Assert.Equal(RichtungspfeilViewModel.SuchtText, pfeil.Status);
+        Assert.Null(pfeil.ActionLabel);
+    }
+
+    [Fact]
+    public async Task Refused_in_the_dialog_while_android_would_still_ask_the_arrow_explains_and_offers_the_dialog_again()
+    {
+        _location.Access = LocationAccess.Denied;
+        _location.NeedsExplanationAfterDenial = true;
+        var pfeil = Pfeil();
+
+        await pfeil.StartAsync();
+
+        Assert.Equal(1, _location.Starts);
+        Assert.False(pfeil.IsRunning);
+        Assert.Equal(RichtungspfeilViewModel.ErklaerungText, pfeil.Status);
+        Assert.Equal(RichtungspfeilViewModel.FreigebenLabel, pfeil.ActionLabel);
+
+        _location.Access = LocationAccess.Granted;
+        await pfeil.ActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, _location.Starts);
+        Assert.True(pfeil.IsRunning);
+        Assert.Null(pfeil.ActionLabel);
+    }
+
+    [Fact]
+    public async Task Refused_for_good_the_arrow_opens_android_s_settings_and_then_offers_to_try_again()
+    {
+        _location.Access = LocationAccess.Denied;
+        var pfeil = Pfeil();
+        await pfeil.StartAsync();
+
+        Assert.Equal(RichtungspfeilViewModel.VerweigertText, pfeil.Status);
+        Assert.False(pfeil.IsExplaining);
+        Assert.Equal(RichtungspfeilViewModel.AppEinstellungenLabel, pfeil.ActionLabel);
+
+        await pfeil.ActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _system.AppSettings);
+        Assert.Equal(0, _system.LocationSettings);
+        Assert.Equal(1, _location.Starts);
+        Assert.True(pfeil.SettingsOpened);
+        Assert.Equal(RichtungspfeilViewModel.ErneutLabel, pfeil.ActionLabel);
+        Assert.Null(pfeil.Hinweis);
+
+        _location.Access = LocationAccess.Granted;
+        await pfeil.ActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, _location.Starts);
+        Assert.True(pfeil.IsRunning);
+        Assert.False(pfeil.SettingsOpened);
+        Assert.Null(pfeil.ActionLabel);
+        Assert.Equal(RichtungspfeilViewModel.SuchtText, pfeil.Status);
+    }
+
+    [Fact]
+    public async Task Still_refused_after_the_settings_the_arrow_offers_the_settings_again()
+    {
+        _location.Access = LocationAccess.Denied;
+        var pfeil = Pfeil();
+        await pfeil.StartAsync();
+        await pfeil.ActionCommand.ExecuteAsync(null);
+
+        await pfeil.ActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, _location.Starts);
+        Assert.Equal(RichtungspfeilViewModel.AppEinstellungenLabel, pfeil.ActionLabel);
+    }
+
+    [Fact]
+    public async Task With_location_switched_off_the_arrow_opens_android_s_location_settings()
+    {
+        _location.Access = LocationAccess.SwitchedOff;
+        var pfeil = Pfeil();
+        await pfeil.StartAsync();
+
+        Assert.Equal(RichtungspfeilViewModel.StandortEinschaltenLabel, pfeil.ActionLabel);
+
+        await pfeil.ActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, _system.AppSettings);
+        Assert.Equal(1, _system.LocationSettings);
+        Assert.Equal(RichtungspfeilViewModel.ErneutLabel, pfeil.ActionLabel);
+    }
+
+    [Theory]
+    [InlineData(LocationAccess.Denied)]
+    [InlineData(LocationAccess.SwitchedOff)]
+    public async Task Without_a_way_to_android_s_settings_the_arrow_can_only_be_tried_again(LocationAccess access)
+    {
+        _location.Access = access;
+        var pfeil = new RichtungspfeilViewModel(Hydrant, _location, _compass, _time);
+        await pfeil.StartAsync();
+
+        Assert.Equal(RichtungspfeilViewModel.ErneutLabel, pfeil.ActionLabel);
+
+        await pfeil.ActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, _location.Starts);
+    }
+
+    [Theory]
+    [InlineData(LocationAccess.Denied, RichtungspfeilViewModel.AppEinstellungenLabel)]
+    [InlineData(LocationAccess.SwitchedOff, RichtungspfeilViewModel.StandortEinschaltenLabel)]
+    public async Task Settings_that_do_not_open_say_so_and_stay_on_offer(LocationAccess access, string label)
+    {
+        _system.Opens = false;
+        _location.Access = access;
+        var pfeil = Pfeil();
+        await pfeil.StartAsync();
+
+        await pfeil.ActionCommand.ExecuteAsync(null);
+
+        Assert.True(pfeil.SettingsFailed);
+        Assert.False(pfeil.SettingsOpened);
+        Assert.Equal(RichtungspfeilViewModel.EinstellungenFehlerText, pfeil.Hinweis);
+        Assert.Equal(label, pfeil.ActionLabel);
+        Assert.Contains(RichtungspfeilViewModel.EinstellungenFehlerText, _reader.Said);
+
+        _system.Opens = true;
+        await pfeil.ActionCommand.ExecuteAsync(null);
+
+        Assert.False(pfeil.SettingsFailed);
+        Assert.Null(pfeil.Hinweis);
+        Assert.Equal(RichtungspfeilViewModel.ErneutLabel, pfeil.ActionLabel);
+    }
+
+    // The arrow pointed as confidently as ever with a fix of ± 1.800 m (#129).
+    [Fact]
+    public async Task With_only_the_approximate_position_the_arrow_warns_and_leads_to_the_permission()
+    {
+        _location.IsApproximate = true;
+        var pfeil = await Running();
+
+        Assert.True(pfeil.IsApproximate);
+        Assert.Equal(RichtungspfeilViewModel.UngefaehrText, pfeil.Hinweis);
+        Assert.Equal(RichtungspfeilViewModel.GenauLabel, pfeil.ActionLabel);
+        Assert.Contains(RichtungspfeilViewModel.UngefaehrText, _reader.Said);
+
+        await pfeil.ActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _system.AppSettings);
+        Assert.False(pfeil.SettingsOpened);
+        Assert.Equal(RichtungspfeilViewModel.GenauLabel, pfeil.ActionLabel);
+        Assert.Equal(1, _location.Starts);
+    }
+
+    [Fact]
+    public async Task The_exact_position_allowed_in_the_settings_takes_the_warning_away_with_the_next_fix()
+    {
+        _location.IsApproximate = true;
+        var pfeil = await Running();
+
+        _location.IsApproximate = false;
+        _location.Move(Phone, _time.GetUtcNow());
+
+        Assert.False(pfeil.IsApproximate);
+        Assert.Null(pfeil.Hinweis);
+        Assert.Null(pfeil.ActionLabel);
+
+        _location.IsApproximate = true;
+        _location.Move(Phone, _time.GetUtcNow());
+
+        Assert.Equal(RichtungspfeilViewModel.UngefaehrText, pfeil.Hinweis);
+    }
+
+    [Fact]
+    public async Task The_approximate_warning_needs_no_way_to_the_settings_and_a_refused_arrow_does_not_show_it()
+    {
+        _location.IsApproximate = true;
+        var pfeil = new RichtungspfeilViewModel(Hydrant, _location, _compass, _time);
+        await pfeil.StartAsync();
+
+        Assert.Equal(RichtungspfeilViewModel.UngefaehrText, pfeil.Hinweis);
+        Assert.Null(pfeil.ActionLabel);
+
+        var refused = Pfeil();
+        _location.Access = LocationAccess.Denied;
+        await refused.StartAsync();
+
+        Assert.Null(refused.Hinweis);
+    }
+
+    [Fact]
+    public async Task An_exact_position_has_nothing_to_add_and_nothing_to_do()
+    {
+        var pfeil = await Running();
+
+        Assert.False(pfeil.IsApproximate);
+        Assert.Null(pfeil.Hinweis);
+        Assert.Null(pfeil.ActionLabel);
+        await pfeil.ActionCommand.ExecuteAsync(null);
+        Assert.Equal(0, _system.AppSettings);
+        Assert.Equal(1, _location.Starts);
     }
 }

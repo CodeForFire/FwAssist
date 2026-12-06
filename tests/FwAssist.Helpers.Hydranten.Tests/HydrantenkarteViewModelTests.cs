@@ -430,6 +430,283 @@ public class HydrantenkarteViewModelTests
         Assert.Null(vm.Pfeil);
     }
 
+    // What the banner says is missing, it now also leads to (#129).
+    [Fact]
+    public void Without_a_map_the_banner_leads_to_the_kartenpakete()
+    {
+        var opened = 0;
+        var vm = new HydrantenkarteViewModel(_library, _settings, openSettings: () => opened++);
+
+        Assert.Equal(HydrantenkarteViewModel.NoMapText, vm.Status);
+        Assert.Equal(HydrantenkarteViewModel.KartenpaketeLabel, vm.StatusActionLabel);
+        Assert.False(vm.CanDecline);
+
+        vm.StatusActionCommand.Execute(null);
+
+        Assert.Equal(1, opened);
+    }
+
+    [Fact]
+    public void Without_a_way_to_einstellungen_the_banner_has_no_button()
+    {
+        var vm = new HydrantenkarteViewModel(_library, _settings);
+
+        Assert.Equal(HydrantenkarteViewModel.NoMapText, vm.Status);
+        Assert.Null(vm.StatusActionLabel);
+        vm.StatusActionCommand.Execute(null);
+    }
+
+    [Fact]
+    public async Task An_einsatzstelle_outside_every_pack_leads_to_the_kartenpakete_too()
+    {
+        var opened = 0;
+        _library.Preinstall(Ffb);
+        var vm = new HydrantenkarteViewModel(_library, _settings, openSettings: () => opened++);
+        await vm.Loading;
+        var heard = new List<string?>();
+        vm.PropertyChanged += (_, e) => heard.Add(e.PropertyName);
+        Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
+        Assert.Null(vm.StatusActionLabel);
+
+        vm.TapCommand.Execute(new GeoPoint(50.0, 8.0));
+
+        Assert.Equal(HydrantenkarteViewModel.NoPackForEinsatzstelleText, vm.Status);
+        Assert.Equal(HydrantenkarteViewModel.KartenpaketeLabel, vm.StatusActionLabel);
+        Assert.Contains(nameof(HydrantenkarteViewModel.StatusActionLabel), heard);
+        vm.StatusActionCommand.Execute(null);
+        Assert.Equal(1, opened);
+    }
+
+    [Fact]
+    public void Packs_that_cannot_be_read_offer_no_button()
+    {
+        var vm = new HydrantenkarteViewModel(new BrokenLibrary(), _settings, openSettings: () => { }, systemSettings: new FakeSystemSettings());
+
+        Assert.NotNull(vm.LoadError);
+        Assert.Null(vm.StatusActionLabel);
+    }
+
+    [Fact]
+    public async Task A_pack_installed_later_takes_the_button_away()
+    {
+        var vm = new HydrantenkarteViewModel(_library, _settings, openSettings: () => { });
+        var heard = new List<string?>();
+        vm.PropertyChanged += (_, e) => heard.Add(e.PropertyName);
+
+        await _library.InstallAsync(Ffb);
+
+        Assert.Null(vm.StatusActionLabel);
+        Assert.Contains(nameof(HydrantenkarteViewModel.StatusActionLabel), heard);
+    }
+
+    // The card and the list open together left 53 dp of map on a small phone (#129).
+    [Fact]
+    public async Task Naechste_hydranten_closes_an_open_card()
+    {
+        var near = North(2);
+        var vm = await Open(near, North(5));
+        vm.TapCommand.Execute(Marktplatz);
+        vm.TapCommand.Execute(near.Position);
+        Assert.Same(near, vm.Selected);
+
+        vm.NaechsteHydrantenCommand.Execute(null);
+
+        Assert.Null(vm.Selected);
+        Assert.True(vm.HasNearest);
+    }
+
+    [Fact]
+    public async Task A_hydrant_tapped_on_the_map_closes_the_list_and_a_tap_beside_every_hydrant_leaves_it_open()
+    {
+        var near = North(2);
+        var vm = await Open(near, North(5));
+        vm.TapCommand.Execute(Marktplatz);
+        vm.NaechsteHydrantenCommand.Execute(null);
+
+        vm.TapCommand.Execute(new GeoPoint(Marktplatz.Latitude - 0.01, Marktplatz.Longitude));
+
+        Assert.Null(vm.Selected);
+        Assert.True(vm.HasNearest);
+
+        vm.TapCommand.Execute(near.Position);
+
+        Assert.Same(near, vm.Selected);
+        Assert.False(vm.HasNearest);
+    }
+
+    private async Task<(HydrantenkarteViewModel Vm, FakeLocationSource Location, FakeSystemSettings System)> OpenWithSettings(bool withSystem = true)
+    {
+        _library.Preinstall(Ffb);
+        _library.WaterPoints["ffb"] = [North(2)];
+        var location = new FakeLocationSource();
+        var system = new FakeSystemSettings();
+        var vm = new HydrantenkarteViewModel(_library, _settings, location, new FakeCompass(), new FakeTimeProvider(), systemSettings: withSystem ? system : null);
+        await vm.Loading;
+        return (vm, location, system);
+    }
+
+    // Android: say what the position is for before asking a second time (#129).
+    [Fact]
+    public async Task Refused_once_mein_standort_says_what_it_is_for_before_it_asks_again()
+    {
+        var (vm, location, _) = await OpenWithSettings();
+        location.NeedsExplanation = true;
+
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, location.Starts);
+        Assert.False(vm.IsLocating);
+        Assert.Equal(HydrantenkarteViewModel.StandortErklaerungText, vm.Status);
+        Assert.Equal(HydrantenkarteViewModel.FreigebenLabel, vm.StatusActionLabel);
+        Assert.True(vm.CanDecline);
+
+        await vm.StatusActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, location.Starts);
+        Assert.True(vm.IsLocating);
+        Assert.Equal(HydrantenkarteViewModel.StandortSuchtText, vm.Status);
+        Assert.Null(vm.StatusActionLabel);
+        Assert.False(vm.CanDecline);
+    }
+
+    [Fact]
+    public async Task Nicht_jetzt_closes_the_explanation_without_asking()
+    {
+        var (vm, location, _) = await OpenWithSettings();
+        location.NeedsExplanation = true;
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+        var heard = new List<string?>();
+        vm.PropertyChanged += (_, e) => heard.Add(e.PropertyName);
+
+        vm.StandortAblehnenCommand.Execute(null);
+
+        Assert.Equal(0, location.Starts);
+        Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
+        Assert.Null(vm.StatusActionLabel);
+        Assert.False(vm.CanDecline);
+        Assert.Contains(nameof(HydrantenkarteViewModel.CanDecline), heard);
+        Assert.Contains(nameof(HydrantenkarteViewModel.StatusActionLabel), heard);
+    }
+
+    [Fact]
+    public async Task Nicht_jetzt_leaves_any_other_message_alone()
+    {
+        var (vm, location, _) = await OpenWithSettings();
+        location.Access = LocationAccess.Denied;
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        vm.StandortAblehnenCommand.Execute(null);
+
+        Assert.Equal(HydrantenkarteViewModel.StandortVerweigertText, vm.Status);
+    }
+
+    [Fact]
+    public async Task Refused_in_the_dialog_while_android_would_still_ask_it_explains_and_offers_the_dialog_again()
+    {
+        var (vm, location, _) = await OpenWithSettings();
+        location.Access = LocationAccess.Denied;
+        location.NeedsExplanationAfterDenial = true;
+
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, location.Starts);
+        Assert.Equal(HydrantenkarteViewModel.StandortErklaerungText, vm.Status);
+        Assert.Equal(HydrantenkarteViewModel.FreigebenLabel, vm.StatusActionLabel);
+
+        location.Access = LocationAccess.Granted;
+        await vm.StatusActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, location.Starts);
+        Assert.True(vm.IsLocating);
+    }
+
+    [Fact]
+    public async Task Refused_for_good_the_banner_opens_the_app_s_page_in_android_s_settings()
+    {
+        var (vm, location, system) = await OpenWithSettings();
+        location.Access = LocationAccess.Denied;
+
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        Assert.Equal(HydrantenkarteViewModel.StandortVerweigertText, vm.Status);
+        Assert.Equal(HydrantenkarteViewModel.AppEinstellungenLabel, vm.StatusActionLabel);
+        Assert.False(vm.CanDecline);
+
+        await vm.StatusActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, system.AppSettings);
+        Assert.Equal(0, system.LocationSettings);
+        Assert.Equal(1, location.Starts);
+        Assert.Equal(HydrantenkarteViewModel.StandortVerweigertText, vm.Status);
+    }
+
+    [Fact]
+    public async Task With_location_switched_off_the_banner_opens_android_s_location_settings()
+    {
+        var (vm, location, system) = await OpenWithSettings();
+        location.Access = LocationAccess.SwitchedOff;
+
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        Assert.Equal(HydrantenkarteViewModel.StandortAusText, vm.Status);
+        Assert.Equal(HydrantenkarteViewModel.StandortEinschaltenLabel, vm.StatusActionLabel);
+
+        await vm.StatusActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, system.AppSettings);
+        Assert.Equal(1, system.LocationSettings);
+        Assert.Equal(HydrantenkarteViewModel.StandortAusText, vm.Status);
+    }
+
+    [Theory]
+    [InlineData(LocationAccess.Denied)]
+    [InlineData(LocationAccess.SwitchedOff)]
+    public async Task Without_a_way_to_android_s_settings_the_message_has_no_button(LocationAccess access)
+    {
+        var (vm, location, _) = await OpenWithSettings(withSystem: false);
+        location.Access = access;
+
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.StatusActionLabel);
+    }
+
+    [Theory]
+    [InlineData(LocationAccess.Denied)]
+    [InlineData(LocationAccess.SwitchedOff)]
+    public async Task Settings_that_do_not_open_say_so(LocationAccess access)
+    {
+        var (vm, location, system) = await OpenWithSettings();
+        system.Opens = false;
+        location.Access = access;
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        await vm.StatusActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(HydrantenkarteViewModel.EinstellungenFehlerText, vm.Status);
+        Assert.Null(vm.StatusActionLabel);
+    }
+
+    // A dot drawn as if it were exact, a kilometre or two off (#129).
+    [Fact]
+    public async Task With_only_the_approximate_position_the_dot_comes_with_a_warning_and_the_way_to_the_permission()
+    {
+        var (vm, location, system) = await OpenWithSettings();
+        location.IsApproximate = true;
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        location.Move(new GeoPoint(48.20, 11.30), DateTimeOffset.UnixEpoch, accuracy: 1800);
+
+        Assert.NotNull(vm.Standort);
+        Assert.False(vm.IsLocating);
+        Assert.Equal(HydrantenkarteViewModel.StandortUngefaehrText, vm.Status);
+        Assert.Equal(HydrantenkarteViewModel.AppEinstellungenLabel, vm.StatusActionLabel);
+
+        await vm.StatusActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, system.AppSettings);
+    }
+
     private async Task<(HydrantenkarteViewModel Vm, FakeLocationSource Location)> OpenWithLocation(params WaterPoint[] points)
     {
         _library.Preinstall(Ffb);

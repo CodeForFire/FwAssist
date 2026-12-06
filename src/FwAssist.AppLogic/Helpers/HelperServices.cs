@@ -20,6 +20,11 @@ namespace FwAssist.AppLogic.Helpers;
 /// Android's backup: Einsatz data such as the Hydrantenkarte's Einsatzstelle. Null keeps nothing.
 /// </param>
 /// <param name="ScreenReader">Says a change through TalkBack; null says nothing.</param>
+/// <param name="SystemSettings">Android's settings pages for a permission or location; null offers no way there.</param>
+/// <param name="OpenSettings">
+/// Shows the app's own Einstellungen. The shell fills it in for every helper it creates, so a
+/// helper that needs a Kartenpaket can lead there; null offers no way there.
+/// </param>
 public sealed record HelperServices(
     TimeProvider Time,
     ITicker Ticker,
@@ -29,4 +34,6 @@ public sealed record HelperServices(
     ICompass? Compass = null,
     IAttentionSignal? Signal = null,
     IHelperSettings? DeviceOnlySettings = null,
-    IScreenReader? ScreenReader = null);
+    IScreenReader? ScreenReader = null,
+    ISystemSettings? SystemSettings = null,
+    Action? OpenSettings = null);

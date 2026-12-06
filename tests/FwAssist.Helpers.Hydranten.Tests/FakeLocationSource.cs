@@ -10,6 +10,13 @@ internal sealed class FakeLocationSource : ILocationSource
 
     public LocationAccess Access { get; set; } = LocationAccess.Granted;
 
+    public bool NeedsExplanation { get; set; }
+
+    public bool IsApproximate { get; set; }
+
+    /// <summary>What <see cref="NeedsExplanation"/> becomes once a start was refused: null leaves it.</summary>
+    public bool? NeedsExplanationAfterDenial { get; set; }
+
     /// <summary>When set, starting waits for it, as the permission dialog does.</summary>
     public TaskCompletionSource? PermissionGate { get; set; }
 
@@ -28,6 +35,11 @@ internal sealed class FakeLocationSource : ILocationSource
         }
 
         IsRunning = Access == LocationAccess.Granted;
+        if (Access == LocationAccess.Denied && NeedsExplanationAfterDenial is { } after)
+        {
+            NeedsExplanation = after;
+        }
+
         return Access;
     }
 

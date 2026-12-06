@@ -58,7 +58,8 @@ public class MainActivity : AvaloniaMainActivity
                 _compass,
                 _signal,
                 new AndroidHelperSettings(context, AndroidHelperSettings.DeviceOnly),
-                _screenReader),
+                _screenReader,
+                new AndroidSystemSettings(context)),
             new AndroidLauncherIcons(context),
             new AndroidExternalLinks(context),
             AppVersionText.Of(typeof(MainActivity).Assembly));

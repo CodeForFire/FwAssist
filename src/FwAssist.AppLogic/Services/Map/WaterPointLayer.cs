@@ -17,8 +17,14 @@ public static class WaterPointLayer
     /// <summary>From here a flag also says the Lage, the outlets and whether it is on private ground.</summary>
     public const int FullMinZoom = 18;
 
-    /// <summary>How far from a symbol's centre a tap still means it: about a fingertip.</summary>
-    public const double HitRadiusPixels = 16;
+    /// <summary>
+    /// How far from a symbol's centre a tap still means it: half of <see cref="TouchTarget"/>, a
+    /// gloved fingertip. Where two hydrants are closer than that, the nearer one wins.
+    /// </summary>
+    public const double HitRadiusPixels = TouchTarget / 2;
+
+    /// <summary>The smallest target Android asks for, in dp; a flag's body is at least this high to a finger.</summary>
+    public const double TouchTarget = 48;
 
     /// <summary>How wide a flag's mast is where it meets the body; it narrows to a point at the foot.</summary>
     public const double MastWidth = 4;
@@ -123,12 +129,14 @@ public static class WaterPointLayer
     }
 
     // The body above and right of the foot, the mast from it down to the foot, each with a few
-    // pixels to spare for a finger. Beside the mast, under the body, is still the map.
+    // pixels to spare for a finger. Above, the body gets as much as makes it TouchTarget high.
+    // Beside the mast, under the body, is still the map.
     private static bool OnFlag(WaterPointFlag flag, double x, double y)
     {
         const double spare = 4;
+        var above = Math.Max(spare, TouchTarget - flag.BodyHeight - spare);
         var onBody = x >= -spare && x <= flag.NominalWidth + spare
-            && y >= -(flag.MastLength + flag.BodyHeight + spare) && y <= -flag.MastLength + spare;
+            && y >= -(flag.MastLength + flag.BodyHeight + above) && y <= -flag.MastLength + spare;
         var onMast = x >= -spare && x <= MastWidth + spare && y >= -flag.MastLength && y <= spare;
         return onBody || onMast;
     }

@@ -49,6 +49,16 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
     /// <summary>The activity that can show the permission dialog; MainActivity sets it on every create.</summary>
     public Activity? Activity { get; set; }
 
+    /// <summary>
+    /// Refused once, and Android would still show its dialog: it then wants the reason said first.
+    /// False before the first request and after a refusal for good.
+    /// </summary>
+    public bool NeedsExplanation =>
+        !HasPermission() && Activity is { } activity && Permissions.Any(activity.ShouldShowRequestPermissionRationale);
+
+    /// <summary>The user chose "ungefähr" in the permission dialog: fixes come, a kilometre or two off.</summary>
+    public bool IsApproximate => HasPermission() && !HasFine();
+
     /// <summary>The last fix handed out, for the compass's declination; null before the first.</summary>
     public GeoFix? Last { get; private set; }
 
@@ -169,9 +179,14 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
     private bool HasPermission() =>
         Permissions.Any(p => _context.CheckSelfPermission(p) == Permission.Granted);
 
-    private static List<string> EnabledProviders(LocationManager manager) =>
+    private bool HasFine() => _context.CheckSelfPermission(Manifest.Permission.AccessFineLocation) == Permission.Granted;
+
+    // Before Android 12 the GPS provider throws for an app that holds only the approximate
+    // permission; from 12 on it hands out blurred fixes instead.
+    private List<string> EnabledProviders(LocationManager manager) =>
         new[] { LocationManager.GpsProvider, LocationManager.NetworkProvider }
             .Where(p => manager.IsProviderEnabled(p))
+            .Where(p => !string.Equals(p, LocationManager.GpsProvider, StringComparison.Ordinal) || HasFine() || OperatingSystem.IsAndroidVersionAtLeast(31))
             .ToList();
 
     // Asks every enabled provider for fixes on the main looper, so they arrive on the UI thread,
