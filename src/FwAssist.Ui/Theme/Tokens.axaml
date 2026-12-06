@@ -37,15 +37,21 @@
   <Color x:Key="SurfaceTopColor">#222C3B</Color>
 
   <Color x:Key="HairlineColor">#26303D</Color>
-  <Color x:Key="BorderStrongColor">#384556</Color>
+  <!-- The edge of a field, a button or a banner: 3:1 or more against the page and the surfaces
+       (WCAG 1.4.11), because it is often all that sets the control apart (#129). -->
+  <Color x:Key="BorderStrongColor">#64707F</Color>
 
   <Color x:Key="TextPrimaryColor">#EEF2F8</Color>
   <Color x:Key="TextSecondaryColor">#9AA7B8</Color>
-  <Color x:Key="TextMutedColor">#65728580</Color>
+  <!-- Placeholder text: quieter than TextSecondary, still 4.5:1 or more on a field (#129). -->
+  <Color x:Key="TextMutedColor">#8592A3</Color>
 
   <Color x:Key="SignalColor">#FF3D2E</Color>
   <Color x:Key="SignalHotColor">#FF5A3C</Color>
   <Color x:Key="SignalDeepColor">#C71E12</Color>
+  <!-- Where a signal button's fill starts: the lightest red that white text still reads on at
+       4.5:1 (WCAG 1.4.3). SignalHotColor is too light for that (#129). -->
+  <Color x:Key="SignalButtonColor">#D63523</Color>
   <!-- SignalColor at zero alpha, for a gradient that has to fade out. Avalonia interpolates
        gradient stops unpremultiplied, so fading to `Transparent` (which is transparent WHITE)
        drifts the midtones through grey instead of dimming the hue. -->
@@ -126,9 +132,16 @@
     <GradientStop Color="#10151E" Offset="1" />
   </LinearGradientBrush>
 
-  <!-- Signal accent gradient (brand bar, primary buttons) -->
+  <!-- Signal accent gradient (brand bar) -->
   <LinearGradientBrush x:Key="SignalGradientBrush" StartPoint="0%,0%" EndPoint="0%,100%">
     <GradientStop Color="{StaticResource SignalHotColor}" Offset="0" />
+    <GradientStop Color="{StaticResource SignalDeepColor}" Offset="1" />
+  </LinearGradientBrush>
+
+  <!-- A signal button's fill: darker at the top than the brand bar, so its white label reads all
+       the way down. -->
+  <LinearGradientBrush x:Key="SignalButtonBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="{StaticResource SignalButtonColor}" Offset="0" />
     <GradientStop Color="{StaticResource SignalDeepColor}" Offset="1" />
   </LinearGradientBrush>
 

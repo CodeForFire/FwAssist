@@ -125,12 +125,12 @@
 
   <!-- Primary signal button -->
   <Style Selector="Button.signal">
-    <Setter Property="Background" Value="{StaticResource SignalGradientBrush}" />
+    <Setter Property="Background" Value="{StaticResource SignalButtonBrush}" />
     <Setter Property="BorderBrush" Value="{StaticResource SignalHotBrush}" />
     <Setter Property="Foreground" Value="#FFFFFF" />
   </Style>
   <Style Selector="Button.signal:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource SignalHotBrush}" />
+    <Setter Property="Background" Value="{StaticResource SignalButtonBrush}" />
     <Setter Property="BorderBrush" Value="{StaticResource SignalHotBrush}" />
   </Style>
   <Style Selector="Button.signal:pressed /template/ ContentPresenter#PART_ContentPresenter">
@@ -204,7 +204,8 @@
     <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
     <Setter Property="CaretBrush" Value="{StaticResource SignalBrush}" />
     <Setter Property="SelectionBrush" Value="#40FF3D2E" />
-    <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+    <Setter Property="PlaceholderForeground" Value="{StaticResource TextMutedBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
     <!-- Centre the text in the box: Avalonia's default is top-aligned, which shows as soon as the
@@ -231,8 +232,11 @@
     <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}" />
     <Setter Property="Background" Value="#0C1119" />
   </Style>
-  <Style Selector="TextBox /template/ TextBlock#PART_Watermark, TextBox /template/ TextBlock#PART_FloatingWatermark">
-    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+  <!-- Fluent draws the placeholder at half opacity. PlaceholderForeground above is chosen to be
+       read as it is, so the dimming goes. The opacity is set inside the template, which a plain
+       style setter does not override; one behind a condition does, hence [IsReadOnly=False]. -->
+  <Style Selector="TextBox[IsReadOnly=False] /template/ TextBlock#PART_Placeholder">
+    <Setter Property="Opacity" Value="1" />
   </Style>
   <!-- A field that cannot be changed is read-only, never disabled: a disabled field cannot be
        selected, so its text could not be copied.
@@ -260,7 +264,7 @@
     <Setter Property="Padding" Value="11,5" />
     <Setter Property="Background" Value="#0C1119" />
     <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
     <Setter Property="PlaceholderForeground" Value="{StaticResource TextMutedBrush}" />
