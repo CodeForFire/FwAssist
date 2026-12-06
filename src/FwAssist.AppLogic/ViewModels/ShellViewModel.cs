@@ -104,6 +104,20 @@ public sealed partial class ShellViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Creates a helper's page without showing it, for a helper that has something running from
+    /// before the process was killed. The page is the one <see cref="Open"/> shows later. An
+    /// <paramref name="helperId"/> no module claims does nothing.
+    /// </summary>
+    public void Prepare(string helperId)
+    {
+        ArgumentNullException.ThrowIfNull(helperId);
+        if (TryGetModule(helperId, out var module))
+        {
+            _ = PageOf(helperId, module);
+        }
+    }
+
     [RelayCommand]
     public void GoHome()
     {
@@ -149,15 +163,20 @@ public sealed partial class ShellViewModel : ObservableObject
             return false;
         }
 
+        Current = PageOf(helperId, module);
+        Title = module.Title;
+        return true;
+    }
+
+    private ObservableObject PageOf(string helperId, IHelperModule module)
+    {
         if (!_opened.TryGetValue(helperId, out var page))
         {
             page = module.CreateViewModel(_services with { OpenSettings = OpenSettings });
             _opened.Add(helperId, page);
         }
 
-        Current = page;
-        Title = module.Title;
-        return true;
+        return page;
     }
 
     private bool TryGetModule(string? helperId, [MaybeNullWhen(false)] out IHelperModule module)

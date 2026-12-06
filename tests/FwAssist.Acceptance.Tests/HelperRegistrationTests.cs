@@ -1,7 +1,10 @@
 using System.Xml.Linq;
 using Avalonia.Headless.XUnit;
 using FwAssist.AppLogic.Helpers;
+using FwAssist.AppLogic.Services;
 using FwAssist.Composition;
+using FwAssist.Helpers.Stoppuhr;
+using FwAssist.Helpers.Stoppuhr.Tests;
 using FwAssist.Testing;
 
 namespace FwAssist.Acceptance.Tests;
@@ -88,5 +91,54 @@ public class HelperRegistrationTests
             var page = module.CreateViewModel(services);
             Assert.True(FwAssist.Ui.App.Views.Has(page.GetType()), $"{module.Title} has no view registered");
         }
+    }
+
+    // Killed with a Stoppuhr running, the app may come back on the overview or in another helper.
+    // The Zeitmarken still have to ring and the screen has to stay on (#129).
+    [Fact]
+    public void A_stoppuhr_that_was_running_runs_on_from_the_start_of_the_app_not_from_its_page()
+    {
+        var time = new FakeTimeProvider();
+        var deviceOnly = new InMemoryHelperSettings();
+        new StoppuhrViewModel(time, new ManualTicker(), runSettings: deviceOnly).StartStopCommand.Execute(null);
+        time.Advance(TimeSpan.FromSeconds(20));
+        var ticker = new ManualTicker();
+        var awake = new FakeScreenAwake();
+
+        var shell = CompositionRoot.CreateShell(
+            new HelperServices(time, ticker, DeviceOnlySettings: deviceOnly, Awake: awake),
+            new FakeLauncherIcons(),
+            new FakeExternalLinks(),
+            "0.1.0");
+
+        Assert.True(shell.IsHome);
+        Assert.Equal(1, ticker.SubscriberCount);
+        Assert.Equal([StoppuhrModule.HelperId], awake.Holders);
+
+        shell.Open(StoppuhrModule.HelperId);
+
+        Assert.Equal("00:20", Assert.IsType<StoppuhrViewModel>(shell.Current).Display);
+        Assert.Equal(1, ticker.SubscriberCount);
+    }
+
+    [Fact]
+    public void Without_a_running_stoppuhr_no_helper_is_created_before_it_is_opened()
+    {
+        var time = new FakeTimeProvider();
+        var deviceOnly = new InMemoryHelperSettings();
+        var stopped = new StoppuhrViewModel(time, new ManualTicker(), runSettings: deviceOnly);
+        stopped.StartStopCommand.Execute(null);
+        stopped.StartStopCommand.Execute(null);
+        var ticker = new ManualTicker();
+        var awake = new FakeScreenAwake();
+
+        _ = CompositionRoot.CreateShell(
+            new HelperServices(time, ticker, DeviceOnlySettings: deviceOnly, Awake: awake),
+            new FakeLauncherIcons(),
+            new FakeExternalLinks(),
+            "0.1.0");
+
+        Assert.Equal(0, ticker.SubscriberCount);
+        Assert.False(awake.IsOn);
     }
 }

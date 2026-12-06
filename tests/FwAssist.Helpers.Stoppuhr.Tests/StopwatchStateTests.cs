@@ -97,6 +97,10 @@ public class StopwatchStateTests
     [InlineData("10;20;-1")]
     [InlineData("10;20;9223372036854775807")]
     [InlineData("10;20;30;40")]
+    [InlineData("10;-1;30")]
+    [InlineData("10;-9223372036854775808;30")]
+    [InlineData("9223372036854775807")]
+    [InlineData("9223372036854775807;20;30")]
     public void Nothing_or_a_damaged_value_is_a_fresh_stopwatch(string? stored)
     {
         var back = StopwatchState.Rehydrate(stored, At(0), Wall, out var estimated);
@@ -170,5 +174,25 @@ public class StopwatchStateTests
         Assert.False(estimated);
         Assert.True(back.IsRunning);
         Assert.Equal(TimeSpan.FromSeconds(10), back.ElapsedAt(At(0)));
+    }
+
+    [Fact]
+    public void The_longest_time_that_is_kept_still_reads_back()
+    {
+        var back = StopwatchState.Rehydrate(StopwatchState.Longest.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture), At(0), Wall, out _);
+
+        Assert.Equal(StopwatchState.Longest, back.Banked);
+        Assert.Equal(StopwatchState.Zero, StopwatchState.Rehydrate((StopwatchState.Longest.Ticks + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), At(0), Wall, out _));
+    }
+
+    [Fact]
+    public void A_run_that_began_at_the_monotonic_clock_s_zero_reads_back()
+    {
+        var stored = StopwatchState.Zero.Start(TimeSpan.Zero).Persisted(TimeSpan.Zero, Wall);
+
+        var back = StopwatchState.Rehydrate(stored, TimeSpan.FromSeconds(9), Wall.AddSeconds(9), out var estimated);
+
+        Assert.False(estimated);
+        Assert.Equal(TimeSpan.FromSeconds(9), back.ElapsedAt(TimeSpan.FromSeconds(9)));
     }
 }

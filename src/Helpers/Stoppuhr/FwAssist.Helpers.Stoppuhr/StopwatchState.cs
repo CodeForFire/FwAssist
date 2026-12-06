@@ -18,6 +18,12 @@ public sealed record StopwatchState(TimeSpan Banked, TimeSpan? RunningSince)
     /// </summary>
     public static readonly TimeSpan SameBootWithin = TimeSpan.FromSeconds(5);
 
+    /// <summary>
+    /// No stored time is longer than this. A value past it is damage, not a run, and reading it
+    /// back must not overflow the arithmetic below.
+    /// </summary>
+    public static readonly TimeSpan Longest = TimeSpan.FromDays(36500);
+
     public static StopwatchState Zero { get; } = new(TimeSpan.Zero, null);
 
     public bool IsRunning => RunningSince is not null;
@@ -33,7 +39,7 @@ public sealed record StopwatchState(TimeSpan Banked, TimeSpan? RunningSince)
     {
         estimated = false;
         var parts = (stored ?? string.Empty).Split(';');
-        if (!TryTicks(parts[0], out var banked) || banked < 0)
+        if (!TryTicks(parts[0], out var banked) || banked < 0 || banked > Longest.Ticks)
         {
             return Zero;
         }
@@ -44,7 +50,8 @@ public sealed record StopwatchState(TimeSpan Banked, TimeSpan? RunningSince)
             return stopped;
         }
 
-        if (parts.Length != 3 || !TryTicks(parts[1], out var since) || !TryTicks(parts[2], out var started)
+        // A monotonic instant is never negative; one that is would overflow the subtraction below.
+        if (parts.Length != 3 || !TryTicks(parts[1], out var since) || since < 0 || !TryTicks(parts[2], out var started)
             || started < DateTimeOffset.MinValue.UtcTicks || started > DateTimeOffset.MaxValue.UtcTicks)
         {
             return Zero;

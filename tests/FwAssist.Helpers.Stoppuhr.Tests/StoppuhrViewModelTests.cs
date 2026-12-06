@@ -548,13 +548,32 @@ public class StoppuhrViewModelTests
 
         var again = Kept(restarted);
 
+        // Exact from here on, but still built on the estimate: it says so until ZURÜCKSETZEN.
         Assert.Equal("10:45", again.Display);
+        Assert.True(again.IsGeschaetzt);
+
+        again.StartStopCommand.Execute(null);
+
+        Assert.True(Kept(restarted).IsGeschaetzt);
+
+        again.ResetCommand.Execute(null);
+
         Assert.False(again.IsGeschaetzt);
+        Assert.False(Kept(restarted).IsGeschaetzt);
+    }
 
-        back.StartStopCommand.Execute(null);
-        back.ResetCommand.Execute(null);
+    [Fact]
+    public void Only_a_run_that_was_not_stopped_counts_as_kept()
+    {
+        Assert.False(StoppuhrViewModel.IsRunKept(null));
+        Assert.False(StoppuhrViewModel.IsRunKept(_run));
+        var vm = Killed();
 
-        Assert.False(back.IsGeschaetzt);
+        vm.StartStopCommand.Execute(null);
+        Assert.True(StoppuhrViewModel.IsRunKept(_run));
+
+        vm.StartStopCommand.Execute(null);
+        Assert.False(StoppuhrViewModel.IsRunKept(_run));
     }
 
     [Fact]

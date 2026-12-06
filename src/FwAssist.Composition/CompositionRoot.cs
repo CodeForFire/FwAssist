@@ -65,6 +65,18 @@ public static class CompositionRoot
         HelperServices services,
         ILauncherIcons launcherIcons,
         IExternalLinks externalLinks,
-        string appVersion) =>
-        new(Modules, services, launcherIcons, externalLinks, appVersion);
+        string appVersion)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        var shell = new ShellViewModel(Modules, services, launcherIcons, externalLinks, appVersion);
+
+        // A Stoppuhr that was running when Android killed the process runs on from the start, not
+        // from the moment its page is opened: its Zeitmarken ring and it holds the screen (#129).
+        if (StoppuhrViewModel.IsRunKept(services.DeviceOnlySettings))
+        {
+            shell.Prepare(StoppuhrModule.HelperId);
+        }
+
+        return shell;
+    }
 }

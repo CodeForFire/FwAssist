@@ -31,6 +31,9 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     /// <summary>Where the run is kept, as <see cref="StopwatchState.Persisted"/> writes it.</summary>
     public const string LaufKey = StoppuhrModule.HelperId + ".lauf";
 
+    /// <summary>Where it is kept that the run's time was worked out from the phone's clock: "1", or empty.</summary>
+    public const string GeschaetztKey = StoppuhrModule.HelperId + ".lauf.geschaetzt";
+
     /// <summary>
     /// How long a run keeps the screen on. A Leistungsprüfung is over in minutes; a Stoppuhr left
     /// running must not hold the screen, and the battery, for the rest of the day.
@@ -82,8 +85,11 @@ public sealed partial class StoppuhrViewModel : ObservableObject
 
         // Before the Vorgabe is applied below, so its marks are followed from the restored time:
         // what was passed while the app was gone does not ring.
-        _state = StopwatchState.Rehydrate(_runSettings.Get(LaufKey), Now(), _time.GetUtcNow(), out _isGeschaetzt);
-        if (_isGeschaetzt)
+        // A time worked out from the phone's clock stays one until ZURÜCKSETZEN, however often
+        // the app comes back in between.
+        _state = StopwatchState.Rehydrate(_runSettings.Get(LaufKey), Now(), _time.GetUtcNow(), out var estimated);
+        _isGeschaetzt = estimated || string.Equals(_runSettings.Get(GeschaetztKey), "1", StringComparison.Ordinal);
+        if (estimated)
         {
             // Anchored to this boot from here on, so the next restore is exact again.
             Persist();
@@ -193,6 +199,14 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     private string _vorgabeSource = string.Empty;
 
     public static string Abweichungen => Leistungspruefung.Abweichungen;
+
+    /// <summary>
+    /// Whether <paramref name="runSettings"/> hold a run that was not stopped. The app then creates
+    /// the Stoppuhr as it starts, not when its page is first opened: its marks have to ring and the
+    /// screen has to stay on wherever the user lands after Android killed the process.
+    /// </summary>
+    public static bool IsRunKept(IHelperSettings? runSettings) =>
+        runSettings?.Get(LaufKey)?.Contains(';', StringComparison.Ordinal) == true;
 
     [RelayCommand]
     private void StartStop()
@@ -314,7 +328,11 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     }
 
     // Written when the run changes, never while it ticks: the clock does the counting.
-    private void Persist() => _runSettings.Set(LaufKey, _state.Persisted(Now(), _time.GetUtcNow()));
+    private void Persist()
+    {
+        _runSettings.Set(LaufKey, _state.Persisted(Now(), _time.GetUtcNow()));
+        _runSettings.Set(GeschaetztKey, IsGeschaetzt ? "1" : string.Empty);
+    }
 
     private static string Times(Zeitvorgabe vorgabe)
     {

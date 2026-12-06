@@ -272,4 +272,25 @@ public class ShellViewModelTests
         Assert.True(shell.HandleSystemBack());
         Assert.True(shell.IsHome);
     }
+
+    // What ran when the process was killed runs on before its page is opened (#129).
+    [Fact]
+    public void A_prepared_helper_is_created_once_and_shown_later_without_leaving_the_overview()
+    {
+        var shell = Shell();
+
+        shell.Prepare("stoppuhr");
+        shell.Prepare("stoppuhr");
+        shell.Prepare("gibt-es-nicht");
+
+        Assert.Equal(1, _stoppuhr.Created);
+        Assert.Equal(0, _other.Created);
+        Assert.True(shell.IsHome);
+        Assert.NotNull(_stoppuhr.Services?.OpenSettings);
+
+        shell.Open("stoppuhr");
+
+        Assert.Equal(1, _stoppuhr.Created);
+        Assert.IsType<TestModule.Page>(shell.Current);
+    }
 }
