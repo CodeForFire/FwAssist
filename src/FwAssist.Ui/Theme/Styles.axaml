@@ -48,6 +48,8 @@
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
     <Setter Property="LetterSpacing" Value="2.5" />
+    <!-- A label takes a second line at a large font rather than losing its end (#129). -->
+    <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
   <Style Selector="TextBlock.secondary, SelectableTextBlock.secondary">
@@ -84,8 +86,10 @@
     <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
     <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
     <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="Height" Value="{StaticResource ControlHeight}" />
-    <Setter Property="Padding" Value="16,0" />
+    <!-- At least the touch minimum, never exactly it: a button with two lines, or one line at
+         Android's largest font, grows instead of cutting its text off (#129). -->
+    <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+    <Setter Property="Padding" Value="16,4" />
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
     <Setter Property="Background" Value="{StaticResource SurfaceTopBrush}" />
@@ -103,6 +107,8 @@
     </Setter>
   </Style>
   <Style Selector="Button /template/ ContentPresenter">
+    <!-- A label that does not fit one line at a large font takes a second, and the button grows. -->
+    <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="Transitions">
       <Transitions>
         <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
@@ -297,7 +303,6 @@
        HELPER TILES — the home screen's list of helpers
        ========================================================= -->
   <Style Selector="Button.tile">
-    <Setter Property="Height" Value="NaN" />
     <Setter Property="MinHeight" Value="72" />
     <Setter Property="Padding" Value="16,12" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -403,7 +408,6 @@
   <Style Selector="RadioButton.tab TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
     <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-    <Setter Property="TextAlignment" Value="Center" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <Style Selector="RadioButton.tab:checked TextBlock">

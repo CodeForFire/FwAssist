@@ -237,8 +237,8 @@
                       Command="{Binding $parent[ItemsControl].((vm:HydrantenkarteViewModel)DataContext).WaehleCommand}"
                       CommandParameter="{Binding}">
                 <StackPanel>
-                  <TextBlock Text="{Binding Bauart}" FontWeight="SemiBold" />
-                  <TextBlock Classes="secondary" Text="{Binding Text}" />
+                  <TextBlock Text="{Binding Bauart}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Classes="secondary" Text="{Binding Text}" TextWrapping="Wrap" />
                 </StackPanel>
               </Button>
             </DataTemplate>
