@@ -11,7 +11,9 @@ namespace FwAssist.Helpers.Stoppuhr;
 /// <see cref="IAttentionSignal"/> and says which mark it was; past the Höchstzeit the time turns red
 /// and says ZEIT ÜBERSCHRITTEN. Every check reads the clock, so a mark passed while the phone slept
 /// rings once when it wakes. The chosen Vorgabe and the own times are kept in
-/// <see cref="IHelperSettings"/>; the running time is not.
+/// <see cref="IHelperSettings"/>. So is the run itself, in the settings that stay on the device:
+/// Android kills a background app without warning, and a Stoppuhr started for a Leistungsprüfung
+/// has to be running still when the app comes back (#129). While it runs it keeps the screen on.
 /// </summary>
 public sealed partial class StoppuhrViewModel : ObservableObject
 {
@@ -23,6 +25,18 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     /// <summary>What a screen reader says when it stops, followed by the time it stopped at.</summary>
     public const string GestopptText = "Gestoppt bei";
 
+    /// <summary>Shown under a time that was worked out from the phone's clock after a restart.</summary>
+    public const string GeschaetztText = "Nach einem Neustart aus der Uhrzeit berechnet. Die Zeit kann abweichen.";
+
+    /// <summary>Where the run is kept, as <see cref="StopwatchState.Persisted"/> writes it.</summary>
+    public const string LaufKey = StoppuhrModule.HelperId + ".lauf";
+
+    /// <summary>
+    /// How long a run keeps the screen on. A Leistungsprüfung is over in minutes; a Stoppuhr left
+    /// running must not hold the screen, and the battery, for the rest of the day.
+    /// </summary>
+    public static readonly TimeSpan WachBis = TimeSpan.FromMinutes(30);
+
     private const string VorgabeKey = StoppuhrModule.HelperId + ".vorgabe";
     private const string HoechstzeitKey = StoppuhrModule.HelperId + ".hoechstzeit";
     private const string MarkenKey = StoppuhrModule.HelperId + ".zeitmarken";
@@ -32,13 +46,29 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     private readonly IHelperSettings _settings;
     private readonly IAttentionSignal? _signal;
     private readonly IScreenReader? _screenReader;
+    private readonly IHelperSettings _runSettings;
+    private readonly IScreenAwake? _awake;
     private StopwatchState _state = StopwatchState.Zero;
     private IDisposable? _tick;
     private VorgabeOption _selected;
     private Zeitvorgabe _vorgabe = Zeitvorgabe.Ohne;
     private Zeitmarkenlauf _lauf = new(Zeitvorgabe.Ohne, TimeSpan.Zero);
 
-    public StoppuhrViewModel(TimeProvider time, ITicker ticker, IHelperSettings? settings = null, IAttentionSignal? signal = null, IScreenReader? screenReader = null)
+    /// <param name="time">The clock.</param>
+    /// <param name="ticker">What redraws the running time.</param>
+    /// <param name="settings">Where the Vorgabe and the own times are kept.</param>
+    /// <param name="signal">Rings for a mark.</param>
+    /// <param name="screenReader">Says a mark, a start and a stop.</param>
+    /// <param name="runSettings">Where the run is kept; the settings that never leave the device, because a run restored on another phone means nothing.</param>
+    /// <param name="awake">Keeps the screen on while it runs.</param>
+    public StoppuhrViewModel(
+        TimeProvider time,
+        ITicker ticker,
+        IHelperSettings? settings = null,
+        IAttentionSignal? signal = null,
+        IScreenReader? screenReader = null,
+        IHelperSettings? runSettings = null,
+        IScreenAwake? awake = null)
     {
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(ticker);
@@ -47,6 +77,19 @@ public sealed partial class StoppuhrViewModel : ObservableObject
         _settings = settings ?? new InMemoryHelperSettings();
         _signal = signal;
         _screenReader = screenReader;
+        _runSettings = runSettings ?? new InMemoryHelperSettings();
+        _awake = awake;
+
+        // Before the Vorgabe is applied below, so its marks are followed from the restored time:
+        // what was passed while the app was gone does not ring.
+        _state = StopwatchState.Rehydrate(_runSettings.Get(LaufKey), Now(), _time.GetUtcNow(), out _isGeschaetzt);
+        if (_isGeschaetzt)
+        {
+            // Anchored to this boot from here on, so the next restore is exact again.
+            Persist();
+        }
+
+        _isRunning = _state.IsRunning;
         _display = Formatting.Duration(TimeSpan.Zero);
         _hoechstzeit = _settings.Get(HoechstzeitKey) ?? string.Empty;
         _marken = _settings.Get(MarkenKey) ?? string.Empty;
@@ -69,6 +112,12 @@ public sealed partial class StoppuhrViewModel : ObservableObject
         var stored = _settings.Get(VorgabeKey);
         _selected = Vorgaben.FirstOrDefault(o => string.Equals(o.Id, stored, StringComparison.Ordinal)) ?? Vorgaben[^1];
         _selected.IsSelected = true;
+        if (IsRunning)
+        {
+            _tick = _ticker.Subscribe(Refresh);
+        }
+
+        Refresh();
     }
 
     /// <summary>The selector: the Leistungsprüfungen, then EIGENE, then OHNE.</summary>
@@ -93,6 +142,10 @@ public sealed partial class StoppuhrViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isUeberschritten;
+
+    /// <summary>The time on screen was worked out from the phone's clock: see <see cref="GeschaetztText"/>.</summary>
+    [ObservableProperty]
+    private bool _isGeschaetzt;
 
     [ObservableProperty]
     private bool _isEigene;
@@ -147,6 +200,7 @@ public sealed partial class StoppuhrViewModel : ObservableObject
         var now = Now();
         _state = _state.IsRunning ? _state.Stop(now) : _state.Start(now);
         IsRunning = _state.IsRunning;
+        Persist();
 
         // Tick only while running: a stopped stopwatch has nothing to redraw, and a ticker with no
         // subscriber stops its timer, so an idle app does not wake the phone once a second.
@@ -173,6 +227,8 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     {
         _state = StopwatchState.Zero;
         _lauf = new Zeitmarkenlauf(_vorgabe, TimeSpan.Zero);
+        IsGeschaetzt = false;
+        Persist();
         Refresh();
     }
 
@@ -245,7 +301,20 @@ public sealed partial class StoppuhrViewModel : ObservableObject
 
         Marke = _lauf.Erreicht is { } erreicht ? $"{Formatting.Duration(erreicht.At)} – {erreicht.Text}" : string.Empty;
         IsUeberschritten = _lauf.IsUeberschritten;
+
+        // Holding and releasing twice does nothing, so every refresh may say it again.
+        if (IsRunning && elapsed < WachBis)
+        {
+            _awake?.Hold(StoppuhrModule.HelperId);
+        }
+        else
+        {
+            _awake?.Release(StoppuhrModule.HelperId);
+        }
     }
+
+    // Written when the run changes, never while it ticks: the clock does the counting.
+    private void Persist() => _runSettings.Set(LaufKey, _state.Persisted(Now(), _time.GetUtcNow()));
 
     private static string Times(Zeitvorgabe vorgabe)
     {

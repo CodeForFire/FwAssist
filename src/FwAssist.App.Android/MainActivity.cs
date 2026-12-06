@@ -32,6 +32,7 @@ public class MainActivity : AvaloniaMainActivity
     private static AndroidCompass? _compass;
     private static AndroidAttentionSignal? _signal;
     private static AndroidScreenReader? _screenReader;
+    private static AndroidScreenAwake? _awake;
 
     protected override void OnCreate(global::Android.OS.Bundle? savedInstanceState)
     {
@@ -46,6 +47,8 @@ public class MainActivity : AvaloniaMainActivity
         _signal ??= new AndroidAttentionSignal(context);
         _screenReader ??= new AndroidScreenReader(context);
         _screenReader.Activity = this;
+        _awake ??= new AndroidScreenAwake();
+        _awake.Activity = this;
         _location.Activity = this;
         _compass.Activity = this;
         _shell ??= CompositionRoot.CreateShell(
@@ -59,7 +62,8 @@ public class MainActivity : AvaloniaMainActivity
                 _signal,
                 new AndroidHelperSettings(context, AndroidHelperSettings.DeviceOnly),
                 _screenReader,
-                new AndroidSystemSettings(context)),
+                new AndroidSystemSettings(context),
+                Awake: _awake),
             new AndroidLauncherIcons(context),
             new AndroidExternalLinks(context),
             AppVersionText.Of(typeof(MainActivity).Assembly));

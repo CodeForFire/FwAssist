@@ -7,6 +7,7 @@ using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
 using FwAssist.Helpers.Hydranten.Tests;
+using FwAssist.Helpers.Stoppuhr.Tests;
 using FwAssist.Testing;
 using FwAssist.Ui.Views;
 
@@ -40,7 +41,7 @@ internal sealed class PhoneRender
     {
         Maps = new RegionPackLibrary(Http, MapRoot.Value);
         Shell = CompositionRoot.CreateShell(
-            new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader, SystemSettings: SystemSettings),
+            new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader, SystemSettings: SystemSettings, Awake: Awake),
             Icons,
             new FakeExternalLinks(),
             "0.1.0");
@@ -77,6 +78,8 @@ internal sealed class PhoneRender
     public FakeCompass Compass { get; } = new();
 
     public FakeSystemSettings SystemSettings { get; } = new();
+
+    public FakeScreenAwake Awake { get; } = new();
 
     public FakeAttentionSignal Signal { get; } = new();
 

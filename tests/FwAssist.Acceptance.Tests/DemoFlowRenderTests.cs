@@ -244,6 +244,36 @@ public class DemoFlowRenderTests
         phone.Capture("24-stoppuhr-leistungspruefung.png");
     }
 
+    // A mark passed while the screen was off rang only when it woke (#129).
+    [AvaloniaFact]
+    public void A_running_stoppuhr_holds_the_screen_and_a_time_from_the_phone_s_clock_says_so()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(StoppuhrModule.HelperId);
+        var vm = Assert.IsType<StoppuhrViewModel>(phone.Shell.Current);
+        PhoneRender.Settle();
+        Assert.False(phone.Awake.IsOn);
+        Assert.False(Named(phone, "Geschaetzt").IsVisible);
+
+        vm.StartStopCommand.Execute(null);
+        phone.Shell.GoHome();
+
+        Assert.Equal([StoppuhrModule.HelperId], phone.Awake.Holders);
+
+        phone.Shell.Open(StoppuhrModule.HelperId);
+        vm.StartStopCommand.Execute(null);
+
+        Assert.False(phone.Awake.IsOn);
+
+        vm.IsGeschaetzt = true;
+        PhoneRender.Settle();
+
+        var hint = (TextBlock)Named(phone, "Geschaetzt");
+        Assert.True(hint.IsEffectivelyVisible);
+        Assert.Equal(StoppuhrViewModel.GeschaetztText, hint.Text);
+        phone.Capture("stoppuhr-nach-neustart.png");
+    }
+
     [AvaloniaFact]
     public void Settings_list_a_launcher_icon_switch_per_helper()
     {

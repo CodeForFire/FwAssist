@@ -25,6 +25,7 @@ namespace FwAssist.AppLogic.Helpers;
 /// Shows the app's own Einstellungen. The shell fills it in for every helper it creates, so a
 /// helper that needs a Kartenpaket can lead there; null offers no way there.
 /// </param>
+/// <param name="Awake">Keeps the screen on while a helper needs it seen; null lets it switch off as usual.</param>
 public sealed record HelperServices(
     TimeProvider Time,
     ITicker Ticker,
@@ -36,4 +37,5 @@ public sealed record HelperServices(
     IHelperSettings? DeviceOnlySettings = null,
     IScreenReader? ScreenReader = null,
     ISystemSettings? SystemSettings = null,
-    Action? OpenSettings = null);
+    Action? OpenSettings = null,
+    IScreenAwake? Awake = null);

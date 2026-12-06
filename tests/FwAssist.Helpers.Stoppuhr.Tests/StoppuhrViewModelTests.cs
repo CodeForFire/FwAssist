@@ -450,4 +450,192 @@ public class StoppuhrViewModelTests
         Assert.Equal([EigeneZeiten.HoechstzeitError], _reader.Said);
         Assert.Empty(_reader.SaidAtOnce);
     }
+
+    // Android kills a background app without warning. The view model that comes back is a new
+    // one; the clock and the settings on the device are the same (#129).
+    private readonly InMemoryHelperSettings _run = new();
+    private readonly FakeScreenAwake _awake = new();
+
+    private StoppuhrViewModel Kept(TimeProvider? time = null) => new(time ?? _time, _ticker, _settings, _signal, _reader, _run, _awake);
+
+    // The view model of the process that is killed next: nothing ticks it once it is gone.
+    private StoppuhrViewModel Killed() => new(_time, new ManualTicker(), _settings, _signal, _reader, _run, _awake);
+
+    [Fact]
+    public void A_running_stoppuhr_is_still_running_after_the_process_was_killed()
+    {
+        Killed().StartStopCommand.Execute(null);
+        _time.Advance(TimeSpan.FromSeconds(65));
+
+        var back = Kept();
+
+        Assert.True(back.IsRunning);
+        Assert.Equal("STOPP", back.StartStopLabel);
+        Assert.Equal("01:05", back.Display);
+        Assert.False(back.IsGeschaetzt);
+        Assert.False(back.ResetCommand.CanExecute(null));
+
+        _time.Advance(TimeSpan.FromSeconds(5));
+        _ticker.Tick();
+
+        Assert.Equal("01:10", back.Display);
+
+        back.StartStopCommand.Execute(null);
+        _time.Advance(TimeSpan.FromSeconds(30));
+        _ticker.Tick();
+
+        Assert.Equal("01:10", back.Display);
+        Assert.Equal(0, _ticker.SubscriberCount);
+    }
+
+    [Fact]
+    public void A_stopped_time_is_still_there_after_the_process_was_killed_and_a_reset_one_is_not()
+    {
+        var vm = Killed();
+        vm.StartStopCommand.Execute(null);
+        _time.Advance(TimeSpan.FromSeconds(42));
+        vm.StartStopCommand.Execute(null);
+        _time.Advance(TimeSpan.FromHours(2));
+
+        var back = Kept();
+
+        Assert.False(back.IsRunning);
+        Assert.Equal("00:42", back.Display);
+        Assert.Equal(0, _ticker.SubscriberCount);
+
+        back.ResetCommand.Execute(null);
+
+        Assert.Equal("00:00", Kept().Display);
+    }
+
+    [Fact]
+    public void Marks_passed_while_the_app_was_gone_show_but_do_not_ring()
+    {
+        var vm = Killed();
+        vm.Marken = "1:00 Wasser am Verteiler, 2:00";
+        vm.Hoechstzeit = "1:30";
+        Choose(vm, EigeneZeiten.Id);
+        vm.StartStopCommand.Execute(null);
+        _time.Advance(TimeSpan.FromSeconds(100));
+
+        var back = Kept();
+
+        Assert.Equal(0, _signal.Played);
+        Assert.Equal("01:00 – Wasser am Verteiler", back.Marke);
+        Assert.True(back.IsUeberschritten);
+
+        _time.Advance(TimeSpan.FromSeconds(25));
+        _ticker.Tick();
+
+        Assert.Equal(1, _signal.Played);
+    }
+
+    // The monotonic clock starts over with the phone, so only the wall clock knows how long it was.
+    [Fact]
+    public void After_a_restart_of_the_phone_the_time_comes_from_its_clock_and_says_so()
+    {
+        Killed().StartStopCommand.Execute(null);
+        _time.Advance(TimeSpan.FromSeconds(30));
+        var restarted = new FakeTimeProvider(_time.GetUtcNow() + TimeSpan.FromMinutes(10));
+
+        var back = Kept(restarted);
+
+        Assert.True(back.IsRunning);
+        Assert.True(back.IsGeschaetzt);
+        Assert.Equal("10:30", back.Display);
+
+        restarted.Advance(TimeSpan.FromSeconds(15));
+
+        var again = Kept(restarted);
+
+        Assert.Equal("10:45", again.Display);
+        Assert.False(again.IsGeschaetzt);
+
+        back.StartStopCommand.Execute(null);
+        back.ResetCommand.Execute(null);
+
+        Assert.False(back.IsGeschaetzt);
+    }
+
+    [Fact]
+    public void Without_settings_for_the_run_nothing_is_kept()
+    {
+        var vm = new StoppuhrViewModel(_time, _ticker, _settings);
+        vm.StartStopCommand.Execute(null);
+        _time.Advance(TimeSpan.FromSeconds(10));
+
+        Assert.Equal("00:00", new StoppuhrViewModel(_time, _ticker, _settings).Display);
+        Assert.Null(_settings.Get(StoppuhrViewModel.LaufKey));
+    }
+
+    // A run restored on another phone means nothing, so it stays out of Android's backup.
+    [Fact]
+    public void The_module_keeps_the_run_in_the_settings_that_stay_on_the_device()
+    {
+        var deviceOnly = new InMemoryHelperSettings();
+        var services = new HelperServices(_time, _ticker, _settings, DeviceOnlySettings: deviceOnly, Awake: _awake);
+        var vm = Assert.IsType<StoppuhrViewModel>(new StoppuhrModule().CreateViewModel(services));
+
+        vm.StartStopCommand.Execute(null);
+
+        Assert.NotNull(deviceOnly.Get(StoppuhrViewModel.LaufKey));
+        Assert.Null(_settings.Get(StoppuhrViewModel.LaufKey));
+        Assert.True(_awake.IsOn);
+    }
+
+    // A mark passed while the screen was off rang only when it woke: too late in a Leistungsprüfung (#129).
+    [Fact]
+    public void A_running_stoppuhr_keeps_the_screen_on_and_a_stopped_one_lets_it_go()
+    {
+        var vm = Kept();
+        Assert.False(_awake.IsOn);
+
+        vm.StartStopCommand.Execute(null);
+
+        Assert.Equal([StoppuhrModule.HelperId], _awake.Holders);
+
+        _time.Advance(TimeSpan.FromMinutes(5));
+        _ticker.Tick();
+        vm.StartStopCommand.Execute(null);
+
+        Assert.False(_awake.IsOn);
+        Assert.Equal(1, _awake.Holds);
+        Assert.Equal(1, _awake.Releases);
+    }
+
+    [Fact]
+    public void A_stoppuhr_left_running_lets_the_screen_go_after_half_an_hour()
+    {
+        var vm = Kept();
+        vm.StartStopCommand.Execute(null);
+
+        _time.Advance(StoppuhrViewModel.WachBis - TimeSpan.FromSeconds(1));
+        _ticker.Tick();
+        Assert.True(_awake.IsOn);
+
+        _time.Advance(TimeSpan.FromSeconds(1));
+        _ticker.Tick();
+
+        Assert.False(_awake.IsOn);
+        Assert.True(vm.IsRunning);
+    }
+
+    [Fact]
+    public void A_run_that_comes_back_holds_the_screen_again_unless_it_is_past_half_an_hour()
+    {
+        Killed().StartStopCommand.Execute(null);
+        _time.Advance(TimeSpan.FromMinutes(1));
+        var held = new FakeScreenAwake();
+
+        _ = new StoppuhrViewModel(_time, _ticker, _settings, runSettings: _run, awake: held);
+
+        Assert.True(held.IsOn);
+
+        _time.Advance(StoppuhrViewModel.WachBis);
+        var late = new FakeScreenAwake();
+
+        _ = new StoppuhrViewModel(_time, _ticker, _settings, runSettings: _run, awake: late);
+
+        Assert.False(late.IsOn);
+    }
 }

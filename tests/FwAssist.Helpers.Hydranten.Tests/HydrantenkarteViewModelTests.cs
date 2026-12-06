@@ -3,6 +3,7 @@ using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.Tests;
 using FwAssist.Core.Map;
+using FwAssist.Helpers.Stoppuhr.Tests;
 using FwAssist.Testing;
 
 namespace FwAssist.Helpers.Hydranten.Tests;
@@ -705,6 +706,36 @@ public class HydrantenkarteViewModelTests
         await vm.StatusActionCommand.ExecuteAsync(null);
 
         Assert.Equal(1, system.AppSettings);
+    }
+
+    // The arrow is followed on foot; a dark screen would also stop the GPS (#129).
+    [Fact]
+    public async Task The_richtungspfeil_keeps_the_screen_on_until_it_is_closed_or_the_page_is_left()
+    {
+        _library.Preinstall(Ffb);
+        var near = North(2);
+        _library.WaterPoints["ffb"] = [near];
+        var awake = new FakeScreenAwake();
+        var vm = new HydrantenkarteViewModel(_library, _settings, new FakeLocationSource(), new FakeCompass(), new FakeTimeProvider(), awake: awake);
+        await vm.Loading;
+        vm.TapCommand.Execute(Marktplatz);
+        vm.TapCommand.Execute(near.Position);
+        Assert.False(awake.IsOn);
+
+        await vm.PfeilStartenCommand.ExecuteAsync(null);
+
+        Assert.Equal([HydrantenModule.HelperId], awake.Holders);
+
+        vm.PfeilBeendenCommand.Execute(null);
+
+        Assert.False(awake.IsOn);
+
+        await vm.PfeilStartenCommand.ExecuteAsync(null);
+        vm.Leave();
+
+        Assert.False(awake.IsOn);
+        Assert.Equal(2, awake.Holds);
+        Assert.Equal(2, awake.Releases);
     }
 
     private async Task<(HydrantenkarteViewModel Vm, FakeLocationSource Location)> OpenWithLocation(params WaterPoint[] points)
