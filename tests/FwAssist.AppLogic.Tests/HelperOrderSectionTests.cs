@@ -234,4 +234,37 @@ public class HelperOrderSectionTests
         Assert.Equal("Funkalphabet nach unten", row.DownName);
         Assert.Equal("Funkalphabet verschieben", row.DragName);
     }
+
+    [Fact]
+    public void The_second_helper_goes_up_to_the_first_place()
+    {
+        var reader = new FakeScreenReader();
+        var section = new HelperOrderSection(_modules, _settings, _heard.Add, reader);
+
+        section.MoveUpCommand.Execute(section.Rows[1]);
+
+        Assert.Equal(["Funkalphabet", "Stoppuhr", "Dekon-Platz"], section.Rows.Select(r => r.Title));
+        Assert.Equal(["Funkalphabet, Platz 1 von 3"], reader.Said);
+    }
+
+    // A command can be executed past its CanExecute; nothing may move and nothing may be said.
+    [Fact]
+    public void An_arrow_that_cannot_move_its_helper_says_nothing()
+    {
+        var reader = new FakeScreenReader();
+        var section = new HelperOrderSection(_modules, _settings, _heard.Add, reader);
+
+        section.MoveUpCommand.Execute(section.Rows[0]);
+        section.MoveDownCommand.Execute(section.Rows[2]);
+        section.MoveDownCommand.Execute(new HelperOrderRow("fremd", "Fremd"));
+        section.MoveUpCommand.Execute(new HelperOrderRow("fremd", "Fremd"));
+        section.MoveDownCommand.Execute(null);
+        section.IsDragging = true;
+        section.MoveDownCommand.Execute(section.Rows[0]);
+        section.MoveDownCommand.Execute(null);
+
+        Assert.Equal(["Stoppuhr", "Funkalphabet", "Dekon-Platz"], section.Rows.Select(r => r.Title));
+        Assert.Empty(_heard);
+        Assert.Empty(reader.Said);
+    }
 }

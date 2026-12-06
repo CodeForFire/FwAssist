@@ -455,4 +455,75 @@ public class MapPacksSectionTests
         row.Progress = -1;
         Assert.Equal(0, row.Percent);
     }
+
+    [Fact]
+    public async Task A_list_that_loads_after_a_failure_takes_the_failure_away()
+    {
+        var library = new FakeRegionPackLibrary { Failure = new RegionPackException("weg") };
+        var section = new MapPacksSection(library);
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+        Assert.True(section.HasError);
+        library.Failure = null;
+        library.Catalogue = [Ffb];
+
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+
+        Assert.Null(section.Status);
+        Assert.False(section.IsError);
+        Assert.False(section.HasError);
+        Assert.False(section.HasNotice);
+    }
+
+    [Fact]
+    public async Task A_download_that_starts_takes_the_last_failure_away()
+    {
+        var library = new FakeRegionPackLibrary { Catalogue = [Ffb], Failure = new RegionPackException("weg") };
+        var section = new MapPacksSection(library);
+        library.Failure = null;
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+        library.Failure = new RegionPackException("weg");
+        await section.InstallCommand.ExecuteAsync(section.Packs[0]);
+        Assert.True(section.HasError);
+        library.Failure = null;
+        library.InstallGate = new TaskCompletionSource();
+
+        var install = section.InstallCommand.ExecuteAsync(section.Packs[0]);
+
+        Assert.Null(section.Status);
+        Assert.False(section.IsError);
+        library.InstallGate.SetResult();
+        await install;
+        Assert.True(section.HasNotice);
+    }
+
+    [Fact]
+    public async Task A_pack_that_is_deleted_takes_the_last_failure_away()
+    {
+        var library = new FakeRegionPackLibrary { Failure = new RegionPackException("weg") };
+        library.Preinstall(Ffb);
+        var section = new MapPacksSection(library);
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+        Assert.True(section.HasError);
+        library.Failure = null;
+
+        section.RemoveCommand.Execute(section.Packs[0]);
+        section.ConfirmRemoveCommand.Execute(null);
+
+        Assert.Null(section.Status);
+        Assert.False(section.IsError);
+        Assert.Empty(section.Packs);
+    }
+
+    [Fact]
+    public void Packs_that_cannot_be_read_from_the_device_are_a_failure()
+    {
+        var library = new FakeRegionPackLibrary { InstalledFailure = new RegionPackException("Die Kartenpakete auf diesem Gerät sind nicht lesbar.") };
+
+        var section = new MapPacksSection(library);
+
+        Assert.Equal("Die Kartenpakete auf diesem Gerät sind nicht lesbar.", section.Status);
+        Assert.True(section.IsError);
+        Assert.True(section.HasError);
+        Assert.Empty(section.Packs);
+    }
 }
