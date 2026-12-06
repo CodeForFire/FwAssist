@@ -65,11 +65,17 @@ public partial class ScreenReaderExtensionsTests
     public void Without_a_screen_reader_nothing_listens()
     {
         var page = new Page();
-        IScreenReader? none = null;
+        var asked = 0;
 
-        none.AnnounceChanges(page, nameof(Page.Status), () => throw new InvalidOperationException("Nobody may ask."));
+        ScreenReaderExtensions.AnnounceChanges(null, page, nameof(Page.Status), () =>
+        {
+            asked++;
+            return page.Status;
+        });
         page.Status = "x";
-        none.AnnounceRechner([], ["x"]);
+        ScreenReaderExtensions.AnnounceRechner(null, [Field("abc")], ["x"]);
+
+        Assert.Equal(0, asked);
     }
 
     [Fact]
