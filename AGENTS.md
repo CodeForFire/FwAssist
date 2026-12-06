@@ -154,6 +154,10 @@ first and checked on a tablet second (`make emulator-tablet`).
   The app's own icon always lands on the overview.
 - **Process death.** Android kills a background app without warning. State the
   user would miss is persisted, never only held in a view model.
+- **Screen on.** What has to be seen without a touch, such as the Richtungspfeil
+  or a running Stoppuhr, holds the screen through `HelperServices.Awake`
+  (`IScreenAwake`) and lets it go the moment that ends. Nothing holds it for
+  good: a Stoppuhr left running lets go after half an hour (#129).
 - **Time** comes from the clock, never from counting ticks: a phone that sleeps
   through a minute must show the right time when it wakes (`StopwatchState`).
 - **Check it on a device.** The headless tests cannot see Activity lifecycle

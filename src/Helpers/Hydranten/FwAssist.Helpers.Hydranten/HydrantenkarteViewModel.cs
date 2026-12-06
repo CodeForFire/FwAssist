@@ -62,6 +62,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     private readonly IScreenReader? _screenReader;
     private readonly ISystemSettings? _systemSettings;
     private readonly Action? _openSettings;
+    private readonly IScreenAwake? _awake;
     private IReadOnlyList<InstalledRegionPack> _packs = [];
 
     // Counts the loads, so a slow one that finishes after a newer one does not overwrite it.
@@ -84,7 +85,8 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         IAttentionSignal? signal = null,
         IScreenReader? screenReader = null,
         ISystemSettings? systemSettings = null,
-        Action? openSettings = null)
+        Action? openSettings = null,
+        IScreenAwake? awake = null)
     {
         _maps = maps;
         _settings = settings;
@@ -95,6 +97,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         _screenReader = screenReader;
         _systemSettings = systemSettings;
         _openSettings = openSettings;
+        _awake = awake;
         _einsatzstelle = Rehydrate(settings?.Get(EinsatzstelleKey));
         _isPlacing = _einsatzstelle is null;
         screenReader.AnnounceChanges(this, nameof(Status), () => Status);
@@ -378,6 +381,20 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     {
         Pfeil?.Stop();
         Pfeil = null;
+    }
+
+    // The arrow is followed on foot, with the phone in the hand and no finger on it: the screen
+    // must not go dark on the way, which would also stop the GPS (#129).
+    partial void OnPfeilChanged(RichtungspfeilViewModel? value)
+    {
+        if (value is null)
+        {
+            _awake?.Release(HydrantenModule.HelperId);
+        }
+        else
+        {
+            _awake?.Hold(HydrantenModule.HelperId);
+        }
     }
 
     /// <summary>Leaving the page stops the GPS and the compass: they must not run on unseen.</summary>

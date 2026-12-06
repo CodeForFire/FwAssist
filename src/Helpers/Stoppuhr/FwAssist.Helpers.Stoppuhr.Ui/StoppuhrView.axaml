@@ -37,6 +37,10 @@
                  Text="{x:Static vm:StoppuhrViewModel.UeberschrittenText}"
                  IsVisible="{Binding IsUeberschritten}" />
       <TextBlock x:Name="Marke" Classes="alarm" Text="{Binding Marke}" IsVisible="{Binding HasMarke}" />
+      <!-- Only after the phone was restarted during a run: the time then comes from its clock. -->
+      <TextBlock x:Name="Geschaetzt" Classes="secondary" HorizontalAlignment="Center" TextAlignment="Center"
+                 TextWrapping="Wrap" Text="{x:Static vm:StoppuhrViewModel.GeschaetztText}"
+                 IsVisible="{Binding IsGeschaetzt}" />
     </StackPanel>
 
     <ScrollViewer Grid.Row="2" Margin="0,12">

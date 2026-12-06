@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\FakeScreenReader.cs" Link="Shared\FakeScreenReader.cs" />
+    <Compile Include="..\FwAssist.Helpers.Stoppuhr.Tests\FakeScreenAwake.cs" Link="Shared\FakeScreenAwake.cs" />
   </ItemGroup>
 
 </Project>
