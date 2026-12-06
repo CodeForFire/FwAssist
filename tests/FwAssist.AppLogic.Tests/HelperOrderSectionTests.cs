@@ -1,6 +1,7 @@
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.ViewModels;
+using FwAssist.Testing;
 
 namespace FwAssist.AppLogic.Tests;
 
@@ -145,4 +146,92 @@ public class HelperOrderSectionTests
     [Fact]
     public void The_handle_is_named_for_a_screen_reader() =>
         Assert.Equal("Stoppuhr verschieben", Section().Rows[0].DragName);
+
+    // Dragging needs a finger that can hold and pull. The arrows do the same one place at a time (#129).
+    [Fact]
+    public void The_arrows_move_a_helper_one_place_store_it_and_tell_the_overview()
+    {
+        var section = Section();
+
+        section.MoveDownCommand.Execute(section.Rows[0]);
+
+        Assert.Equal(["Funkalphabet", "Stoppuhr", "Dekon-Platz"], section.Rows.Select(r => r.Title));
+        Assert.Equal("funk,stoppuhr,dekon", _settings.Get(HelperOrderSection.SettingsKey));
+        Assert.Equal(["funk", "stoppuhr", "dekon"], _heard[^1]);
+
+        section.MoveUpCommand.Execute(section.Rows[2]);
+
+        Assert.Equal(["Funkalphabet", "Dekon-Platz", "Stoppuhr"], section.Rows.Select(r => r.Title));
+    }
+
+    [Fact]
+    public void The_first_helper_cannot_go_up_and_the_last_cannot_go_down()
+    {
+        var section = Section();
+
+        Assert.False(section.MoveUpCommand.CanExecute(section.Rows[0]));
+        Assert.True(section.MoveDownCommand.CanExecute(section.Rows[0]));
+        Assert.True(section.MoveUpCommand.CanExecute(section.Rows[1]));
+        Assert.True(section.MoveDownCommand.CanExecute(section.Rows[1]));
+        Assert.True(section.MoveUpCommand.CanExecute(section.Rows[2]));
+        Assert.False(section.MoveDownCommand.CanExecute(section.Rows[2]));
+        Assert.False(section.MoveUpCommand.CanExecute(null));
+        Assert.False(section.MoveDownCommand.CanExecute(null));
+
+        section.MoveUpCommand.Execute(section.Rows[0]);
+        section.MoveDownCommand.Execute(section.Rows[2]);
+        section.MoveDownCommand.Execute(new HelperOrderRow("fremd", "Fremd"));
+
+        Assert.Equal(["Stoppuhr", "Funkalphabet", "Dekon-Platz"], section.Rows.Select(r => r.Title));
+        Assert.Empty(_heard);
+    }
+
+    [Fact]
+    public void A_move_tells_the_arrows_that_other_rows_are_first_and_last_now()
+    {
+        var section = Section();
+        var up = 0;
+        var down = 0;
+        section.MoveUpCommand.CanExecuteChanged += (_, _) => up++;
+        section.MoveDownCommand.CanExecuteChanged += (_, _) => down++;
+        var stoppuhr = section.Rows[0];
+
+        section.MoveDownCommand.Execute(stoppuhr);
+
+        Assert.True(up > 0);
+        Assert.True(down > 0);
+        Assert.True(section.MoveUpCommand.CanExecute(stoppuhr));
+    }
+
+    [Fact]
+    public void The_arrows_rest_while_a_row_is_being_dragged()
+    {
+        var section = Section();
+        section.IsDragging = true;
+
+        Assert.False(section.MoveDownCommand.CanExecute(section.Rows[0]));
+        Assert.False(section.MoveUpCommand.CanExecute(section.Rows[1]));
+    }
+
+    [Fact]
+    public void A_screen_reader_hears_where_the_helper_went()
+    {
+        var reader = new FakeScreenReader();
+        var section = new HelperOrderSection(_modules, _settings, _heard.Add, reader);
+
+        section.MoveDownCommand.Execute(section.Rows[0]);
+        section.Move(0, 2);
+
+        Assert.Equal(["Stoppuhr, Platz 2 von 3"], reader.Said);
+    }
+
+    [Fact]
+    public void Each_row_names_its_arrows_and_its_grip_for_a_screen_reader()
+    {
+        var row = Section().Rows[1];
+
+        Assert.Equal("Funkalphabet nach oben", row.UpName);
+        Assert.Equal("Funkalphabet nach unten", row.DownName);
+        Assert.Equal("Funkalphabet verschieben", row.DragName);
+    }
 }

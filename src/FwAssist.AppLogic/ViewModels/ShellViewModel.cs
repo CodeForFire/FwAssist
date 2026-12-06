@@ -43,7 +43,7 @@ public sealed partial class ShellViewModel : ObservableObject
         var settings = services.Settings ?? new InMemoryHelperSettings();
         var arranged = HelperOrderSection.Arrange(modules, settings.Get(HelperOrderSection.SettingsKey));
         Home = new HomeViewModel(arranged, settings, Open, OpenSettings, OpenAbout);
-        var order = new HelperOrderSection(modules, settings, Home.Arrange);
+        var order = new HelperOrderSection(modules, settings, Home.Arrange, services.ScreenReader);
         TextSize = new TextSizeSection(settings);
         _settings = new SettingsViewModel(modules, launcherIcons, services.Maps, order, TextSize, services.ScreenReader);
         _about = new AboutViewModel(externalLinks, appVersion);

@@ -255,6 +255,120 @@ public class DemoFlowRenderTests
         phone.Capture("03-einstellungen.png");
     }
 
+    // Only the 52 x 32 dp switch took a tap; now the row does, and it is the one stop a screen
+    // reader makes, with the helper's name and the state (#129).
+    [AvaloniaFact]
+    public void A_tap_anywhere_on_a_launcher_icon_row_switches_it()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Home.OpenSettingsCommand.Execute(null);
+        PhoneRender.Settle();
+        var rows = phone.Window.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Classes.Contains("switch-row")).ToList();
+        Assert.Equal(CompositionRoot.Modules.Count, rows.Count);
+        var row = rows[0];
+        var module = CompositionRoot.Modules[0];
+        var shown = row.GetVisualDescendants().OfType<ToggleSwitch>().Single();
+
+        Assert.Equal(module.Title, AutomationProperties.GetName(row));
+        Assert.True(row.Bounds.Height >= 48 - 0.5, $"The row is {row.Bounds.Height} high.");
+        Assert.True(row.Bounds.Width >= phone.Window.Width - 32 - 0.5, $"The row is {row.Bounds.Width} wide.");
+        Assert.False(shown.IsHitTestVisible);
+        Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(shown));
+
+        Tap(phone, row);
+        PhoneRender.Settle();
+
+        Assert.False(row.IsChecked);
+        Assert.False(shown.IsChecked);
+        Assert.False(phone.Icons.IsEnabled(module.Id));
+
+        Tap(phone, row);
+        PhoneRender.Settle();
+
+        Assert.True(shown.IsChecked);
+        Assert.True(phone.Icons.IsEnabled(module.Id));
+    }
+
+    // Dragging is a gesture a screen reader, a switch and a thick glove cannot make (#129).
+    [AvaloniaFact]
+    public void The_arrows_in_einstellungen_move_a_helper_on_the_overview()
+    {
+        var phone = new PhoneRender();
+        var first = CompositionRoot.Modules[0].Title;
+        var second = CompositionRoot.Modules[1].Title;
+        phone.Shell.Home.OpenSettingsCommand.Execute(null);
+        PhoneRender.Settle();
+        var buttons = Named(phone, "HelperOrderRows").GetVisualDescendants().OfType<Button>().ToList();
+        var down = buttons.Single(b => AutomationProperties.GetName(b) == first + " nach unten");
+        var up = buttons.Single(b => AutomationProperties.GetName(b) == first + " nach oben");
+
+        Assert.False(up.IsEffectivelyEnabled);
+        Assert.True(down.IsEffectivelyEnabled);
+        Assert.True(down.Bounds.Width >= 48 - 0.5 && down.Bounds.Height >= 48 - 0.5);
+
+        Tap(phone, down);
+        PhoneRender.Settle();
+
+        var order = Assert.IsType<SettingsViewModel>(phone.Shell.Current).Order;
+        Assert.NotNull(order);
+        Assert.Equal([second, first], order.Rows.Take(2).Select(r => r.Title));
+        Assert.Equal($"{first}, Platz 2 von {CompositionRoot.Modules.Count}", phone.ScreenReader.Said[^1]);
+        phone.Capture("einstellungen-reihenfolge-pfeile.png");
+
+        phone.Shell.GoHome();
+        PhoneRender.Settle();
+        var tiles = Named(phone, "Groups").GetVisualDescendants().OfType<Button>()
+            .Where(b => b.Classes.Contains("tile")).Select(b => (b.DataContext as HelperTileViewModel)?.Title).ToList();
+        Assert.True(tiles.IndexOf(second) < tiles.IndexOf(first));
+    }
+
+    // A failure and "ist installiert" were the same grey line. A failure is framed and carries a
+    // sign now, and a list on its way shows that it is (#129).
+    [AvaloniaFact]
+    public void A_kartenpaket_failure_a_notice_and_a_loading_list_each_look_their_part()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Home.OpenSettingsCommand.Execute(null);
+        PhoneRender.Settle();
+        var maps = Assert.IsType<SettingsViewModel>(phone.Shell.Current).Maps;
+        Assert.NotNull(maps);
+        Assert.False(Named(phone, "MapPacksError").IsVisible);
+        Assert.False(Named(phone, "MapPacksStatus").IsVisible);
+        Assert.False(Named(phone, "CatalogLoading").IsVisible);
+
+        maps.IsError = true;
+        maps.Status = "Die Liste der Kartenpakete ist beschädigt. Später erneut versuchen.";
+        PhoneRender.Settle();
+
+        var error = Named(phone, "MapPacksError");
+        Assert.True(error.IsVisible);
+        Assert.False(Named(phone, "MapPacksStatus").IsVisible);
+        Assert.Equal(maps.Status, ((TextBlock)Named(phone, "MapPacksErrorText")).Text);
+        Assert.Single(error.GetVisualDescendants().OfType<PathIcon>());
+        Named(phone, "MapPacks").BringIntoView();
+        PhoneRender.Settle();
+        phone.Capture("einstellungen-kartenpakete-fehler.png");
+
+        maps.IsError = false;
+        maps.Status = "„Landkreis Musterkreis“ ist installiert.";
+        PhoneRender.Settle();
+
+        Assert.False(Named(phone, "MapPacksError").IsVisible);
+        Assert.True(Named(phone, "MapPacksStatus").IsVisible);
+        phone.Capture("einstellungen-kartenpakete-hinweis.png");
+
+        maps.Status = null;
+        maps.IsCatalogLoading = true;
+        PhoneRender.Settle();
+
+        var loading = Named(phone, "CatalogLoading");
+        Assert.True(loading.IsVisible);
+        var bar = loading.GetVisualDescendants().OfType<ProgressBar>().Single();
+        Assert.True(bar.IsIndeterminate);
+        Assert.Equal("Liste wird geladen", AutomationProperties.GetName(bar));
+        phone.Capture("einstellungen-kartenpakete-laedt.png");
+    }
+
     [AvaloniaFact]
     public void Dragging_a_helper_by_its_grip_in_einstellungen_moves_it_on_the_overview()
     {

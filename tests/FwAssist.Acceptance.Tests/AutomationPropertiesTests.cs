@@ -13,6 +13,7 @@ namespace FwAssist.Acceptance.Tests;
 // Button covers ToggleButton and RadioButton, which derive from it: the tabs, the Stoppuhr's
 // Vorgaben and the fold-out headings. A ProgressBar counts while hidden too, because the download
 // it shows cannot be started from here.
+// What is taken out of the screen reader's tree is read as part of its parent, which is named.
 public class AutomationPropertiesTests
 {
     private static IEnumerable<string> Unnamed(Control root) =>
@@ -21,6 +22,7 @@ public class AutomationPropertiesTests
             .Where(c => c is ToggleSwitch or TextBox or ProgressBar
                 || c.Classes.Contains("drag-handle")
                 || (c is Button b && (b.Content is not string text || string.IsNullOrWhiteSpace(text))))
+            .Where(c => AutomationProperties.GetAccessibilityView(c) != AccessibilityView.Raw)
             .Where(c => (c.IsEffectivelyVisible || c is ProgressBar) && string.IsNullOrWhiteSpace(AutomationProperties.GetName(c)))
             .Select(c => $"{c.GetType().Name} {c.Name}");
 

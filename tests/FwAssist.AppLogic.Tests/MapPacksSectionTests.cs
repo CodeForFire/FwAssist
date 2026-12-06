@@ -83,6 +83,8 @@ public class MapPacksSectionTests
         await section.LoadCatalogCommand.ExecuteAsync(null);
 
         Assert.Equal("Die Liste der Kartenpakete ist nicht erreichbar. Internetverbindung prüfen. Installierte Karten funktionieren weiter.", section.Status);
+        Assert.True(section.HasError);
+        Assert.False(section.HasNotice);
         Assert.Equal("ffb", Assert.Single(section.Packs).Slug);
         Assert.False(section.IsBusy);
         Assert.False(section.IsCatalogLoading);
@@ -97,6 +99,8 @@ public class MapPacksSectionTests
         await section.LoadCatalogCommand.ExecuteAsync(null);
 
         Assert.Equal("Die Liste der Kartenpakete ist nicht erreichbar. Internetverbindung prüfen.", section.Status);
+        Assert.True(section.HasError);
+        Assert.False(section.HasNotice);
     }
 
     [Fact]
@@ -135,6 +139,8 @@ public class MapPacksSectionTests
         var row = Assert.Single(section.Packs);
         Assert.Equal(MapPackState.Installed, row.State);
         Assert.Equal("„Landkreis Fürstenfeldbruck“ ist installiert.", section.Status);
+        Assert.False(section.HasError);
+        Assert.True(section.HasNotice);
         Assert.Equal("1 installiert", section.Summary);
     }
 
@@ -172,6 +178,8 @@ public class MapPacksSectionTests
         await running;
 
         Assert.Equal("Download abgebrochen.", section.Status);
+        Assert.False(section.HasError);
+        Assert.True(section.HasNotice);
         var row = Assert.Single(section.Packs);
         Assert.Equal(MapPackState.UpdateAvailable, row.State);
         Assert.Equal(1, row.Installed?.Info.Version);
@@ -187,6 +195,8 @@ public class MapPacksSectionTests
         section.CancelInstallCommand.Execute(null);
 
         Assert.Null(section.Status);
+        Assert.False(section.HasError);
+        Assert.False(section.HasNotice);
     }
 
     [Fact]
@@ -221,6 +231,8 @@ public class MapPacksSectionTests
         await section.InstallCommand.ExecuteAsync(Row(section, "sta"));
 
         Assert.Equal("Das Kartenpaket ist beschädigt.", section.Status);
+        Assert.True(section.HasError);
+        Assert.False(section.HasNotice);
         Assert.Equal(MapPackState.Installed, Row(section, "ffb").State);
         Assert.Equal(MapPackState.NotInstalled, Row(section, "sta").State);
         Assert.False(section.IsBusy);
@@ -273,6 +285,8 @@ public class MapPacksSectionTests
         section.ConfirmRemoveCommand.Execute(null);
 
         Assert.StartsWith("„Landkreis Fürstenfeldbruck“ konnte nicht gelöscht werden.", section.Status, StringComparison.Ordinal);
+        Assert.True(section.HasError);
+        Assert.False(section.HasNotice);
         Assert.Single(section.Packs);
     }
 
@@ -315,6 +329,8 @@ public class MapPacksSectionTests
         await section.LoadCatalogCommand.ExecuteAsync(null);
 
         Assert.Equal("Die Liste enthält keine Kartenpakete.", section.Status);
+        Assert.False(section.HasError);
+        Assert.True(section.HasNotice);
     }
 
     [Fact]

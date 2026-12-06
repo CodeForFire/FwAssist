@@ -30,35 +30,55 @@
       <ItemsControl x:Name="LauncherIcons" ItemsSource="{Binding LauncherIcons}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:LauncherIconToggleViewModel">
+            <!-- The whole row is the control: a tap anywhere on it switches, and the 48 dp follow
+                 from the row. The switch inside only shows the state; it and the name are taken
+                 out of the screen reader's tree, which reads the row as one checkable stop (#129). -->
             <Border BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,4">
-              <Grid ColumnDefinitions="*,Auto" MinHeight="{StaticResource ControlHeight}">
-                <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" />
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsEnabled}"
-                              OnContent="" OffContent=""
-                              AutomationProperties.Name="{Binding Title}" />
-              </Grid>
+              <ToggleButton Classes="switch-row" IsChecked="{Binding IsEnabled}"
+                            AutomationProperties.Name="{Binding Title}">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap"
+                             AutomationProperties.AccessibilityView="Raw" />
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsEnabled, Mode=OneWay}"
+                                IsHitTestVisible="False" Focusable="False"
+                                OnContent="" OffContent=""
+                                AutomationProperties.AccessibilityView="Raw" />
+                </Grid>
+              </ToggleButton>
             </Border>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <!-- The order of the helpers on the overview. The grip at the right of each row picks it up,
-           and the row follows the finger until it is let go; the rest of the row scrolls the page as
-           usual. The drag itself lives in the code-behind, the move in HelperOrderSection.Move. -->
+      <!-- The order of the helpers on the overview. The arrows move a row one place: a screen
+           reader, a switch and a gloved finger can press a button but not hold and drag (#129).
+           The grip at the right picks the row up, and it follows the finger until it is let go;
+           the rest of the row scrolls the page as usual. The drag itself lives in the code-behind,
+           the move in HelperOrderSection. -->
       <Panel IsVisible="{Binding Order, Converter={x:Static ObjectConverters.IsNotNull}}">
         <StackPanel x:Name="HelperOrder" Spacing="12" Margin="0,12,0,0" DataContext="{Binding Order}"
                     x:DataType="vm:HelperOrderSection">
           <TextBlock Classes="overline" Text="REIHENFOLGE IN DER ÜBERSICHT" TextWrapping="Wrap" />
           <TextBlock Classes="secondary" TextWrapping="Wrap"
-                     Text="Am Griff rechts festhalten und an die neue Stelle ziehen. In der Übersicht steht jeder Bereich dort, wo sein erster Helfer steht." />
+                     Text="Mit den Pfeilen verschieben, oder am Griff rechts festhalten und ziehen. In der Übersicht steht jeder Bereich dort, wo sein erster Helfer steht." />
           <ItemsControl x:Name="HelperOrderRows" ItemsSource="{Binding Rows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:HelperOrderRow">
                 <Border Classes="order-row" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1"
                         Padding="0,4">
-                  <Grid ColumnDefinitions="*,Auto" MinHeight="{StaticResource ControlHeight}">
+                  <Grid ColumnDefinitions="*,Auto,Auto,Auto" MinHeight="{StaticResource ControlHeight}">
                     <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                    <Border Grid.Column="1" Classes="drag-handle" AutomationProperties.Name="{Binding DragName}">
+                    <Button Grid.Column="1" Classes="icon-btn move-up" AutomationProperties.Name="{Binding UpName}"
+                            Command="{Binding $parent[ItemsControl].((vm:HelperOrderSection)DataContext).MoveUpCommand}"
+                            CommandParameter="{Binding}">
+                      <PathIcon Data="M12,5 L19.5,12.5 L18.1,13.9 L13,8.8 V19 H11 V8.8 L5.9,13.9 L4.5,12.5 Z" />
+                    </Button>
+                    <Button Grid.Column="2" Classes="icon-btn move-down" AutomationProperties.Name="{Binding DownName}"
+                            Command="{Binding $parent[ItemsControl].((vm:HelperOrderSection)DataContext).MoveDownCommand}"
+                            CommandParameter="{Binding}">
+                      <PathIcon Data="M12,19 L4.5,11.5 L5.9,10.1 L11,15.2 V5 H13 V15.2 L18.1,10.1 L19.5,11.5 Z" />
+                    </Button>
+                    <Border Grid.Column="3" Classes="drag-handle" AutomationProperties.Name="{Binding DragName}">
                       <PathIcon Data="M8,5 H11 V8 H8 Z M13,5 H16 V8 H13 Z M8,10.5 H11 V13.5 H8 Z M13,10.5 H16 V13.5 H13 Z M8,16 H11 V19 H8 Z M13,16 H16 V19 H13 Z" />
                     </Border>
                   </Grid>
@@ -81,8 +101,24 @@
           <TextBlock x:Name="MapPacksSummary" Text="{Binding Summary}" />
           <Button x:Name="LoadCatalog" HorizontalAlignment="Stretch" Content="LISTE LADEN"
                   Command="{Binding LoadCatalogCommand}" />
+          <!-- Nothing else on the page says that the list is on its way. -->
+          <StackPanel x:Name="CatalogLoading" Spacing="6" IsVisible="{Binding IsCatalogLoading}">
+            <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Liste wird geladen" />
+            <TextBlock Classes="secondary" Text="Liste wird geladen …" />
+          </StackPanel>
           <TextBlock x:Name="MapPacksStatus" Classes="secondary" TextWrapping="Wrap" Text="{Binding Status}"
-                     IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                     IsVisible="{Binding HasNotice}" />
+          <!-- A failure is framed and carries a warning sign, so it differs from "ist installiert"
+               by more than a colour. -->
+          <Border x:Name="MapPacksError" BorderBrush="{StaticResource SignalBrush}" BorderThickness="1"
+                  CornerRadius="{StaticResource RadiusSm}" Padding="12" IsVisible="{Binding HasError}">
+            <Grid ColumnDefinitions="Auto,*">
+              <PathIcon Grid.Column="0" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top"
+                        Foreground="{StaticResource SignalBrush}"
+                        Data="M12,2.5 L22.5,21 H1.5 Z M11,9 V15 H13 V9 Z M11,16.5 V18.5 H13 V16.5 Z" />
+              <TextBlock x:Name="MapPacksErrorText" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Status}" />
+            </Grid>
+          </Border>
 
           <Border x:Name="ConfirmRemove" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Padding="12"
                   IsVisible="{Binding Removing, Converter={x:Static ObjectConverters.IsNotNull}}">

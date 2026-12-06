@@ -1,0 +1,1 @@
+Einstellungen: arrows move a helper up and down in REIHENFOLGE IN DER ÜBERSICHT without dragging, a tap anywhere on a row switches its launcher icon, a failed Kartenpaket action is framed with a warning sign, and LISTE LADEN shows that it is loading (#129).
