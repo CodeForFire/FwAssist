@@ -59,6 +59,10 @@ public class MainActivity : AvaloniaMainActivity
             new AndroidExternalLinks(context),
             AppVersionText.Of(typeof(MainActivity).Assembly));
         var shell = _shell;
+
+        // Avalonia lays out in dp and knows nothing of Android's font size, so the shell is told.
+        // Android recreates the Activity when the user changes it, which is why here is enough.
+        shell.TextSize.SystemScale = Resources?.Configuration?.FontScale ?? 1.0;
         FwAssist.Ui.App.CreateShell = () => shell;
         CompositionRoot.RegisterViews(FwAssist.Ui.App.Views);
 

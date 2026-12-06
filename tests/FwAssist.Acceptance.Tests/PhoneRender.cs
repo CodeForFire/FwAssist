@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Threading;
@@ -15,7 +16,8 @@ namespace FwAssist.Acceptance.Tests;
 /// The whole app in a phone-sized window, the way MainActivity builds it. RENDER_OUT, RENDER_WIDTH
 /// and RENDER_HEIGHT turn every <see cref="Capture"/> into a PNG for a pull request or the Play
 /// listing (`make phone-screenshots`, `make play-screenshots`). RENDER_TEXTSIZE (Klein, Mittel,
-/// Gross) renders every page at that SCHRIFTGRÖSSE, to check none of them clips.
+/// Gross) renders every page at that SCHRIFTGRÖSSE, and RENDER_FONTSCALE (1.3, 2) at that Android
+/// font size on top of it, to check none of them clips.
 /// </summary>
 internal sealed class PhoneRender
 {
@@ -45,6 +47,11 @@ internal sealed class PhoneRender
         if (Enum.TryParse<TextSize>(Environment.GetEnvironmentVariable("RENDER_TEXTSIZE"), out var textSize) && Enum.IsDefined(textSize))
         {
             Shell.TextSize.Selected = textSize;
+        }
+
+        if (double.TryParse(Environment.GetEnvironmentVariable("RENDER_FONTSCALE"), NumberStyles.Float, CultureInfo.InvariantCulture, out var fontScale))
+        {
+            Shell.TextSize.SystemScale = fontScale;
         }
 
         Window = new Window

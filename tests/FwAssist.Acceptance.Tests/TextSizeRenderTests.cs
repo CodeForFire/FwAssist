@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.ViewModels;
+using FwAssist.Helpers.Hydranten;
 using FwAssist.Helpers.Kennzeichnungen;
 using FwAssist.Ui.Theme;
 
@@ -73,6 +74,70 @@ public partial class TextSizeRenderTests
         PhoneRender.Settle();
 
         Assert.Equal(ButtonSize, reset.FontSize, precision: 3);
+    }
+
+    // Android's own font size (Einstellungen > Anzeige) multiplies SCHRIFTGRÖSSE: MainActivity hands
+    // it to the shell, and the page follows as it does for the app's own choice.
+    [AvaloniaFact]
+    public void The_systems_font_size_scales_the_page_on_top_of_the_chosen_size()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.Selected = TextSize.Mittel;
+        phone.Shell.Open(KennzeichnungenModule.HelperId);
+        PhoneRender.Settle();
+        var search = Named<TextBox>(phone, "Search");
+        Assert.Equal(BodySize, search.FontSize, precision: 3);
+
+        phone.Shell.TextSize.SystemScale = 1.3;
+        PhoneRender.Settle();
+
+        Assert.Equal(BodySize * 1.3, search.FontSize, precision: 3);
+
+        phone.Shell.TextSize.Selected = TextSize.Gross;
+        PhoneRender.Settle();
+
+        Assert.Equal(BodySize * 1.3 * 1.25, search.FontSize, precision: 3);
+        phone.Capture("schriftgroesse-system-130-gross-kennzeichnungen.png");
+    }
+
+    // A row of the Hydrantenkarte's list has two lines. A fixed 48 dp cut the second one off from
+    // about 135 %; the row grows instead, and never falls below the glove-sized 48 dp.
+    [AvaloniaTheory]
+    [InlineData(1.0)]
+    [InlineData(1.5)]
+    [InlineData(2.0)]
+    public void A_two_line_button_grows_with_its_text(double systemScale)
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.Selected = TextSize.Mittel;
+        phone.Shell.TextSize.SystemScale = systemScale;
+        phone.Shell.Open(HydrantenModule.HelperId);
+        var vm = Assert.IsType<HydrantenkarteViewModel>(phone.Shell.Current);
+        PhoneRender.SettleUntil(() => vm.Hydranten.Count > 0);
+        vm.TapCommand.Execute(FictionalRegionPack.Musterstrasse1);
+        PhoneRender.Settle();
+        vm.NaechsteHydrantenCommand.Execute(null);
+        PhoneRender.Settle();
+
+        var rows = Named<ItemsControl>(phone, "NearestRows").GetVisualDescendants().OfType<Button>().ToList();
+        Assert.Equal(3, rows.Count);
+        Assert.All(rows, row =>
+        {
+            // What the text needs, not what it was given: a fixed height hands the lines less.
+            var lines = row.GetVisualDescendants().OfType<TextBlock>().Sum(t => t.TextLayout.Height);
+            Assert.True(row.Bounds.Height >= 48 - 0.5, $"The row is {row.Bounds.Height} high.");
+            Assert.True(
+                lines <= row.Bounds.Height + 0.5,
+                $"The row is {row.Bounds.Height} high, its two lines need {lines}.");
+        });
+
+        // The section label above them takes a second line rather than losing its end.
+        var label = Named<StackPanel>(phone, "NearestList").GetVisualDescendants().OfType<TextBlock>()
+            .First(t => t.Classes.Contains("overline"));
+        Assert.True(
+            label.TextLayout.WidthIncludingTrailingWhitespace <= label.Bounds.Width + 0.5,
+            $"{label.Text} is cut off.");
+        phone.Capture($"schriftgroesse-system-{systemScale * 100:0}-hydrantenkarte.png");
     }
 
     // The overview's titles sit in a DataTemplate, where a size set on the element itself loses to

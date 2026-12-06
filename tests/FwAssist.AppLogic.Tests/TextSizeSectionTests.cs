@@ -103,4 +103,63 @@ public class TextSizeSectionTests
 
         Assert.Equal(TextSize.Klein, Started().TextSize.Selected);
     }
+
+    [Fact]
+    public void The_systems_font_size_multiplies_the_chosen_size()
+    {
+        var section = new TextSizeSection(_settings) { SystemScale = 1.3 };
+
+        Assert.Equal(1.3, section.Scale, precision: 6);
+
+        section.IsGross = true;
+
+        Assert.Equal(1.25 * 1.3, section.Scale, precision: 6);
+    }
+
+    [Fact]
+    public void A_new_system_font_size_tells_the_view_the_new_scale()
+    {
+        var section = new TextSizeSection(_settings);
+        var heard = new List<string?>();
+        section.PropertyChanged += (_, e) => heard.Add(e.PropertyName);
+
+        section.SystemScale = 1.5;
+
+        Assert.Contains(nameof(TextSizeSection.Scale), heard);
+    }
+
+    [Fact]
+    public void The_systems_font_size_is_not_stored_with_the_choice()
+    {
+        var section = new TextSizeSection(_settings) { SystemScale = 1.5 };
+
+        section.IsKlein = true;
+
+        Assert.Equal("Klein", _settings.Get(TextSizeSection.SettingsKey));
+        Assert.Equal(0.875, new TextSizeSection(_settings).Scale, precision: 6);
+    }
+
+    // Android's largest font size is 200 %. GROSS on top of it would leave no room for anything.
+    [Fact]
+    public void Both_together_stop_at_twice_todays_size()
+    {
+        var section = new TextSizeSection(_settings) { SystemScale = 2.0 };
+
+        section.IsGross = true;
+
+        Assert.Equal(TextSizeSection.MaxScale, section.Scale, precision: 6);
+        Assert.Equal(2.0, TextSizeSection.MaxScale, precision: 6);
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(-1.0)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void A_system_font_size_that_is_no_size_counts_as_none(double nonsense)
+    {
+        var section = new TextSizeSection(_settings) { SystemScale = nonsense };
+
+        Assert.Equal(1.0, section.Scale, precision: 6);
+    }
 }

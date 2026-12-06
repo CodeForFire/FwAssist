@@ -138,6 +138,10 @@ first and checked on a tablet second (`make emulator-tablet`).
   `Theme/Styles.axaml`, docked first at the top of the root `DockPanel`.
   `TabStripTests` lists every helper that has them (#100).
 - **Daylight.** Use the token colours, and never carry meaning by colour alone.
+- **Font size.** Android's font size multiplies SCHRIFTGRÖSSE (`TextSizeSection.Scale`, up to
+  200 %). A `FontSize` takes a step of the type ramp through `DynamicResource`, a button or row
+  gets a `MinHeight`, never a `Height`, and a label wraps. `RENDER_FONTSCALE=1.3` renders every
+  page at that size (#129).
 - **No hover, no right click, no keyboard shortcuts.** Nothing may depend on
   them. A long press is not discoverable either; use a visible button.
 - **The soft keyboard** shrinks the window (`adjustResize`). A form scrolls, so
