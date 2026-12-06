@@ -51,7 +51,12 @@
                    Text="{x:Static vm:SandsackViewModel.Quellen}" />
       </StackPanel>
     </ScrollViewer>
-    <Button x:Name="ResetButton" Grid.Row="1" Margin="0,12,0,0" HorizontalAlignment="Stretch"
-            Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
+    <!-- RÜCKGÄNGIG stands above ZURÜCKSETZEN, not in its place: a second tap must not take the reset back (#129). -->
+    <StackPanel Grid.Row="1" Margin="0,12,0,0" Spacing="8">
+      <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
+              Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
+      <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
+              Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
+    </StackPanel>
   </Grid>
 </UserControl>

@@ -26,6 +26,7 @@ public sealed partial class SandsackViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
         _screenReader = screenReader;
+        Undo = new(screenReader);
 
         Laenge = Field(new("laenge", "Länge des Damms in m", 1m, 10000m, "Von 1 bis 10.000 m möglich."));
         Hoehe = Field(new("hoehe", "Höhe des Damms in m", 0.1m, SandsackRechner.MaxHoeheMeter, $"Von 0,1 bis {MaxHoeheText} m möglich."));
@@ -38,6 +39,9 @@ public sealed partial class SandsackViewModel : ObservableObject
     public NumberField Hoehe { get; }
 
     public NumberField Helfer { get; }
+
+    /// <summary>RÜCKGÄNGIG after ZURÜCKSETZEN.</summary>
+    public ResetUndo Undo { get; }
 
     public static string Quellen => Sandsackvorgaben.Quellen;
 
@@ -56,12 +60,12 @@ public sealed partial class SandsackViewModel : ObservableObject
     private IReadOnlyList<string> _rechenweg = [];
 
     [RelayCommand]
-    private void Reset()
+    private void Reset() => Undo.Reset(Fields, () =>
     {
         Laenge.Text = string.Empty;
         Hoehe.Text = string.Empty;
         Helfer.Text = string.Empty;
-    }
+    });
 
     private NumberField Field(NumberFieldRule rule) =>
         new(_settings, rule with { Key = $"{SandsackModule.HelperId}.{rule.Key}" }, Changed);
@@ -71,6 +75,7 @@ public sealed partial class SandsackViewModel : ObservableObject
     // An input changed: unlike the first calculation, a screen reader is told where that leaves it.
     private void Changed()
     {
+        Undo.Touched();
         Recalculate();
         _screenReader.AnnounceRechner(Fields, Results.Select(r => $"{r.Label} {r.Value}"));
     }

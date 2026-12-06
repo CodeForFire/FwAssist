@@ -29,6 +29,9 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     public const string GeschaetztText = "Nach einem Neustart aus der Uhrzeit berechnet. Die Zeit kann abweichen.";
 
     /// <summary>Where the run is kept, as <see cref="StopwatchState.Persisted"/> writes it.</summary>
+    /// <summary>What a screen reader hears before the time that RÜCKGÄNGIG brought back.</summary>
+    public const string WiederhergestelltText = "Zeit wiederhergestellt.";
+
     public const string LaufKey = StoppuhrModule.HelperId + ".lauf";
 
     /// <summary>Where it is kept that the run's time was worked out from the phone's clock: "1", or empty.</summary>
@@ -56,6 +59,13 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     private VorgabeOption _selected;
     private Zeitvorgabe _vorgabe = Zeitvorgabe.Ohne;
     private Zeitmarkenlauf _lauf = new(Zeitvorgabe.Ohne, TimeSpan.Zero);
+    private StopwatchState? _vorReset;
+    private bool _vorResetGeschaetzt;
+
+    /// <summary>Whether ZURÜCKSETZEN can be taken back.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UndoResetCommand))]
+    private bool _canUndoReset;
 
     /// <param name="time">The clock.</param>
     /// <param name="ticker">What redraws the running time.</param>
@@ -211,6 +221,7 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     [RelayCommand]
     private void StartStop()
     {
+        ForgetReset();
         var now = Now();
         _state = _state.IsRunning ? _state.Stop(now) : _state.Start(now);
         IsRunning = _state.IsRunning;
@@ -239,11 +250,48 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanReset))]
     private void Reset()
     {
+        // A reset of nothing leaves an earlier offer standing.
+        if (_state.ElapsedAt(Now()) > TimeSpan.Zero)
+        {
+            _vorReset = _state;
+            _vorResetGeschaetzt = IsGeschaetzt;
+            CanUndoReset = true;
+        }
+
         _state = StopwatchState.Zero;
         _lauf = new Zeitmarkenlauf(_vorgabe, TimeSpan.Zero);
         IsGeschaetzt = false;
         Persist();
         Refresh();
+    }
+
+    /// <summary>
+    /// RÜCKGÄNGIG: the stopped time is back, until the next START. It is what gets written down
+    /// after a Leistungsprüfung, and ZURÜCKSETZEN sits beside START (#129).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanUndoReset))]
+    private void UndoReset()
+    {
+        if (_vorReset is not { } before)
+        {
+            return;
+        }
+
+        _state = before;
+        IsGeschaetzt = _vorResetGeschaetzt;
+        ForgetReset();
+
+        // The marks follow from the restored time: what it had passed does not ring again.
+        _lauf = new Zeitmarkenlauf(_vorgabe, _state.ElapsedAt(Now()));
+        Persist();
+        Refresh();
+        _screenReader?.Announce($"{WiederhergestelltText} {Display}", atOnce: true);
+    }
+
+    private void ForgetReset()
+    {
+        _vorReset = null;
+        CanUndoReset = false;
     }
 
     partial void OnHoechstzeitChanged(string value)

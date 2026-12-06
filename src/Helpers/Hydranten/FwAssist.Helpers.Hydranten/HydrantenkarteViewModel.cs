@@ -20,6 +20,9 @@ namespace FwAssist.Helpers.Hydranten;
 public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperPage
 {
     /// <summary>Where the Einsatzstelle is kept, as "lat,lon" in invariant culture; empty for none.</summary>
+    /// <summary>The question ESt LÖSCHEN asks.</summary>
+    public const string LoeschenFrage = "Einsatzstelle löschen?";
+
     public const string EinsatzstelleKey = HydrantenModule.HelperId + ".einsatzstelle";
 
     /// <summary>How many hydrants the list of the nearest offers.</summary>
@@ -137,10 +140,16 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyPropertyChangedFor(nameof(Status))]
     [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
     [NotifyPropertyChangedFor(nameof(IsMoving))]
+    [NotifyPropertyChangedFor(nameof(ShowsActions))]
     [NotifyCanExecuteChangedFor(nameof(NaechsteHydrantenCommand))]
     [NotifyCanExecuteChangedFor(nameof(EinsatzstelleVerschiebenCommand))]
     [NotifyCanExecuteChangedFor(nameof(VerschiebenAbbrechenCommand))]
     private bool _isPlacing;
+
+    /// <summary>ESt LÖSCHEN was tapped and waits for WIRKLICH LÖSCHEN or BEHALTEN.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsActions))]
+    private bool _isConfirmingLoeschen;
 
     /// <summary>The hydrant whose card is open; null for none.</summary>
     [ObservableProperty]
@@ -187,6 +196,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     /// <summary>The next tap moves an Einsatzstelle already set; ABBRECHEN leaves it where it was.</summary>
     public bool IsMoving => IsPlacing && HasEinsatzstelle;
+
+    /// <summary>NÄCHSTE HYDRANTEN and the two ESt buttons: not while placing, and not while the question is open.</summary>
+    public bool ShowsActions => !IsPlacing && !IsConfirmingLoeschen;
 
     /// <summary>The Einsatzstelle as a list of one, for the pin layer over the map; empty without one.</summary>
     public IReadOnlyList<GeoPoint> EinsatzstelleMarks => Einsatzstelle is { } e ? [e] : [];
@@ -314,9 +326,31 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [RelayCommand(CanExecute = nameof(IsMoving))]
     private void VerschiebenAbbrechen() => IsPlacing = false;
 
+    /// <summary>
+    /// Asks first. The Einsatzstelle is Einsatz data, and ESt LÖSCHEN sits beside ESt VERSCHIEBEN
+    /// in the same size (#129).
+    /// </summary>
     [RelayCommand(CanExecute = nameof(HasEinsatzstelle))]
     private void EinsatzstelleLoeschen()
     {
+        IsConfirmingLoeschen = true;
+        _screenReader?.Announce(LoeschenFrage);
+    }
+
+    /// <summary>BEHALTEN: the Einsatzstelle stays.</summary>
+    [RelayCommand]
+    private void EinsatzstelleBehalten() => IsConfirmingLoeschen = false;
+
+    /// <summary>WIRKLICH LÖSCHEN.</summary>
+    [RelayCommand]
+    private void EinsatzstelleWirklichLoeschen()
+    {
+        if (!IsConfirmingLoeschen)
+        {
+            return;
+        }
+
+        IsConfirmingLoeschen = false;
         Einsatzstelle = null;
         IsPlacing = true;
         Nearest = [];

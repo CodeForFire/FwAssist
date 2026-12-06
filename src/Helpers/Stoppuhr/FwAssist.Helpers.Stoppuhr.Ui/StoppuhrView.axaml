@@ -94,11 +94,15 @@
       </StackPanel>
     </ScrollViewer>
 
-    <Grid Grid.Row="3" ColumnDefinitions="*,12,*">
-      <Button Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch"
-              Content="{Binding StartStopLabel}" Command="{Binding StartStopCommand}" />
-      <Button Grid.Column="2" HorizontalAlignment="Stretch"
-              Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
-    </Grid>
+    <StackPanel Grid.Row="3" Spacing="8">
+      <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
+              Command="{Binding UndoResetCommand}" IsVisible="{Binding CanUndoReset}" />
+      <Grid ColumnDefinitions="*,12,*">
+        <Button Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch"
+                Content="{Binding StartStopLabel}" Command="{Binding StartStopCommand}" />
+        <Button Grid.Column="2" HorizontalAlignment="Stretch"
+                Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
+      </Grid>
+    </StackPanel>
   </Grid>
 </UserControl>

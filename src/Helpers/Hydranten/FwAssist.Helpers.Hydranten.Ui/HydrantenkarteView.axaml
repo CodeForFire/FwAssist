@@ -273,7 +273,20 @@
       <Button x:Name="CancelMove" HorizontalAlignment="Stretch" Content="ABBRECHEN"
               Command="{Binding VerschiebenAbbrechenCommand}"
               IsVisible="{Binding IsMoving}" />
-      <StackPanel Spacing="8" IsVisible="{Binding !IsPlacing}">
+      <!-- The same question a Kartenpaket asks before it is deleted. -->
+      <Border x:Name="ConfirmLoeschen" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Padding="12"
+              IsVisible="{Binding IsConfirmingLoeschen}">
+        <StackPanel Spacing="8">
+          <TextBlock TextWrapping="Wrap" Text="{x:Static vm:HydrantenkarteViewModel.LoeschenFrage}" />
+          <Grid ColumnDefinitions="*,12,*">
+            <Button x:Name="ReallyLoeschen" Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch" Content="WIRKLICH LÖSCHEN"
+                    Command="{Binding EinsatzstelleWirklichLoeschenCommand}" />
+            <Button x:Name="KeepEinsatzstelle" Grid.Column="2" HorizontalAlignment="Stretch" Content="BEHALTEN"
+                    Command="{Binding EinsatzstelleBehaltenCommand}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+      <StackPanel Spacing="8" IsVisible="{Binding ShowsActions}">
         <Button x:Name="Nearest" Classes="signal" HorizontalAlignment="Stretch" Content="NÄCHSTE HYDRANTEN"
                 Command="{Binding NaechsteHydrantenCommand}" />
         <Grid ColumnDefinitions="*,12,*">

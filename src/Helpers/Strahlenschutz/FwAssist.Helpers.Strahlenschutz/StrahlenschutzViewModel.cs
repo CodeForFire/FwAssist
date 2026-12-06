@@ -28,6 +28,7 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
         _screenReader = screenReader;
+        Undo = new(screenReader);
 
         // The page opens on EINSATZ, its first tab, and so does a tab that is gone, such as
         // ABSTAND or ABSPERRUNG before #113.
@@ -39,6 +40,9 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
         TkzAbstand = Field(new("tkz.abstand", "Abstand zum Versandstück in m", MinMeter, MaxMeter, "Von 0,1 bis 10.000 m möglich.", BezugsabstandText));
         Recalculate();
     }
+
+    /// <summary>RÜCKGÄNGIG after ZURÜCKSETZEN.</summary>
+    public ResetUndo Undo { get; }
 
     public NumberField Tkz { get; }
 
@@ -88,11 +92,11 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
 
     /// <summary>The next package starts here: the TKZ goes, the distance returns to 1 m.</summary>
     [RelayCommand]
-    private void Reset()
+    private void Reset() => Undo.Reset(Fields, () =>
     {
         Tkz.Text = string.Empty;
         TkzAbstand.Text = BezugsabstandText;
-    }
+    });
 
     private static string Dosis(decimal mikroProStunde) => StrahlenRechenweg.Dosis(mikroProStunde);
 
@@ -114,6 +118,7 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
     // An input changed: unlike the first calculation, a screen reader is told where that leaves it.
     private void Changed()
     {
+        Undo.Touched();
         Recalculate();
         _screenReader.AnnounceRechner(Fields, Results.Select(r => $"{r.Label} {r.Value}"));
     }
