@@ -71,16 +71,17 @@ public class WaterPointLayerTests
         Assert.Same(second, WaterPointLayer.At([first, second], Marktplatz, 17));
     }
 
-    // Each edge of the full flag's body (mast 10, body 32 high, 120 wide), a finger's spare of 4 px
-    // beyond it: 2 px inside that reach still means the point, 2 px outside means none. Every tap is
-    // further from the foot than a fingertip, so only the flag can catch it.
+    // Each edge of the full flag's body (mast 10, body 32 high, 120 wide). Left and right a finger
+    // has 4 px to spare, and below; above 12, which makes the body 48 high to a finger (#129). 2 px
+    // inside that reach still means the point, 2 px outside means none. Every tap is further from
+    // the foot than a fingertip, so only the flag can catch it.
     [Theory]
     [InlineData(-2, -44, true)]
     [InlineData(-6, -44, false)]
     [InlineData(122, -26, true)]
     [InlineData(126, -26, false)]
-    [InlineData(50, -44, true)]
-    [InlineData(50, -48, false)]
+    [InlineData(50, -52, true)]
+    [InlineData(50, -56, false)]
     [InlineData(50, -8, true)]
     [InlineData(50, -4, false)]
     public void A_tap_within_a_finger_of_the_flag_s_body_still_means_it(double right, double down, bool meant)
@@ -90,6 +91,30 @@ public class WaterPointLayerTests
         var found = WaterPointLayer.At([hydrant], Offset(Marktplatz, 18, right, down), 18);
 
         Assert.Equal(meant, found is not null);
+    }
+
+    // The medium flag's body is 20 high on a mast of 8: a finger gets 24 px above it, 48 in all (#129).
+    [Theory]
+    [InlineData(30, -50, true)]
+    [InlineData(30, -54, false)]
+    [InlineData(30, -6, true)]
+    [InlineData(30, -2, false)]
+    public void A_small_flag_is_still_a_target_of_48_to_a_finger(double right, double down, bool meant)
+    {
+        var hydrant = new WaterPoint(Marktplatz, WaterPointKind.Hydrant, "UH 100");
+
+        var found = WaterPointLayer.At([hydrant], Offset(Marktplatz, 16, right, down), 16);
+
+        Assert.Equal(meant, found is not null);
+    }
+
+    [Fact]
+    public void A_tap_within_a_gloved_fingertip_of_a_disc_means_it()
+    {
+        var hydrant = new WaterPoint(Marktplatz, WaterPointKind.Hydrant, "UH 100");
+
+        Assert.Same(hydrant, WaterPointLayer.At([hydrant], Offset(Marktplatz, 15, 22), 15));
+        Assert.Null(WaterPointLayer.At([hydrant], Offset(Marktplatz, 15, 26), 15));
     }
 
     [Fact]

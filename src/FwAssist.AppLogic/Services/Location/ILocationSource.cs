@@ -10,6 +10,18 @@ public interface ILocationSource
     event EventHandler<GeoFixEventArgs>? FixChanged;
 
     /// <summary>
+    /// The user refused the permission once and can still be asked. Android wants the app to say
+    /// what the position is for before it asks again; a caller shows that first.
+    /// </summary>
+    bool NeedsExplanation { get; }
+
+    /// <summary>
+    /// Only the approximate position is granted. Fixes arrive, but they can lie a kilometre or two
+    /// off, which a caller has to tell the user.
+    /// </summary>
+    bool IsApproximate { get; }
+
+    /// <summary>
     /// Asks for the location permission if it is not granted yet, then starts the fixes. A caller
     /// that is told anything but <see cref="LocationAccess.Granted"/> gets no fixes.
     /// </summary>

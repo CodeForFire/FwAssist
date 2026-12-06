@@ -11,12 +11,15 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Licences;
+using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
+using FwAssist.Core.Map;
 using FwAssist.Helpers.DekonPlatz;
 using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Hydranten;
+using FwAssist.Helpers.Hydranten.Ui;
 using FwAssist.Helpers.Kennzeichnungen;
 using FwAssist.Helpers.Kennzeichnungen.Ui;
 using FwAssist.Helpers.RthLandeplatz;
@@ -1284,6 +1287,160 @@ public class DemoFlowRenderTests
         Assert.False(phone.Location.IsRunning);
 
         phone.Capture("standort.png");
+    }
+
+    // The banner said "Kartenpakete unter Einstellungen laden" and left the way there to the user (#129).
+    [AvaloniaFact]
+    public void The_banner_about_a_missing_kartenpaket_has_a_button_that_goes_to_einstellungen()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenHydrantenkarte(phone);
+        Assert.False(Named(phone, "StatusAction").IsVisible);
+        Assert.False(Named(phone, "StatusDecline").IsVisible);
+
+        vm.TapCommand.Execute(new GeoPoint(50.0, 8.0));
+        PhoneRender.Settle();
+
+        var action = (Button)Named(phone, "StatusAction");
+        Assert.Equal(HydrantenkarteViewModel.NoPackForEinsatzstelleText, ((TextBlock)Named(phone, "StatusText")).Text);
+        Assert.True(action.IsEffectivelyVisible);
+        Assert.Equal(HydrantenkarteViewModel.KartenpaketeLabel, action.Content);
+        Assert.True(action.Bounds.Height >= 48 - 0.5, $"The button is {action.Bounds.Height} high.");
+        phone.Capture("hydrantenkarte-banner-kartenpakete.png");
+
+        Tap(phone, action);
+
+        Assert.IsType<SettingsViewModel>(phone.Shell.Current);
+    }
+
+    // Refused for good, the page said "in den Android-Einstellungen erteilen" and had no way there (#129).
+    [AvaloniaFact]
+    public async Task A_refused_standort_explains_first_and_then_leads_to_android_s_settings()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenHydrantenkarte(phone);
+        phone.Location.NeedsExplanation = true;
+
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+        PhoneRender.Settle();
+
+        var action = (Button)Named(phone, "StatusAction");
+        var decline = (Button)Named(phone, "StatusDecline");
+        Assert.Equal(HydrantenkarteViewModel.StandortErklaerungText, ((TextBlock)Named(phone, "StatusText")).Text);
+        Assert.Equal(HydrantenkarteViewModel.FreigebenLabel, action.Content);
+        Assert.True(decline.IsEffectivelyVisible);
+        Assert.Equal(0, phone.Location.Starts);
+        phone.Capture("hydrantenkarte-standort-erklaerung.png");
+
+        phone.Location.Access = LocationAccess.Denied;
+        phone.Location.NeedsExplanation = false;
+        Tap(phone, action);
+        PhoneRender.Settle();
+
+        Assert.Equal(1, phone.Location.Starts);
+        Assert.Equal(HydrantenkarteViewModel.StandortVerweigertText, ((TextBlock)Named(phone, "StatusText")).Text);
+        Assert.Equal(HydrantenkarteViewModel.AppEinstellungenLabel, action.Content);
+        Assert.False(decline.IsVisible);
+        phone.Capture("hydrantenkarte-standort-verweigert.png");
+
+        Tap(phone, action);
+
+        Assert.Equal(1, phone.SystemSettings.AppSettings);
+    }
+
+    [AvaloniaFact]
+    public async Task A_refused_richtungspfeil_leads_to_android_s_settings_and_back()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenHydrantenkarte(phone);
+        vm.TapCommand.Execute(FictionalRegionPack.Musterstrasse1);
+        vm.NaechsteHydrantenCommand.Execute(null);
+        vm.WaehleCommand.Execute(vm.Nearest[1]);
+        phone.Location.Access = LocationAccess.Denied;
+
+        await vm.PfeilStartenCommand.ExecuteAsync(null);
+        PhoneRender.Settle();
+
+        var action = (Button)Named(phone, "PfeilAction");
+        Assert.Equal(RichtungspfeilViewModel.VerweigertText, ((TextBlock)Named(phone, "PfeilStatus")).Text);
+        Assert.True(action.IsEffectivelyVisible);
+        Assert.Equal(RichtungspfeilViewModel.AppEinstellungenLabel, action.Content);
+        Assert.True(action.Bounds.Bottom <= Named(phone, "PfeilBeenden").Bounds.Top, "The action sits above BEENDEN.");
+        phone.Capture("hydrantenkarte-pfeil-verweigert.png");
+
+        Tap(phone, action);
+        PhoneRender.Settle();
+
+        Assert.Equal(1, phone.SystemSettings.AppSettings);
+        Assert.Equal(RichtungspfeilViewModel.ErneutLabel, action.Content);
+
+        phone.Location.Access = LocationAccess.Granted;
+        Tap(phone, action);
+        PhoneRender.Settle();
+
+        Assert.True(phone.Location.IsRunning);
+        Assert.False(action.IsVisible);
+    }
+
+    // With a fix of ± 1.800 m the arrow pointed as confidently as ever (#129).
+    [AvaloniaFact]
+    public async Task With_only_the_approximate_position_the_richtungspfeil_says_that_it_can_be_far_off()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenHydrantenkarte(phone);
+        vm.TapCommand.Execute(FictionalRegionPack.Musterstrasse1);
+        vm.NaechsteHydrantenCommand.Execute(null);
+        vm.WaehleCommand.Execute(vm.Nearest[1]);
+        phone.Location.IsApproximate = true;
+
+        await vm.PfeilStartenCommand.ExecuteAsync(null);
+        phone.Location.Move(FictionalRegionPack.Musterstrasse1, phone.Time.GetUtcNow(), accuracy: 1800);
+        phone.Compass.Turn(30);
+        PhoneRender.Settle();
+
+        var hint = (TextBlock)Named(phone, "PfeilHinweis");
+        Assert.True(hint.IsEffectivelyVisible);
+        Assert.Equal(RichtungspfeilViewModel.UngefaehrText, hint.Text);
+        Assert.Equal(RichtungspfeilViewModel.GenauLabel, ((Button)Named(phone, "PfeilAction")).Content);
+        Assert.True(Named(phone, "Arrow").IsEffectivelyVisible);
+        phone.Capture("hydrantenkarte-pfeil-ungefaehr.png");
+    }
+
+    // On a 360 x 640 phone the card and the list together left 53 dp of map, and a large font
+    // took the rest (#129).
+    [AvaloniaFact]
+    public void On_a_small_phone_at_a_large_font_the_list_of_the_nearest_scrolls_and_the_map_keeps_its_buttons()
+    {
+        var phone = new PhoneRender();
+        phone.Window.Width = 360;
+        phone.Window.Height = 640;
+        phone.Shell.TextSize.SystemScale = 1.5;
+        var vm = OpenHydrantenkarte(phone);
+        vm.TapCommand.Execute(FictionalRegionPack.Musterstrasse1);
+        vm.NaechsteHydrantenCommand.Execute(null);
+        vm.WaehleCommand.Execute(vm.Nearest[1]);
+        PhoneRender.Settle();
+        Assert.True(Named(phone, "HydrantCard").IsVisible);
+
+        vm.NaechsteHydrantenCommand.Execute(null);
+        PhoneRender.Settle();
+
+        var scroll = (ScrollViewer)Named(phone, "PanelScroll");
+        var page = scroll.FindAncestorOfType<UserControl>();
+        Assert.NotNull(page);
+        var map = Named(phone, "MapArea");
+        Assert.False(Named(phone, "HydrantCard").IsVisible);
+        Assert.True(Named(phone, "NearestList").IsVisible);
+        Assert.True(scroll.Extent.Height > scroll.Viewport.Height, $"The list is {scroll.Extent.Height} high in a panel of {scroll.Viewport.Height} and scrolls.");
+        Assert.True(map.Bounds.Height >= HydrantenkarteView.MapShare - 0.5, $"The map keeps {map.Bounds.Height} of {page.Bounds.Height} dp.");
+        var zoomOut = Named(phone, "ZoomOut");
+        var zoomBottom = zoomOut.TranslatePoint(new Point(0, zoomOut.Bounds.Height), map);
+        Assert.NotNull(zoomBottom);
+        Assert.True(zoomBottom.Value.Y <= map.Bounds.Height, "− is inside the map.");
+        var compass = Named(phone, "Kompass").TranslatePoint(default, map);
+        Assert.NotNull(compass);
+        Assert.True(compass.Value.Y >= 0, "The compass is inside the map.");
+        phone.Capture("hydrantenkarte-kleines-handy-liste.png");
     }
 
     // The compass turns with the map and is always there; a tap on it brings north back up (#107).

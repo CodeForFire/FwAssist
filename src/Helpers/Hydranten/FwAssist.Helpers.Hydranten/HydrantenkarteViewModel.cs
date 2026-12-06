@@ -40,6 +40,19 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     public const string StandortAusText = "Standort ist ausgeschaltet. In den Android-Einstellungen einschalten.";
 
+    /// <summary>Said before the permission is asked for a second time, as Android wants it.</summary>
+    public const string StandortErklaerungText = "MEIN STANDORT braucht den Standort des Handys, um ihn auf der Karte zu zeigen. Er wird nicht gespeichert und nicht gesendet.";
+
+    /// <summary>Said under the dot when only the approximate position is granted.</summary>
+    public const string StandortUngefaehrText = "Nur der ungefähre Standort ist freigegeben: der Punkt kann weit daneben liegen. Genauen Standort in den Android-Einstellungen erlauben.";
+
+    public const string EinstellungenFehlerText = "Die Android-Einstellungen ließen sich nicht öffnen.";
+
+    public const string KartenpaketeLabel = "ZU DEN KARTENPAKETEN";
+    public const string FreigebenLabel = "STANDORT FREIGEBEN";
+    public const string AppEinstellungenLabel = "ANDROID-EINSTELLUNGEN";
+    public const string StandortEinschaltenLabel = "STANDORT EINSCHALTEN";
+
     private readonly IRegionPackLibrary? _maps;
     private readonly IHelperSettings? _settings;
     private readonly ILocationSource? _location;
@@ -47,6 +60,8 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     private readonly TimeProvider _time;
     private readonly IAttentionSignal? _signal;
     private readonly IScreenReader? _screenReader;
+    private readonly ISystemSettings? _systemSettings;
+    private readonly Action? _openSettings;
     private IReadOnlyList<InstalledRegionPack> _packs = [];
 
     // Counts the loads, so a slow one that finishes after a newer one does not overwrite it.
@@ -67,7 +82,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         ICompass? compass = null,
         TimeProvider? time = null,
         IAttentionSignal? signal = null,
-        IScreenReader? screenReader = null)
+        IScreenReader? screenReader = null,
+        ISystemSettings? systemSettings = null,
+        Action? openSettings = null)
     {
         _maps = maps;
         _settings = settings;
@@ -76,6 +93,8 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         _time = time ?? TimeProvider.System;
         _signal = signal;
         _screenReader = screenReader;
+        _systemSettings = systemSettings;
+        _openSettings = openSettings;
         _einsatzstelle = Rehydrate(settings?.Get(EinsatzstelleKey));
         _isPlacing = _einsatzstelle is null;
         screenReader.AnnounceChanges(this, nameof(Status), () => Status);
@@ -100,6 +119,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
+    [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
     [NotifyPropertyChangedFor(nameof(HasEinsatzstelle))]
     [NotifyPropertyChangedFor(nameof(EinsatzstelleMarks))]
     [NotifyPropertyChangedFor(nameof(IsMoving))]
@@ -112,6 +132,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// <summary>The next tap on the map sets the Einsatzstelle.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
+    [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
     [NotifyPropertyChangedFor(nameof(IsMoving))]
     [NotifyCanExecuteChangedFor(nameof(NaechsteHydrantenCommand))]
     [NotifyCanExecuteChangedFor(nameof(EinsatzstelleVerschiebenCommand))]
@@ -144,6 +165,8 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// <summary>What MEIN STANDORT has to say, in German; null when it has nothing to say.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
+    [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
+    [NotifyPropertyChangedFor(nameof(CanDecline))]
     private string? _standortMeldung;
 
     /// <summary>The hydrants nearest the Einsatzstelle, closest first; empty until asked for.</summary>
@@ -154,6 +177,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// <summary>Why the hydrants could not be read, in German; null when they could.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
+    [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
     private string? _loadError;
 
     public bool HasEinsatzstelle => Einsatzstelle is not null;
@@ -187,6 +211,44 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             Einsatzstelle is { } e && !_packs.Any(p => p.Info.Covers(e)) ? NoPackForEinsatzstelleText :
             IsPlacing ? PlacingText :
             null);
+
+    /// <summary>
+    /// The label of the button under <see cref="Status"/> that does something about it: to the
+    /// Kartenpakete, to the permission, to Android's settings. Null when there is nothing to do, or
+    /// no way there on this platform.
+    /// </summary>
+    public string? StatusActionLabel => Aktion switch
+    {
+        StatusAktion.Kartenpakete => KartenpaketeLabel,
+        StatusAktion.Freigeben => FreigebenLabel,
+        StatusAktion.AppEinstellungen => AppEinstellungenLabel,
+        StatusAktion.StandortEinschalten => StandortEinschaltenLabel,
+        _ => null,
+    };
+
+    /// <summary>The explanation before the permission dialog is on screen, and NICHT JETZT closes it.</summary>
+    public bool CanDecline => StandortMeldung is StandortErklaerungText;
+
+    // What the button under the status does; it follows the same order as Status.
+    private StatusAktion Aktion
+    {
+        get
+        {
+            if (LoadError is not null)
+            {
+                return StatusAktion.Keine;
+            }
+
+            return StandortMeldung switch
+            {
+                StandortErklaerungText => StatusAktion.Freigeben,
+                StandortVerweigertText or StandortUngefaehrText when _systemSettings is not null => StatusAktion.AppEinstellungen,
+                StandortAusText when _systemSettings is not null => StatusAktion.StandortEinschalten,
+                null when Status is NoMapText or NoPackForEinsatzstelleText && _openSettings is not null => StatusAktion.Kartenpakete,
+                _ => StatusAktion.Keine,
+            };
+        }
+    }
 
     /// <summary>The last load of the hydrants, for tests to await.</summary>
     internal Task Loading { get; private set; } = Task.CompletedTask;
@@ -230,6 +292,13 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         }
 
         Selected = WaterPointLayer.At(Hydranten, at, Map.Zoom, Map.Rotation, Selected);
+
+        // The card takes the list's place, as it does when the hydrant is chosen from the list:
+        // both open together leave no map on a small phone (#129).
+        if (Selected is not null)
+        {
+            Nearest = [];
+        }
     }
 
     private bool CanVerschieben => HasEinsatzstelle && !IsPlacing;
@@ -262,6 +331,8 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             return;
         }
 
+        // The list takes an open card's place; see Tap.
+        Selected = null;
         Nearest = Hydranten
             .Select(h => new HydrantRow(h, (int)Math.Round(Schlauchbedarf.Metres(from, h.Position))))
             .OrderBy(r => r.Metres)
@@ -296,7 +367,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
         // The arrow takes the one position source over; a locate still waiting gives it up.
         CancelLocate(stop: false);
-        var pfeil = new RichtungspfeilViewModel(target, _location, _compass, _time, _signal, _screenReader);
+        var pfeil = new RichtungspfeilViewModel(target, _location, _compass, _time, _signal, _screenReader, _systemSettings);
         Pfeil = pfeil;
         await pfeil.StartAsync();
     }
@@ -324,10 +395,66 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// Asks for the location permission the first time.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanStandortZeigen))]
-    private async Task StandortZeigen()
+    private Task StandortZeigen() => LocateAsync(explained: false);
+
+    /// <summary>What the button under the status does: see <see cref="StatusActionLabel"/>.</summary>
+    [RelayCommand]
+    private async Task StatusAction()
+    {
+        switch (Aktion)
+        {
+            case StatusAktion.Kartenpakete:
+                _openSettings?.Invoke();
+                break;
+            case StatusAktion.Freigeben:
+                StandortMeldung = null;
+                if (CanStandortZeigen)
+                {
+                    await LocateAsync(explained: true);
+                }
+
+                break;
+            case StatusAktion.AppEinstellungen:
+                Opened(_systemSettings?.OpenAppSettings());
+                break;
+            case StatusAktion.StandortEinschalten:
+                Opened(_systemSettings?.OpenLocationSettings());
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>NICHT JETZT under the explanation: the permission is not asked for.</summary>
+    [RelayCommand]
+    private void StandortAblehnen()
+    {
+        if (CanDecline)
+        {
+            StandortMeldung = null;
+        }
+    }
+
+    // A settings page that did not open says so, in place of the message that led there.
+    private void Opened(bool? opened)
+    {
+        if (opened == false)
+        {
+            StandortMeldung = EinstellungenFehlerText;
+        }
+    }
+
+    private async Task LocateAsync(bool explained)
     {
         if (_location is not { } location)
         {
+            return;
+        }
+
+        // Refused once: Android wants the reason said before the dialog comes a second time.
+        if (!explained && location.NeedsExplanation)
+        {
+            StandortMeldung = StandortErklaerungText;
             return;
         }
 
@@ -354,8 +481,25 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         {
             location.FixChanged -= OnStandortFix;
             IsLocating = false;
-            StandortMeldung = access == LocationAccess.Denied ? StandortVerweigertText : StandortAusText;
+
+            // Refused, but Android would still ask: the reason and the way to the dialog. Refused
+            // for good: the way to Android's settings.
+            StandortMeldung = access switch
+            {
+                LocationAccess.Denied when location.NeedsExplanation => StandortErklaerungText,
+                LocationAccess.Denied => StandortVerweigertText,
+                _ => StandortAusText,
+            };
         }
+    }
+
+    private enum StatusAktion
+    {
+        Keine,
+        Kartenpakete,
+        Freigeben,
+        AppEinstellungen,
+        StandortEinschalten,
     }
 
     private void OnStandortFix(object? sender, GeoFixEventArgs e)
@@ -363,6 +507,12 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         Standort = e.Fix.Position;
         Map.ChangeViewCommand.Execute(new MapViewChange(e.Fix.Position, Math.Max(Map.Zoom, CloseZoom)));
         CancelLocate(stop: true);
+
+        // The dot is drawn as if it were exact; with the approximate permission it is not.
+        if (_location is { IsApproximate: true })
+        {
+            StandortMeldung = StandortUngefaehrText;
+        }
     }
 
     // Ends a locate: no more fixes, no message. With stop the source is switched off, now and, if
@@ -408,6 +558,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         Map.ShowAll(_packs, centerOnPacks: Einsatzstelle is null);
         OnPropertyChanged(nameof(HasMap));
         OnPropertyChanged(nameof(Status));
+        OnPropertyChanged(nameof(StatusActionLabel));
         Loading = _maps is null ? Task.CompletedTask : LoadHydrantsAsync(_maps, _packs, ++_generation);
     }
 

@@ -151,7 +151,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
         if (!_opened.TryGetValue(helperId, out var page))
         {
-            page = module.CreateViewModel(_services);
+            page = module.CreateViewModel(_services with { OpenSettings = OpenSettings });
             _opened.Add(helperId, page);
         }
 

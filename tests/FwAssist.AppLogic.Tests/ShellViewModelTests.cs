@@ -254,4 +254,22 @@ public class ShellViewModelTests
         shell.Open("other");
         Assert.Equal(2, page.Left);
     }
+
+    // A helper that needs a Kartenpaket leads to Einstellungen, where they are loaded (#129).
+    [Fact]
+    public void A_helper_is_handed_the_way_to_einstellungen_and_back_then_goes_to_the_overview()
+    {
+        var shell = Shell();
+        shell.OpenFromLauncher("stoppuhr");
+        var page = shell.Current;
+        Assert.NotNull(_stoppuhr.Services?.OpenSettings);
+
+        _stoppuhr.Services.OpenSettings();
+
+        Assert.IsType<SettingsViewModel>(shell.Current);
+        Assert.Equal(SettingsViewModel.PageTitle, shell.Title);
+        Assert.Equal(1, Assert.IsType<TestModule.Page>(page).Left);
+        Assert.True(shell.HandleSystemBack());
+        Assert.True(shell.IsHome);
+    }
 }

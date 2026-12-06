@@ -4,6 +4,7 @@
              xmlns:geo="clr-namespace:FwAssist.Core.Map;assembly=FwAssist.Core"
              xmlns:wp="clr-namespace:FwAssist.AppLogic.Services.Map;assembly=FwAssist.AppLogic"
              xmlns:map="clr-namespace:FwAssist.Ui.Map;assembly=FwAssist.Ui"
+             xmlns:local="clr-namespace:FwAssist.Helpers.Hydranten.Ui"
              x:Class="FwAssist.Helpers.Hydranten.Ui.HydrantenkarteView"
              x:DataType="vm:HydrantenkarteViewModel">
   <UserControl.Styles>
@@ -104,7 +105,7 @@
   </UserControl.Styles>
 
   <!-- The map fills the page; what the user taps sits at the bottom, in thumb reach. -->
-  <Grid RowDefinitions="*,Auto">
+  <Grid x:Name="PageRoot" RowDefinitions="*,Auto">
     <Grid x:Name="MapArea" Grid.Row="0" ClipToBounds="True">
       <map:MapCanvasControl x:Name="Map"
                             AutomationProperties.Name="Hydrantenkarte"
@@ -159,7 +160,16 @@
 
       <Border x:Name="StatusBanner" Classes="map-banner" VerticalAlignment="Top" HorizontalAlignment="Stretch"
               IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <TextBlock x:Name="StatusText" Text="{Binding Status}" TextWrapping="Wrap" />
+        <!-- What is missing, and under it the button that does something about it: to the
+             Kartenpakete, to the permission, to Android's settings (#129). -->
+        <StackPanel Spacing="8">
+          <TextBlock x:Name="StatusText" Text="{Binding Status}" TextWrapping="Wrap" />
+          <Button x:Name="StatusAction" HorizontalAlignment="Stretch" Content="{Binding StatusActionLabel}"
+                  Command="{Binding StatusActionCommand}"
+                  IsVisible="{Binding StatusActionLabel, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Button x:Name="StatusDecline" HorizontalAlignment="Stretch" Content="NICHT JETZT"
+                  Command="{Binding StandortAblehnenCommand}" IsVisible="{Binding CanDecline}" />
+        </StackPanel>
       </Border>
 
       <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="8,8,8,28" Spacing="8">
@@ -192,6 +202,17 @@
     </Grid>
 
     <StackPanel Grid.Row="1" Margin="12" Spacing="8">
+      <!-- The card or the list gets what the page has left once the actions below and a share
+           for the map are taken, and scrolls past that. So the map and its buttons stay in reach
+           on a small phone and at a large font (#129). The actions stay put. -->
+      <ScrollViewer x:Name="PanelScroll">
+        <ScrollViewer.MaxHeight>
+          <MultiBinding Converter="{x:Static local:HydrantenkarteView.PanelRoom}">
+            <Binding Path="#PageRoot.Bounds.Height" />
+            <Binding Path="#Actions.Bounds.Height" />
+          </MultiBinding>
+        </ScrollViewer.MaxHeight>
+      <StackPanel Spacing="8">
       <!-- The open hydrant's card. -->
       <Border x:Name="HydrantCard" Classes="map-banner" Margin="0" IsVisible="{Binding HasSelected}">
         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
@@ -245,7 +266,10 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </StackPanel>
+      </StackPanel>
+      </ScrollViewer>
 
+      <StackPanel x:Name="Actions" Spacing="8">
       <Button x:Name="CancelMove" HorizontalAlignment="Stretch" Content="ABBRECHEN"
               Command="{Binding VerschiebenAbbrechenCommand}"
               IsVisible="{Binding IsMoving}" />
@@ -259,6 +283,7 @@
                   Command="{Binding EinsatzstelleLoeschenCommand}" />
         </Grid>
       </StackPanel>
+      </StackPanel>
     </StackPanel>
 
     <!-- The Richtungspfeil covers the whole page while it guides: one large arrow from the phone to
@@ -268,7 +293,7 @@
          for the last metres. -->
     <Panel Grid.RowSpan="2" IsVisible="{Binding HasPfeil}" Background="{StaticResource SurfaceBrush}">
       <Grid x:Name="Richtungspfeil" DataContext="{Binding Pfeil}" x:DataType="vm:RichtungspfeilViewModel"
-            RowDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto" Margin="16">
+            RowDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" Margin="16">
         <TextBlock Grid.Row="0" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeHeading}" Text="{Binding Target.Title, StringFormat='Zum {0}'}" />
         <TextBlock x:Name="Angekommen" Grid.Row="1" Classes="angekommen" Text="{x:Static vm:RichtungspfeilViewModel.AngekommenText}"
                    IsVisible="{Binding IsArrived}" />
@@ -294,8 +319,16 @@
                      Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="{Binding AccuracyText}"
                      IsVisible="{Binding AccuracyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <!-- What limits the arrow while it works: only the approximate position is granted. -->
+          <TextBlock x:Name="PfeilHinweis" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                     Text="{Binding Hinweis}" IsVisible="{Binding Hinweis, Converter={x:Static ObjectConverters.IsNotNull}}" />
         </StackPanel>
-        <Button x:Name="PfeilBeenden" Grid.Row="6" HorizontalAlignment="Stretch" Content="BEENDEN"
+        <!-- Does something about the status: asks for the permission, opens Android's settings,
+             tries again. -->
+        <Button x:Name="PfeilAction" Grid.Row="6" Classes="signal" HorizontalAlignment="Stretch" Margin="0,0,0,8"
+                Content="{Binding ActionLabel}" Command="{Binding ActionCommand}"
+                IsVisible="{Binding ActionLabel, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <Button x:Name="PfeilBeenden" Grid.Row="7" HorizontalAlignment="Stretch" Content="BEENDEN"
                 Command="{Binding $parent[UserControl].((vm:HydrantenkarteViewModel)DataContext).PfeilBeendenCommand}" />
       </Grid>
     </Panel>

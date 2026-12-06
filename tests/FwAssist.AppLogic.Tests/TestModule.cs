@@ -7,6 +7,9 @@ internal sealed class TestModule(string id, string title, HelperCategory? catego
 {
     public int Created { get; private set; }
 
+    /// <summary>What the shell handed the helper when it created its page; null before that.</summary>
+    public HelperServices? Services { get; private set; }
+
     public string Id => id;
 
     public string Title => title;
@@ -20,6 +23,7 @@ internal sealed class TestModule(string id, string title, HelperCategory? catego
     public ObservableObject CreateViewModel(HelperServices services)
     {
         Created++;
+        Services = services;
         return new Page();
     }
 
