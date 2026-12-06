@@ -46,6 +46,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     private readonly ICompass? _compass;
     private readonly TimeProvider _time;
     private readonly IAttentionSignal? _signal;
+    private readonly IScreenReader? _screenReader;
     private IReadOnlyList<InstalledRegionPack> _packs = [];
 
     // Counts the loads, so a slow one that finishes after a newer one does not overwrite it.
@@ -65,7 +66,8 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         ILocationSource? location = null,
         ICompass? compass = null,
         TimeProvider? time = null,
-        IAttentionSignal? signal = null)
+        IAttentionSignal? signal = null,
+        IScreenReader? screenReader = null)
     {
         _maps = maps;
         _settings = settings;
@@ -73,8 +75,10 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         _compass = compass;
         _time = time ?? TimeProvider.System;
         _signal = signal;
+        _screenReader = screenReader;
         _einsatzstelle = Rehydrate(settings?.Get(EinsatzstelleKey));
         _isPlacing = _einsatzstelle is null;
+        screenReader.AnnounceChanges(this, nameof(Status), () => Status);
         if (maps is not null)
         {
             maps.InstalledChanged += (_, _) => Reload();
@@ -292,7 +296,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
         // The arrow takes the one position source over; a locate still waiting gives it up.
         CancelLocate(stop: false);
-        var pfeil = new RichtungspfeilViewModel(target, _location, _compass, _time, _signal);
+        var pfeil = new RichtungspfeilViewModel(target, _location, _compass, _time, _signal, _screenReader);
         Pfeil = pfeil;
         await pfeil.StartAsync();
     }

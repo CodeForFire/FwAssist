@@ -45,7 +45,7 @@ public sealed partial class ShellViewModel : ObservableObject
         Home = new HomeViewModel(arranged, settings, Open, OpenSettings, OpenAbout);
         var order = new HelperOrderSection(modules, settings, Home.Arrange);
         TextSize = new TextSizeSection(settings);
-        _settings = new SettingsViewModel(modules, launcherIcons, services.Maps, order, TextSize);
+        _settings = new SettingsViewModel(modules, launcherIcons, services.Maps, order, TextSize, services.ScreenReader);
         _about = new AboutViewModel(externalLinks, appVersion);
         _current = Home;
         _title = HomeTitle;

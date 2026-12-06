@@ -51,6 +51,12 @@
     <!-- A label takes a second line at a large font rather than losing its end (#129). -->
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
+  <!-- An overline titles a section, so a screen reader can jump from one to the next. The label of
+       a field looks the same and is none: it carries the class label as well. Avalonia's Android
+       backend does not pass the level on to TalkBack yet (12.2.1); this is ready for when it does (#129). -->
+  <Style Selector="TextBlock.overline:not(.label)">
+    <Setter Property="AutomationProperties.HeadingLevel" Value="2" />
+  </Style>
 
   <Style Selector="TextBlock.secondary, SelectableTextBlock.secondary">
     <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
@@ -320,6 +326,8 @@
        Fluent paints a checked ToggleButton in its accent; here checked only means unfolded, and the
        chevron says so, so every state keeps the plain background. -->
   <Style Selector="ToggleButton.group-header">
+    <!-- The heading is the button; an overline inside it is not a second one. -->
+    <Setter Property="AutomationProperties.HeadingLevel" Value="2" />
     <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
     <Setter Property="Padding" Value="4,0,8,0" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -336,6 +344,9 @@
   <Style Selector="ToggleButton.group-header:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.group-header:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="#1C2531" />
     <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="ToggleButton.group-header TextBlock.overline">
+    <Setter Property="AutomationProperties.HeadingLevel" Value="0" />
   </Style>
   <Style Selector="ToggleButton.group-header PathIcon.chevron">
     <Setter Property="Width" Value="20" />

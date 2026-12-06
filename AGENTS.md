@@ -359,6 +359,15 @@ memory. The rules below are the ones this app has learned the hard way.
   - Button labels are upper case, as in Lagebuch: `START`, `ZURÜCKSETZEN`.
 - **Accessibility:** every icon-only or otherwise text-less control gets an
   `AutomationProperties.Name`. `AutomationPropertiesTests` holds the line.
+  - **What changes is said, not marked.** Avalonia's Android backend passes neither
+    `AutomationProperties.LiveSetting` nor `HeadingLevel` on to TalkBack (checked up to 12.2.1).
+    A result, an error or a status is therefore announced by the view model through
+    `HelperServices.ScreenReader` (`IScreenReader`); `AnnounceChanges` and `AnnounceRechner` are
+    the two ways in. Never read out what changes every second.
+  - **Headings.** The page title is level 1 and a `TextBlock.overline` level 2, through the theme.
+    The label of a field looks the same and is none: give it `Classes="overline label"`.
+  - **Order.** A screen reader walks the tree as written, so the page is written before a bar
+    under it: a `Grid` with rows, not a `DockPanel` with the bar docked first.
 - **Layout traps that have shipped before:**
   - **Content-sized columns over virtualized lists.** A column with
     `MaxWidth` and `HorizontalAlignment="Center"` that contains a

@@ -19,6 +19,7 @@ namespace FwAssist.AppLogic.Helpers;
 /// Like <paramref name="Settings"/>, for values that must never leave the phone, not even into
 /// Android's backup: Einsatz data such as the Hydrantenkarte's Einsatzstelle. Null keeps nothing.
 /// </param>
+/// <param name="ScreenReader">Says a change through TalkBack; null says nothing.</param>
 public sealed record HelperServices(
     TimeProvider Time,
     ITicker Ticker,
@@ -27,4 +28,5 @@ public sealed record HelperServices(
     ILocationSource? Location = null,
     ICompass? Compass = null,
     IAttentionSignal? Signal = null,
-    IHelperSettings? DeviceOnlySettings = null);
+    IHelperSettings? DeviceOnlySettings = null,
+    IScreenReader? ScreenReader = null);

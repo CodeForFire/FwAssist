@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.Core;
 
@@ -22,10 +23,13 @@ public sealed partial class MapPacksSection : ObservableObject
     // The running download, so ABBRECHEN can stop it.
     private CancellationTokenSource? _installCancel;
 
-    public MapPacksSection(IRegionPackLibrary library)
+    public MapPacksSection(IRegionPackLibrary library, IScreenReader? screenReader = null)
     {
         ArgumentNullException.ThrowIfNull(library);
         _library = library;
+
+        // How a download ended, or why the list did not load. The progress in between is not read out.
+        screenReader.AnnounceChanges(this, nameof(Status), () => Status);
         Rebuild();
     }
 

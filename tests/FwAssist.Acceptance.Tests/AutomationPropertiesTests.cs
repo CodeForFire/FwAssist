@@ -3,20 +3,25 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
 
 namespace FwAssist.Acceptance.Tests;
 
 // Every control a screen reader cannot name from its own text carries an AutomationProperties.Name
 // (AGENTS.md, "Avalonia UI"). Walks every page the app has: home, settings and each helper.
+// Button covers ToggleButton and RadioButton, which derive from it: the tabs, the Stoppuhr's
+// Vorgaben and the fold-out headings. A ProgressBar counts while hidden too, because the download
+// it shows cannot be started from here.
 public class AutomationPropertiesTests
 {
     private static IEnumerable<string> Unnamed(Control root) =>
         root.GetVisualDescendants()
             .OfType<Control>()
-            .Where(c => c is ToggleSwitch or TextBox
+            .Where(c => c is ToggleSwitch or TextBox or ProgressBar
+                || c.Classes.Contains("drag-handle")
                 || (c is Button b && (b.Content is not string text || string.IsNullOrWhiteSpace(text))))
-            .Where(c => c.IsEffectivelyVisible && string.IsNullOrWhiteSpace(AutomationProperties.GetName(c)))
+            .Where(c => (c.IsEffectivelyVisible || c is ProgressBar) && string.IsNullOrWhiteSpace(AutomationProperties.GetName(c)))
             .Select(c => $"{c.GetType().Name} {c.Name}");
 
     [AvaloniaFact]
@@ -53,5 +58,151 @@ public class AutomationPropertiesTests
         problems.AddRange(Unnamed(phone.Window).Select(p => "Info, Lizenzen: " + p));
 
         Assert.Empty(problems);
+    }
+
+    // A screen reader jumps from heading to heading: the page title, then each section. The label
+    // of a field looks like a section's and is none.
+    [AvaloniaFact]
+    public void Every_page_has_its_title_as_the_first_heading_and_its_sections_below_it()
+    {
+        var phone = new PhoneRender();
+        var problems = new List<string>();
+        var sections = 0;
+        var fieldLabels = 0;
+
+        void Check(string page)
+        {
+            PhoneRender.Settle();
+            var title = phone.Window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "PageTitle");
+            if (AutomationProperties.GetHeadingLevel(title) != 1)
+            {
+                problems.Add($"{page}: the title is no heading.");
+            }
+
+            foreach (var header in phone.Window.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Classes.Contains("group-header")))
+            {
+                sections++;
+                if (AutomationProperties.GetHeadingLevel(header) != 2)
+                {
+                    problems.Add($"{page}: {AutomationProperties.GetName(header)} is no heading.");
+                }
+            }
+
+            foreach (var line in phone.Window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("overline")))
+            {
+                var isLabel = line.Classes.Contains("label");
+                var inHeader = line.GetVisualAncestors().OfType<ToggleButton>().Any(b => b.Classes.Contains("group-header"));
+                sections += isLabel || inHeader ? 0 : 1;
+                fieldLabels += isLabel ? 1 : 0;
+                if (AutomationProperties.GetHeadingLevel(line) != (isLabel || inHeader ? 0 : 2))
+                {
+                    problems.Add($"{page}: {line.Text} has heading level {AutomationProperties.GetHeadingLevel(line)}.");
+                }
+            }
+        }
+
+        Check("Übersicht");
+        foreach (var module in CompositionRoot.Modules)
+        {
+            phone.Shell.Open(module.Id);
+            Check(module.Title);
+        }
+
+        phone.Shell.GoHome();
+        phone.Shell.Home.OpenSettingsCommand.Execute(null);
+        Check("Einstellungen");
+        phone.Shell.GoHome();
+        phone.Shell.Home.OpenAboutCommand.Execute(null);
+        Check("Info");
+
+        Assert.Empty(problems);
+        Assert.True(sections >= 20, $"Only {sections} sections were found.");
+        Assert.True(fieldLabels >= 5, $"Only {fieldLabels} field labels were found.");
+    }
+
+    // TalkBack reads a node's name. With the title alone a tile said "Sandsack" and nothing of what
+    // the helper is for; its two lines were two more stops that said it again (#129).
+    [AvaloniaFact]
+    public void A_home_tile_is_read_with_its_summary_and_its_two_lines_are_no_stops_of_their_own()
+    {
+        var phone = new PhoneRender();
+
+        var tiles = phone.Window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("tile")).ToList();
+
+        Assert.Equal(CompositionRoot.Modules.Count, tiles.Count);
+        Assert.All(tiles, tile =>
+        {
+            var vm = Assert.IsType<HelperTileViewModel>(tile.DataContext);
+            Assert.Equal($"{vm.Title}. {vm.Summary}", AutomationProperties.GetName(tile));
+            Assert.All(
+                tile.GetVisualDescendants().OfType<TextBlock>(),
+                line => Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(line)));
+        });
+    }
+
+    // Avalonia's Android backend passes no live region on for a text, so what changes on screen is
+    // said through IScreenReader, which the shell hands to every helper and to Einstellungen (#129).
+    [AvaloniaFact]
+    public void A_result_typed_on_the_phone_and_a_stopped_stoppuhr_reach_the_screen_reader()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open("sandsack");
+        PhoneRender.Settle();
+        var fields = phone.Window.GetVisualDescendants().OfType<TextBox>().ToList();
+        Assert.Empty(phone.ScreenReader.Said);
+
+        fields[1].Text = "1";
+        fields[0].Text = "100";
+        PhoneRender.Settle();
+
+        Assert.Equal("Sandsäcke 16.000. Sand 300,0 m³. Sand, nass 600,0 t.", phone.ScreenReader.Said[^1]);
+
+        phone.Shell.Open("stoppuhr");
+        PhoneRender.Settle();
+        var startStop = phone.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("signal"));
+        startStop.Command?.Execute(null);
+        startStop.Command?.Execute(null);
+
+        Assert.Equal(["Stoppuhr läuft.", "Gestoppt bei 00:00"], phone.ScreenReader.SaidAtOnce);
+    }
+
+    // A screen reader and a switch walk the tree in the order it is written. A bar docked at the
+    // bottom has to be written before the page in a DockPanel, so it was read first (#129).
+    [AvaloniaFact]
+    public void The_overview_is_read_before_the_bar_at_its_bottom()
+    {
+        var phone = new PhoneRender();
+
+        var order = phone.Window.GetVisualDescendants().OfType<Button>().ToList();
+        var lastTile = order.FindLastIndex(b => b.Classes.Contains("tile"));
+
+        Assert.True(lastTile >= 0);
+        Assert.True(order.FindIndex(b => b.Name == "AboutButton") > lastTile, "INFO comes before the tiles.");
+        Assert.True(order.FindIndex(b => b.Name == "SettingsButton") > lastTile, "EINSTELLUNGEN comes before the tiles.");
+    }
+
+    [AvaloniaTheory]
+    [InlineData("sandsack")]
+    [InlineData("schaummittel")]
+    [InlineData("strahlenschutz")]
+    public void A_rechners_form_is_read_before_zuruecksetzen(string helperId)
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(helperId);
+        PhoneRender.Settle();
+        if (helperId == "strahlenschutz")
+        {
+            // ZURÜCKSETZEN belongs to the TKZ Rechner only.
+            phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(r => r.Name == "TkzMode").IsChecked = true;
+            PhoneRender.Settle();
+        }
+
+        var order = phone.Window.GetVisualDescendants().OfType<Control>().ToList();
+        var form = order.FindIndex(c => c.Name == "Form");
+        var reset = order.FindIndex(c => c.Name == "ResetButton");
+
+        Assert.True(form >= 0 && reset >= 0);
+        Assert.True(order[reset].IsEffectivelyVisible);
+        Assert.True(reset > form, "ZURÜCKSETZEN comes before the form.");
     }
 }

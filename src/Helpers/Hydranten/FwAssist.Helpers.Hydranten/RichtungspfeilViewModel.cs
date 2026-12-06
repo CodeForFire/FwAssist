@@ -26,6 +26,9 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
 
     public const string SuchtText = "Suche GPS-Signal …";
 
+    /// <summary>What the screen shows, and a screen reader says, within <see cref="AngekommenMetres"/> of the hydrant.</summary>
+    public const string AngekommenText = "AM HYDRANTEN";
+
     public const string VerweigertText = "Ohne Standortfreigabe zeigt der Pfeil nichts. Freigabe in den Android-Einstellungen erteilen.";
 
     public const string AusgeschaltetText = "Standort ist ausgeschaltet. In den Android-Einstellungen einschalten.";
@@ -42,7 +45,7 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     private readonly TimeProvider _time;
     private readonly IAttentionSignal? _signal;
 
-    public RichtungspfeilViewModel(WaterPoint target, ILocationSource location, ICompass? compass = null, TimeProvider? time = null, IAttentionSignal? signal = null)
+    public RichtungspfeilViewModel(WaterPoint target, ILocationSource location, ICompass? compass = null, TimeProvider? time = null, IAttentionSignal? signal = null, IScreenReader? screenReader = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(location);
@@ -51,6 +54,11 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
         _compass = compass;
         _time = time ?? TimeProvider.System;
         _signal = signal;
+
+        // The distance changes with every step and is not read out; that the arrow has a problem,
+        // and that the hydrant is reached, are.
+        screenReader.AnnounceChanges(this, nameof(Status), () => Status);
+        screenReader.AnnounceChanges(this, nameof(IsArrived), () => IsArrived ? AngekommenText : null, atOnce: true);
     }
 
     /// <summary>The hydrant the arrow points to.</summary>

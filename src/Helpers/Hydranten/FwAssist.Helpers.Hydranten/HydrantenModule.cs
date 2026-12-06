@@ -24,7 +24,7 @@ public sealed class HydrantenModule : IHelperModule
     {
         ArgumentNullException.ThrowIfNull(services);
         MoveEinsatzstelleOutOfBackup(services.Settings, services.DeviceOnlySettings);
-        return new HydrantenkarteViewModel(services.Maps, services.DeviceOnlySettings, services.Location, services.Compass, services.Time, services.Signal);
+        return new HydrantenkarteViewModel(services.Maps, services.DeviceOnlySettings, services.Location, services.Compass, services.Time, services.Signal, services.ScreenReader);
     }
 
     // Up to 0.2.1 the Einsatzstelle sat in the settings Android backs up. A copy found there moves

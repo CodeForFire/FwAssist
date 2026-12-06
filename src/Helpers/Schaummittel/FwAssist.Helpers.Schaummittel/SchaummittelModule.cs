@@ -23,6 +23,6 @@ public sealed class SchaummittelModule : IHelperModule
     public ObservableObject CreateViewModel(HelperServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        return new SchaummittelViewModel(services.Settings ?? new InMemoryHelperSettings());
+        return new SchaummittelViewModel(services.Settings ?? new InMemoryHelperSettings(), services.ScreenReader);
     }
 }

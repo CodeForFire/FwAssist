@@ -20,4 +20,8 @@
     <ProjectReference Include="..\..\src\Helpers\Schaummittel\FwAssist.Helpers.Schaummittel\FwAssist.Helpers.Schaummittel.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\FakeScreenReader.cs" Link="Shared\FakeScreenReader.cs" />
+  </ItemGroup>
+
 </Project>

@@ -42,9 +42,9 @@
                      IsChecked="{Binding IsTkz}" />
       </UniformGrid>
     </Border>
-    <Button x:Name="ResetButton" DockPanel.Dock="Bottom" Margin="0,12,0,0" HorizontalAlignment="Stretch"
-            Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" IsVisible="{Binding IsTkz}" />
-    <ScrollViewer x:Name="Form">
+    <!-- The form is written before the button under it, so a screen reader meets it first (#129). -->
+    <Grid RowDefinitions="*,Auto">
+    <ScrollViewer x:Name="Form" Grid.Row="0">
       <StackPanel Spacing="20">
         <StackPanel x:Name="TkzFields" Spacing="12" IsVisible="{Binding IsTkz}">
           <ContentControl Content="{Binding Tkz}" />
@@ -166,5 +166,8 @@
         </ItemsControl>
       </StackPanel>
     </ScrollViewer>
+    <Button x:Name="ResetButton" Grid.Row="1" Margin="0,12,0,0" HorizontalAlignment="Stretch"
+            Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" IsVisible="{Binding IsTkz}" />
+    </Grid>
   </DockPanel>
 </UserControl>

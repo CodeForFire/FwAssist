@@ -1,5 +1,6 @@
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
+using FwAssist.Testing;
 
 namespace FwAssist.Helpers.Sandsack.Tests;
 
@@ -193,5 +194,42 @@ public class SandsackViewModelTests
     private sealed class NoTicker : ITicker
     {
         public IDisposable Subscribe(Action onTick) => throw new NotSupportedException();
+    }
+
+    // TalkBack is told through IScreenReader: Avalonia passes no live region on for a text (#129).
+    [Fact]
+    public void Typing_a_number_says_the_result_and_opening_the_page_says_nothing()
+    {
+        var reader = new FakeScreenReader();
+        _settings.Set("sandsack.hoehe", "1");
+        var vm = new SandsackViewModel(_settings, reader);
+        Assert.Empty(reader.Said);
+
+        vm.Laenge.Text = "100";
+
+        Assert.Equal(["Sandsäcke 16.000. Sand 300,0 m³. Sand, nass 600,0 t."], reader.Said);
+    }
+
+    [Fact]
+    public void A_wrong_number_says_which_field_and_why()
+    {
+        var reader = new FakeScreenReader();
+        var vm = new SandsackViewModel(_settings, reader);
+
+        vm.Laenge.Text = "abc";
+
+        Assert.Equal(["Länge des Damms in m: Zahl eingeben."], reader.Said);
+    }
+
+    [Fact]
+    public void The_module_hands_on_the_screen_reader()
+    {
+        var reader = new FakeScreenReader();
+        var vm = Assert.IsType<SandsackViewModel>(new SandsackModule().CreateViewModel(
+            new HelperServices(TimeProvider.System, new NoTicker(), _settings, ScreenReader: reader)));
+
+        vm.Laenge.Text = "abc";
+
+        Assert.Single(reader.Said);
     }
 }

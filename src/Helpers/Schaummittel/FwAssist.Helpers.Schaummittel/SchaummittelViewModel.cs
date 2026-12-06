@@ -25,11 +25,13 @@ public sealed partial class SchaummittelViewModel : ObservableObject
     private const decimal MinAmount = 0.1m;
 
     private readonly IHelperSettings _settings;
+    private readonly IScreenReader? _screenReader;
 
-    public SchaummittelViewModel(IHelperSettings settings)
+    public SchaummittelViewModel(IHelperSettings settings, IScreenReader? screenReader = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
+        _screenReader = screenReader;
 
         // Nothing stored, or nothing readable, opens the room.
         _isRaum = !bool.TryParse(settings.Get(RaumKey), out var raum) || raum;
@@ -113,7 +115,19 @@ public sealed partial class SchaummittelViewModel : ObservableObject
     private static string Kubikmeter(decimal value) => $"{Formatting.Number(value, 1)} m³";
 
     private NumberField Field(NumberFieldRule rule) =>
-        new(_settings, rule with { Key = $"{SchaummittelModule.HelperId}.{rule.Key}" }, Recalculate);
+        new(_settings, rule with { Key = $"{SchaummittelModule.HelperId}.{rule.Key}" }, Changed);
+
+    // The fields of the page that is open: an error in a field of the other one is not on screen.
+    private NumberField[] Fields => IsRaum
+        ? [Zumischrate, Verschaeumungszahl, Laenge, Breite, Hoehe, Zuschlag]
+        : [Zumischrate, Verschaeumungszahl, SchaummittelVorrat, WasserVorrat];
+
+    // An input changed: unlike the first calculation, a screen reader is told where that leaves it.
+    private void Changed()
+    {
+        Recalculate();
+        _screenReader.AnnounceRechner(Fields, Results.Select(r => $"{r.Label} {r.Value}"));
+    }
 
     private void Recalculate()
     {

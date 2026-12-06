@@ -22,6 +22,6 @@ public sealed class StoppuhrModule : IHelperModule
     public ObservableObject CreateViewModel(HelperServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        return new StoppuhrViewModel(services.Time, services.Ticker, services.Settings, services.Signal);
+        return new StoppuhrViewModel(services.Time, services.Ticker, services.Settings, services.Signal, services.ScreenReader);
     }
 }
