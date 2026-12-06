@@ -21,11 +21,13 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
         Strahlenschutzvorgaben.TkzBezugsabstandMeter.ToString(CultureInfo.InvariantCulture);
 
     private readonly IHelperSettings _settings;
+    private readonly IScreenReader? _screenReader;
 
-    public StrahlenschutzViewModel(IHelperSettings settings)
+    public StrahlenschutzViewModel(IHelperSettings settings, IScreenReader? screenReader = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
+        _screenReader = screenReader;
 
         // The page opens on EINSATZ, its first tab, and so does a tab that is gone, such as
         // ABSTAND or ABSPERRUNG before #113.
@@ -105,7 +107,16 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
     }
 
     private NumberField Field(NumberFieldRule rule) =>
-        new(_settings, rule with { Key = $"{StrahlenschutzModule.HelperId}.{rule.Key}" }, Recalculate);
+        new(_settings, rule with { Key = $"{StrahlenschutzModule.HelperId}.{rule.Key}" }, Changed);
+
+    private NumberField[] Fields => [Tkz, TkzAbstand];
+
+    // An input changed: unlike the first calculation, a screen reader is told where that leaves it.
+    private void Changed()
+    {
+        Recalculate();
+        _screenReader.AnnounceRechner(Fields, Results.Select(r => $"{r.Label} {r.Value}"));
+    }
 
     private void Recalculate()
     {

@@ -14,14 +14,9 @@
       <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
     </Style>
   </UserControl.Styles>
-  <DockPanel>
-    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="8">
-      <Button x:Name="AboutButton" Grid.Column="0" Classes="ghost" Content="INFO"
-              Command="{Binding OpenAboutCommand}" />
-      <Button x:Name="SettingsButton" Grid.Column="1" Classes="ghost" Content="EINSTELLUNGEN"
-              Command="{Binding OpenSettingsCommand}" />
-    </Grid>
-    <ScrollViewer>
+  <!-- The tiles are written before the bar under them, so a screen reader meets them first (#129). -->
+  <Grid RowDefinitions="*,Auto">
+    <ScrollViewer Grid.Row="0">
       <ItemsControl x:Name="Groups" ItemsSource="{Binding Groups}" Margin="16,8,16,16">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
@@ -52,15 +47,19 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:HelperTileViewModel">
+                    <!-- Read as one stop, title and summary together: the two lines inside are
+                         taken out of the screen reader's tree, or each would be a stop of its own. -->
                     <Button Classes="tile" Command="{Binding OpenCommand}"
-                            AutomationProperties.Name="{Binding Title}">
+                            AutomationProperties.Name="{Binding AccessibleName}">
                       <Grid ColumnDefinitions="Auto,*">
                         <PathIcon Grid.Column="0" Width="32" Height="32" Margin="0,0,16,0"
                                   Foreground="{StaticResource SignalBrush}"
                                   Data="{Binding IconPathData, Converter={x:Static conv:PathDataConverter.Instance}}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                          <TextBlock Classes="display tile-title" Text="{Binding Title}" />
-                          <TextBlock Classes="secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
+                          <TextBlock Classes="display tile-title" Text="{Binding Title}"
+                                     AutomationProperties.AccessibilityView="Raw" />
+                          <TextBlock Classes="secondary" Text="{Binding Summary}" TextWrapping="Wrap"
+                                     AutomationProperties.AccessibilityView="Raw" />
                         </StackPanel>
                       </Grid>
                     </Button>
@@ -72,5 +71,11 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </ScrollViewer>
-  </DockPanel>
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="8">
+      <Button x:Name="AboutButton" Grid.Column="0" Classes="ghost" Content="INFO"
+              Command="{Binding OpenAboutCommand}" />
+      <Button x:Name="SettingsButton" Grid.Column="1" Classes="ghost" Content="EINSTELLUNGEN"
+              Command="{Binding OpenSettingsCommand}" />
+    </Grid>
+  </Grid>
 </UserControl>

@@ -1,5 +1,6 @@
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
+using FwAssist.Testing;
 
 namespace FwAssist.Helpers.Schaummittel.Tests;
 
@@ -435,5 +436,40 @@ public class SchaummittelViewModelTests
     private sealed class NoTicker : ITicker
     {
         public IDisposable Subscribe(Action onTick) => throw new NotSupportedException();
+    }
+
+    // TalkBack is told through IScreenReader: Avalonia passes no live region on for a text (#129).
+    [Fact]
+    public void Typing_says_the_result_of_the_page_that_is_open()
+    {
+        var reader = new FakeScreenReader();
+        var vm = Assert.IsType<SchaummittelViewModel>(new SchaummittelModule()
+            .CreateViewModel(new HelperServices(TimeProvider.System, new NoTicker(), _settings, ScreenReader: reader)));
+        vm.IsVorrat = true;
+        vm.Zumischrate.Text = "3";
+        vm.Verschaeumungszahl.Text = "10";
+        vm.SchaummittelVorrat.Text = "60";
+        reader.Said.Clear();
+
+        vm.WasserVorrat.Text = "2000";
+
+        var said = Assert.Single(reader.Said);
+        Assert.Equal(string.Join(" ", vm.Results.Select(r => $"{r.Label} {r.Value}.")), said);
+        Assert.NotEmpty(vm.Results);
+    }
+
+    [Fact]
+    public void A_wrong_number_on_the_other_page_is_not_said()
+    {
+        var reader = new FakeScreenReader();
+        var vm = new SchaummittelViewModel(_settings, reader) { IsRaum = true };
+        vm.Laenge.Text = "abc";
+        Assert.Equal([$"{vm.Laenge.Label}: Zahl eingeben."], reader.Said);
+        reader.Said.Clear();
+
+        vm.IsVorrat = true;
+        vm.Zumischrate.Text = "3";
+
+        Assert.DoesNotContain(reader.Said, text => text.Contains(vm.Laenge.Label, StringComparison.Ordinal));
     }
 }

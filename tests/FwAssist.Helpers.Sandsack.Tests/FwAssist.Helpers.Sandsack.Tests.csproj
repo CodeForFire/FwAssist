@@ -20,4 +20,8 @@
     <ProjectReference Include="..\..\src\Helpers\Sandsack\FwAssist.Helpers.Sandsack\FwAssist.Helpers.Sandsack.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\FakeScreenReader.cs" Link="Shared\FakeScreenReader.cs" />
+  </ItemGroup>
+
 </Project>

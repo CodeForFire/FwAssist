@@ -19,11 +19,13 @@ public sealed partial class SandsackViewModel : ObservableObject
     private static readonly string MaxHoeheText = Formatting.Number(SandsackRechner.MaxHoeheMeter, 1);
 
     private readonly IHelperSettings _settings;
+    private readonly IScreenReader? _screenReader;
 
-    public SandsackViewModel(IHelperSettings settings)
+    public SandsackViewModel(IHelperSettings settings, IScreenReader? screenReader = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
+        _screenReader = screenReader;
 
         Laenge = Field(new("laenge", "Länge des Damms in m", 1m, 10000m, "Von 1 bis 10.000 m möglich."));
         Hoehe = Field(new("hoehe", "Höhe des Damms in m", 0.1m, SandsackRechner.MaxHoeheMeter, $"Von 0,1 bis {MaxHoeheText} m möglich."));
@@ -62,7 +64,16 @@ public sealed partial class SandsackViewModel : ObservableObject
     }
 
     private NumberField Field(NumberFieldRule rule) =>
-        new(_settings, rule with { Key = $"{SandsackModule.HelperId}.{rule.Key}" }, Recalculate);
+        new(_settings, rule with { Key = $"{SandsackModule.HelperId}.{rule.Key}" }, Changed);
+
+    private NumberField[] Fields => [Laenge, Hoehe, Helfer];
+
+    // An input changed: unlike the first calculation, a screen reader is told where that leaves it.
+    private void Changed()
+    {
+        Recalculate();
+        _screenReader.AnnounceRechner(Fields, Results.Select(r => $"{r.Label} {r.Value}"));
+    }
 
     private void Recalculate()
     {

@@ -66,14 +66,14 @@
                    IsVisible="{Binding IsLeistungspruefung}" />
 
         <StackPanel x:Name="EigeneZeiten" Spacing="4" IsVisible="{Binding IsEigene}">
-          <TextBlock Classes="overline" Text="HÖCHSTZEIT (m:ss, leer: keine)" />
+          <TextBlock Classes="overline label" Text="HÖCHSTZEIT (m:ss, leer: keine)" />
           <TextBox x:Name="Hoechstzeit" MaxLength="5" PlaceholderText="z. B. 3:10"
                    AutomationProperties.Name="Höchstzeit in Minuten und Sekunden"
                    TextInputOptions.ShowSuggestions="False"
                    Text="{Binding Hoechstzeit}" />
           <TextBlock Classes="field-error" Text="{Binding HoechstzeitError}"
                      IsVisible="{Binding HasHoechstzeitError}" />
-          <TextBlock Classes="overline" Margin="0,8,0,0" Text="ZEITMARKEN (m:ss und Text, durch Komma getrennt)" TextWrapping="Wrap" />
+          <TextBlock Classes="overline label" Margin="0,8,0,0" Text="ZEITMARKEN (m:ss und Text, durch Komma getrennt)" TextWrapping="Wrap" />
           <TextBox x:Name="Zeitmarken" MaxLength="400" TextWrapping="Wrap"
                    PlaceholderText="z. B. 1:30 Wasser am Verteiler, 2:00"
                    AutomationProperties.Name="Zeitmarken"

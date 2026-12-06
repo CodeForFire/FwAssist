@@ -20,4 +20,8 @@
     <ProjectReference Include="..\..\src\Helpers\Strahlenschutz\FwAssist.Helpers.Strahlenschutz\FwAssist.Helpers.Strahlenschutz.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\FakeScreenReader.cs" Link="Shared\FakeScreenReader.cs" />
+  </ItemGroup>
+
 </Project>

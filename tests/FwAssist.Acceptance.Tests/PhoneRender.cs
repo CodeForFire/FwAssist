@@ -40,7 +40,7 @@ internal sealed class PhoneRender
     {
         Maps = new RegionPackLibrary(Http, MapRoot.Value);
         Shell = CompositionRoot.CreateShell(
-            new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal),
+            new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader),
             Icons,
             new FakeExternalLinks(),
             "0.1.0");
@@ -77,6 +77,8 @@ internal sealed class PhoneRender
     public FakeCompass Compass { get; } = new();
 
     public FakeAttentionSignal Signal { get; } = new();
+
+    public FakeScreenReader ScreenReader { get; } = new();
 
     public ShellViewModel Shell { get; }
 

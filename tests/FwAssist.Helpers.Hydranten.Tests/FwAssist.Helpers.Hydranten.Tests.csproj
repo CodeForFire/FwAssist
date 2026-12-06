@@ -28,4 +28,8 @@
     <Compile Include="..\Shared\ManualTicker.cs" Link="Shared\ManualTicker.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\FakeScreenReader.cs" Link="Shared\FakeScreenReader.cs" />
+  </ItemGroup>
+
 </Project>

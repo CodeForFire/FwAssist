@@ -25,4 +25,8 @@
     <Compile Include="..\Shared\FakeTimeProvider.cs;..\Shared\ManualTicker.cs" LinkBase="Shared" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\FakeScreenReader.cs" Link="Shared\FakeScreenReader.cs" />
+  </ItemGroup>
+
 </Project>

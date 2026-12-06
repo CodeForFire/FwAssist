@@ -23,6 +23,6 @@ public sealed class StrahlenschutzModule : IHelperModule
     public ObservableObject CreateViewModel(HelperServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        return new StrahlenschutzViewModel(services.Settings ?? new InMemoryHelperSettings());
+        return new StrahlenschutzViewModel(services.Settings ?? new InMemoryHelperSettings(), services.ScreenReader);
     }
 }

@@ -1,5 +1,6 @@
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
+using FwAssist.Testing;
 
 namespace FwAssist.Helpers.Strahlenschutz.Tests;
 
@@ -247,5 +248,24 @@ public class StrahlenschutzViewModelTests
     private sealed class NoTicker : ITicker
     {
         public IDisposable Subscribe(Action onTick) => throw new NotSupportedException();
+    }
+
+    // TalkBack is told through IScreenReader: Avalonia passes no live region on for a text (#129).
+    [Fact]
+    public void A_tkz_says_the_dose_rate_and_a_wrong_one_says_why()
+    {
+        var reader = new FakeScreenReader();
+        var vm = Assert.IsType<StrahlenschutzViewModel>(new StrahlenschutzModule()
+            .CreateViewModel(new HelperServices(TimeProvider.System, new NoTicker(), _settings, ScreenReader: reader)));
+        vm.IsTkz = true;
+        Assert.Empty(reader.Said);
+
+        vm.Tkz.Text = "abc";
+        vm.Tkz.Text = "2";
+
+        Assert.Equal(2, reader.Said.Count);
+        Assert.Equal($"{vm.Tkz.Label}: Zahl eingeben.", reader.Said[0]);
+        Assert.Equal(string.Join(" ", vm.Results.Select(r => $"{r.Label} {r.Value}.")), reader.Said[1]);
+        Assert.NotEmpty(vm.Results);
     }
 }

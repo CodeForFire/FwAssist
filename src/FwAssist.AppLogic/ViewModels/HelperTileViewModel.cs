@@ -26,6 +26,9 @@ public sealed partial class HelperTileViewModel : ObservableObject
 
     public string Summary { get; }
 
+    /// <summary>What a screen reader says for the tile: the title, then what the helper is for.</summary>
+    public string AccessibleName => $"{Title}. {Summary}";
+
     public string IconPathData { get; }
 
     [RelayCommand]

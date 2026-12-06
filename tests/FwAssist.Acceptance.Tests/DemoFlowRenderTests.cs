@@ -80,7 +80,7 @@ public class DemoFlowRenderTests
 
     private static Button TileOf(PhoneRender phone, string title) =>
         phone.Window.GetVisualDescendants().OfType<Button>()
-            .Single(b => b.Classes.Contains("tile") && AutomationProperties.GetName(b) == title);
+            .Single(b => b.Classes.Contains("tile") && b.DataContext is HelperTileViewModel tile && tile.Title == title);
 
     // The phone keeps the render size, so a screenshot run gets the size it asked for.
     [AvaloniaTheory]
@@ -288,7 +288,7 @@ public class DemoFlowRenderTests
         var partner = CompositionRoot.Modules.First(m => m.Category == group && !string.Equals(m.Id, CompositionRoot.Modules[2].Id, StringComparison.Ordinal)).Title;
         Assert.NotEqual(group, CompositionRoot.Modules[0].Category);
         var tiles = Named(phone, "Groups").GetVisualDescendants().OfType<Button>()
-            .Where(b => b.Classes.Contains("tile")).Select(AutomationProperties.GetName).ToList();
+            .Where(b => b.Classes.Contains("tile")).Select(b => (b.DataContext as HelperTileViewModel)?.Title).ToList();
         Assert.Equal([third, partner, first], tiles.Take(3));
         Assert.Equal(group.Title, AutomationProperties.GetName(GroupHeaders(phone)[0]));
     }

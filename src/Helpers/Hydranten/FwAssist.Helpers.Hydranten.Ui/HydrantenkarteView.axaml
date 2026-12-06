@@ -270,7 +270,7 @@
       <Grid x:Name="Richtungspfeil" DataContext="{Binding Pfeil}" x:DataType="vm:RichtungspfeilViewModel"
             RowDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto" Margin="16">
         <TextBlock Grid.Row="0" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeHeading}" Text="{Binding Target.Title, StringFormat='Zum {0}'}" />
-        <TextBlock x:Name="Angekommen" Grid.Row="1" Classes="angekommen" Text="AM HYDRANTEN"
+        <TextBlock x:Name="Angekommen" Grid.Row="1" Classes="angekommen" Text="{x:Static vm:RichtungspfeilViewModel.AngekommenText}"
                    IsVisible="{Binding IsArrived}" />
         <Viewbox x:Name="ArrowBox" Grid.Row="2" Classes="pfeil" Classes.angekommen="{Binding IsArrived}"
                  Stretch="Uniform" Margin="0,16">

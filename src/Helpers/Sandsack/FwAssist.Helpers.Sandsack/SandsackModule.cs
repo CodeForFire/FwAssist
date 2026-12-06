@@ -23,6 +23,6 @@ public sealed class SandsackModule : IHelperModule
     public ObservableObject CreateViewModel(HelperServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        return new SandsackViewModel(services.Settings ?? new InMemoryHelperSettings());
+        return new SandsackViewModel(services.Settings ?? new InMemoryHelperSettings(), services.ScreenReader);
     }
 }

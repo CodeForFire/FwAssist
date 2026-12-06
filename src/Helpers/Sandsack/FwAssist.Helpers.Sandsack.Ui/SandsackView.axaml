@@ -4,10 +4,9 @@
              x:Class="FwAssist.Helpers.Sandsack.Ui.SandsackView"
              x:DataType="vm:SandsackViewModel">
   <!-- A form scrolls, so the soft keyboard leaves the field being typed into visible. -->
-  <DockPanel Margin="16">
-    <Button x:Name="ResetButton" DockPanel.Dock="Bottom" Margin="0,12,0,0" HorizontalAlignment="Stretch"
-            Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
-    <ScrollViewer x:Name="Form">
+  <!-- The form is written before the button under it, so a screen reader meets it first (#129). -->
+  <Grid Margin="16" RowDefinitions="*,Auto">
+    <ScrollViewer x:Name="Form" Grid.Row="0">
       <StackPanel Spacing="12">
         <ContentControl Content="{Binding Laenge}" />
         <ContentControl Content="{Binding Hoehe}" />
@@ -52,5 +51,7 @@
                    Text="{x:Static vm:SandsackViewModel.Quellen}" />
       </StackPanel>
     </ScrollViewer>
-  </DockPanel>
+    <Button x:Name="ResetButton" Grid.Row="1" Margin="0,12,0,0" HorizontalAlignment="Stretch"
+            Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
+  </Grid>
 </UserControl>

@@ -10,6 +10,7 @@ public class StoppuhrViewModelTests
     private readonly ManualTicker _ticker = new();
     private readonly InMemoryHelperSettings _settings = new();
     private readonly FakeAttentionSignal _signal = new();
+    private readonly FakeScreenReader _reader = new();
 
     private StoppuhrViewModel Vm() => new(_time, _ticker);
 
@@ -402,5 +403,51 @@ public class StoppuhrViewModelTests
             _time.Advance(left < TimeSpan.FromSeconds(1) ? left : TimeSpan.FromSeconds(1));
             _ticker.Tick();
         }
+    }
+
+    // TalkBack is told through IScreenReader: Avalonia passes no live region on for a text (#129).
+    [Fact]
+    public void Start_and_stop_are_said_at_once_with_the_time_it_stopped_at_and_no_second_in_between()
+    {
+        var vm = new StoppuhrViewModel(_time, _ticker, _settings, _signal, _reader);
+        Choose(vm, "ohne");
+
+        vm.StartStopCommand.Execute(null);
+        RunFor(TimeSpan.FromSeconds(65));
+        _time.Advance(TimeSpan.FromSeconds(2));
+        vm.StartStopCommand.Execute(null);
+
+        Assert.Equal([StoppuhrViewModel.GestartetText, "Gestoppt bei 01:07"], _reader.Said);
+        Assert.Equal(_reader.Said, _reader.SaidAtOnce);
+    }
+
+    [Fact]
+    public void A_zeitansage_and_the_hoechstzeit_are_said_at_once_and_once_each()
+    {
+        var vm = Assert.IsType<StoppuhrViewModel>(new StoppuhrModule()
+            .CreateViewModel(new HelperServices(_time, _ticker, _settings, Signal: _signal, ScreenReader: _reader)));
+        Choose(vm, "eigene");
+        vm.Hoechstzeit = "0:05";
+        vm.Marken = "0:02 Wasser am Verteiler";
+        vm.StartStopCommand.Execute(null);
+        _reader.Said.Clear();
+        _reader.SaidAtOnce.Clear();
+
+        RunFor(TimeSpan.FromSeconds(8));
+
+        Assert.Equal(["00:02 – Wasser am Verteiler", StoppuhrViewModel.UeberschrittenText], _reader.Said);
+        Assert.Equal(_reader.Said, _reader.SaidAtOnce);
+    }
+
+    [Fact]
+    public void A_time_that_does_not_read_says_why()
+    {
+        var vm = new StoppuhrViewModel(_time, _ticker, _settings, _signal, _reader);
+        Choose(vm, "eigene");
+
+        vm.Hoechstzeit = "3:75";
+
+        Assert.Equal([EigeneZeiten.HoechstzeitError], _reader.Said);
+        Assert.Empty(_reader.SaidAtOnce);
     }
 }

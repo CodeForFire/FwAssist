@@ -18,8 +18,10 @@ public class RichtungspfeilViewModelTests
 
     private readonly FakeAttentionSignal _signal = new();
 
+    private readonly FakeScreenReader _reader = new();
+
     private RichtungspfeilViewModel Pfeil(ICompass? compass = null) =>
-        new(Hydrant, _location, compass ?? _compass, _time, _signal);
+        new(Hydrant, _location, compass ?? _compass, _time, _signal, _reader);
 
     private async Task<RichtungspfeilViewModel> Running()
     {
@@ -269,4 +271,35 @@ public class RichtungspfeilViewModelTests
     // A point this many metres due south of the hydrant: a degree of latitude is about 111.195 m.
     private static GeoPoint Toward(double metres) =>
         new(Hydrant.Position.Latitude - (metres / 111_195.0), Hydrant.Position.Longitude);
+
+    // TalkBack is told through IScreenReader: Avalonia passes no live region on for a text (#129).
+    [Fact]
+    public async Task The_arrival_is_said_at_once_and_the_distance_on_the_way_is_not()
+    {
+        var pfeil = await Running();
+        _compass.Turn(0);
+        _location.Move(Phone, _time.GetUtcNow());
+        _reader.Said.Clear();
+        _reader.SaidAtOnce.Clear();
+
+        _location.Move(Toward(40), _time.GetUtcNow());
+        _location.Move(Toward(8), _time.GetUtcNow());
+        _location.Move(Toward(6), _time.GetUtcNow());
+
+        Assert.True(pfeil.IsArrived);
+        Assert.Equal([RichtungspfeilViewModel.AngekommenText], _reader.Said);
+        Assert.Equal(_reader.Said, _reader.SaidAtOnce);
+    }
+
+    [Fact]
+    public async Task The_arrows_status_is_said_when_it_changes()
+    {
+        var pfeil = Pfeil();
+        Assert.Empty(_reader.Said);
+
+        await pfeil.StartAsync();
+
+        Assert.Equal([RichtungspfeilViewModel.SuchtText], _reader.Said);
+        Assert.Empty(_reader.SaidAtOnce);
+    }
 }

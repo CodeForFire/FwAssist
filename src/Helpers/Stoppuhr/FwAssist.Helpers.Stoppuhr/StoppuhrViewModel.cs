@@ -17,6 +17,12 @@ public sealed partial class StoppuhrViewModel : ObservableObject
 {
     public const string UeberschrittenText = "ZEIT ÜBERSCHRITTEN";
 
+    /// <summary>What a screen reader says when the Stoppuhr starts; the running time is not read out.</summary>
+    public const string GestartetText = "Stoppuhr läuft.";
+
+    /// <summary>What a screen reader says when it stops, followed by the time it stopped at.</summary>
+    public const string GestopptText = "Gestoppt bei";
+
     private const string VorgabeKey = StoppuhrModule.HelperId + ".vorgabe";
     private const string HoechstzeitKey = StoppuhrModule.HelperId + ".hoechstzeit";
     private const string MarkenKey = StoppuhrModule.HelperId + ".zeitmarken";
@@ -25,13 +31,14 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     private readonly ITicker _ticker;
     private readonly IHelperSettings _settings;
     private readonly IAttentionSignal? _signal;
+    private readonly IScreenReader? _screenReader;
     private StopwatchState _state = StopwatchState.Zero;
     private IDisposable? _tick;
     private VorgabeOption _selected;
     private Zeitvorgabe _vorgabe = Zeitvorgabe.Ohne;
     private Zeitmarkenlauf _lauf = new(Zeitvorgabe.Ohne, TimeSpan.Zero);
 
-    public StoppuhrViewModel(TimeProvider time, ITicker ticker, IHelperSettings? settings = null, IAttentionSignal? signal = null)
+    public StoppuhrViewModel(TimeProvider time, ITicker ticker, IHelperSettings? settings = null, IAttentionSignal? signal = null, IScreenReader? screenReader = null)
     {
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(ticker);
@@ -39,9 +46,17 @@ public sealed partial class StoppuhrViewModel : ObservableObject
         _ticker = ticker;
         _settings = settings ?? new InMemoryHelperSettings();
         _signal = signal;
+        _screenReader = screenReader;
         _display = Formatting.Duration(TimeSpan.Zero);
         _hoechstzeit = _settings.Get(HoechstzeitKey) ?? string.Empty;
         _marken = _settings.Get(MarkenKey) ?? string.Empty;
+
+        // The tone says that a mark was passed, the screen which one. A screen reader says both,
+        // and at once: a second later the Trupp is past it.
+        screenReader.AnnounceChanges(this, nameof(Marke), () => Marke, atOnce: true);
+        screenReader.AnnounceChanges(this, nameof(IsUeberschritten), () => IsUeberschritten ? UeberschrittenText : null, atOnce: true);
+        screenReader.AnnounceChanges(this, nameof(HoechstzeitError), () => HoechstzeitError);
+        screenReader.AnnounceChanges(this, nameof(MarkenError), () => MarkenError);
 
         Vorgaben =
         [
@@ -146,6 +161,9 @@ public sealed partial class StoppuhrViewModel : ObservableObject
         }
 
         Refresh();
+
+        // After the refresh, so the time read out is the one the display stopped at.
+        _screenReader?.Announce(IsRunning ? GestartetText : $"{GestopptText} {Display}", atOnce: true);
     }
 
     private bool CanReset() => !IsRunning;
