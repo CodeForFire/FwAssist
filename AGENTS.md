@@ -549,8 +549,11 @@ Write code that trips neither:
   the XAML compile, which is how a deprecated `Watermark` once shipped
   unnoticed. If a deprecation ever genuinely has to stand, suppress that one
   occurrence with a written justification; never widen `NoWarn`.
-  A `PART_` name in a control template is not an obsolete member —
-  `TextBox /template/ TextBlock#PART_Watermark` stays exactly as it is.
+  A `PART_` name in a control template is not an obsolete member, so nothing
+  warns when the theme renames one: Avalonia 12's Fluent `TextBox` has
+  `PART_Placeholder` and `PART_FloatingPlaceholder`, and a selector still on
+  `PART_Watermark` compiles and matches nothing (#129). `ThemeContrastTests`
+  holds the placeholder's colour.
 
 These queries came back on Lagebuch pull request after pull request in
 September and October 2026: 69 review comments across 22 PRs, every one of
