@@ -1,5 +1,6 @@
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
+using FwAssist.AppLogic.ViewModels;
 using FwAssist.Testing;
 
 namespace FwAssist.Helpers.Sandsack.Tests;
@@ -231,5 +232,38 @@ public class SandsackViewModelTests
         vm.Laenge.Text = "abc";
 
         Assert.Single(reader.Said);
+    }
+
+    // A glove on ZURÜCKSETZEN cost every number on the page (#129).
+    [Fact]
+    public void Zuruecksetzen_can_be_taken_back_until_the_next_number_is_typed()
+    {
+        var reader = new FakeScreenReader();
+        var vm = new SandsackViewModel(_settings, reader);
+        vm.Laenge.Text = "100";
+        vm.Hoehe.Text = "1";
+        vm.Helfer.Text = "20";
+        var results = vm.Results;
+        Assert.False(vm.Undo.CanUndo);
+
+        vm.ResetCommand.Execute(null);
+
+        Assert.False(vm.HasResults);
+        Assert.True(vm.Undo.CanUndo);
+        Assert.Equal(ResetUndo.ResetText, reader.Said[^1]);
+
+        vm.Undo.UndoCommand.Execute(null);
+
+        Assert.Equal("100", vm.Laenge.Text);
+        Assert.Equal("1", vm.Hoehe.Text);
+        Assert.Equal("20", vm.Helfer.Text);
+        Assert.Equal(results, vm.Results);
+        Assert.Equal("20", _settings.Get("sandsack.helfer"));
+        Assert.False(vm.Undo.CanUndo);
+
+        vm.ResetCommand.Execute(null);
+        vm.Laenge.Text = "5";
+
+        Assert.False(vm.Undo.CanUndo);
     }
 }

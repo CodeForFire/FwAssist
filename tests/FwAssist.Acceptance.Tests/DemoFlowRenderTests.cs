@@ -274,6 +274,145 @@ public class DemoFlowRenderTests
         phone.Capture("stoppuhr-nach-neustart.png");
     }
 
+    // One tap on ESt LÖSCHEN lost the Einsatzstelle; one on ZURÜCKSETZEN every number typed (#129).
+    [AvaloniaFact]
+    public void Est_loeschen_asks_before_the_einsatzstelle_is_gone()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenHydrantenkarte(phone);
+        vm.TapCommand.Execute(FictionalRegionPack.Musterstrasse1);
+        PhoneRender.Settle();
+        Assert.False(Named(phone, "ConfirmLoeschen").IsEffectivelyVisible);
+        var loeschen = phone.Window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "ESt LÖSCHEN"));
+
+        loeschen.Command?.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.True(Named(phone, "ConfirmLoeschen").IsEffectivelyVisible);
+        Assert.False(loeschen.IsEffectivelyVisible);
+        Assert.False(Named(phone, "Nearest").IsEffectivelyVisible);
+        Assert.Contains(HydrantenkarteViewModel.LoeschenFrage, VisibleTexts(Named(phone, "ConfirmLoeschen")));
+        var really = (Button)Named(phone, "ReallyLoeschen");
+        var keep = (Button)Named(phone, "KeepEinsatzstelle");
+        Assert.True(really.Bounds.Height >= 48 && keep.Bounds.Height >= 48, "A button of the question is lower than 48.");
+        phone.Capture("hydranten-est-loeschen-frage.png");
+
+        keep.Command?.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.Equal(FictionalRegionPack.Musterstrasse1, vm.Einsatzstelle);
+        Assert.False(Named(phone, "ConfirmLoeschen").IsEffectivelyVisible);
+        Assert.True(loeschen.IsEffectivelyVisible);
+
+        loeschen.Command?.Execute(null);
+        really.Command?.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.Null(vm.Einsatzstelle);
+        Assert.False(Named(phone, "ConfirmLoeschen").IsEffectivelyVisible);
+        Assert.Equal(HydrantenkarteViewModel.PlacingText, ((TextBlock)Named(phone, "StatusText")).Text);
+    }
+
+    [AvaloniaFact]
+    public void Zuruecksetzen_in_a_rechner_offers_rueckgaengig_above_it_until_a_number_is_typed()
+    {
+        var phone = new PhoneRender();
+        var page = FilledSandsack(phone);
+        var undo = (Button)Named(phone, "UndoButton");
+        var reset = (Button)Named(phone, "ResetButton");
+        Assert.False(undo.IsEffectivelyVisible);
+
+        reset.Command?.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.True(undo.IsEffectivelyVisible);
+        Assert.Equal("RÜCKGÄNGIG", undo.Content);
+        Assert.True(undo.Bounds.Height >= 48, $"RÜCKGÄNGIG is {undo.Bounds.Height} high");
+        Assert.True(undo.Bounds.Bottom <= reset.Bounds.Top, "RÜCKGÄNGIG lies on ZURÜCKSETZEN.");
+        phone.Capture("sandsack-nach-zuruecksetzen.png");
+
+        undo.Command?.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.Equal("100", page.Laenge.Text);
+        Assert.True(Named(phone, "ResultPanel").IsEffectivelyVisible);
+        Assert.False(undo.IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    public void Schaummittel_strahlenschutz_and_the_stoppuhr_offer_rueckgaengig_too()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(SchaummittelModule.HelperId);
+        var schaum = Assert.IsType<SchaummittelViewModel>(phone.Shell.Current);
+        schaum.Laenge.Text = "10";
+        schaum.ResetCommand.Execute(null);
+        PhoneRender.Settle();
+        Assert.True(Named(phone, "UndoButton").IsEffectivelyVisible);
+
+        phone.Shell.Open(StrahlenschutzModule.HelperId);
+        var strahlen = Assert.IsType<StrahlenschutzViewModel>(phone.Shell.Current);
+        strahlen.IsTkz = true;
+        strahlen.Tkz.Text = "5";
+        strahlen.ResetCommand.Execute(null);
+        PhoneRender.Settle();
+        Assert.True(Named(phone, "UndoButton").IsEffectivelyVisible);
+
+        // The reference tabs have nothing to reset, so nothing to take back either.
+        strahlen.IsEinsatz = true;
+        PhoneRender.Settle();
+        Assert.False(Named(phone, "UndoButton").IsEffectivelyVisible);
+
+        phone.Shell.Open(StoppuhrModule.HelperId);
+        var uhr = Assert.IsType<StoppuhrViewModel>(phone.Shell.Current);
+        PhoneRender.Settle();
+        Assert.False(Named(phone, "UndoButton").IsEffectivelyVisible);
+        uhr.StartStopCommand.Execute(null);
+        phone.Time.Advance(TimeSpan.FromSeconds(83));
+        uhr.StartStopCommand.Execute(null);
+        uhr.ResetCommand.Execute(null);
+        PhoneRender.Settle();
+
+        var undo = (Button)Named(phone, "UndoButton");
+        Assert.True(undo.IsEffectivelyVisible);
+        phone.Capture("stoppuhr-nach-zuruecksetzen.png");
+
+        undo.Command?.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.Equal("01:23", uhr.Display);
+        Assert.False(undo.IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    public void Reihenfolge_zuruecksetzen_offers_rueckgaengig()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Home.OpenSettingsCommand.Execute(null);
+        PhoneRender.Settle();
+        var order = Assert.IsType<HelperOrderSection>(Assert.IsType<SettingsViewModel>(phone.Shell.Current).Order);
+        var before = order.Ids;
+        var undo = (Button)Named(phone, "UndoResetOrder");
+        Assert.False(undo.IsEffectivelyVisible);
+        order.Move(2, 0);
+        var moved = order.Ids;
+
+        ((Button)Named(phone, "ResetOrder")).Command?.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.Equal(before, order.Ids);
+        Assert.True(undo.IsEffectivelyVisible);
+        undo.BringIntoView();
+        PhoneRender.Settle();
+        phone.Capture("einstellungen-reihenfolge-rueckgaengig.png");
+
+        undo.Command?.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.Equal(moved, order.Ids);
+        Assert.False(undo.IsEffectivelyVisible);
+    }
+
     [AvaloniaFact]
     public void Settings_list_a_launcher_icon_switch_per_helper()
     {

@@ -38,6 +38,8 @@ public class HydrantenModuleTests
         var vm = Open();
 
         vm.EinsatzstelleLoeschenCommand.Execute(null);
+        Assert.Equal(HydrantenkarteViewModel.Persisted(Marktplatz), _deviceOnly.Get(Key));
+        vm.EinsatzstelleWirklichLoeschenCommand.Execute(null);
 
         Assert.Equal(string.Empty, _deviceOnly.Get(Key));
         Assert.Null(_backedUp.Get(Key));

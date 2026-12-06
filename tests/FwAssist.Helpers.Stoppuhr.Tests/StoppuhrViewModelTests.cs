@@ -657,4 +657,83 @@ public class StoppuhrViewModelTests
 
         Assert.False(late.IsOn);
     }
+
+    // The stopped time is what gets written down, and ZURÜCKSETZEN sits beside START (#129).
+    [Fact]
+    public void Zuruecksetzen_can_be_taken_back_until_the_next_start()
+    {
+        var vm = Kept();
+        Assert.False(vm.CanUndoReset);
+        Assert.False(vm.UndoResetCommand.CanExecute(null));
+        vm.StartStopCommand.Execute(null);
+        _time.Advance(TimeSpan.FromSeconds(67));
+        vm.StartStopCommand.Execute(null);
+        Assert.False(vm.CanUndoReset);
+        _reader.Said.Clear();
+        _reader.SaidAtOnce.Clear();
+
+        vm.ResetCommand.Execute(null);
+
+        Assert.Equal("00:00", vm.Display);
+        Assert.True(vm.CanUndoReset);
+        Assert.True(vm.UndoResetCommand.CanExecute(null));
+
+        vm.UndoResetCommand.Execute(null);
+
+        Assert.Equal("01:07", vm.Display);
+        Assert.False(vm.CanUndoReset);
+        Assert.False(vm.IsRunning);
+        Assert.Equal(["Zeit wiederhergestellt. 01:07"], _reader.Said);
+        Assert.Equal(_reader.Said, _reader.SaidAtOnce);
+        Assert.Equal("01:07", Kept().Display);
+
+        vm.ResetCommand.Execute(null);
+        vm.StartStopCommand.Execute(null);
+
+        Assert.False(vm.CanUndoReset);
+        vm.UndoResetCommand.Execute(null);
+        Assert.Equal("00:00", vm.Display);
+    }
+
+    [Fact]
+    public void A_second_zuruecksetzen_of_nothing_leaves_the_offer_standing()
+    {
+        var vm = Kept();
+        vm.ResetCommand.Execute(null);
+        Assert.False(vm.CanUndoReset);
+        vm.StartStopCommand.Execute(null);
+        _time.Advance(TimeSpan.FromSeconds(5));
+        vm.StartStopCommand.Execute(null);
+        vm.ResetCommand.Execute(null);
+
+        vm.ResetCommand.Execute(null);
+
+        Assert.True(vm.CanUndoReset);
+        vm.UndoResetCommand.Execute(null);
+        Assert.Equal("00:05", vm.Display);
+    }
+
+    [Fact]
+    public void A_time_taken_back_shows_its_marks_again_without_ringing_and_keeps_its_estimate_line()
+    {
+        var vm = Kept();
+        Choose(vm, "eigene");
+        vm.Marken = "1:00 Wasser am Verteiler";
+        vm.StartStopCommand.Execute(null);
+        RunFor(TimeSpan.FromSeconds(90));
+        vm.StartStopCommand.Execute(null);
+        vm.IsGeschaetzt = true;
+        var marke = vm.Marke;
+        var played = _signal.Played;
+        Assert.True(vm.HasMarke);
+
+        vm.ResetCommand.Execute(null);
+        Assert.False(vm.HasMarke);
+        Assert.False(vm.IsGeschaetzt);
+        vm.UndoResetCommand.Execute(null);
+
+        Assert.Equal(marke, vm.Marke);
+        Assert.True(vm.IsGeschaetzt);
+        Assert.Equal(played, _signal.Played);
+    }
 }

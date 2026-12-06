@@ -268,4 +268,29 @@ public class StrahlenschutzViewModelTests
         Assert.Equal(string.Join(" ", vm.Results.Select(r => $"{r.Label} {r.Value}.")), reader.Said[1]);
         Assert.NotEmpty(vm.Results);
     }
+
+    [Fact]
+    public void Zuruecksetzen_can_be_taken_back_until_the_next_number_is_typed()
+    {
+        var vm = new StrahlenschutzViewModel(_settings) { IsTkz = true };
+        vm.Tkz.Text = "5";
+        vm.TkzAbstand.Text = "3";
+        var results = vm.Results;
+
+        vm.ResetCommand.Execute(null);
+
+        Assert.True(vm.Undo.CanUndo);
+
+        vm.Undo.UndoCommand.Execute(null);
+
+        Assert.Equal("5", vm.Tkz.Text);
+        Assert.Equal("3", vm.TkzAbstand.Text);
+        Assert.Equal(results, vm.Results);
+        Assert.False(vm.Undo.CanUndo);
+
+        vm.ResetCommand.Execute(null);
+        vm.Tkz.Text = "2";
+
+        Assert.False(vm.Undo.CanUndo);
+    }
 }

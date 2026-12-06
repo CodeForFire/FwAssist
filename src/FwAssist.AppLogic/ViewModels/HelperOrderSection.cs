@@ -19,11 +19,15 @@ public sealed partial class HelperOrderSection : ObservableObject
     /// </summary>
     public const string SettingsKey = "shell.order";
 
+    /// <summary>What a screen reader hears once RÜCKGÄNGIG brought the order back.</summary>
+    public const string UndoneText = "Reihenfolge wiederhergestellt.";
+
     private readonly IReadOnlyList<IHelperModule> _defaults;
     private readonly IHelperSettings _settings;
     private readonly Action<IReadOnlyList<string>> _changed;
     private readonly IScreenReader? _screenReader;
     private readonly ObservableCollection<HelperOrderRow> _rows;
+    private IReadOnlyList<string>? _beforeReset;
 
     /// <param name="modules">Every helper, in the default order.</param>
     /// <param name="settings">Where the order is kept.</param>
@@ -56,7 +60,13 @@ public sealed partial class HelperOrderSection : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(ResetCommand))]
     [NotifyCanExecuteChangedFor(nameof(MoveUpCommand))]
     [NotifyCanExecuteChangedFor(nameof(MoveDownCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UndoResetCommand))]
     private bool _isDragging;
+
+    /// <summary>Whether REIHENFOLGE ZURÜCKSETZEN can be taken back: until the next move.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UndoResetCommand))]
+    private bool _canUndoReset;
 
     /// <summary>The helpers' ids, in the order the user chose.</summary>
     public IReadOnlyList<string> Ids => _rows.Select(r => r.Id).ToList();
@@ -95,17 +105,54 @@ public sealed partial class HelperOrderSection : ObservableObject
             return;
         }
 
-        for (var i = 0; i < _defaults.Count; i++)
+        var before = Ids;
+        Place(_defaults.Select(m => m.Id).ToList());
+        _settings.Set(SettingsKey, string.Empty);
+
+        // A reset of the shipped order leaves an earlier offer standing.
+        if (!before.SequenceEqual(Ids, StringComparer.Ordinal))
         {
-            var from = IndexOf(_defaults[i].Id);
+            _beforeReset = before;
+            CanUndoReset = true;
+        }
+
+        Changed();
+    }
+
+    private bool CanUndo() => CanUndoReset && !IsDragging;
+
+    /// <summary>RÜCKGÄNGIG: the order from before the reset, which took many taps to build (#129).</summary>
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void UndoReset()
+    {
+        if (_beforeReset is not { } before || IsDragging)
+        {
+            return;
+        }
+
+        ForgetReset();
+        Place(before);
+        _settings.Set(SettingsKey, string.Join(',', Ids));
+        Changed();
+        _screenReader?.Announce(UndoneText);
+    }
+
+    private void ForgetReset()
+    {
+        _beforeReset = null;
+        CanUndoReset = false;
+    }
+
+    private void Place(IReadOnlyList<string> ids)
+    {
+        for (var i = 0; i < ids.Count; i++)
+        {
+            var from = IndexOf(ids[i]);
             if (from != i)
             {
                 _rows.Move(from, i);
             }
         }
-
-        _settings.Set(SettingsKey, string.Empty);
-        Changed();
     }
 
     /// <summary>
@@ -119,6 +166,7 @@ public sealed partial class HelperOrderSection : ObservableObject
             return;
         }
 
+        ForgetReset();
         _rows.Move(from, to);
         _settings.Set(SettingsKey, string.Join(',', Ids));
         Changed();

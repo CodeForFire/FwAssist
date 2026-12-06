@@ -259,7 +259,9 @@ public class HydrantenkarteViewModelTests
         vm.NaechsteHydrantenCommand.Execute(null);
 
         vm.EinsatzstelleLoeschenCommand.Execute(null);
+        vm.EinsatzstelleWirklichLoeschenCommand.Execute(null);
 
+        Assert.False(vm.IsConfirmingLoeschen);
         Assert.Null(vm.Einsatzstelle);
         Assert.True(vm.IsPlacing);
         Assert.False(vm.IsMoving);
@@ -925,5 +927,71 @@ public class HydrantenkarteViewModelTests
         public Task<IReadOnlyList<WaterPoint>> GetWaterPointsAsync(InstalledRegionPack pack, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public void Remove(InstalledRegionPack pack) => throw new NotSupportedException();
+    }
+
+    // The Einsatzstelle is Einsatz data, and ESt LÖSCHEN sits beside ESt VERSCHIEBEN (#129).
+    [Fact]
+    public async Task Est_loeschen_asks_first_and_behalten_keeps_everything()
+    {
+        var reader = new FakeScreenReader();
+        _library.Preinstall(Ffb);
+        _library.WaterPoints["ffb"] = [North(2)];
+        var vm = new HydrantenkarteViewModel(_library, _settings, screenReader: reader);
+        await vm.Loading;
+        vm.TapCommand.Execute(Marktplatz);
+        vm.NaechsteHydrantenCommand.Execute(null);
+        Assert.True(vm.ShowsActions);
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        vm.EinsatzstelleLoeschenCommand.Execute(null);
+
+        Assert.True(vm.IsConfirmingLoeschen);
+        Assert.False(vm.ShowsActions);
+        Assert.Contains(nameof(vm.ShowsActions), changed);
+        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+        Assert.True(vm.HasNearest);
+        Assert.Equal(HydrantenkarteViewModel.LoeschenFrage, reader.Said[^1]);
+        Assert.Equal(HydrantenkarteViewModel.Persisted(Marktplatz), _settings.Get(HydrantenkarteViewModel.EinsatzstelleKey));
+
+        vm.EinsatzstelleBehaltenCommand.Execute(null);
+
+        Assert.False(vm.IsConfirmingLoeschen);
+        Assert.True(vm.ShowsActions);
+        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+        Assert.False(vm.IsPlacing);
+        Assert.True(vm.HasNearest);
+    }
+
+    [Fact]
+    public async Task Wirklich_loeschen_does_nothing_unless_the_question_is_open()
+    {
+        var vm = await Open(North(2));
+        vm.TapCommand.Execute(Marktplatz);
+
+        vm.EinsatzstelleWirklichLoeschenCommand.Execute(null);
+
+        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+        Assert.False(vm.IsPlacing);
+
+        vm.EinsatzstelleLoeschenCommand.Execute(null);
+        vm.EinsatzstelleBehaltenCommand.Execute(null);
+        vm.EinsatzstelleWirklichLoeschenCommand.Execute(null);
+
+        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+    }
+
+    [Fact]
+    public async Task While_the_einsatzstelle_is_placed_the_actions_are_not_shown()
+    {
+        var vm = await Open(North(2));
+        Assert.False(vm.ShowsActions);
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        vm.TapCommand.Execute(Marktplatz);
+
+        Assert.True(vm.ShowsActions);
+        Assert.Contains(nameof(vm.ShowsActions), changed);
     }
 }

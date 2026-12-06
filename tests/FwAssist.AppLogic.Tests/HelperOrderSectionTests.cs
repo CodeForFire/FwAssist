@@ -267,4 +267,85 @@ public class HelperOrderSectionTests
         Assert.Empty(_heard);
         Assert.Empty(reader.Said);
     }
+
+    // An order built tap by tap was gone with one tap on REIHENFOLGE ZURÜCKSETZEN (#129).
+    [Fact]
+    public void Reset_can_be_taken_back_and_stores_the_order_again()
+    {
+        var reader = new FakeScreenReader();
+        var section = new HelperOrderSection(_modules, _settings, _heard.Add, reader);
+        Assert.False(section.CanUndoReset);
+        Assert.False(section.UndoResetCommand.CanExecute(null));
+        section.Move(2, 0);
+        section.Move(2, 1);
+        Assert.False(section.CanUndoReset);
+
+        section.ResetCommand.Execute(null);
+
+        Assert.True(section.CanUndoReset);
+        Assert.True(section.UndoResetCommand.CanExecute(null));
+
+        _heard.Clear();
+        section.UndoResetCommand.Execute(null);
+
+        Assert.Equal(["dekon", "funk", "stoppuhr"], section.Ids);
+        Assert.Equal("dekon,funk,stoppuhr", _settings.Get(HelperOrderSection.SettingsKey));
+        Assert.Equal(["dekon", "funk", "stoppuhr"], Assert.Single(_heard));
+        Assert.False(section.CanUndoReset);
+        Assert.Equal(HelperOrderSection.UndoneText, reader.Said[^1]);
+        Assert.False(section.MoveUpCommand.CanExecute(section.Rows[0]));
+        Assert.True(section.MoveUpCommand.CanExecute(section.Rows[2]));
+    }
+
+    [Fact]
+    public void A_move_after_the_reset_ends_the_offer()
+    {
+        var section = Section();
+        section.Move(2, 0);
+        section.ResetCommand.Execute(null);
+
+        section.Move(0, 1);
+
+        Assert.False(section.CanUndoReset);
+        section.UndoResetCommand.Execute(null);
+        Assert.Equal(["funk", "stoppuhr", "dekon"], section.Ids);
+    }
+
+    [Fact]
+    public void A_reset_of_the_shipped_order_offers_nothing_and_leaves_an_earlier_offer_standing()
+    {
+        var section = Section();
+        section.ResetCommand.Execute(null);
+        Assert.False(section.CanUndoReset);
+        section.Move(2, 0);
+        section.ResetCommand.Execute(null);
+
+        section.ResetCommand.Execute(null);
+
+        Assert.True(section.CanUndoReset);
+        section.UndoResetCommand.Execute(null);
+        Assert.Equal(["dekon", "stoppuhr", "funk"], section.Ids);
+    }
+
+    [Fact]
+    public void A_reset_is_not_taken_back_while_a_row_is_dragged()
+    {
+        var section = Section();
+        section.Move(2, 0);
+        section.ResetCommand.Execute(null);
+        var raised = 0;
+        section.UndoResetCommand.CanExecuteChanged += (_, _) => raised++;
+
+        section.IsDragging = true;
+
+        Assert.Equal(1, raised);
+        Assert.False(section.UndoResetCommand.CanExecute(null));
+        section.UndoResetCommand.Execute(null);
+        Assert.Equal(["stoppuhr", "funk", "dekon"], section.Ids);
+
+        section.IsDragging = false;
+        section.UndoResetCommand.Execute(null);
+
+        Assert.Equal(["dekon", "stoppuhr", "funk"], section.Ids);
+    }
 }

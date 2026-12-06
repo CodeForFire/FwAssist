@@ -472,4 +472,35 @@ public class SchaummittelViewModelTests
 
         Assert.DoesNotContain(reader.Said, text => text.Contains(vm.Laenge.Label, StringComparison.Ordinal));
     }
+
+    // The amounts of both pages go with ZURÜCKSETZEN, so both come back (#129).
+    [Fact]
+    public void Zuruecksetzen_can_be_taken_back_on_both_pages_until_something_is_typed()
+    {
+        var vm = new SchaummittelViewModel(_settings) { IsRaum = true };
+        vm.Verschaeumungszahl.Text = "75";
+        vm.Laenge.Text = "10";
+        vm.Breite.Text = "8";
+        vm.Hoehe.Text = "3";
+        vm.Zuschlag.Text = "20";
+        vm.SchaummittelVorrat.Text = "200";
+        vm.WasserVorrat.Text = "5000";
+        var results = vm.Results;
+
+        vm.ResetCommand.Execute(null);
+
+        Assert.True(vm.Undo.CanUndo);
+        Assert.Equal("0", vm.Zuschlag.Text);
+
+        vm.Undo.UndoCommand.Execute(null);
+
+        Assert.Equal(["10", "8", "3", "20", "200", "5000"], new[] { vm.Laenge.Text, vm.Breite.Text, vm.Hoehe.Text, vm.Zuschlag.Text, vm.SchaummittelVorrat.Text, vm.WasserVorrat.Text });
+        Assert.Equal(results, vm.Results);
+        Assert.False(vm.Undo.CanUndo);
+
+        vm.ResetCommand.Execute(null);
+        vm.SetZumischrateCommand.Execute("6");
+
+        Assert.False(vm.Undo.CanUndo);
+    }
 }

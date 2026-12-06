@@ -32,6 +32,7 @@ public sealed partial class SchaummittelViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
         _screenReader = screenReader;
+        Undo = new(screenReader);
 
         // Nothing stored, or nothing readable, opens the room.
         _isRaum = !bool.TryParse(settings.Get(RaumKey), out var raum) || raum;
@@ -46,6 +47,9 @@ public sealed partial class SchaummittelViewModel : ObservableObject
         Zuschlag = Field(new("zuschlag", "Zuschlag für Verluste in %", 0m, 500m, "Von 0 bis 500 % möglich.", "0"));
         Recalculate();
     }
+
+    /// <summary>RÜCKGÄNGIG after ZURÜCKSETZEN.</summary>
+    public ResetUndo Undo { get; }
 
     public NumberField Zumischrate { get; }
 
@@ -100,7 +104,7 @@ public sealed partial class SchaummittelViewModel : ObservableObject
 
     /// <summary>The next job starts here: the amounts go, the foam in use stays.</summary>
     [RelayCommand]
-    private void Reset()
+    private void Reset() => Undo.Reset([SchaummittelVorrat, WasserVorrat, Laenge, Breite, Hoehe, Zuschlag], () =>
     {
         SchaummittelVorrat.Text = string.Empty;
         WasserVorrat.Text = string.Empty;
@@ -108,7 +112,7 @@ public sealed partial class SchaummittelViewModel : ObservableObject
         Breite.Text = string.Empty;
         Hoehe.Text = string.Empty;
         Zuschlag.Text = "0";
-    }
+    });
 
     private static string Liter(decimal value) => $"{Formatting.Number(value, 0)} l";
 
@@ -125,6 +129,7 @@ public sealed partial class SchaummittelViewModel : ObservableObject
     // An input changed: unlike the first calculation, a screen reader is told where that leaves it.
     private void Changed()
     {
+        Undo.Touched();
         Recalculate();
         _screenReader.AnnounceRechner(Fields, Results.Select(r => $"{r.Label} {r.Value}"));
     }
