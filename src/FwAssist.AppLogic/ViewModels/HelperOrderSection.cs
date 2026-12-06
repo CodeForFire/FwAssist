@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
+using FwAssist.Core;
 
 namespace FwAssist.AppLogic.ViewModels;
 
@@ -21,12 +22,18 @@ public sealed partial class HelperOrderSection : ObservableObject
     private readonly IReadOnlyList<IHelperModule> _defaults;
     private readonly IHelperSettings _settings;
     private readonly Action<IReadOnlyList<string>> _changed;
+    private readonly IScreenReader? _screenReader;
     private readonly ObservableCollection<HelperOrderRow> _rows;
 
     /// <param name="modules">Every helper, in the default order.</param>
     /// <param name="settings">Where the order is kept.</param>
     /// <param name="changed">Hears the new order, as ids, after every change.</param>
-    public HelperOrderSection(IReadOnlyList<IHelperModule> modules, IHelperSettings settings, Action<IReadOnlyList<string>> changed)
+    /// <param name="screenReader">Is told where a helper went after an arrow moved it; null says nothing.</param>
+    public HelperOrderSection(
+        IReadOnlyList<IHelperModule> modules,
+        IHelperSettings settings,
+        Action<IReadOnlyList<string>> changed,
+        IScreenReader? screenReader = null)
     {
         ArgumentNullException.ThrowIfNull(modules);
         ArgumentNullException.ThrowIfNull(settings);
@@ -34,6 +41,7 @@ public sealed partial class HelperOrderSection : ObservableObject
         _defaults = modules;
         _settings = settings;
         _changed = changed;
+        _screenReader = screenReader;
         _rows = new(Arrange(modules, settings.Get(SettingsKey)).Select(m => new HelperOrderRow(m.Id, m.Title)));
         Rows = new(_rows);
     }
@@ -46,6 +54,8 @@ public sealed partial class HelperOrderSection : ObservableObject
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ResetCommand))]
+    [NotifyCanExecuteChangedFor(nameof(MoveUpCommand))]
+    [NotifyCanExecuteChangedFor(nameof(MoveDownCommand))]
     private bool _isDragging;
 
     /// <summary>The helpers' ids, in the order the user chose.</summary>
@@ -114,6 +124,41 @@ public sealed partial class HelperOrderSection : ObservableObject
         Changed();
     }
 
+    private bool CanMoveUp(HelperOrderRow? row) => !IsDragging && row is not null && IndexOf(row.Id) > 0;
+
+    /// <summary>
+    /// One place up, by the arrow in the row: dragging needs a finger that can hold and pull, and
+    /// a screen reader or a switch has none (#129).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanMoveUp))]
+    private void MoveUp(HelperOrderRow? row) => Step(row, -1);
+
+    private bool CanMoveDown(HelperOrderRow? row) =>
+        !IsDragging && row is not null && IndexOf(row.Id) is >= 0 and var index && index < _rows.Count - 1;
+
+    /// <summary>One place down, by the arrow in the row.</summary>
+    [RelayCommand(CanExecute = nameof(CanMoveDown))]
+    private void MoveDown(HelperOrderRow? row) => Step(row, 1);
+
+    // The row moves away from under the finger, so a screen reader is told where it went.
+    private void Step(HelperOrderRow? row, int by)
+    {
+        if (row is null || IsDragging)
+        {
+            return;
+        }
+
+        var from = IndexOf(row.Id);
+        var to = from + by;
+        if (from < 0 || to < 0 || to >= _rows.Count)
+        {
+            return;
+        }
+
+        Move(from, to);
+        _screenReader?.Announce($"{row.Title}, Platz {Formatting.Number(to + 1)} von {Formatting.Number(_rows.Count)}");
+    }
+
     /// <summary>
     /// Where a row picked up at <paramref name="from"/> lands after the finger moved it by
     /// <paramref name="offset"/>: one place per row height passed, rounded to the nearest, never
@@ -130,7 +175,13 @@ public sealed partial class HelperOrderSection : ObservableObject
         return Math.Clamp(from + (int)places, 0, count - 1);
     }
 
-    private void Changed() => _changed(Ids);
+    // The first row cannot go up and the last cannot go down, and which rows those are just changed.
+    private void Changed()
+    {
+        MoveUpCommand.NotifyCanExecuteChanged();
+        MoveDownCommand.NotifyCanExecuteChanged();
+        _changed(Ids);
+    }
 
     private int IndexOf(string id)
     {

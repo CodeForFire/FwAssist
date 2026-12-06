@@ -181,6 +181,15 @@
   <Style Selector="Button.icon-btn:pointerover PathIcon">
     <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
   </Style>
+  <!-- Fluent fills a disabled button, which on an icon reads as "chosen". It stays plain, and the
+       icon fades. -->
+  <Style Selector="Button.icon-btn:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.icon-btn:disabled PathIcon">
+    <Setter Property="Opacity" Value="0.35" />
+  </Style>
 
   <!-- Drag handle: the grip a row is picked up by, at the 48dp touch minimum. Give each instance
        an AutomationProperties.Name, since the grip alone carries no text. -->
@@ -347,6 +356,25 @@
   </Style>
   <Style Selector="ToggleButton.group-header TextBlock.overline">
     <Setter Property="AutomationProperties.HeadingLevel" Value="0" />
+  </Style>
+  <!-- A row that switches as a whole: the name at the left, a switch at the right that shows the
+       state. Like the group heading it keeps the plain background in every state. -->
+  <Style Selector="ToggleButton.switch-row">
+    <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="RenderTransform" Value="none" />
+  </Style>
+  <Style Selector="ToggleButton.switch-row:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.switch-row:unchecked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.switch-row:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.switch-row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
   <Style Selector="ToggleButton.group-header PathIcon.chevron">
     <Setter Property="Width" Value="20" />

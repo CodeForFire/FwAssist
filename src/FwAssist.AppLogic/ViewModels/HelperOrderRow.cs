@@ -17,4 +17,10 @@ public sealed class HelperOrderRow
 
     /// <summary>What a screen reader says for the drag handle.</summary>
     public string DragName => $"{Title} verschieben";
+
+    /// <summary>What a screen reader says for the arrow that moves the helper one place up.</summary>
+    public string UpName => $"{Title} nach oben";
+
+    /// <summary>What a screen reader says for the arrow that moves the helper one place down.</summary>
+    public string DownName => $"{Title} nach unten";
 }

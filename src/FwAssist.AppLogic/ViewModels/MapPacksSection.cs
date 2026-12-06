@@ -74,7 +74,24 @@ public sealed partial class MapPacksSection : ObservableObject
 
     /// <summary>What went wrong, or what just finished; German, shown under the list.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
     private string? _status;
+
+    /// <summary>
+    /// <see cref="Status"/> says what went wrong, not what just finished. The view draws the two
+    /// apart, and not by colour alone: a failure must not look like "ist installiert" (#129).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    private bool _isError;
+
+    /// <summary>There is a <see cref="Status"/> and it is a failure.</summary>
+    public bool HasError => Status is not null && IsError;
+
+    /// <summary>There is a <see cref="Status"/> and it is no failure.</summary>
+    public bool HasNotice => Status is not null && !IsError;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoadCatalogCommand))]
@@ -107,19 +124,19 @@ public sealed partial class MapPacksSection : ObservableObject
     {
         IsBusy = true;
         IsCatalogLoading = true;
-        Status = null;
+        Say(null);
         try
         {
             _catalogue = await _library.GetCatalogAsync();
             Rebuild();
             if (_catalogue.Count == 0)
             {
-                Status = "Die Liste enthält keine Kartenpakete.";
+                Say("Die Liste enthält keine Kartenpakete.");
             }
         }
         catch (RegionPackException e)
         {
-            Status = HasInstalled ? $"{e.Message} Installierte Karten funktionieren weiter." : e.Message;
+            Say(HasInstalled ? $"{e.Message} Installierte Karten funktionieren weiter." : e.Message, isError: true);
         }
         finally
         {
@@ -141,7 +158,7 @@ public sealed partial class MapPacksSection : ObservableObject
         using var cancel = new CancellationTokenSource();
         _installCancel = cancel;
         IsBusy = true;
-        Status = null;
+        Say(null);
         row.Progress = 0;
         row.IsDownloading = true;
         OnPropertyChanged(nameof(Summary));
@@ -153,15 +170,15 @@ public sealed partial class MapPacksSection : ObservableObject
                 OnPropertyChanged(nameof(Summary));
             });
             await _library.InstallAsync(offered, progress, cancel.Token);
-            Status = $"„{offered.Name}“ ist installiert.";
+            Say($"„{offered.Name}“ ist installiert.");
         }
         catch (OperationCanceledException)
         {
-            Status = "Download abgebrochen.";
+            Say("Download abgebrochen.");
         }
         catch (RegionPackException e)
         {
-            Status = e.Message;
+            Say(e.Message, isError: true);
         }
         finally
         {
@@ -197,11 +214,11 @@ public sealed partial class MapPacksSection : ObservableObject
         try
         {
             _library.Remove(pack);
-            Status = null;
+            Say(null);
         }
         catch (RegionPackException e)
         {
-            Status = e.Message;
+            Say(e.Message, isError: true);
         }
 
         Rebuild();
@@ -209,6 +226,13 @@ public sealed partial class MapPacksSection : ObservableObject
 
     [RelayCommand]
     private void CancelRemove() => Removing = null;
+
+    // The kind before the text: whoever hears the text change must find the kind already right.
+    private void Say(string? text, bool isError = false)
+    {
+        IsError = isError;
+        Status = text;
+    }
 
     // Lists the installed packs and the catalogue as one, by name.
     private void Rebuild()
@@ -220,7 +244,7 @@ public sealed partial class MapPacksSection : ObservableObject
         }
         catch (RegionPackException e)
         {
-            Status = e.Message;
+            Say(e.Message, isError: true);
         }
 
         var offered = (_catalogue ?? []).ToDictionary(p => p.Slug, StringComparer.Ordinal);

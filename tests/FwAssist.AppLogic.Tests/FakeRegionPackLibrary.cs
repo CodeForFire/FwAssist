@@ -14,6 +14,9 @@ internal sealed class FakeRegionPackLibrary : IRegionPackLibrary
     public RegionPackException? Failure { get; set; }
 
     /// <summary>When set, an install waits for it, so a test can look at the section mid-download.</summary>
+    /// <summary>Thrown by <see cref="GetInstalled"/>: the folder of the packs cannot be read.</summary>
+    public RegionPackException? InstalledFailure { get; set; }
+
     public TaskCompletionSource? InstallGate { get; set; }
 
     /// <summary>When set, fetching the catalogue waits for it.</summary>
@@ -50,7 +53,8 @@ internal sealed class FakeRegionPackLibrary : IRegionPackLibrary
         return Failure is { } failure ? throw failure : Catalogue;
     }
 
-    public IReadOnlyList<InstalledRegionPack> GetInstalled() => _installed.ToList();
+    public IReadOnlyList<InstalledRegionPack> GetInstalled() =>
+        InstalledFailure is { } failure ? throw failure : _installed.ToList();
 
     public async Task<InstalledRegionPack> InstallAsync(RegionPackInfo pack, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {

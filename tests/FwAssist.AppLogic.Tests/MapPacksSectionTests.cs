@@ -83,6 +83,8 @@ public class MapPacksSectionTests
         await section.LoadCatalogCommand.ExecuteAsync(null);
 
         Assert.Equal("Die Liste der Kartenpakete ist nicht erreichbar. Internetverbindung prüfen. Installierte Karten funktionieren weiter.", section.Status);
+        Assert.True(section.HasError);
+        Assert.False(section.HasNotice);
         Assert.Equal("ffb", Assert.Single(section.Packs).Slug);
         Assert.False(section.IsBusy);
         Assert.False(section.IsCatalogLoading);
@@ -97,6 +99,8 @@ public class MapPacksSectionTests
         await section.LoadCatalogCommand.ExecuteAsync(null);
 
         Assert.Equal("Die Liste der Kartenpakete ist nicht erreichbar. Internetverbindung prüfen.", section.Status);
+        Assert.True(section.HasError);
+        Assert.False(section.HasNotice);
     }
 
     [Fact]
@@ -135,6 +139,8 @@ public class MapPacksSectionTests
         var row = Assert.Single(section.Packs);
         Assert.Equal(MapPackState.Installed, row.State);
         Assert.Equal("„Landkreis Fürstenfeldbruck“ ist installiert.", section.Status);
+        Assert.False(section.HasError);
+        Assert.True(section.HasNotice);
         Assert.Equal("1 installiert", section.Summary);
     }
 
@@ -172,6 +178,8 @@ public class MapPacksSectionTests
         await running;
 
         Assert.Equal("Download abgebrochen.", section.Status);
+        Assert.False(section.HasError);
+        Assert.True(section.HasNotice);
         var row = Assert.Single(section.Packs);
         Assert.Equal(MapPackState.UpdateAvailable, row.State);
         Assert.Equal(1, row.Installed?.Info.Version);
@@ -187,6 +195,8 @@ public class MapPacksSectionTests
         section.CancelInstallCommand.Execute(null);
 
         Assert.Null(section.Status);
+        Assert.False(section.HasError);
+        Assert.False(section.HasNotice);
     }
 
     [Fact]
@@ -221,6 +231,8 @@ public class MapPacksSectionTests
         await section.InstallCommand.ExecuteAsync(Row(section, "sta"));
 
         Assert.Equal("Das Kartenpaket ist beschädigt.", section.Status);
+        Assert.True(section.HasError);
+        Assert.False(section.HasNotice);
         Assert.Equal(MapPackState.Installed, Row(section, "ffb").State);
         Assert.Equal(MapPackState.NotInstalled, Row(section, "sta").State);
         Assert.False(section.IsBusy);
@@ -273,6 +285,8 @@ public class MapPacksSectionTests
         section.ConfirmRemoveCommand.Execute(null);
 
         Assert.StartsWith("„Landkreis Fürstenfeldbruck“ konnte nicht gelöscht werden.", section.Status, StringComparison.Ordinal);
+        Assert.True(section.HasError);
+        Assert.False(section.HasNotice);
         Assert.Single(section.Packs);
     }
 
@@ -315,6 +329,8 @@ public class MapPacksSectionTests
         await section.LoadCatalogCommand.ExecuteAsync(null);
 
         Assert.Equal("Die Liste enthält keine Kartenpakete.", section.Status);
+        Assert.False(section.HasError);
+        Assert.True(section.HasNotice);
     }
 
     [Fact]
@@ -438,5 +454,76 @@ public class MapPacksSectionTests
         Assert.Equal(100, row.Percent);
         row.Progress = -1;
         Assert.Equal(0, row.Percent);
+    }
+
+    [Fact]
+    public async Task A_list_that_loads_after_a_failure_takes_the_failure_away()
+    {
+        var library = new FakeRegionPackLibrary { Failure = new RegionPackException("weg") };
+        var section = new MapPacksSection(library);
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+        Assert.True(section.HasError);
+        library.Failure = null;
+        library.Catalogue = [Ffb];
+
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+
+        Assert.Null(section.Status);
+        Assert.False(section.IsError);
+        Assert.False(section.HasError);
+        Assert.False(section.HasNotice);
+    }
+
+    [Fact]
+    public async Task A_download_that_starts_takes_the_last_failure_away()
+    {
+        var library = new FakeRegionPackLibrary { Catalogue = [Ffb], Failure = new RegionPackException("weg") };
+        var section = new MapPacksSection(library);
+        library.Failure = null;
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+        library.Failure = new RegionPackException("weg");
+        await section.InstallCommand.ExecuteAsync(section.Packs[0]);
+        Assert.True(section.HasError);
+        library.Failure = null;
+        library.InstallGate = new TaskCompletionSource();
+
+        var install = section.InstallCommand.ExecuteAsync(section.Packs[0]);
+
+        Assert.Null(section.Status);
+        Assert.False(section.IsError);
+        library.InstallGate.SetResult();
+        await install;
+        Assert.True(section.HasNotice);
+    }
+
+    [Fact]
+    public async Task A_pack_that_is_deleted_takes_the_last_failure_away()
+    {
+        var library = new FakeRegionPackLibrary { Failure = new RegionPackException("weg") };
+        library.Preinstall(Ffb);
+        var section = new MapPacksSection(library);
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+        Assert.True(section.HasError);
+        library.Failure = null;
+
+        section.RemoveCommand.Execute(section.Packs[0]);
+        section.ConfirmRemoveCommand.Execute(null);
+
+        Assert.Null(section.Status);
+        Assert.False(section.IsError);
+        Assert.Empty(section.Packs);
+    }
+
+    [Fact]
+    public void Packs_that_cannot_be_read_from_the_device_are_a_failure()
+    {
+        var library = new FakeRegionPackLibrary { InstalledFailure = new RegionPackException("Die Kartenpakete auf diesem Gerät sind nicht lesbar.") };
+
+        var section = new MapPacksSection(library);
+
+        Assert.Equal("Die Kartenpakete auf diesem Gerät sind nicht lesbar.", section.Status);
+        Assert.True(section.IsError);
+        Assert.True(section.HasError);
+        Assert.Empty(section.Packs);
     }
 }
