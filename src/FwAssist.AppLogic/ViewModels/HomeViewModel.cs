@@ -64,6 +64,13 @@ public sealed partial class HomeViewModel : ObservableObject
     public ReadOnlyObservableCollection<HelperGroupViewModel> Groups { get; }
 
     /// <summary>
+    /// How far down the list is scrolled. The view is built anew on every return to the overview
+    /// and reads its place from here (#152). Not persisted: after a process death the list starts
+    /// at the top.
+    /// </summary>
+    public double ScrollOffset { get; set; }
+
+    /// <summary>
     /// Puts the tiles in the given order of helper ids, and the groups where their first tile now
     /// stands. A tile whose id is not given keeps its place after the others. A group stays folded
     /// or unfolded.
