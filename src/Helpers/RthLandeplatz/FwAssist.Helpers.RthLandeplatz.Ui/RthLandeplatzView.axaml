@@ -26,14 +26,14 @@
     </Style>
     <!-- The hue's own near-black on amber: the strongest contrast the theme has. -->
     <Style Selector="Border.abort">
-      <Setter Property="Background" Value="{StaticResource AmberBrush}" />
+      <Setter Property="Background" Value="{DynamicResource AmberBrush}" />
     </Style>
     <Style Selector="Border.abort TextBlock">
-      <Setter Property="Foreground" Value="{StaticResource AmberInkBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AmberInkBrush}" />
     </Style>
     <Style Selector="Border.pilot">
-      <Setter Property="Background" Value="{StaticResource SurfaceTopBrush}" />
-      <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceTopBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
       <Setter Property="BorderThickness" Value="1" />
     </Style>
   </UserControl.Styles>

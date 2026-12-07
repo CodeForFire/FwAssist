@@ -23,13 +23,13 @@
        look the same as plain text. -->
   <Style Selector="TextBlock, SelectableTextBlock">
     <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
-    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
   </Style>
   <!-- Selectable text is for the mouse and a finger: it is no Tab stop, or every value on a card
        would stand between the user and the next field or button. -->
   <Style Selector="SelectableTextBlock">
-    <Setter Property="SelectionBrush" Value="#40FF3D2E" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource SelectionBrush}" />
     <Setter Property="IsTabStop" Value="False" />
   </Style>
 
@@ -38,7 +38,7 @@
     <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
     <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="FontSize" Value="{DynamicResource FontSizeDisplay}" />
-    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
   <!-- Section / overline label: condensed, tracked-out, muted -->
@@ -46,7 +46,7 @@
     <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
     <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     <Setter Property="LetterSpacing" Value="2.5" />
     <!-- A label takes a second line at a large font rather than losing its end (#129). -->
     <Setter Property="TextWrapping" Value="Wrap" />
@@ -59,7 +59,7 @@
   </Style>
 
   <Style Selector="TextBlock.secondary, SelectableTextBlock.secondary">
-    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
   </Style>
 
   <!-- A field's "you still have to fill this in" line: red, because it is the reason a press did
@@ -68,21 +68,21 @@
     <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="TextWrapping" Value="Wrap" />
-    <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
   </Style>
 
   <!-- Tactical monospace: timestamps, call-signs, numbers -->
   <Style Selector="TextBlock.mono, SelectableTextBlock.mono">
     <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
     <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
-    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
   </Style>
 
   <Style Selector="TextBlock.metric">
     <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
     <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="FontSize" Value="{DynamicResource FontSizeMetric}" />
-    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
   <!-- =========================================================
@@ -97,9 +97,9 @@
     <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
     <Setter Property="Padding" Value="16,4" />
     <Setter Property="MinWidth" Value="0" />
-    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-    <Setter Property="Background" Value="{StaticResource SurfaceTopBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceTopBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -122,11 +122,11 @@
     </Setter>
   </Style>
   <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#2C3848" />
-    <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
   </Style>
   <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#161D27" />
+    <Setter Property="Background" Value="{DynamicResource PressedBrush}" />
   </Style>
   <Style Selector="Button:pressed">
     <Setter Property="RenderTransform" Value="scale(0.97)" />
@@ -137,26 +137,26 @@
 
   <!-- Primary signal button -->
   <Style Selector="Button.signal">
-    <Setter Property="Background" Value="{StaticResource SignalButtonBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource SignalHotBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SignalButtonBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SignalHotBrush}" />
     <Setter Property="Foreground" Value="#FFFFFF" />
   </Style>
   <Style Selector="Button.signal:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource SignalButtonBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource SignalHotBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SignalButtonBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SignalHotBrush}" />
   </Style>
   <Style Selector="Button.signal:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource SignalDeepColor}" />
+    <Setter Property="Background" Value="{DynamicResource SignalDeepBrush}" />
   </Style>
 
   <!-- Ghost button: text-only, used in header nav -->
   <Style Selector="Button.ghost">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
   </Style>
   <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#1C2531" />
+    <Setter Property="Background" Value="{DynamicResource GhostHoverBrush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
 
@@ -170,16 +170,16 @@
     <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
   <Style Selector="Button.icon-btn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#1C2531" />
+    <Setter Property="Background" Value="{DynamicResource GhostHoverBrush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
   <Style Selector="Button.icon-btn PathIcon">
     <Setter Property="Width" Value="20" />
     <Setter Property="Height" Value="20" />
-    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
   </Style>
   <Style Selector="Button.icon-btn:pointerover PathIcon">
-    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <!-- Fluent fills a disabled button, which on an icon reads as "chosen". It stays plain, and the
        icon fades. -->
@@ -202,15 +202,15 @@
   <Style Selector="Border.drag-handle PathIcon">
     <Setter Property="Width" Value="24" />
     <Setter Property="Height" Value="24" />
-    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
   </Style>
   <!-- The row being dragged: lifted above the others, its grip lit. -->
   <Style Selector="Border.order-row.dragging">
-    <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
   </Style>
   <Style Selector="Border.order-row.dragging Border.drag-handle PathIcon">
-    <Setter Property="Foreground" Value="{StaticResource SignalBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource SignalBrush}" />
   </Style>
 
   <!-- =========================================================
@@ -221,12 +221,12 @@
     <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
     <Setter Property="Padding" Value="11,7" />
-    <Setter Property="Background" Value="#0C1119" />
-    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-    <Setter Property="CaretBrush" Value="{StaticResource SignalBrush}" />
-    <Setter Property="SelectionBrush" Value="#40FF3D2E" />
-    <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
-    <Setter Property="PlaceholderForeground" Value="{StaticResource TextMutedBrush}" />
+    <Setter Property="Background" Value="{DynamicResource FieldBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource SignalBrush}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource SelectionBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource TextMutedBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
     <!-- Centre the text in the box: Avalonia's default is top-aligned, which shows as soon as the
@@ -241,8 +241,8 @@
     </Setter>
   </Style>
   <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
-    <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
-    <Setter Property="Background" Value="#0C1119" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="Background" Value="{DynamicResource FieldBrush}" />
   </Style>
   <!-- Text inputs show focus on their own edge, on any focus: a click into a field must show where
        the typing goes too. So they take the focus colour on :focus and no adorner. -->
@@ -250,8 +250,8 @@
     <Setter Property="FocusAdorner" Value="{x:Null}" />
   </Style>
   <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-    <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}" />
-    <Setter Property="Background" Value="#0C1119" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+    <Setter Property="Background" Value="{DynamicResource FieldBrush}" />
   </Style>
   <!-- Fluent draws the placeholder at half opacity. PlaceholderForeground above is chosen to be
        read as it is, so the dimming goes. The opacity is set inside the template, which a plain
@@ -266,11 +266,11 @@
   <Style Selector="TextBox[IsReadOnly=True] /template/ Border#PART_BorderElement,
                    TextBox[IsReadOnly=True]:pointerover /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
   </Style>
   <Style Selector="TextBox[IsReadOnly=True]:focus /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
   </Style>
   <!-- An example of what to type means nothing where nothing can be typed. -->
   <Style Selector="TextBox[IsReadOnly=True] /template/ TextBlock#PART_Placeholder">
@@ -283,25 +283,25 @@
     <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
     <Setter Property="Padding" Value="11,5" />
-    <Setter Property="Background" Value="#0C1119" />
-    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+    <Setter Property="Background" Value="{DynamicResource FieldBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
-    <Setter Property="PlaceholderForeground" Value="{StaticResource TextMutedBrush}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource TextMutedBrush}" />
   </Style>
   <Style Selector="ComboBox:pointerover /template/ Border#Background">
-    <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
-    <Setter Property="Background" Value="#0C1119" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    <Setter Property="Background" Value="{DynamicResource FieldBrush}" />
   </Style>
   <Style Selector="ComboBox:focus /template/ Border#Background">
-    <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}" />
-    <Setter Property="Background" Value="#0C1119" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+    <Setter Property="Background" Value="{DynamicResource FieldBrush}" />
   </Style>
   <Style Selector="ComboBoxItem">
     <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
     <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
-    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     <Setter Property="Padding" Value="11,8" />
   </Style>
 
@@ -310,7 +310,7 @@
        ========================================================= -->
   <Style Selector="CheckBox">
     <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
-    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     <Setter Property="MinHeight" Value="0" />
   </Style>
 
@@ -322,8 +322,8 @@
     <Setter Property="Padding" Value="16,12" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
     <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
   </Style>
   <!-- A full-width tile that shrinks by 3% on press reads as the whole screen jumping. -->
@@ -351,7 +351,7 @@
     <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
   <Style Selector="ToggleButton.group-header:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.group-header:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#1C2531" />
+    <Setter Property="Background" Value="{DynamicResource GhostHoverBrush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
   <Style Selector="ToggleButton.group-header TextBlock.overline">
@@ -379,7 +379,7 @@
   <Style Selector="ToggleButton.group-header PathIcon.chevron">
     <Setter Property="Width" Value="20" />
     <Setter Property="Height" Value="20" />
-    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
   </Style>
 
   <!-- =========================================================
@@ -390,11 +390,11 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
     <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
-    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="RadioButton:checked /template/ Ellipse#CheckOuterEllipse">
-    <Setter Property="Fill" Value="{StaticResource SignalBrush}" />
-    <Setter Property="Stroke" Value="{StaticResource SignalBrush}" />
+    <Setter Property="Fill" Value="{DynamicResource SignalBrush}" />
+    <Setter Property="Stroke" Value="{DynamicResource SignalBrush}" />
   </Style>
 
   <!-- =========================================================
@@ -410,14 +410,14 @@
   <Style Selector="Border.tabs">
     <Setter Property="Margin" Value="-16,-16,-16,12" />
     <Setter Property="Padding" Value="8,0" />
-    <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
   </Style>
   <Style Selector="RadioButton.tab">
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="TabUnderline" Background="Transparent" Padding="4,0"
@@ -434,34 +434,34 @@
     </Setter>
   </Style>
   <Style Selector="RadioButton.tab:checked">
-    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="RadioButton.tab:checked /template/ Border#TabUnderline">
-    <Setter Property="BorderBrush" Value="{StaticResource SignalBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
   </Style>
   <Style Selector="RadioButton.tab:focus-visible /template/ Border#TabUnderline">
-    <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
   </Style>
   <!-- The label is a TextBlock, made by the presenter or given as content, so the global TextBlock
        style would set its font and colour: these set them back, centred when the label wraps. -->
   <Style Selector="RadioButton.tab TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <Style Selector="RadioButton.tab:checked TextBlock">
-    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
   <!-- =========================================================
        TOGGLESWITCH — on is ActiveColor, the "läuft / an" green, not Fluent's accent blue
        ========================================================= -->
   <Style Selector="ToggleSwitch:checked /template/ Border#SwitchKnobBounds">
-    <Setter Property="Background" Value="{StaticResource ActiveBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource ActiveBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ActiveBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ActiveBrush}" />
   </Style>
   <Style Selector="ToggleSwitch:checked /template/ Ellipse#SwitchKnobOn">
-    <Setter Property="Fill" Value="{StaticResource AppBgColor}" />
+    <Setter Property="Fill" Value="{DynamicResource AppBgBrush}" />
   </Style>
 
   <Style Selector="ScrollBar">

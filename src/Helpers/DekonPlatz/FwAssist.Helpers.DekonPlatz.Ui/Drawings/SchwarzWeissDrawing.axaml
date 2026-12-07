@@ -27,15 +27,15 @@
       <TextBlock Classes="d-small" Canvas.Left="4" Canvas.Top="147" Width="88" TextAlignment="Center" Text="Abwasser-" />
       <TextBlock Classes="d-small" Canvas.Left="4" Canvas.Top="164" Width="88" TextAlignment="Center" Text="behälter" />
 
-      <TextBlock Classes="d-zone-name" Canvas.Left="100" Canvas.Top="85" Width="150" TextAlignment="Center" Text="SCHWARZ" />
-      <TextBlock Classes="d-small" Canvas.Left="104" Canvas.Top="104" Width="58" TextAlignment="Center" Text="Warten" />
+      <TextBlock Classes="d-zone-name d-paper" Canvas.Left="100" Canvas.Top="85" Width="150" TextAlignment="Center" Text="SCHWARZ" />
+      <TextBlock Classes="d-small d-paper" Canvas.Left="104" Canvas.Top="104" Width="58" TextAlignment="Center" Text="Warten" />
       <Path Classes="d-item-light" Data="M104,128 H146 V158 H104 Z" />
-      <TextBlock Classes="d-small" Canvas.Left="104" Canvas.Top="134" Width="42" TextAlignment="Center" Text="Gerät" />
+      <TextBlock Classes="d-small d-paper" Canvas.Left="104" Canvas.Top="134" Width="42" TextAlignment="Center" Text="Gerät" />
       <Path Classes="d-item-light" Data="M152,146 A10,10 0 1 0 172,146 A10,10 0 1 0 152,146 Z" />
-      <TextBlock Classes="d-small" Canvas.Left="137" Canvas.Top="160" Width="50" TextAlignment="Center" Text="Schuhe" />
-      <TextBlock Classes="d-small" Canvas.Left="176" Canvas.Top="102" Width="70" TextAlignment="Center" Text="Sack" />
+      <TextBlock Classes="d-small d-paper" Canvas.Left="137" Canvas.Top="160" Width="50" TextAlignment="Center" Text="Schuhe" />
+      <TextBlock Classes="d-small d-paper" Canvas.Left="176" Canvas.Top="102" Width="70" TextAlignment="Center" Text="Sack" />
       <Path Classes="d-item-light" Data="M180,150 A31,31 0 1 0 242,150 A31,31 0 1 0 180,150 Z" />
-      <TextBlock Canvas.Left="180" Canvas.Top="141" Width="62" TextAlignment="Center" Text="Wanne" />
+      <TextBlock Classes="d-paper" Canvas.Left="180" Canvas.Top="141" Width="62" TextAlignment="Center" Text="Wanne" />
 
       <TextBlock Classes="d-zone-name d-ink" Canvas.Left="250" Canvas.Top="85" Width="72" TextAlignment="Center" Text="WEISS" />
       <TextBlock Classes="d-small d-ink" Canvas.Left="250" Canvas.Top="110" Width="72" TextAlignment="Center" Text="Doku" />

@@ -6,14 +6,14 @@ using FwAssist.AppLogic.Services.Map;
 namespace FwAssist.AppLogic.ViewModels;
 
 /// <summary>
-/// How large the text is, which helpers get an icon of their own on the phone's home screen, the
+/// How large the text is, whether the app is light or dark, which helpers get an icon of their own on the phone's home screen, the
 /// order of the helpers on the overview, and the Kartenpakete on the device.
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
     public const string PageTitle = "Einstellungen";
 
-    public SettingsViewModel(IReadOnlyList<IHelperModule> modules, ILauncherIcons launcherIcons, IRegionPackLibrary? maps = null, HelperOrderSection? order = null, TextSizeSection? textSize = null, IScreenReader? screenReader = null)
+    public SettingsViewModel(IReadOnlyList<IHelperModule> modules, ILauncherIcons launcherIcons, IRegionPackLibrary? maps = null, HelperOrderSection? order = null, TextSizeSection? textSize = null, IScreenReader? screenReader = null, ThemeSection? theme = null)
     {
         ArgumentNullException.ThrowIfNull(modules);
         ArgumentNullException.ThrowIfNull(launcherIcons);
@@ -21,12 +21,16 @@ public sealed partial class SettingsViewModel : ObservableObject
         Maps = maps is null ? null : new MapPacksSection(maps, screenReader);
         Order = order;
         TextSize = textSize;
+        Theme = theme;
     }
 
     public IReadOnlyList<LauncherIconToggleViewModel> LauncherIcons { get; }
 
     /// <summary>SCHRIFTGRÖSSE, or null where the shell keeps none.</summary>
     public TextSizeSection? TextSize { get; }
+
+    /// <summary>DARSTELLUNG, or null where the shell keeps none.</summary>
+    public ThemeSection? Theme { get; }
 
     /// <summary>The order of the helpers on the overview, or null where the shell keeps none.</summary>
     public HelperOrderSection? Order { get; }

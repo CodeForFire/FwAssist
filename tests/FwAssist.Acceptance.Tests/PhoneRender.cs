@@ -50,6 +50,12 @@ internal sealed class PhoneRender
             Shell.TextSize.Selected = textSize;
         }
 
+        // Dark unless asked otherwise: what the headless platform reports as the system's theme
+        // must not decide what a test sees.
+        Shell.Theme.Selected = Enum.TryParse<AppTheme>(Environment.GetEnvironmentVariable("RENDER_THEME"), out var theme) && Enum.IsDefined(theme)
+            ? theme
+            : AppTheme.Dunkel;
+
         if (double.TryParse(Environment.GetEnvironmentVariable("RENDER_FONTSCALE"), NumberStyles.Float, CultureInfo.InvariantCulture, out var fontScale))
         {
             Shell.TextSize.SystemScale = fontScale;

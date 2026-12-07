@@ -2,23 +2,27 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using FwAssist.AppLogic.ViewModels;
 using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Stoppuhr;
 
 namespace FwAssist.Acceptance.Tests;
 
 // The app is read outdoors, in daylight. What marks a control's edge has to reach 3:1 against the
-// page, and text 4.5:1 against what it stands on (WCAG 1.4.11 and 1.4.3, #129).
+// page, and text 4.5:1 against what it stands on (WCAG 1.4.11 and 1.4.3, #129). That holds in the
+// light theme as in the dark one (#167).
 public class ThemeContrastTests
 {
     private const double NonTextMinimum = 3.0;
 
     private const double TextMinimum = 4.5;
 
-    [AvaloniaFact]
-    public void A_placeholder_takes_the_muted_token_colour_and_can_be_read_on_the_field()
+    [AvaloniaTheory]
+    [InlineData(AppTheme.Dunkel)]
+    [InlineData(AppTheme.Hell)]
+    public void A_placeholder_takes_the_muted_token_colour_and_can_be_read_on_the_field(AppTheme theme)
     {
-        var (phone, field) = OpenFunkalphabet();
+        var (phone, field) = OpenFunkalphabet(theme);
         var placeholder = field.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "PART_Placeholder");
 
         Assert.True(placeholder.IsEffectivelyVisible);
@@ -30,7 +34,7 @@ public class ThemeContrastTests
     [AvaloniaFact]
     public void A_placeholder_goes_away_once_something_is_typed()
     {
-        var (_, field) = OpenFunkalphabet();
+        var (_, field) = OpenFunkalphabet(AppTheme.Dunkel);
 
         field.Text = "Florian";
         PhoneRender.Settle();
@@ -39,10 +43,12 @@ public class ThemeContrastTests
         Assert.False(placeholder.IsEffectivelyVisible && placeholder.Opacity > 0);
     }
 
-    [AvaloniaFact]
-    public void A_field_and_a_button_have_an_edge_that_stands_out_from_the_page()
+    [AvaloniaTheory]
+    [InlineData(AppTheme.Dunkel)]
+    [InlineData(AppTheme.Hell)]
+    public void A_field_and_a_button_have_an_edge_that_stands_out_from_the_page(AppTheme theme)
     {
-        var (phone, field) = OpenFunkalphabet();
+        var (phone, field) = OpenFunkalphabet(theme);
         var button = phone.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ClearButton");
         var page = Token(phone, "AppBgColor");
 
@@ -50,10 +56,13 @@ public class ThemeContrastTests
         AssertContrast(NonTextMinimum, Solid(button.BorderBrush), page);
     }
 
-    [AvaloniaFact]
-    public void The_label_of_a_signal_button_can_be_read_from_the_top_of_the_button_to_the_bottom()
+    [AvaloniaTheory]
+    [InlineData(AppTheme.Dunkel)]
+    [InlineData(AppTheme.Hell)]
+    public void The_label_of_a_signal_button_can_be_read_from_the_top_of_the_button_to_the_bottom(AppTheme theme)
     {
         var phone = new PhoneRender();
+        phone.Shell.Theme.Selected = theme;
         phone.Shell.Open(StoppuhrModule.HelperId);
         PhoneRender.Settle();
         var start = phone.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("signal") && b.IsEffectivelyVisible);
@@ -64,9 +73,74 @@ public class ThemeContrastTests
         Assert.All(fill.GradientStops, stop => AssertContrast(TextMinimum, label, stop.Color));
     }
 
-    private static (PhoneRender Phone, TextBox Field) OpenFunkalphabet()
+    // Text and what it stands on, token against token: every pair a view puts together.
+    [AvaloniaTheory]
+    [MemberData(nameof(TextOnSurface))]
+    public void Text_can_be_read_on_every_surface_it_stands_on(AppTheme theme, string text, string surface)
     {
         var phone = new PhoneRender();
+        phone.Shell.Theme.Selected = theme;
+        PhoneRender.Settle();
+
+        AssertContrast(TextMinimum, Token(phone, text), Token(phone, surface));
+    }
+
+    // An edge, the focus ring and a line in a drawing are no text: 3:1 is their minimum.
+    [AvaloniaTheory]
+    [MemberData(nameof(MarksOnSurface))]
+    public void An_edge_or_a_line_stands_out_from_every_surface_it_lies_on(AppTheme theme, string mark, string surface)
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Theme.Selected = theme;
+        PhoneRender.Settle();
+
+        AssertContrast(NonTextMinimum, Token(phone, mark), Token(phone, surface));
+    }
+
+    public static TheoryData<AppTheme, string, string> TextOnSurface()
+    {
+        string[] texts = ["TextPrimaryColor", "TextSecondaryColor"];
+        string[] surfaces = ["AppBgColor", "AppBgColor2", "SurfaceColor", "SurfaceRaisedColor", "SurfaceTopColor", "FieldColor", "HoverColor", "PressedColor", "GhostHoverColor", "HeaderBarTopColor", "HeaderBarBottomColor"];
+        (string Text, string Surface)[] others =
+        [
+            ("TextMutedColor", "FieldColor"),
+            ("SignalColor", "AppBgColor"),
+            ("SignalColor", "SignalWashColor"),
+            ("ErrorColor", "AppBgColor"),
+            ("ErrorColor", "SurfaceRaisedColor"),
+            ("ActiveColor", "AppBgColor"),
+            ("ActiveColor", "SurfaceRaisedColor"),
+            ("AmberInkColor", "AmberColor"),
+        ];
+        var pairs = texts.SelectMany(_ => surfaces, (text, surface) => (Text: text, Surface: surface)).Concat(others);
+        var data = new TheoryData<AppTheme, string, string>();
+        foreach (var (theme, pair) in Themes.SelectMany(_ => pairs, (theme, pair) => (theme, pair)))
+        {
+            data.Add(theme, pair.Text, pair.Surface);
+        }
+
+        return data;
+    }
+
+    public static TheoryData<AppTheme, string, string> MarksOnSurface()
+    {
+        string[] marks = ["BorderStrongColor", "FocusColor", "SignalColor", "AmberColor", "IncomingColor", "ActiveColor"];
+        string[] surfaces = ["AppBgColor", "SurfaceRaisedColor"];
+        var data = new TheoryData<AppTheme, string, string>();
+        foreach (var (theme, mark, surface) in Themes.SelectMany(_ => marks, (theme, mark) => (theme, mark)).SelectMany(_ => surfaces, (pair, surface) => (pair.theme, pair.mark, surface)))
+        {
+            data.Add(theme, mark, surface);
+        }
+
+        return data;
+    }
+
+    private static readonly AppTheme[] Themes = [AppTheme.Dunkel, AppTheme.Hell];
+
+    private static (PhoneRender Phone, TextBox Field) OpenFunkalphabet(AppTheme theme)
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Theme.Selected = theme;
         phone.Shell.Open(FunkalphabetModule.HelperId);
         PhoneRender.Settle();
         var field = phone.Window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "Input");

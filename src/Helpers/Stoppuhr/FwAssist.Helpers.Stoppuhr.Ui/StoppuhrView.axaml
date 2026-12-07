@@ -7,7 +7,7 @@
     <!-- Past the Höchstzeit the time turns red, and ZEIT ÜBERSCHRITTEN says so in words: colour
          never carries the meaning alone. -->
     <Style Selector="TextBlock#Display.ueberschritten">
-      <Setter Property="Foreground" Value="{StaticResource SignalBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SignalBrush}" />
     </Style>
     <Style Selector="TextBlock.alarm">
       <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
@@ -33,7 +33,7 @@
     </Viewbox>
 
     <StackPanel Grid.Row="1" Spacing="4">
-      <TextBlock x:Name="Ueberschritten" Classes="alarm" Foreground="{StaticResource SignalBrush}"
+      <TextBlock x:Name="Ueberschritten" Classes="alarm" Foreground="{DynamicResource SignalBrush}"
                  Text="{x:Static vm:StoppuhrViewModel.UeberschrittenText}"
                  IsVisible="{Binding IsUeberschritten}" />
       <TextBlock x:Name="Marke" Classes="alarm" Text="{Binding Marke}" IsVisible="{Binding HasMarke}" />

@@ -14,6 +14,7 @@ public partial class ShellView : UserControl
     private TopLevel? _topLevel;
     private IInputPane? _keyboard;
     private TextSizeSection? _textSize;
+    private ThemeSection? _theme;
 
     public ShellView() => InitializeComponent();
 
@@ -38,6 +39,7 @@ public partial class ShellView : UserControl
         }
 
         FollowTextSize();
+        FollowTheme();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -55,6 +57,7 @@ public partial class ShellView : UserControl
         }
 
         StopFollowingTextSize();
+        StopFollowingTheme();
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -64,6 +67,7 @@ public partial class ShellView : UserControl
         if (_topLevel is not null)
         {
             FollowTextSize();
+            FollowTheme();
         }
     }
 
@@ -120,6 +124,45 @@ public partial class ShellView : UserControl
         if (string.Equals(e.PropertyName, nameof(TextSizeSection.Scale), StringComparison.Ordinal))
         {
             ApplyTextSize();
+        }
+    }
+
+    // DARSTELLUNG is asked of the TopLevel, not of this view: Android's status and navigation bar
+    // take their light or dark icons from it too.
+    private void FollowTheme()
+    {
+        StopFollowingTheme();
+        _theme = (DataContext as ShellViewModel)?.Theme;
+        if (_theme is not null)
+        {
+            _theme.PropertyChanged += OnThemeChanged;
+        }
+
+        ApplyTheme();
+    }
+
+    private void StopFollowingTheme()
+    {
+        if (_theme is not null)
+        {
+            _theme.PropertyChanged -= OnThemeChanged;
+            _theme = null;
+        }
+    }
+
+    private void OnThemeChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (string.Equals(e.PropertyName, nameof(ThemeSection.Selected), StringComparison.Ordinal))
+        {
+            ApplyTheme();
+        }
+    }
+
+    private void ApplyTheme()
+    {
+        if (_topLevel is not null && _theme is not null)
+        {
+            _topLevel.RequestedThemeVariant = ThemeChoice.VariantOf(_theme.Selected);
         }
     }
 
