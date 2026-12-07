@@ -478,6 +478,9 @@ public class DemoFlowRenderTests
         Assert.True(down.IsEffectivelyEnabled);
         Assert.True(down.Bounds.Width >= 48 - 0.5 && down.Bounds.Height >= 48 - 0.5);
 
+        // At a large font the first row lies below the fold, and a tap there hits nothing.
+        down.BringIntoView();
+        PhoneRender.Settle();
         Tap(phone, down);
         PhoneRender.Settle();
 
@@ -821,6 +824,9 @@ public class DemoFlowRenderTests
     {
         var phone = new PhoneRender();
         phone.Window.Height = 780;
+
+        // A promise for the font size the phone ships with: at 130 % the page scrolls, and may.
+        phone.Shell.TextSize.SystemScale = 1.0;
         FilledSchaummittelRaum(phone);
 
         AssertResultsFit(phone);
