@@ -137,6 +137,10 @@ first and checked on a tablet second (`make emulator-tablet`).
   takes a second. Use `Border.tabs` with `RadioButton.tab` from
   `Theme/Styles.axaml`, docked first at the top of the root `DockPanel`.
   `TabStripTests` lists every helper that has them (#100).
+- **Width.** A page is at most `ContentMaxWidth` wide (640 dp, `Theme/Tokens.axaml`) and sits in
+  the middle of a tablet or a phone held sideways; `ShellView` sees to that, a view does not. A
+  page that needs the screen, as the Hydrantenkarte does, has the class `wide`.
+  `ContentColumnTests` walks every page (#129).
 - **Daylight.** Use the token colours, and never carry meaning by colour alone.
 - **Font size.** Android's font size multiplies SCHRIFTGRÖSSE (`TextSizeSection.Scale`, up to
   200 %). A `FontSize` takes a step of the type ramp through `DynamicResource`, a button or row

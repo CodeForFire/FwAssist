@@ -98,7 +98,9 @@ public class DemoFlowRenderTests
         }
 
         PhoneRender.Settle();
-        var width = phone.Window.Width;
+
+        // A page is at most 640 wide, ContentMaxWidth: on the tablet the header fills that column.
+        var width = Math.Min(phone.Window.Width, 640);
         var brand = GroupHeaders(phone)[0];
         var schaummittel = TileOf(phone, new SchaummittelModule().Title);
         var rth = TileOf(phone, new RthLandeplatzModule().Title);
@@ -443,7 +445,7 @@ public class DemoFlowRenderTests
 
         Assert.Equal(module.Title, AutomationProperties.GetName(row));
         Assert.True(row.Bounds.Height >= 48 - 0.5, $"The row is {row.Bounds.Height} high.");
-        Assert.True(row.Bounds.Width >= phone.Window.Width - 32 - 0.5, $"The row is {row.Bounds.Width} wide.");
+        Assert.True(row.Bounds.Width >= Math.Min(phone.Window.Width, 640) - 32 - 0.5, $"The row is {row.Bounds.Width} wide.");
         Assert.False(shown.IsHitTestVisible);
         Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(shown));
 
