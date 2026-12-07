@@ -223,7 +223,8 @@ public partial class TextSizeRenderTests
     }
 
     // A literal FontSize does not follow SCHRIFTGRÖSSE. The drawings are the exception: their
-    // labels sit at fixed places in a Canvas, which the Viewbox scales as a whole.
+    // labels sit at fixed places in a Canvas, which the Viewbox scales as a whole. A drawing
+    // follows SCHRIFTGRÖSSE by growing as a whole (DrawingZoomTests).
     [Fact]
     public void No_view_sets_a_font_size_by_number_outside_the_drawings()
     {

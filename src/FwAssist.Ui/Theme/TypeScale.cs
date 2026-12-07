@@ -29,6 +29,13 @@ public static class TypeScale
     ];
 
     /// <summary>
+    /// How much larger than the page a drawing is shown: the scale, but never below 1. The labels
+    /// of a drawing stand at fixed places and cannot follow the ramp, so the drawing grows as a
+    /// whole (#129).
+    /// </summary>
+    public const string DrawingZoomKey = "DrawingZoom";
+
+    /// <summary>
     /// No step is scaled below this. SCHRIFTGRÖSSE KLEIN and a small Android font size shrink the
     /// page, but not its smallest text past what can still be read outdoors (#129).
     /// </summary>
@@ -57,5 +64,7 @@ public static class TypeScale
         {
             target[key] = Scaled(size.GetValueOrDefault(), scale);
         }
+
+        target[DrawingZoomKey] = Math.Max(1.0, scale);
     }
 }

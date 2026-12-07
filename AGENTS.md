@@ -148,6 +148,9 @@ first and checked on a tablet second (`make emulator-tablet`).
   page at that size (#129).
   No step of the ramp is below 11, a label or section title not below 12, and `TypeScale` holds
   the 11 at KLEIN.
+  A drawing is the exception: its labels stand at fixed places in a `Canvas` and keep a fixed
+  size. It sits in a `DrawingScroller` (`FwAssist.Ui.Controls`), which shows the whole drawing
+  larger by the same scale and lets it scroll sideways once it is wider than the page.
 - **No hover, no right click, no keyboard shortcuts.** Nothing may depend on
   them. A long press is not discoverable either; use a visible button.
 - **The soft keyboard** lies over the window: Android draws the app edge to edge and
