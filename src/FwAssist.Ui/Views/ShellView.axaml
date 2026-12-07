@@ -4,6 +4,13 @@
              x:Class="FwAssist.Ui.Views.ShellView"
              x:DataType="vm:ShellViewModel"
              Background="{StaticResource AppBackgroundBrush}">
+  <UserControl.Styles>
+    <!-- A page keeps to one column, in the middle of a tablet or a phone held sideways. Stretch
+         with a MaxWidth centres it. A page that needs the screen, the map, has the class "wide". -->
+    <Style Selector="ContentControl#Page > :is(UserControl):not(.wide)">
+      <Setter Property="MaxWidth" Value="{StaticResource ContentMaxWidth}" />
+    </Style>
+  </UserControl.Styles>
   <DockPanel x:Name="Root">
     <!-- The signal strip Lagebuch's header carries, so the two apps read as one family. -->
     <Border DockPanel.Dock="Top" Height="3" Background="{StaticResource SignalGradientBrush}" />

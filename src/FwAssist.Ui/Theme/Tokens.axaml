@@ -162,6 +162,9 @@
        narrow layout; this app has no desktop, so every control is at Android's 48dp touch-target
        minimum. See AGENTS.md, "Mobile". -->
   <x:Double x:Key="ControlHeight">48</x:Double>
+  <!-- The widest a page gets. On a tablet or a phone held sideways the rest stays free either
+       side, so a tile or a button is not a screen wide. See AGENTS.md, "Mobile" (#129). -->
+  <x:Double x:Key="ContentMaxWidth">640</x:Double>
 
   <BoxShadows x:Key="PanelShadow">0 8 28 -8 #99000000</BoxShadows>
   <BoxShadows x:Key="OverlayShadow">0 24 60 -12 #CC000000</BoxShadows>

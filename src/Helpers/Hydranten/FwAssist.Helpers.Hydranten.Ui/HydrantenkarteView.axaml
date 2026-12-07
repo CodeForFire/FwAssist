@@ -6,7 +6,9 @@
              xmlns:map="clr-namespace:FwAssist.Ui.Map;assembly=FwAssist.Ui"
              xmlns:local="clr-namespace:FwAssist.Helpers.Hydranten.Ui"
              x:Class="FwAssist.Helpers.Hydranten.Ui.HydrantenkarteView"
-             x:DataType="vm:HydrantenkarteViewModel">
+             x:DataType="vm:HydrantenkarteViewModel"
+             Classes="wide">
+  <!-- "wide": a map is worth every dp, so this page is not held to the shell's column (#129). -->
   <UserControl.Styles>
     <!-- The Einsatzstelle, as in Lagebuch: a pin whose head reads "ESt" and whose tip is the spot.
          The panel is twice the pin's height with the tip at its centre, because MapMarkerPanel
