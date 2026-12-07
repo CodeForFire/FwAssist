@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:FwAssist.Helpers.RthLandeplatz;assembly=FwAssist.Helpers.RthLandeplatz"
              xmlns:ui="clr-namespace:FwAssist.Helpers.RthLandeplatz.Ui"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
              x:Class="FwAssist.Helpers.RthLandeplatz.Ui.RthLandeplatzView"
              x:DataType="vm:RthLandeplatzViewModel">
   <UserControl.Styles>
@@ -90,13 +91,18 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <ItemsControl ItemsSource="{Binding Drawings}" MaxWidth="520">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Spacing="12" Margin="0,6,0,0" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                </ItemsControl>
+                <!-- A drawing grows with the text size and scrolls sideways once it is wider than
+                     the page: its labels cannot grow on their own (#129). -->
+                <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="520" IsVisible="{Binding !!Drawings.Count}"
+                                     HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                  <ItemsControl ItemsSource="{Binding Drawings}" HorizontalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Spacing="12" Margin="0,6,0,0" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                  </ItemsControl>
+                </ctl:DrawingScroller>
               </StackPanel>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

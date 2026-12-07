@@ -6,7 +6,7 @@
 
   <!-- Text. Fixed sizes on purpose, not the type ramp: each label stands at a fixed place in its
        Canvas, and the Viewbox scales the whole drawing to the page. SCHRIFTGRÖSSE would push a
-       label out of its box. -->
+       label out of its box, so the drawing grows as a whole instead: DrawingScroller (#129). -->
   <Style Selector="Canvas TextBlock">
     <Setter Property="FontSize" Value="14" />
     <Setter Property="FontWeight" Value="Medium" />
