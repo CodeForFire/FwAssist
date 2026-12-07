@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Helpers.Hydranten;
 using FwAssist.Helpers.Kennzeichnungen;
+using FwAssist.Helpers.Sandsack;
 using FwAssist.Ui.Theme;
 
 namespace FwAssist.Acceptance.Tests;
@@ -156,6 +157,51 @@ public partial class TextSizeRenderTests
         Assert.All(texts.Where(t => t.Classes.Contains("group-title")), t => Assert.Equal(SubtitleSize * scale, t.FontSize, precision: 3));
         Assert.All(texts.Where(t => t.Classes.Contains("tile-title")), t => Assert.Equal(HeadingSize * scale, t.FontSize, precision: 3));
         Assert.Contains(texts, t => t.Classes.Contains("tile-title"));
+    }
+
+    // Labels, section titles and field errors were 11 px, and 9.6 px at KLEIN (#129).
+    [AvaloniaFact]
+    public void No_step_of_the_type_ramp_is_below_eleven_and_labels_are_at_least_twelve()
+    {
+        var app = Application.Current ?? throw new InvalidOperationException("No application.");
+        double Step(string key) => app.TryGetResource(key, null, out var value) && value is double size ? size : 0;
+
+        Assert.All(TypeScale.Keys, key => Assert.True(Step(key) >= TypeScale.Smallest, $"{key} is {Step(key)}."));
+        Assert.True(Step("FontSizeSmall") >= 12, $"FontSizeSmall is {Step("FontSizeSmall")}.");
+    }
+
+    [Theory]
+    [InlineData(12, 1.0, 12)]
+    [InlineData(12, 2.0, 24)]
+    [InlineData(12, 0.875, 11)]
+    [InlineData(11, 0.875, 11)]
+    [InlineData(14, 0.875, 12.25)]
+    [InlineData(14, 0.5, 11)]
+    [InlineData(10, 0.875, 10)]
+    [InlineData(10, 1.5, 15)]
+    public void A_step_scales_but_not_below_the_smallest_readable_size(double size, double scale, double expected) =>
+        Assert.Equal(expected, TypeScale.Scaled(size, scale), precision: 3);
+
+    [AvaloniaFact]
+    public void At_klein_a_label_and_an_error_stay_readable_and_the_error_is_the_larger()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.Selected = TextSize.Klein;
+        phone.Shell.Open(SandsackModule.HelperId);
+        var page = Assert.IsType<SandsackViewModel>(phone.Shell.Current);
+        page.Laenge.Text = "abc";
+        PhoneRender.Settle();
+
+        var texts = phone.Window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).ToList();
+        var label = texts.First(t => t.Classes.Contains("overline"));
+        var error = texts.Single(t => t.Classes.Contains("field-error"));
+        Assert.True(label.FontSize >= TypeScale.Smallest, $"The label is {label.FontSize}.");
+        Assert.True(error.FontSize > label.FontSize, $"The error is {error.FontSize}, the label {label.FontSize}.");
+        phone.Capture("sandsack-klein-fehler.png");
+
+        phone.Shell.TextSize.Selected = TextSize.Mittel;
+        PhoneRender.Settle();
+        phone.Capture("sandsack-mittel-fehler.png");
     }
 
     [AvaloniaFact]

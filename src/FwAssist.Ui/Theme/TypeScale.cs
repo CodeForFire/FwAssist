@@ -29,6 +29,19 @@ public static class TypeScale
     ];
 
     /// <summary>
+    /// No step is scaled below this. SCHRIFTGRÖSSE KLEIN and a small Android font size shrink the
+    /// page, but not its smallest text past what can still be read outdoors (#129).
+    /// </summary>
+    public const double Smallest = 11;
+
+    /// <summary>
+    /// <paramref name="size"/> at <paramref name="scale"/>, never below <see cref="Smallest"/>. A
+    /// step that is smaller than that to begin with keeps its own size.
+    /// </summary>
+    public static double Scaled(double size, double scale) =>
+        Math.Max(size * scale, Math.Min(size, Smallest));
+
+    /// <summary>
     /// Writes each of <see cref="Keys"/> into <paramref name="target"/>, at its size in
     /// <paramref name="baseline"/> times <paramref name="scale"/>. A key the baseline does not
     /// hold is left out, so it falls through to whatever defines it.
@@ -42,7 +55,7 @@ public static class TypeScale
             .Where(step => step.Size.HasValue);
         foreach (var (key, size) in sizes)
         {
-            target[key] = size.GetValueOrDefault() * scale;
+            target[key] = Scaled(size.GetValueOrDefault(), scale);
         }
     }
 }
