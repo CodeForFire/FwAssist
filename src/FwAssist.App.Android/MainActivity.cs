@@ -99,6 +99,13 @@ public class MainActivity : AvaloniaMainActivity
         base.OnResume();
         _location?.Resume();
         _compass?.Resume();
+
+        // Unlike the font size, this setting does not recreate the Activity: it is read each time
+        // the app comes to the front, which is also the first time.
+        if (_shell is { } shell)
+        {
+            shell.ReduceMotion = AndroidMotion.IsRemoved(this);
+        }
     }
 
     public override void OnRequestPermissionsResult(int requestCode, string[] permissions, [GeneratedEnum] Permission[] grantResults)

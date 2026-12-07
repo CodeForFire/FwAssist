@@ -151,6 +151,10 @@ first and checked on a tablet second (`make emulator-tablet`).
   A drawing is the exception: its labels stand at fixed places in a `Canvas` and keep a fixed
   size. It sits in a `DrawingScroller` (`FwAssist.Ui.Controls`), which shows the whole drawing
   larger by the same scale and lets it scroll sideways once it is wider than the page.
+- **Motion.** Android's "Animationen entfernen" reaches the shell as `ShellViewModel.ReduceMotion`,
+  and `ShellView` then has the class `reduce-motion`. A new `Transitions` in the theme, or a
+  Fluent part that fades or slides on its own, gets its line under that class at the end of
+  `Theme/Styles.axaml`; `ReducedMotionTests` walks every page and fails otherwise (#129).
 - **No hover, no right click, no keyboard shortcuts.** Nothing may depend on
   them. A long press is not discoverable either; use a visible button.
 - **The soft keyboard** lies over the window: Android draws the app edge to edge and

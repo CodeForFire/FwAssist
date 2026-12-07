@@ -3,6 +3,7 @@
              xmlns:vm="clr-namespace:FwAssist.AppLogic.ViewModels;assembly=FwAssist.AppLogic"
              x:Class="FwAssist.Ui.Views.ShellView"
              x:DataType="vm:ShellViewModel"
+             Classes.reduce-motion="{Binding ReduceMotion}"
              Background="{StaticResource AppBackgroundBrush}">
   <UserControl.Styles>
     <!-- A page keeps to one column, in the middle of a tablet or a phone held sideways. Stretch
