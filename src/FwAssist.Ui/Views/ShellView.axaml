@@ -4,7 +4,7 @@
              x:Class="FwAssist.Ui.Views.ShellView"
              x:DataType="vm:ShellViewModel"
              Classes.reduce-motion="{Binding ReduceMotion}"
-             Background="{StaticResource AppBackgroundBrush}">
+             Background="{DynamicResource AppBackgroundBrush}">
   <UserControl.Styles>
     <!-- A page keeps to one column, in the middle of a tablet or a phone held sideways. Stretch
          with a MaxWidth centres it. A page that needs the screen, the map, has the class "wide". -->
@@ -14,9 +14,9 @@
   </UserControl.Styles>
   <DockPanel x:Name="Root">
     <!-- The signal strip Lagebuch's header carries, so the two apps read as one family. -->
-    <Border DockPanel.Dock="Top" Height="3" Background="{StaticResource SignalGradientBrush}" />
-    <Border DockPanel.Dock="Top" Background="{StaticResource HeaderBarBrush}"
-            BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1"
+    <Border DockPanel.Dock="Top" Height="3" Background="{DynamicResource SignalGradientBrush}" />
+    <Border DockPanel.Dock="Top" Background="{DynamicResource HeaderBarBrush}"
+            BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1"
             Padding="4,4,16,4">
       <Grid ColumnDefinitions="Auto,*">
         <Button x:Name="HomeButton" Grid.Column="0" Classes="icon-btn"

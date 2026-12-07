@@ -22,6 +22,22 @@
         </StackPanel>
       </Panel>
 
+      <!-- DARSTELLUNG: light, dark, or as the phone is set. -->
+      <Panel IsVisible="{Binding Theme, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel x:Name="ThemeChoice" Spacing="12" Margin="0,0,0,12" DataContext="{Binding Theme}"
+                    x:DataType="vm:ThemeSection">
+          <TextBlock Classes="overline" Text="DARSTELLUNG" />
+          <Grid ColumnDefinitions="*,8,*,8,*">
+            <RadioButton x:Name="ThemeSystem" Grid.Column="0" GroupName="Theme" Content="SYSTEM"
+                         HorizontalAlignment="Stretch" IsChecked="{Binding IsSystem}" />
+            <RadioButton x:Name="ThemeHell" Grid.Column="2" GroupName="Theme" Content="HELL"
+                         HorizontalAlignment="Stretch" IsChecked="{Binding IsHell}" />
+            <RadioButton x:Name="ThemeDunkel" Grid.Column="4" GroupName="Theme" Content="DUNKEL"
+                         HorizontalAlignment="Stretch" IsChecked="{Binding IsDunkel}" />
+          </Grid>
+        </StackPanel>
+      </Panel>
+
       <TextBlock Classes="overline" Text="EIGENES SYMBOL AUF DEM STARTBILDSCHIRM" TextWrapping="Wrap" />
       <TextBlock Classes="secondary" TextWrapping="Wrap"
                  Text="Ein Helfer mit eigenem Symbol öffnet sich mit einem Tipp direkt." />
@@ -33,7 +49,7 @@
             <!-- The whole row is the control: a tap anywhere on it switches, and the 48 dp follow
                  from the row. The switch inside only shows the state; it and the name are taken
                  out of the screen reader's tree, which reads the row as one checkable stop (#129). -->
-            <Border BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,4">
+            <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,4">
               <ToggleButton Classes="switch-row" IsChecked="{Binding IsEnabled}"
                             AutomationProperties.Name="{Binding Title}">
                 <Grid ColumnDefinitions="*,Auto">
@@ -64,7 +80,7 @@
           <ItemsControl x:Name="HelperOrderRows" ItemsSource="{Binding Rows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:HelperOrderRow">
-                <Border Classes="order-row" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1"
+                <Border Classes="order-row" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1"
                         Padding="0,4">
                   <Grid ColumnDefinitions="*,Auto,Auto,Auto" MinHeight="{StaticResource ControlHeight}">
                     <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -112,17 +128,17 @@
                      IsVisible="{Binding HasNotice}" />
           <!-- A failure is framed and carries a warning sign, so it differs from "ist installiert"
                by more than a colour. -->
-          <Border x:Name="MapPacksError" BorderBrush="{StaticResource SignalBrush}" BorderThickness="1"
+          <Border x:Name="MapPacksError" BorderBrush="{DynamicResource SignalBrush}" BorderThickness="1"
                   CornerRadius="{StaticResource RadiusSm}" Padding="12" IsVisible="{Binding HasError}">
             <Grid ColumnDefinitions="Auto,*">
               <PathIcon Grid.Column="0" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top"
-                        Foreground="{StaticResource SignalBrush}"
+                        Foreground="{DynamicResource SignalBrush}"
                         Data="M12,2.5 L22.5,21 H1.5 Z M11,9 V15 H13 V9 Z M11,16.5 V18.5 H13 V16.5 Z" />
               <TextBlock x:Name="MapPacksErrorText" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Status}" />
             </Grid>
           </Border>
 
-          <Border x:Name="ConfirmRemove" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Padding="12"
+          <Border x:Name="ConfirmRemove" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" Padding="12"
                   IsVisible="{Binding Removing, Converter={x:Static ObjectConverters.IsNotNull}}">
             <StackPanel Spacing="8">
               <TextBlock TextWrapping="Wrap" Text="{Binding Removing.Name, StringFormat='„{0}“ vom Gerät löschen?'}" />
@@ -138,7 +154,7 @@
           <ItemsControl x:Name="MapPackRows" ItemsSource="{Binding Packs}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:MapPackRow">
-                <Border BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,8">
                   <StackPanel Spacing="6">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                     <TextBlock Classes="secondary" Text="{Binding Detail}" IsVisible="{Binding ShowsDetail}" TextWrapping="Wrap" />

@@ -19,7 +19,7 @@
       <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
     <Style Selector="Panel.est-pin > Path">
-      <Setter Property="Fill" Value="{StaticResource SignalBrush}" />
+      <Setter Property="Fill" Value="{DynamicResource SignalBrush}" />
       <Setter Property="Stroke" Value="White" />
       <Setter Property="StrokeThickness" Value="2.5" />
       <Setter Property="StrokeJoin" Value="Round" />
@@ -43,8 +43,8 @@
       <Setter Property="FontSize" Value="{DynamicResource FontSizeTiny}" />
     </Style>
     <Style Selector="Border.map-banner">
-      <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
-      <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="6" />
       <Setter Property="Padding" Value="12,8" />
@@ -65,8 +65,8 @@
       <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="Button#Kompass:disabled /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource SurfaceTopBrush}" />
-      <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceTopBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
     </Style>
     <!-- North is the filled red half, south the hollow one: the shape tells them apart, not only the colour. -->
     <Style Selector="Panel.nadel">
@@ -82,7 +82,7 @@
     <Style Selector="Ellipse.standort-dot">
       <Setter Property="Width" Value="18" />
       <Setter Property="Height" Value="18" />
-      <Setter Property="Fill" Value="{StaticResource IncomingBrush}" />
+      <Setter Property="Fill" Value="{DynamicResource IncomingBrush}" />
       <Setter Property="Stroke" Value="White" />
       <Setter Property="StrokeThickness" Value="3" />
     </Style>
@@ -101,7 +101,7 @@
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="FontSize" Value="{DynamicResource FontSizeGiant}" />
       <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="Foreground" Value="{StaticResource ActiveBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource ActiveBrush}" />
       <Setter Property="Margin" Value="0,24,0,0" />
     </Style>
   </UserControl.Styles>
@@ -182,8 +182,8 @@
             <Panel.RenderTransform>
               <RotateTransform Angle="{Binding Map.Rotation}" />
             </Panel.RenderTransform>
-            <Path Data="M15,1 L21,15 L9,15 Z" Fill="{StaticResource SignalBrush}" Stroke="{StaticResource SignalBrush}" />
-            <Path Data="M9,15 L21,15 L15,29 Z" Stroke="{StaticResource TextPrimaryBrush}" />
+            <Path Data="M15,1 L21,15 L9,15 Z" Fill="{DynamicResource SignalBrush}" Stroke="{DynamicResource SignalBrush}" />
+            <Path Data="M9,15 L21,15 L15,29 Z" Stroke="{DynamicResource TextPrimaryBrush}" />
           </Panel>
         </Button>
         <!-- Drawn for this app: a ring with four ticks and a centre dot, filled even-odd. -->
@@ -276,7 +276,7 @@
               Command="{Binding VerschiebenAbbrechenCommand}"
               IsVisible="{Binding IsMoving}" />
       <!-- The same question a Kartenpaket asks before it is deleted. -->
-      <Border x:Name="ConfirmLoeschen" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" Padding="12"
+      <Border x:Name="ConfirmLoeschen" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" Padding="12"
               IsVisible="{Binding IsConfirmingLoeschen}">
         <StackPanel Spacing="8">
           <TextBlock TextWrapping="Wrap" Text="{x:Static vm:HydrantenkarteViewModel.LoeschenFrage}" />
@@ -306,7 +306,7 @@
          compass, so it points the right way however the phone is held. At the hydrant AM HYDRANTEN
          stands over it in large letters, readable at arm's length, and the arrow shrinks but stays
          for the last metres. -->
-    <Panel Grid.RowSpan="2" IsVisible="{Binding HasPfeil}" Background="{StaticResource SurfaceBrush}">
+    <Panel Grid.RowSpan="2" IsVisible="{Binding HasPfeil}" Background="{DynamicResource SurfaceBrush}">
       <Grid x:Name="Richtungspfeil" DataContext="{Binding Pfeil}" x:DataType="vm:RichtungspfeilViewModel"
             RowDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" Margin="16">
         <TextBlock Grid.Row="0" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeHeading}" Text="{Binding Target.Title, StringFormat='Zum {0}'}" />
@@ -314,7 +314,7 @@
                    IsVisible="{Binding IsArrived}" />
         <Viewbox x:Name="ArrowBox" Grid.Row="2" Classes="pfeil" Classes.angekommen="{Binding IsArrived}"
                  Stretch="Uniform" Margin="0,16">
-          <Path x:Name="Arrow" Width="200" Height="200" Fill="{StaticResource SignalBrush}"
+          <Path x:Name="Arrow" Width="200" Height="200" Fill="{DynamicResource SignalBrush}"
                 Stroke="White" StrokeThickness="4" StrokeJoin="Round"
                 Data="M100,8 L172,120 L122,120 L122,192 L78,192 L78,120 L28,120 Z"
                 IsVisible="{Binding ShowsArrow}"

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <style name="MyTheme.NoActionBar" parent="Theme.AppCompat.NoActionBar">
+  <style name="MyTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
     <item name="windowNoTitle">true</item>
     <item name="windowActionBar">false</item>
     <!-- What Android shows before the first Avalonia frame: the app's own background, not

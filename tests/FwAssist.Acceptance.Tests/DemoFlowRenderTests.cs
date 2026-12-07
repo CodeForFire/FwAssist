@@ -241,7 +241,8 @@ public class DemoFlowRenderTests
         Assert.Contains("Höchstzeit 03:10 · Zeitmarken 01:00, 02:00, 03:00", texts);
         Assert.Contains(Leistungspruefung.Vorgaben[0].Start, texts);
         var display = (TextBlock)Named(phone, "Display");
-        Assert.Equal(Color.Parse("#FF3D2E"), Assert.IsType<ISolidColorBrush>(display.Foreground, exactMatch: false).Color);
+        Assert.True(phone.Window.TryFindResource("SignalColor", phone.Window.ActualThemeVariant, out var signal));
+        Assert.Equal(signal, Assert.IsType<ISolidColorBrush>(display.Foreground, exactMatch: false).Color);
 
         phone.Capture("24-stoppuhr-leistungspruefung.png");
     }

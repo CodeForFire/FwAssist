@@ -1,7 +1,8 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-  <!-- The look of the three drawings: token colours only, and every zone also says its colour in
+  <!-- The look of the three drawings: token colours only, the zones in the same colours in the light
+       and the dark theme, and every zone also says its colour in
        words, so colour alone carries no meaning (AGENTS.md, "Mobile"). -->
 
   <!-- Text. Fixed sizes on purpose, not the type ramp: each label stands at a fixed place in its
@@ -24,25 +25,29 @@
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Foreground" Value="{DynamicResource SignalHotBrush}" />
   </Style>
+  <!-- On a red or a black zone, whose colour does not change with the theme. -->
+  <Style Selector="Canvas TextBlock.d-paper">
+    <Setter Property="Foreground" Value="{DynamicResource ZonePaperBrush}" />
+  </Style>
   <Style Selector="Canvas TextBlock.d-ink">
     <Setter Property="Foreground" Value="{DynamicResource AmberInkBrush}" />
   </Style>
 
   <!-- Zones -->
   <Style Selector="Path.d-rot">
-    <Setter Property="Fill" Value="{DynamicResource SignalDeepBrush}" />
+    <Setter Property="Fill" Value="{DynamicResource ZoneRotBrush}" />
   </Style>
   <Style Selector="Path.d-gelb">
-    <Setter Property="Fill" Value="{DynamicResource AmberBrush}" />
+    <Setter Property="Fill" Value="{DynamicResource ZoneGelbBrush}" />
   </Style>
   <Style Selector="Path.d-gruen">
-    <Setter Property="Fill" Value="{DynamicResource ActiveBrush}" />
+    <Setter Property="Fill" Value="{DynamicResource ZoneGruenBrush}" />
   </Style>
   <Style Selector="Path.d-schwarz">
     <Setter Property="Fill" Value="{DynamicResource AmberInkBrush}" />
   </Style>
   <Style Selector="Path.d-weiss">
-    <Setter Property="Fill" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="Fill" Value="{DynamicResource ZonePaperBrush}" />
   </Style>
   <Style Selector="Path.d-outline">
     <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
@@ -56,7 +61,7 @@
     <Setter Property="StrokeThickness" Value="1.5" />
   </Style>
   <Style Selector="Path.d-item-light">
-    <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="Stroke" Value="{DynamicResource ZonePaperBrush}" />
     <Setter Property="StrokeThickness" Value="2" />
   </Style>
   <Style Selector="Path.d-item-ink">

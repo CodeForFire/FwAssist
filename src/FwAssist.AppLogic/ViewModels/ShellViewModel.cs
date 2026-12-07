@@ -45,7 +45,8 @@ public sealed partial class ShellViewModel : ObservableObject
         Home = new HomeViewModel(arranged, settings, Open, OpenSettings, OpenAbout);
         var order = new HelperOrderSection(modules, settings, Home.Arrange, services.ScreenReader);
         TextSize = new TextSizeSection(settings);
-        _settings = new SettingsViewModel(modules, launcherIcons, services.Maps, order, TextSize, services.ScreenReader);
+        Theme = new ThemeSection(settings);
+        _settings = new SettingsViewModel(modules, launcherIcons, services.Maps, order, TextSize, services.ScreenReader, Theme);
         _about = new AboutViewModel(externalLinks, appVersion);
         _current = Home;
         _title = HomeTitle;
@@ -58,6 +59,9 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>SCHRIFTGRÖSSE: the shell's view scales every type size by its <see cref="TextSizeSection.Scale"/>.</summary>
     public TextSizeSection TextSize { get; }
+
+    /// <summary>DARSTELLUNG: the shell's view asks for the light or the dark theme by its <see cref="ThemeSection.Selected"/>.</summary>
+    public ThemeSection Theme { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsHome))]

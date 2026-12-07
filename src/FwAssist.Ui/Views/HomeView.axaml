@@ -53,7 +53,7 @@
                             AutomationProperties.Name="{Binding AccessibleName}">
                       <Grid ColumnDefinitions="Auto,*">
                         <PathIcon Grid.Column="0" Width="32" Height="32" Margin="0,0,16,0"
-                                  Foreground="{StaticResource SignalBrush}"
+                                  Foreground="{DynamicResource SignalBrush}"
                                   Data="{Binding IconPathData, Converter={x:Static conv:PathDataConverter.Instance}}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                           <TextBlock Classes="display tile-title" Text="{Binding Title}"
