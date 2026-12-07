@@ -468,4 +468,30 @@
     <Setter Property="Background" Value="Transparent" />
   </Style>
 
+  <!-- Android's "Animationen entfernen": ShellView has the class while it is on, and a change of
+       state then just happens. These come last, so they win over the fades above, and they name
+       the parts of Fluent's templates that fade or slide on their own. ReducedMotionTests walks
+       every page and fails when a part with a transition is missing here (#129). -->
+  <Style Selector=":is(UserControl).reduce-motion">
+    <Style Selector="^ :is(Button)">
+      <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="^ :is(Button) /template/ ContentPresenter">
+      <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="^ TextBox /template/ Border#PART_BorderElement">
+      <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <!-- The switch hands its knob the slide itself, from this property. -->
+    <Style Selector="^ ToggleSwitch">
+      <Setter Property="KnobTransitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="^ :is(ScrollViewer) /template/ Panel#PART_ScrollBarsSeparator">
+      <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="^ :is(ScrollViewer) /template/ ScrollBar /template/ :is(Control)">
+      <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+  </Style>
+
 </Styles>

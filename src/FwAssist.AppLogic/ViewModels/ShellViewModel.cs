@@ -66,6 +66,13 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty]
     private string _title;
 
+    /// <summary>
+    /// Android's "Animationen entfernen". The head sets it; the shell's view then shows every
+    /// change of state at once instead of fading or sliding into it (#129).
+    /// </summary>
+    [ObservableProperty]
+    private bool _reduceMotion;
+
     public bool IsHome => ReferenceEquals(Current, Home);
 
     // A helper that runs something only while it is on screen hears when the user leaves it.
