@@ -187,6 +187,9 @@ public partial class TextSizeRenderTests
     {
         var phone = new PhoneRender();
         phone.Shell.TextSize.Selected = TextSize.Klein;
+
+        // Not whatever RENDER_FONTSCALE says: far enough below KLEIN the floor makes both sizes 11.
+        phone.Shell.TextSize.SystemScale = 1.0;
         phone.Shell.Open(SandsackModule.HelperId);
         var page = Assert.IsType<SandsackViewModel>(phone.Shell.Current);
         page.Laenge.Text = "abc";
