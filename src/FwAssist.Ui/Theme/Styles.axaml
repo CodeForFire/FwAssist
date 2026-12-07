@@ -63,9 +63,9 @@
   </Style>
 
   <!-- A field's "you still have to fill this in" line: red, because it is the reason a press did
-       nothing. -->
+       nothing. A step larger than the label above the field: it is what has to be read (#129). -->
   <Style Selector="TextBlock.field-error">
-    <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />

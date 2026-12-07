@@ -142,6 +142,8 @@ first and checked on a tablet second (`make emulator-tablet`).
   200 %). A `FontSize` takes a step of the type ramp through `DynamicResource`, a button or row
   gets a `MinHeight`, never a `Height`, and a label wraps. `RENDER_FONTSCALE=1.3` renders every
   page at that size (#129).
+  No step of the ramp is below 11, a label or section title not below 12, and `TypeScale` holds
+  the 11 at KLEIN.
 - **No hover, no right click, no keyboard shortcuts.** Nothing may depend on
   them. A long press is not discoverable either; use a visible button.
 - **The soft keyboard** shrinks the window (`adjustResize`). A form scrolls, so
