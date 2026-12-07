@@ -16,7 +16,7 @@
   </UserControl.Styles>
   <!-- The tiles are written before the bar under them, so a screen reader meets them first (#129). -->
   <Grid RowDefinitions="*,Auto">
-    <ScrollViewer Grid.Row="0">
+    <ScrollViewer x:Name="Tiles" Grid.Row="0">
       <ItemsControl x:Name="Groups" ItemsSource="{Binding Groups}" Margin="16,8,16,16">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
