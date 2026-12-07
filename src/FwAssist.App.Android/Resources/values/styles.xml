@@ -3,5 +3,10 @@
   <style name="MyTheme.NoActionBar" parent="Theme.AppCompat.NoActionBar">
     <item name="windowNoTitle">true</item>
     <item name="windowActionBar">false</item>
+    <!-- What Android shows before the first Avalonia frame: the app's own background, not
+         AppCompat's grey, so the start does not flash a second colour (#129). The splash item is
+         read from Android 12 on and ignored before. -->
+    <item name="android:windowBackground">@color/app_background</item>
+    <item name="android:windowSplashScreenBackground">@color/app_background</item>
   </style>
 </resources>

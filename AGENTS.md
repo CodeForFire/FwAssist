@@ -146,8 +146,9 @@ first and checked on a tablet second (`make emulator-tablet`).
   the 11 at KLEIN.
 - **No hover, no right click, no keyboard shortcuts.** Nothing may depend on
   them. A long press is not discoverable either; use a visible button.
-- **The soft keyboard** shrinks the window (`adjustResize`). A form scrolls, so
-  the field being typed into stays visible.
+- **The soft keyboard** lies over the window: Android draws the app edge to edge and
+  `adjustResize` no longer shrinks it. `ShellView.MakeRoomForKeyboard` ends the page where the
+  keyboard begins. A form scrolls, so the field being typed into stays visible (#129).
 - **Offline.** A helper works without a network unless that is its purpose,
   and then it says so on screen.
 - **Back.** The arrow in the title bar goes to the overview. The system Back

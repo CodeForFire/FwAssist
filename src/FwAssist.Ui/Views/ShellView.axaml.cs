@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Ui.Theme;
 
@@ -10,12 +12,14 @@ namespace FwAssist.Ui.Views;
 public partial class ShellView : UserControl
 {
     private TopLevel? _topLevel;
+    private IInputPane? _keyboard;
     private TextSizeSection? _textSize;
 
     public ShellView() => InitializeComponent();
 
     // The system Back gesture reaches the TopLevel, not the view. Forward it to the shell; when
     // the shell does not take it, the platform's own Back runs and Android backgrounds the app.
+    // The soft keyboard is followed the same way: see MakeRoomForKeyboard.
     // SCHRIFTGRÖSSE is heard only while the view is attached: the shell outlives the Activity,
     // and with it this view, so a recreated Activity must not leave the old view subscribed.
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -25,6 +29,12 @@ public partial class ShellView : UserControl
         if (_topLevel is not null)
         {
             _topLevel.BackRequested += OnBackRequested;
+            _keyboard = _topLevel.InputPane;
+            if (_keyboard is not null)
+            {
+                _keyboard.StateChanged += OnKeyboardChanged;
+                MakeRoomForKeyboard(_keyboard.State == InputPaneState.Open ? _keyboard.OccludedRect.Height : 0);
+            }
         }
 
         FollowTextSize();
@@ -36,6 +46,12 @@ public partial class ShellView : UserControl
         {
             _topLevel.BackRequested -= OnBackRequested;
             _topLevel = null;
+        }
+
+        if (_keyboard is not null)
+        {
+            _keyboard.StateChanged -= OnKeyboardChanged;
+            _keyboard = null;
         }
 
         StopFollowingTextSize();
@@ -50,6 +66,25 @@ public partial class ShellView : UserControl
             FollowTextSize();
         }
     }
+
+    /// <summary>
+    /// Ends the page <paramref name="height"/> above the bottom, where the soft keyboard begins, and
+    /// scrolls the field being typed into back into view. From targetSdk 35 Android draws the app
+    /// edge to edge and <c>adjustResize</c> no longer shrinks the window, so without this the
+    /// keyboard lies over the lower third of the page (#129).
+    /// </summary>
+    public void MakeRoomForKeyboard(double height)
+    {
+        Root.Margin = new Thickness(0, 0, 0, Math.Max(0, height));
+        if (height > 0 && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Control focused)
+        {
+            // After the layout the new margin causes: before it the field still has its old place.
+            Dispatcher.UIThread.Post(focused.BringIntoView, DispatcherPriority.Loaded);
+        }
+    }
+
+    private void OnKeyboardChanged(object? sender, InputPaneStateEventArgs e) =>
+        MakeRoomForKeyboard(e.NewState == InputPaneState.Open ? e.EndRect.Height : 0);
 
     private void OnBackRequested(object? sender, RoutedEventArgs e)
     {

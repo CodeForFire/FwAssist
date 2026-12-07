@@ -4,7 +4,7 @@
              x:Class="FwAssist.Ui.Views.ShellView"
              x:DataType="vm:ShellViewModel"
              Background="{StaticResource AppBackgroundBrush}">
-  <DockPanel>
+  <DockPanel x:Name="Root">
     <!-- The signal strip Lagebuch's header carries, so the two apps read as one family. -->
     <Border DockPanel.Dock="Top" Height="3" Background="{StaticResource SignalGradientBrush}" />
     <Border DockPanel.Dock="Top" Background="{StaticResource HeaderBarBrush}"
