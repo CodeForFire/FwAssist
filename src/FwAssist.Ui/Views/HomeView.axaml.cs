@@ -19,12 +19,14 @@ public partial class HomeView : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         Tiles.LayoutUpdated -= OnTilesLaidOut;
-        Tiles.ScrollChanged -= OnTilesScrolled;
+        Tiles.PropertyChanged -= OnTilesChanged;
         base.OnDetachedFromVisualTree(e);
     }
 
     // Not before the first layout: an offset set against an empty extent is coerced to the top.
-    // Scrolling is listened to only from here on, or that first layout would store the top.
+    // The offset is listened to only from here on, or that first layout would store the top; and
+    // as the property, because ScrollChanged waits for the next layout, which a tile tapped while
+    // the list still moves never gets.
     private void OnTilesLaidOut(object? sender, EventArgs e)
     {
         if (DataContext is not HomeViewModel home || Tiles.Extent.Height <= 0)
@@ -34,12 +36,12 @@ public partial class HomeView : UserControl
 
         Tiles.LayoutUpdated -= OnTilesLaidOut;
         Tiles.Offset = new Vector(0, home.ScrollOffset);
-        Tiles.ScrollChanged += OnTilesScrolled;
+        Tiles.PropertyChanged += OnTilesChanged;
     }
 
-    private void OnTilesScrolled(object? sender, ScrollChangedEventArgs e)
+    private void OnTilesChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (DataContext is HomeViewModel home)
+        if (e.Property == ScrollViewer.OffsetProperty && DataContext is HomeViewModel home)
         {
             home.ScrollOffset = Tiles.Offset.Y;
         }

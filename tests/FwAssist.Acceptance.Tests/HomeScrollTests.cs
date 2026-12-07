@@ -30,6 +30,24 @@ public class HomeScrollTests
         Assert.Equal(place, after.Offset.Y, precision: 0);
     }
 
+    // A tile tapped while the list still moves: no layout runs between the scroll and the leaving.
+    [AvaloniaFact]
+    public void The_overview_keeps_a_place_scrolled_to_just_before_leaving()
+    {
+        var phone = new PhoneRender();
+        var before = Tiles(phone);
+        before.Offset = new Vector(0, 200);
+        PhoneRender.Settle();
+
+        before.Offset = new Vector(0, 120);
+        phone.Shell.Open(StoppuhrModule.HelperId);
+        PhoneRender.Settle();
+        phone.Shell.GoHome();
+        PhoneRender.Settle();
+
+        Assert.Equal(120, Tiles(phone).Offset.Y, precision: 0);
+    }
+
     [AvaloniaFact]
     public void The_overview_starts_at_the_top()
     {
