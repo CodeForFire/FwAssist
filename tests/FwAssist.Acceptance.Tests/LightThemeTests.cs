@@ -18,6 +18,7 @@ public partial class LightThemeTests
     public void Choosing_hell_turns_the_open_page_light_and_dunkel_turns_it_dark_again()
     {
         var phone = new PhoneRender();
+        phone.Shell.Theme.Selected = AppTheme.Dunkel;
         phone.Shell.Open(FunkalphabetModule.HelperId);
         PhoneRender.Settle();
         var field = phone.Window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "Input");
