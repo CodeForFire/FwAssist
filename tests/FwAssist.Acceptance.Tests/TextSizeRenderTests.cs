@@ -20,6 +20,10 @@ public partial class TextSizeRenderTests
     private const double HeadingSize = 18;
     private const double ButtonSize = 13;
 
+    // What a step of the type ramp is on this page right now: SCHRIFTGRÖSSE times Android's font
+    // size, which RENDER_FONTSCALE sets for a whole run, and never below the smallest size.
+    private static double At(PhoneRender phone, double size) => TypeScale.Scaled(size, phone.Shell.TextSize.Scale);
+
     private static T Named<T>(PhoneRender phone, string name)
         where T : Control =>
         phone.Window.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
@@ -38,9 +42,8 @@ public partial class TextSizeRenderTests
         Named<TextBox>(phone, "Search").Text = "X423";
         PhoneRender.Settle();
 
-        var scale = TextSizeSection.ScaleOf(size);
-        Assert.Equal(HeadingSize * scale, Named<TextBlock>(phone, "GefahrnummerMeaning").FontSize, precision: 3);
-        Assert.Equal(BodySize * scale, Named<TextBox>(phone, "Search").FontSize, precision: 3);
+        Assert.Equal(At(phone, HeadingSize), Named<TextBlock>(phone, "GefahrnummerMeaning").FontSize, precision: 3);
+        Assert.Equal(At(phone, BodySize), Named<TextBox>(phone, "Search").FontSize, precision: 3);
 
         // The group tabs at the top keep a glove-sized target and every label whole.
         var group = Named<RadioButton>(phone, "WarntafelGroup");
@@ -61,20 +64,21 @@ public partial class TextSizeRenderTests
         phone.Shell.Home.OpenSettingsCommand.Execute(null);
         PhoneRender.Settle();
         var reset = Named<Button>(phone, "ResetOrder");
-        Assert.Equal(ButtonSize, reset.FontSize, precision: 3);
+        var mittel = At(phone, ButtonSize);
+        Assert.Equal(mittel, reset.FontSize, precision: 3);
 
         Named<RadioButton>(phone, "TextSizeGross").IsChecked = true;
         PhoneRender.Settle();
 
         Assert.Equal(TextSize.Gross, phone.Shell.TextSize.Selected);
-        Assert.Equal(ButtonSize * 1.25, reset.FontSize, precision: 3);
-        Assert.Equal(BodySize * 1.25, Named<RadioButton>(phone, "TextSizeGross").FontSize, precision: 3);
+        Assert.Equal(At(phone, ButtonSize), reset.FontSize, precision: 3);
+        Assert.Equal(At(phone, BodySize), Named<RadioButton>(phone, "TextSizeGross").FontSize, precision: 3);
         phone.Capture("schriftgroesse-gross-einstellungen.png");
 
         Named<RadioButton>(phone, "TextSizeMittel").IsChecked = true;
         PhoneRender.Settle();
 
-        Assert.Equal(ButtonSize, reset.FontSize, precision: 3);
+        Assert.Equal(mittel, reset.FontSize, precision: 3);
     }
 
     // Android's own font size (Einstellungen > Anzeige) multiplies SCHRIFTGRÖSSE: MainActivity hands
@@ -84,6 +88,9 @@ public partial class TextSizeRenderTests
     {
         var phone = new PhoneRender();
         phone.Shell.TextSize.Selected = TextSize.Mittel;
+
+        // The test sets Android's font size itself, so it starts from none, whatever RENDER_FONTSCALE says.
+        phone.Shell.TextSize.SystemScale = 1.0;
         phone.Shell.Open(KennzeichnungenModule.HelperId);
         PhoneRender.Settle();
         var search = Named<TextBox>(phone, "Search");
@@ -152,10 +159,9 @@ public partial class TextSizeRenderTests
         phone.Shell.TextSize.Selected = size;
         PhoneRender.Settle();
 
-        var scale = TextSizeSection.ScaleOf(size);
         var texts = phone.Window.GetVisualDescendants().OfType<TextBlock>().ToList();
-        Assert.All(texts.Where(t => t.Classes.Contains("group-title")), t => Assert.Equal(SubtitleSize * scale, t.FontSize, precision: 3));
-        Assert.All(texts.Where(t => t.Classes.Contains("tile-title")), t => Assert.Equal(HeadingSize * scale, t.FontSize, precision: 3));
+        Assert.All(texts.Where(t => t.Classes.Contains("group-title")), t => Assert.Equal(At(phone, SubtitleSize), t.FontSize, precision: 3));
+        Assert.All(texts.Where(t => t.Classes.Contains("tile-title")), t => Assert.Equal(At(phone, HeadingSize), t.FontSize, precision: 3));
         Assert.Contains(texts, t => t.Classes.Contains("tile-title"));
     }
 
