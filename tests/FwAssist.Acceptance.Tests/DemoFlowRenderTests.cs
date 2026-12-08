@@ -237,8 +237,8 @@ public class DemoFlowRenderTests
         var texts = VisibleTexts(phone.Window);
         Assert.Contains("03:15", texts);
         Assert.Contains(StoppuhrViewModel.UeberschrittenText, texts);
-        Assert.Contains("03:00 – Zeitansage", texts);
-        Assert.Contains("Höchstzeit 03:10 · Zeitmarken 01:00, 02:00, 03:00", texts);
+        Assert.Contains("180 s – Zeitansage", texts);
+        Assert.Contains("Höchstzeit 03:10 · Zeitmarken 60 s, 120 s, 180 s", texts);
         Assert.Contains(Leistungspruefung.Vorgaben[0].Start, texts);
         var display = (TextBlock)Named(phone, "Display");
         Assert.True(phone.Window.TryFindResource("SignalColor", phone.Window.ActualThemeVariant, out var signal));

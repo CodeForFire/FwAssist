@@ -32,7 +32,7 @@ public class LeistungspruefungTests
         var vorgabe = Assert.Single(Leistungspruefung.Vorgaben, v => v.Id == id);
 
         Assert.Equal(
-            Enumerable.Range(1, minutes).Select(m => new Zeitmarke(TimeSpan.FromMinutes(m), Leistungspruefung.Zeitansage)),
+            Enumerable.Range(1, minutes).Select(m => new Zeitmarke(TimeSpan.FromMinutes(m), Leistungspruefung.Zeitansage, InSekunden: true)),
             vorgabe.Marken);
     }
 

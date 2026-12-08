@@ -47,7 +47,7 @@ public static class Leistungspruefung
     {
         // Stryker disable once Arithmetic : runs only in the static initializer of Vorgaben, before a mutant is switched on; LeistungspruefungTests pins every Vorgabe's marks.
         var marken = Enumerable.Range(1, hoechstzeitSeconds / 60)
-            .Select(minute => new Zeitmarke(TimeSpan.FromMinutes(minute), Zeitansage))
+            .Select(minute => new Zeitmarke(TimeSpan.FromMinutes(minute), Zeitansage, InSekunden: true))
             .ToList();
         return new Zeitvorgabe(id, label, title, TimeSpan.FromSeconds(hoechstzeitSeconds), marken, start, source);
     }

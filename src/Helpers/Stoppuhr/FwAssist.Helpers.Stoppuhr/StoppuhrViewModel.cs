@@ -190,7 +190,7 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     [ObservableProperty]
     private string _vorgabeTitle = string.Empty;
 
-    /// <summary>Its times, e.g. "Höchstzeit 03:10 · Zeitmarken 01:00, 02:00, 03:00"; empty for none.</summary>
+    /// <summary>Its times, e.g. "Höchstzeit 03:10 · Zeitmarken 60 s, 120 s, 180 s"; empty for none.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasVorgabeTimes))]
     private string _vorgabeTimes = string.Empty;
@@ -361,7 +361,7 @@ public sealed partial class StoppuhrViewModel : ObservableObject
             _signal?.Play();
         }
 
-        Marke = _lauf.Erreicht is { } erreicht ? $"{Formatting.Duration(erreicht.At)} – {erreicht.Text}" : string.Empty;
+        Marke = _lauf.Erreicht is { } erreicht ? $"{erreicht.Zeit} – {erreicht.Text}" : string.Empty;
         IsUeberschritten = _lauf.IsUeberschritten;
 
         // Holding and releasing twice does nothing, so every refresh may say it again.
@@ -392,7 +392,7 @@ public sealed partial class StoppuhrViewModel : ObservableObject
 
         if (vorgabe.Marken.Count > 0)
         {
-            parts.Add($"Zeitmarken {string.Join(", ", vorgabe.Marken.Select(m => Formatting.Duration(m.At)))}");
+            parts.Add($"Zeitmarken {string.Join(", ", vorgabe.Marken.Select(m => m.Zeit))}");
         }
 
         return string.Join(" · ", parts);
