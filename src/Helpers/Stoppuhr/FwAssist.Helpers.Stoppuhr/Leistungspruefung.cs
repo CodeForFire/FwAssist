@@ -45,9 +45,9 @@ public static class Leistungspruefung
     // A Zeitansage at every full minute up to and including the Höchstzeit: 60, 120 and 180 s for 190 s.
     private static Zeitvorgabe Vorgabe(string id, string label, string title, int hoechstzeitSeconds, string start, string source)
     {
-        // Stryker disable once Arithmetic : runs only in the static initializer of Vorgaben, before a mutant is switched on; LeistungspruefungTests pins every Vorgabe's marks.
+        // Stryker disable once Arithmetic,Boolean : runs only in the static initializer of Vorgaben, before a mutant is switched on; LeistungspruefungTests pins every Vorgabe's marks, and that they read in seconds.
         var marken = Enumerable.Range(1, hoechstzeitSeconds / 60)
-            .Select(minute => new Zeitmarke(TimeSpan.FromMinutes(minute), Zeitansage))
+            .Select(minute => new Zeitmarke(TimeSpan.FromMinutes(minute), Zeitansage, InSekunden: true))
             .ToList();
         return new Zeitvorgabe(id, label, title, TimeSpan.FromSeconds(hoechstzeitSeconds), marken, start, source);
     }

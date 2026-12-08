@@ -154,7 +154,7 @@ public class StoppuhrViewModelTests
 
         Assert.Equal("LP Brand, Variante I: Außenangriff, Wasser aus Hydranten", vm.VorgabeTitle);
         Assert.True(vm.HasVorgabeTimes);
-        Assert.Equal("Höchstzeit 03:10 · Zeitmarken 01:00, 02:00, 03:00", vm.VorgabeTimes);
+        Assert.Equal("Höchstzeit 03:10 · Zeitmarken 60 s, 120 s, 180 s", vm.VorgabeTimes);
         Assert.True(vm.IsLeistungspruefung);
         Assert.Equal(Leistungspruefung.Vorgaben[0].Start, vm.VorgabeStart);
         Assert.Equal(Leistungspruefung.Vorgaben[0].Source, vm.VorgabeSource);
@@ -182,12 +182,12 @@ public class StoppuhrViewModelTests
             {
                 Assert.Equal(1, _signal.Played);
                 Assert.True(vm.HasMarke);
-                Assert.Equal("01:00 – Zeitansage", vm.Marke);
+                Assert.Equal("60 s – Zeitansage", vm.Marke);
             }
         }
 
         Assert.Equal(3, _signal.Played);
-        Assert.Equal("03:00 – Zeitansage", vm.Marke);
+        Assert.Equal("180 s – Zeitansage", vm.Marke);
         Assert.False(vm.IsUeberschritten);
     }
 
@@ -220,7 +220,7 @@ public class StoppuhrViewModelTests
         _ticker.Tick();
 
         Assert.Equal(1, _signal.Played);
-        Assert.Equal("04:00 – Zeitansage", vm.Marke);
+        Assert.Equal("240 s – Zeitansage", vm.Marke);
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public class StoppuhrViewModelTests
         _time.Advance(TimeSpan.FromSeconds(70));
         vm.StartStopCommand.Execute(null);
 
-        Assert.Equal("01:00 – Zeitansage", vm.Marke);
+        Assert.Equal("60 s – Zeitansage", vm.Marke);
         _time.Advance(TimeSpan.FromMinutes(10));
         _ticker.Tick();
         Assert.Equal(1, _signal.Played);
@@ -270,14 +270,14 @@ public class StoppuhrViewModelTests
         Choose(vm, "lp-brand-1");
 
         Assert.Equal(0, _signal.Played);
-        Assert.Equal("03:00 – Zeitansage", vm.Marke);
+        Assert.Equal("180 s – Zeitansage", vm.Marke);
         Assert.True(vm.IsUeberschritten);
 
         Choose(vm, "lp-brand-3");
         Assert.False(vm.IsUeberschritten);
         RunFor(TimeSpan.FromSeconds(40));
         Assert.Equal(1, _signal.Played);
-        Assert.Equal("04:00 – Zeitansage", vm.Marke);
+        Assert.Equal("240 s – Zeitansage", vm.Marke);
     }
 
     [Fact]
