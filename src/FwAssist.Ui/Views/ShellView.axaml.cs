@@ -13,6 +13,7 @@ public partial class ShellView : UserControl
 {
     private TopLevel? _topLevel;
     private IInputPane? _keyboard;
+    private IInsetsManager? _insets;
     private TextSizeSection? _textSize;
     private ThemeSection? _theme;
 
@@ -35,6 +36,11 @@ public partial class ShellView : UserControl
             {
                 _keyboard.StateChanged += OnKeyboardChanged;
                 MakeRoomForKeyboard(_keyboard.State == InputPaneState.Open ? _keyboard.OccludedRect.Height : 0);
+                _insets = _topLevel.InsetsManager;
+                if (_insets is not null)
+                {
+                    _insets.SafeAreaChanged += OnInsetsApplied;
+                }
             }
         }
 
@@ -54,6 +60,12 @@ public partial class ShellView : UserControl
         {
             _keyboard.StateChanged -= OnKeyboardChanged;
             _keyboard = null;
+        }
+
+        if (_insets is not null)
+        {
+            _insets.SafeAreaChanged -= OnInsetsApplied;
+            _insets = null;
         }
 
         StopFollowingTextSize();
@@ -79,6 +91,11 @@ public partial class ShellView : UserControl
     /// </summary>
     public void MakeRoomForKeyboard(double height)
     {
+        if (Math.Abs(Root.Margin.Bottom - Math.Max(0, height)) < 0.5)
+        {
+            return;
+        }
+
         Root.Margin = new Thickness(0, 0, 0, Math.Max(0, height));
         if (height > 0 && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Control focused)
         {
@@ -89,6 +106,14 @@ public partial class ShellView : UserControl
 
     private void OnKeyboardChanged(object? sender, InputPaneStateEventArgs e) =>
         MakeRoomForKeyboard(e.NewState == InputPaneState.Open ? e.EndRect.Height : 0);
+
+    // From Android 11 on StateChanged comes only from the keyboard sliding in or out in front of
+    // the app. Hidden while the app is in the background (Home with the keyboard open), it reports
+    // nothing, and the page kept the room (#175). Android applies the window insets again when the
+    // app returns, and Avalonia says so here. It says so before it brings State up to date, so the
+    // height is asked for, which is read fresh; it is zero without a keyboard.
+    private void OnInsetsApplied(object? sender, SafeAreaChangedArgs e) =>
+        MakeRoomForKeyboard(_keyboard?.OccludedRect.Height ?? 0);
 
     private void OnBackRequested(object? sender, RoutedEventArgs e)
     {
