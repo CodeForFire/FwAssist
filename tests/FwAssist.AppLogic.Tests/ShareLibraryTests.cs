@@ -178,16 +178,52 @@ public sealed class ShareLibraryTests : IDisposable
     }
 
     [Fact]
-    public async Task More_than_a_thousand_folders_is_refused()
+    public async Task More_than_two_hundred_folders_is_refused()
     {
         _handler.Respond(r => r.RequestUri!.AbsolutePath == NewPrefix
-            ? Multistatus(Enumerable.Range(0, 1001).Select(i => Folder($"{NewPrefix}d{i}/")).ToArray())
+            ? Multistatus(Enumerable.Range(0, 201).Select(i => Folder($"{NewPrefix}d{i}/")).ToArray())
             : Multistatus());
 
         var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
 
-        Assert.Equal("Die Freigabe enthält zu viele Dateien.", e.Message);
-        Assert.Equal(1001, _handler.Requests);
+        Assert.Equal("Die Freigabe enthält zu viele Ordner.", e.Message);
+        Assert.True(_handler.Requests <= 201);
+    }
+
+    [Fact]
+    public async Task Redirect_to_another_host_is_refused()
+    {
+        _handler.Respond(r => new HttpResponseMessage((HttpStatusCode)207)
+        {
+            RequestMessage = new HttpRequestMessage(r.Method, "https://evil.example/public.php/dav/files/x/"),
+            Content = new StringContent("<d:multistatus xmlns:d=\"DAV:\"/>"),
+        });
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
+
+        Assert.Equal("Der Server leitet auf eine andere Adresse um. Abgebrochen.", e.Message);
+    }
+
+    [Fact]
+    public async Task Timeout_without_cancellation_is_the_network_message()
+    {
+        _handler.Respond(_ => throw new TaskCanceledException("timeout"));
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
+
+        Assert.Equal("Keine Verbindung zum Server. Internetverbindung prüfen.", e.Message);
+    }
+
+    [Fact]
+    public async Task Missing_subfolder_mid_walk_reports_not_found()
+    {
+        _handler.Respond(r => r.RequestUri!.AbsolutePath == NewPrefix
+            ? Multistatus(Folder(NewPrefix), Folder(NewPrefix + "Gone/"))
+            : new HttpResponseMessage(HttpStatusCode.NotFound));
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
+
+        Assert.Equal("Freigabe nicht gefunden – ist der Link noch gültig?", e.Message);
     }
 
     private sealed class UnknownLengthContent(byte[] body) : HttpContent

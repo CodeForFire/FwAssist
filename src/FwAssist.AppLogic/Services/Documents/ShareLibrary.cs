@@ -15,8 +15,11 @@ public sealed class ShareLibrary : IShareLibrary
     /// <summary>Deepest folder level that is entered; the share root is level 0.</summary>
     public const int MaxDepth = 6;
 
-    /// <summary>Most files (and, separately, folders) one share may hold.</summary>
+    /// <summary>Most files one share may hold.</summary>
     public const int MaxFiles = 1000;
+
+    /// <summary>Most folders that are listed, one request each.</summary>
+    public const int MaxFolders = 200;
 
     /// <summary>Largest single file that is downloaded.</summary>
     public const long MaxFileBytes = 104_857_600;
@@ -80,13 +83,13 @@ public sealed class ShareLibrary : IShareLibrary
             {
                 if (entry.IsFolder)
                 {
-                    if (++folders > MaxFiles)
-                    {
-                        throw new ShareException(TooMany);
-                    }
-
                     if (item.Depth < MaxDepth)
                     {
+                        if (++folders > MaxFolders)
+                        {
+                            throw new ShareException("Die Freigabe enthält zu viele Ordner.");
+                        }
+
                         var sub = await ListFolderAsync(endpoint, entry.Path, cancellationToken) ?? throw NotFound();
                         pending.Enqueue((sub, item.Depth + 1));
                     }
@@ -111,6 +114,9 @@ public sealed class ShareLibrary : IShareLibrary
         return new Endpoint(link.LegacyDavRoot, new AuthenticationHeaderValue("Basic", credentials));
     }
 
+    private static bool SameOrigin(Uri a, Uri b) =>
+        a.Scheme == b.Scheme && string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase) && a.Port == b.Port;
+
     private static ShareException NotFound() => new("Freigabe nicht gefunden – ist der Link noch gültig?");
 
     // Lists one folder. Returns null when the server answers 404, so the caller can try the other endpoint.
@@ -132,6 +138,11 @@ public sealed class ShareLibrary : IShareLibrary
         try
         {
             using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (response.RequestMessage?.RequestUri is { } final && !SameOrigin(final, folderRoot))
+            {
+                throw new ShareException("Der Server leitet auf eine andere Adresse um. Abgebrochen.");
+            }
+
             switch ((int)response.StatusCode)
             {
                 case 404:
