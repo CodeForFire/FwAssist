@@ -34,7 +34,7 @@ public sealed partial class ShareLibrary : IShareLibrary
     private const string Invalid = "Der Server hat ungültige Einträge geliefert. Die vorhandenen Dokumente bleiben erhalten.";
 
     private const string PropfindBody =
-        """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/><d:getcontentlength/><d:getlastmodified/><d:resourcetype/></d:prop></d:propfind>""";
+        """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:displayname/><d:getetag/><d:getcontentlength/><d:getlastmodified/><d:resourcetype/></d:prop></d:propfind>""";
 
     private static readonly HttpMethod Propfind = new("PROPFIND");
 
@@ -72,21 +72,21 @@ public sealed partial class ShareLibrary : IShareLibrary
     internal async Task<IReadOnlyList<ShareEntry>> ListAsync(NextcloudShareLink link, CancellationToken cancellationToken) =>
         (await ListWithEndpointAsync(link, cancellationToken)).Files;
 
-    private async Task<(IReadOnlyList<ShareEntry> Files, Endpoint Endpoint)> ListWithEndpointAsync(NextcloudShareLink link, CancellationToken cancellationToken)
+    private async Task<(IReadOnlyList<ShareEntry> Files, Endpoint Endpoint, string Name)> ListWithEndpointAsync(NextcloudShareLink link, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(link);
 
         var endpoint = new Endpoint(link.DavRoot, null);
-        var rootEntries = await ListFolderAsync(endpoint, string.Empty, cancellationToken);
-        if (rootEntries is null)
+        var rootListing = await ListFolderAsync(endpoint, string.Empty, cancellationToken);
+        if (rootListing is null)
         {
             // A 401 here means the token is unknown to the old endpoint too, not a password: the new
             // endpoint already said the share does not exist.
             endpoint = LegacyEndpoint(link);
-            rootEntries = await ListFolderAsync(endpoint, string.Empty, cancellationToken, unauthorizedIsMissing: true);
+            rootListing = await ListFolderAsync(endpoint, string.Empty, cancellationToken, unauthorizedIsMissing: true);
         }
 
-        if (rootEntries is null)
+        if (rootListing is not var (rootEntries, rootName))
         {
             throw NotFound();
         }
@@ -108,7 +108,7 @@ public sealed partial class ShareLibrary : IShareLibrary
                             throw new ShareException("Die Freigabe enthält zu viele Ordner.");
                         }
 
-                        var sub = await ListFolderAsync(endpoint, entry.Path, cancellationToken) ?? throw NotFound();
+                        var (sub, _) = await ListFolderAsync(endpoint, entry.Path, cancellationToken) ?? throw NotFound();
                         pending.Enqueue((sub, item.Depth + 1));
                     }
                 }
@@ -123,7 +123,7 @@ public sealed partial class ShareLibrary : IShareLibrary
             }
         }
 
-        return (files, endpoint);
+        return (files, endpoint, DavMultistatus.CleanDisplayName(rootName) is { Length: > 0 } name ? name : link.Host);
     }
 
     private static Endpoint LegacyEndpoint(NextcloudShareLink link)
@@ -142,10 +142,11 @@ public sealed partial class ShareLibrary : IShareLibrary
     private static ShareException Redirected() => new("Der Server leitet auf eine andere Adresse um. Abgebrochen.");
 
     // Lists one folder. Returns null when the server answers 404 (or 401, if unauthorizedIsMissing),
-    // so the caller can try the other endpoint. Paths of the result are relative to the share root.
+    // so the caller can try the other endpoint. Paths of the result are relative to the share root;
+    // DisplayName is the raw displayname of the listed folder itself, empty when it has none.
     // A listing with any entry that had to be dropped fails: a shortened listing would be committed
     // as the share and delete the documents it left out.
-    private async Task<IReadOnlyList<ShareEntry>?> ListFolderAsync(Endpoint endpoint, string folderPath, CancellationToken cancellationToken, bool unauthorizedIsMissing = false)
+    private async Task<(IReadOnlyList<ShareEntry> Entries, string DisplayName)?> ListFolderAsync(Endpoint endpoint, string folderPath, CancellationToken cancellationToken, bool unauthorizedIsMissing = false)
     {
         var folderRoot = folderPath.Length == 0
             ? endpoint.Root
@@ -228,10 +229,12 @@ public sealed partial class ShareLibrary : IShareLibrary
         }
 
         var prefix = folderPath.Length == 0 ? string.Empty : folderPath + "/";
-        return entries
-            .Where(e => e.Path.Length > 0)
-            .Select(e => e with { Path = prefix + e.Path })
-            .ToList();
+        return (
+            entries
+                .Where(e => e.Path.Length > 0)
+                .Select(e => e with { Path = prefix + e.Path })
+                .ToList(),
+            entries.FirstOrDefault(e => e.Path.Length == 0)?.Name ?? string.Empty);
     }
 
     private static ShareException TooLarge() => new("Die Antwort des Servers ist zu groß.");

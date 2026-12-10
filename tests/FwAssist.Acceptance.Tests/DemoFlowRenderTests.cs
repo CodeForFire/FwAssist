@@ -1879,6 +1879,7 @@ public class DemoFlowRenderTests
 
         phone.Documents.Current = new ShareIndex(
             DemoShare,
+            "cloud.ff-musterstadt.example",
             new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
             [
                 DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28),
@@ -1910,6 +1911,7 @@ public class DemoFlowRenderTests
         var phone = new PhoneRender();
         phone.Documents.Current = new ShareIndex(
             DemoShare,
+            "cloud.ff-musterstadt.example",
             new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
             [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)]);
         var vm = OpenDokumente(phone);
@@ -1930,6 +1932,7 @@ public class DemoFlowRenderTests
         var phone = new PhoneRender();
         phone.Documents.Current = new ShareIndex(
             DemoShare,
+            "cloud.ff-musterstadt.example",
             new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
             [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)]);
         var vm = OpenDokumente(phone);

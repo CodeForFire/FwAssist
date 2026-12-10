@@ -11,6 +11,9 @@ namespace FwAssist.AppLogic.Services.Documents;
 /// </summary>
 internal static class DavMultistatus
 {
+    /// <summary>The longest name a Wehr is shown under.</summary>
+    internal const int MaxNameLength = 64;
+
     private const long MaxCharacters = 16 * 1024 * 1024;
 
     private static readonly XNamespace Dav = "DAV:";
@@ -99,7 +102,10 @@ internal static class DavMultistatus
         var etag = props.Select(p => p.Element(Dav + "getetag")?.Value).FirstOrDefault(v => v is not null) ?? string.Empty;
         etag = etag.Trim().Trim('"');
 
-        var name = path.Length == 0 ? string.Empty : path[(path.LastIndexOf('/') + 1)..];
+        // Only the listed folder is named by the server; every other entry keeps the name of its href.
+        var name = path.Length == 0
+            ? props.Select(p => p.Element(Dav + "displayname")?.Value).FirstOrDefault(v => v is not null) ?? string.Empty
+            : path[(path.LastIndexOf('/') + 1)..];
         return new ShareEntry(path, name, isFolder, isFolder ? 0 : size, modified, etag);
     }
 
@@ -184,5 +190,32 @@ internal static class DavMultistatus
     private static bool IsSafeSegment(string segment) =>
         segment.Length > 0
         && segment is not ("." or "..")
-        && !segment.Any(c => c is '/' or '\\' || char.IsControl(c) || char.GetUnicodeCategory(c) == UnicodeCategory.Format);
+        && !segment.Any(c => c is '/' or '\\')
+        && !HasHiddenCharacter(segment);
+
+    private static bool HasHiddenCharacter(string text) =>
+        text.Any(c => char.IsControl(c) || char.GetUnicodeCategory(c) == UnicodeCategory.Format);
+
+    /// <summary>
+    /// A server-supplied display name made fit to show: empty when any character is a control or
+    /// format character (a bidi override would reorder the text around it), else trimmed and cut to
+    /// <see cref="MaxNameLength"/> characters. Display text only, never a path.
+    /// </summary>
+    internal static string CleanDisplayName(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw) || HasHiddenCharacter(raw))
+        {
+            return string.Empty;
+        }
+
+        var name = raw.Trim();
+        if (name.Length > MaxNameLength)
+        {
+            // Never end on half of a surrogate pair.
+            var length = char.IsHighSurrogate(name[MaxNameLength - 1]) ? MaxNameLength - 1 : MaxNameLength;
+            name = name[..length].TrimEnd();
+        }
+
+        return name;
+    }
 }

@@ -21,7 +21,7 @@ public class DokumenteViewModelTests
         new(path, path[(path.LastIndexOf('/') + 1)..], size, modified ?? new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), "etag", "h" + path.GetHashCode(StringComparison.Ordinal));
 
     private static ShareIndex Index(params SharedDocument[] docs) =>
-        new(LinkA, new DateTimeOffset(2026, 12, 3, 14, 20, 0, TimeSpan.Zero), docs);
+        new(LinkA, "cloud.example.de", new DateTimeOffset(2026, 12, 3, 14, 20, 0, TimeSpan.Zero), docs);
 
     private DokumenteViewModel WithShare(params SharedDocument[] docs)
     {

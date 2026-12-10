@@ -122,7 +122,7 @@ public sealed partial class ShareLibrary
 
     private async Task<SyncReport> RunSyncAsync(NextcloudShareLink link, IProgress<SyncProgress>? progress, CancellationToken cancellationToken)
     {
-        var (entries, endpoint) = await ListWithEndpointAsync(link, cancellationToken);
+        var (entries, endpoint, name) = await ListWithEndpointAsync(link, cancellationToken);
 
         var skipped = new List<string>();
         var wanted = new List<ShareEntry>();
@@ -236,7 +236,7 @@ public sealed partial class ShareLibrary
             }
 
             var documents = entries.Where(e => result.ContainsKey(e.Path)).Select(e => result[e.Path]).ToList();
-            var index = new ShareIndex(link.Text, started, documents);
+            var index = new ShareIndex(link.Text, name, started, documents);
             new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName)).Write(index);
             committed = true;
             _current = index;
@@ -412,6 +412,9 @@ public sealed partial class ShareLibrary
         }
     }
 
+    private static string HostOf(string link) =>
+        NextcloudShareLink.TryParse(link, out var parsed) ? parsed.Host : link;
+
     private ShareIndex? LoadIndex()
     {
         try
@@ -420,7 +423,8 @@ public sealed partial class ShareLibrary
                 index.Documents is not null && index.Link is not null &&
                 index.Documents.All(d => d is not null && !string.IsNullOrEmpty(d.Path) && !string.IsNullOrEmpty(d.Name) && d.LocalFile is not null && LocalFilePattern().IsMatch(d.LocalFile)))
             {
-                return index;
+                // An index from before names existed reads as named by its server.
+                return string.IsNullOrEmpty(index.Name) ? index with { Name = HostOf(index.Link) } : index;
             }
         }
         catch (IOException)

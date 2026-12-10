@@ -325,6 +325,7 @@ public sealed class ShareLibraryTests : IDisposable
         Assert.NotNull(expected);
         Assert.NotNull(actual);
         Assert.Equal(expected.Link, actual.Link);
+        Assert.Equal(expected.Name, actual.Name);
         Assert.Equal(expected.LastSync, actual.LastSync);
         Assert.Equal(expected.Documents, actual.Documents);
     }
@@ -582,6 +583,62 @@ public sealed class ShareLibraryTests : IDisposable
         Assert.Matches("^[0-9a-f]{64}$", local["Plan.p d f"]);
         Assert.Matches("^[0-9a-f]{64}$", local["x.verylongext"]);
         Assert.Matches("^[0-9a-f]{64}\\.pdf$", local["PLAN.PDF"]);
+    }
+
+    private static string NamedFolder(string href, string displayName) =>
+        $"<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:displayname>{displayName}</d:displayname><d:resourcetype><d:collection/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>";
+
+    private async Task<ShareIndex> SyncRootNamed(string? displayName)
+    {
+        _handler.Respond(r => r.Method.Method == "PROPFIND"
+            ? Multistatus(displayName is null ? Folder(NewPrefix) : NamedFolder(NewPrefix, displayName))
+            : new HttpResponseMessage(HttpStatusCode.NotFound));
+        var library = Library();
+        await library.SyncAsync(Link());
+        return Assert.IsType<ShareIndex>(library.Current);
+    }
+
+    [Fact]
+    public async Task Share_name_comes_from_the_shared_folder()
+    {
+        var index = await SyncRootNamed("  FF Musterstadt ");
+
+        Assert.Equal("FF Musterstadt", index.Name);
+        Assert.Equal("FF Musterstadt", ShareIndexFromDisk().Name);
+    }
+
+    [Fact]
+    public async Task Share_without_a_display_name_is_named_by_its_host()
+    {
+        var index = await SyncRootNamed(null);
+
+        Assert.Equal("cloud.example.org", index.Name);
+    }
+
+    [Fact]
+    public async Task Display_name_with_a_bidi_override_falls_back_to_the_host()
+    {
+        var index = await SyncRootNamed("FF \u202EMusterstadt");
+
+        Assert.Equal("cloud.example.org", index.Name);
+    }
+
+    [Fact]
+    public async Task Overlong_display_name_is_cut_to_64_characters()
+    {
+        var index = await SyncRootNamed(new string('x', 200));
+
+        Assert.Equal(new string('x', 64), index.Name);
+    }
+
+    [Fact]
+    public async Task Index_written_without_a_name_loads_with_the_host()
+    {
+        var json =
+            $$"""{"Link":"{{Host}}/s/AbCdEf123456789","LastSync":"2026-01-01T00:00:00+00:00","Documents":[]}""";
+        await System.IO.File.WriteAllTextAsync(Path.Join(_root, "index.json"), json);
+
+        Assert.Equal("cloud.example.org", Library().Current?.Name);
     }
 
     [Fact]

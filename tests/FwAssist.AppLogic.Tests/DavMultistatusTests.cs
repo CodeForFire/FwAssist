@@ -52,6 +52,34 @@ public sealed class DavMultistatusTests
     }
 
     [Fact]
+    public void Root_display_name_is_read_for_the_listed_folder()
+    {
+        using var xml = Xml(Wrap("""
+            <d:response><d:href>/public.php/dav/files/TOKEN/</d:href><d:propstat><d:prop>
+            <d:displayname>FF Musterstadt</d:displayname>
+            <d:resourcetype><d:collection/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+            """));
+
+        var root = Assert.Single(DavMultistatus.Parse(xml, Root, out _));
+
+        Assert.Equal("FF Musterstadt", root.Name);
+    }
+
+    [Fact]
+    public void Display_name_of_a_child_does_not_rename_it()
+    {
+        using var xml = Xml(Wrap("""
+            <d:response><d:href>/public.php/dav/files/TOKEN/Plan.pdf</d:href><d:propstat><d:prop>
+            <d:displayname>Etwas anderes</d:displayname><d:getcontentlength>5</d:getcontentlength><d:resourcetype/>
+            </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+            """));
+
+        var child = Assert.Single(DavMultistatus.Parse(xml, Root, out _));
+
+        Assert.Equal("Plan.pdf", child.Name);
+    }
+
+    [Fact]
     public void Href_is_percent_decoded_into_the_display_name()
     {
         using var xml = Xml(Wrap(FileResponse("/public.php/dav/files/TOKEN/Einsatzplan%20%C3%96lspur%2050%25.pdf")));
