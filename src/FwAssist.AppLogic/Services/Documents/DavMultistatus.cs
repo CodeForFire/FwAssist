@@ -24,6 +24,10 @@ internal static class DavMultistatus
     {
         ArgumentNullException.ThrowIfNull(xml);
         ArgumentNullException.ThrowIfNull(davRoot);
+        if (!davRoot.AbsolutePath.EndsWith('/'))
+        {
+            throw new ArgumentException("The share root must end in a slash.", nameof(davRoot));
+        }
 
         var settings = new XmlReaderSettings
         {
@@ -44,11 +48,12 @@ internal static class DavMultistatus
         }
 
         var entries = new List<ShareEntry>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         rejected = 0;
         foreach (var response in document.Descendants(Dav + "response"))
         {
             var entry = ReadResponse(response, davRoot);
-            if (entry is null)
+            if (entry is null || !seen.Add(entry.Path))
             {
                 rejected++;
             }
@@ -79,20 +84,23 @@ internal static class DavMultistatus
         long size = 0;
         var length = props.Select(p => p.Element(Dav + "getcontentlength")?.Value).FirstOrDefault(v => v is not null);
         if (length is not null
-            && (!long.TryParse(length.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out size) || size < 0))
+            && !long.TryParse(length.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out size))
         {
             return null;
         }
 
-        var modified = default(DateTimeOffset);
+        var modified = DateTimeOffset.MinValue;
         var lastModified = props.Select(p => p.Element(Dav + "getlastmodified")?.Value).FirstOrDefault(v => v is not null);
         if (lastModified is not null)
         {
-            _ = DateTimeOffset.TryParse(
+            if (!DateTimeOffset.TryParse(
                 lastModified.Trim(),
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeUniversal,
-                out modified);
+                out modified))
+            {
+                modified = DateTimeOffset.MinValue;
+            }
         }
 
         var etag = props.Select(p => p.Element(Dav + "getetag")?.Value).FirstOrDefault(v => v is not null) ?? string.Empty;
@@ -105,7 +113,16 @@ internal static class DavMultistatus
     private static bool IsSuccessful(XElement propstat)
     {
         var status = propstat.Element(Dav + "status")?.Value;
-        return status is null || status.Contains(" 2", StringComparison.Ordinal);
+        if (status is null)
+        {
+            return true;
+        }
+
+        // "HTTP/1.1 200 OK": the second token is the code.
+        var parts = status.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2
+            && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var code)
+            && code is >= 200 and <= 299;
     }
 
     private static bool TryRelativePath(string href, Uri davRoot, out string path)
@@ -164,15 +181,8 @@ internal static class DavMultistatus
         var segments = new List<string>();
         foreach (var raw in remainder.Split('/'))
         {
-            string segment;
-            try
-            {
-                segment = Uri.UnescapeDataString(raw);
-            }
-            catch (UriFormatException)
-            {
-                return false;
-            }
+            // UnescapeDataString leaves a malformed escape as it is and never throws.
+            var segment = Uri.UnescapeDataString(raw);
 
             if (!IsSafeSegment(segment))
             {
@@ -189,5 +199,5 @@ internal static class DavMultistatus
     private static bool IsSafeSegment(string segment) =>
         segment.Length > 0
         && segment is not ("." or "..")
-        && !segment.Any(c => c is '/' or '\\' || char.IsControl(c));
+        && !segment.Any(c => c is '/' or '\\' || char.IsControl(c) || char.GetUnicodeCategory(c) == UnicodeCategory.Format);
 }

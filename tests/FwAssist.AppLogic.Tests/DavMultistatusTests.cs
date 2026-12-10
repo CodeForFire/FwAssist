@@ -142,4 +142,84 @@ public sealed class DavMultistatusTests
 
         Assert.Throws<ShareException>(() => DavMultistatus.Parse(xml, Root, out _));
     }
+
+    [Fact]
+    public void Root_without_trailing_slash_is_refused()
+    {
+        using var xml = Xml(Wrap(string.Empty));
+
+        Assert.Throws<ArgumentException>(() => DavMultistatus.Parse(xml, new Uri("https://cloud.example.org/dav/files/TOKEN"), out _));
+    }
+
+    [Fact]
+    public void Duplicate_href_keeps_the_first_entry_and_counts_the_rest()
+    {
+        using var xml = Xml(Wrap(
+            FileResponse("/public.php/dav/files/TOKEN/a.pdf")
+            + FileResponse("/public.php/dav/files/TOKEN/a%2Epdf")));
+
+        var entries = DavMultistatus.Parse(xml, Root, out var rejected);
+
+        Assert.Single(entries);
+        Assert.Equal(1, rejected);
+    }
+
+    [Theory]
+    [InlineData("/public.php/dav/files/TOKEN/plan%E2%80%AEfdp.exe")]
+    [InlineData("/public.php/dav/files/TOKEN/a%E2%80%8Bb.pdf")]
+    public void Format_characters_in_a_name_are_refused(string href)
+    {
+        using var xml = Xml(Wrap(FileResponse(href)));
+
+        var entries = DavMultistatus.Parse(xml, Root, out var rejected);
+
+        Assert.Empty(entries);
+        Assert.Equal(1, rejected);
+    }
+
+    [Theory]
+    [InlineData("/public.php/dav/files/TOKEN/a.pdf?x=1")]
+    [InlineData("/public.php/dav/files/TOKEN/a.pdf#frag")]
+    public void Query_and_fragment_are_cut_from_the_href(string href)
+    {
+        using var xml = Xml(Wrap(FileResponse(href)));
+
+        var entries = DavMultistatus.Parse(xml, Root, out var rejected);
+
+        Assert.Equal(0, rejected);
+        Assert.Equal("a.pdf", Assert.Single(entries).Path);
+    }
+
+    [Fact]
+    public void Properties_of_a_failed_propstat_are_ignored()
+    {
+        using var xml = Xml(Wrap("""
+            <d:response><d:href>/public.php/dav/files/TOKEN/a.pdf</d:href>
+            <d:propstat><d:prop><d:getcontentlength>7</d:getcontentlength><d:getetag>"ok"</d:getetag></d:prop>
+            <d:status>HTTP/1.1 200 OK</d:status></d:propstat>
+            <d:propstat><d:prop><d:getcontentlength>999</d:getcontentlength><d:getetag>"bad"</d:getetag></d:prop>
+            <d:status>HTTP/1.1 404 Not Found</d:status></d:propstat>
+            </d:response>
+            """));
+
+        var entry = Assert.Single(DavMultistatus.Parse(xml, Root, out _));
+
+        Assert.Equal(7, entry.Size);
+        Assert.Equal("ok", entry.ETag);
+    }
+
+    [Theory]
+    [InlineData("<d:getlastmodified>yesterday-ish</d:getlastmodified>")]
+    [InlineData("")]
+    public void Unusable_modified_time_is_min_value(string property)
+    {
+        using var xml = Xml(Wrap($"""
+            <d:response><d:href>/public.php/dav/files/TOKEN/a.pdf</d:href><d:propstat><d:prop>{property}</d:prop>
+            <d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+            """));
+
+        var entry = Assert.Single(DavMultistatus.Parse(xml, Root, out _));
+
+        Assert.Equal(DateTimeOffset.MinValue, entry.Modified);
+    }
 }
