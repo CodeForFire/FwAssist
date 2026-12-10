@@ -55,20 +55,11 @@ internal sealed class FakeTimeProvider : TimeProvider
         // Fires every timer due on the way, in order, with the clock standing at its due time.
         while (true)
         {
-            FakeTimer? next = null;
+            FakeTimer? next;
             lock (_gate)
             {
-                long due = 0;
-                foreach (var timer in _timers)
-                {
-                    if (timer.Due is { } d && d <= target && (next is null || d < due))
-                    {
-                        next = timer;
-                        due = d;
-                    }
-                }
-
-                if (next is null)
+                next = _timers.Where(t => t.Due <= target).OrderBy(t => t.Due).FirstOrDefault();
+                if (next?.Due is not { } due)
                 {
                     _timestamp = target;
                     return;
