@@ -5,6 +5,7 @@ using Avalonia.Android;
 using FwAssist.App.Android.Services;
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
+using FwAssist.AppLogic.Services.Documents;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
@@ -19,7 +20,7 @@ namespace FwAssist.App.Android;
 [Register("de/codeforfire/fwassist/MainActivity")]
 public class MainActivity : AvaloniaMainActivity
 {
-    // One client for the app's life, as HttpClient is meant to be used: only the Kartenpakete use it.
+    // One client for the app's life, as HttpClient is meant to be used: the Kartenpakete and the Dokumente use it.
     private static readonly HttpClient Http = new();
 
     // Per process, not per Activity: Android recreates the Activity for a configuration change it
@@ -63,7 +64,9 @@ public class MainActivity : AvaloniaMainActivity
                 new AndroidHelperSettings(context, AndroidHelperSettings.DeviceOnly),
                 _screenReader,
                 new AndroidSystemSettings(context),
-                Awake: _awake),
+                Awake: _awake,
+                Documents: new ShareLibrary(Http, Path.Join(files, "documents"), time),
+                DocumentViewer: new AndroidDocumentViewer(context)),
             new AndroidLauncherIcons(context),
             new AndroidExternalLinks(context),
             AppVersionText.Of(typeof(MainActivity).Assembly));
