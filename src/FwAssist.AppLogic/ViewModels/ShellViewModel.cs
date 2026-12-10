@@ -130,9 +130,9 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>
     /// Opens a helper because another app shared text with it, as from its tile on the home screen:
-    /// system Back returns to the overview. A helper that takes text gets it unless it is blank; a
-    /// text over <see cref="MaxSharedTextLength"/> is not handed on, the helper gets an empty one
-    /// to say it is unusable. An id no module claims lands on the home screen.
+    /// system Back returns to the overview. A helper that takes text gets it; a blank text, or one
+    /// over <see cref="MaxSharedTextLength"/>, is not handed on, the helper gets an empty one to
+    /// say it is unusable. An id no module claims lands on the home screen.
     /// </summary>
     public void OpenWithSharedText(string helperId, string? text)
     {
@@ -144,9 +144,9 @@ public sealed partial class ShellViewModel : ObservableObject
         }
 
         _openedFromLauncher = false;
-        if (Current is ISharedTextReceiver receiver && !string.IsNullOrWhiteSpace(text))
+        if (Current is ISharedTextReceiver receiver)
         {
-            receiver.ReceiveSharedText(text.Length > MaxSharedTextLength ? string.Empty : text);
+            receiver.ReceiveSharedText(string.IsNullOrWhiteSpace(text) || text.Length > MaxSharedTextLength ? string.Empty : text);
         }
     }
 

@@ -298,14 +298,20 @@ public sealed partial class DokumenteViewModel : ObservableObject, ISharedTextRe
             return;
         }
 
+        // A link shared while the add runs lands in the field; only the text this add used is cleared.
+        var addedFrom = LinkInput;
         await Run(async (progress, token) =>
         {
             await _shelf.AddAsync(link, progress, token);
             var wehren = _shelf.Wehren;
             var added = wehren.FirstOrDefault(w => NextcloudShareLink.TryParse(w.Index.Link, out var held) && held.IsSameShare(link));
             var name = added is null ? link.Host : ShelfNames.Of(wehren)[added.Id];
-            LinkInput = null;
-            Seite = DokumenteSeite.Dokumente;
+            if (string.Equals(LinkInput, addedFrom, StringComparison.Ordinal))
+            {
+                LinkInput = null;
+                Seite = DokumenteSeite.Dokumente;
+            }
+
             return ($"{name} hinzugefügt.", false);
         });
     }

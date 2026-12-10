@@ -323,6 +323,7 @@ public class ShellViewModelTests
         Assert.Equal("Stoppuhr", shell.Title);
         var page = Assert.IsType<TestModule.Page>(shell.Current);
         Assert.Equal(["Hier: https://cloud.example.org/s/AbCdEf123456789"], page.Received);
+        Assert.Equal(1, page.Entered);
     }
 
     [Fact]
@@ -358,13 +359,14 @@ public class ShellViewModelTests
     }
 
     [Fact]
-    public void Blank_shared_text_only_opens_the_helper()
+    public void Blank_shared_text_reaches_the_helper_as_empty()
     {
         var shell = Shell();
 
         shell.OpenWithSharedText("stoppuhr", "  ");
+        shell.OpenWithSharedText("stoppuhr", null);
 
-        Assert.Empty(Assert.IsType<TestModule.Page>(shell.Current).Received);
+        Assert.Equal([string.Empty, string.Empty], Assert.IsType<TestModule.Page>(shell.Current).Received);
     }
 
     [Fact]

@@ -940,4 +940,26 @@ public class DokumenteViewModelTests
         gate.SetResult(new ShelfSyncReport(0, 0, [], []));
         await running;
     }
+
+    [Fact]
+    public async Task Shared_link_during_an_add_waits_in_the_field()
+    {
+        var gate = new TaskCompletionSource<SyncReport>();
+        _shelf.NextAdd = async (link, _, _) =>
+        {
+            var report = await gate.Task;
+            _shelf.Put(Wehr("w1", "FF Musterstadt"));
+            return report;
+        };
+        var vm = Create();
+        vm.LinkInput = LinkA;
+        var running = vm.AddWehrCommand.ExecuteAsync(null);
+
+        vm.ReceiveSharedText(LinkB);
+        gate.SetResult(new SyncReport(0, 0, []));
+        await running;
+
+        Assert.Equal(LinkB, vm.LinkInput);
+        Assert.True(vm.IsQuelleSelected);
+    }
 }
