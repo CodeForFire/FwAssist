@@ -29,6 +29,8 @@ public sealed partial record NextcloudShareLink
     /// <summary>Upper bound for the link text, as accepted by <see cref="TryParse"/>.</summary>
     public const int MaxLinkLength = 2048;
 
+    private static readonly char[] Surrounding = ['<', '>', '(', ')', '[', ']', '"', '\'', '„', '“', ',', '.', ';'];
+
     public string Token { get; }
 
     /// <summary>The folder the share is read from, without leading or trailing <c>/</c>; empty for the share root.</summary>
@@ -75,6 +77,31 @@ public sealed partial record NextcloudShareLink
         var baseText = uri.GetLeftPart(UriPartial.Authority) + "/" + string.Concat(prefix.Select(s => s + "/"));
         link = new NextcloudShareLink(trimmed, new Uri(baseText), segments[tokenIndex], root, uri.Host);
         return true;
+    }
+
+    /// <summary>
+    /// Finds the first share link in a longer text, such as what another app shares: the text is
+    /// split at whitespace, a token has the quotes and brackets around it stripped, and the first
+    /// one <see cref="TryParse"/> accepts wins. Null text, or text over four times
+    /// <see cref="MaxLinkLength"/>, finds nothing and is not scanned.
+    /// </summary>
+    public static bool TryFind(string? text, [NotNullWhen(true)] out NextcloudShareLink? link)
+    {
+        link = null;
+        if (text is null || text.Length > MaxLinkLength * 4)
+        {
+            return false;
+        }
+
+        foreach (var token in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (TryParse(token.Trim(Surrounding), out link))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

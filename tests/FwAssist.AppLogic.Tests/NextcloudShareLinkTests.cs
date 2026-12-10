@@ -129,4 +129,55 @@ public sealed class NextcloudShareLinkTests
 
         Assert.False(link.IsSameShare(different));
     }
+
+    [Fact]
+    public void Link_is_found_inside_surrounding_text()
+    {
+        Assert.True(NextcloudShareLink.TryFind("Unterlagen der Wehr:\nhttps://cloud.example.org/s/AbCdEf123456789 Danke", out var link));
+
+        Assert.Equal("https://cloud.example.org/s/AbCdEf123456789", link.Text);
+    }
+
+    [Fact]
+    public void First_acceptable_link_wins()
+    {
+        Assert.True(NextcloudShareLink.TryFind(
+            "http://nope.example/s/AbCdEf123456789 https://a.example/s/AAAAAAAAAAAA https://b.example/s/BBBBBBBBBBBB", out var link));
+
+        Assert.Equal("a.example", link.Host);
+    }
+
+    [Theory]
+    [InlineData("<https://cloud.example.org/s/AbCdEf123456789>")]
+    [InlineData("(https://cloud.example.org/s/AbCdEf123456789).")]
+    [InlineData("\"https://cloud.example.org/s/AbCdEf123456789\",")]
+    [InlineData("„https://cloud.example.org/s/AbCdEf123456789“;")]
+    [InlineData("['https://cloud.example.org/s/AbCdEf123456789']")]
+    public void Quotes_and_brackets_around_a_link_are_stripped(string text)
+    {
+        Assert.True(NextcloudShareLink.TryFind(text, out var link));
+
+        Assert.Equal("https://cloud.example.org/s/AbCdEf123456789", link.Text);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("Treffpunkt 19 Uhr, https://example.org/f/12345")]
+    public void Text_without_a_share_link_finds_nothing(string? text)
+    {
+        Assert.False(NextcloudShareLink.TryFind(text, out var link));
+        Assert.Null(link);
+    }
+
+    [Fact]
+    public void Overlong_text_is_not_scanned()
+    {
+        var link = "https://cloud.example.org/s/AbCdEf123456789";
+        var padding = new string(' ', (NextcloudShareLink.MaxLinkLength * 4) - link.Length + 1);
+
+        Assert.False(NextcloudShareLink.TryFind(link + padding, out _));
+        Assert.True(NextcloudShareLink.TryFind(link + padding[1..], out _));
+    }
 }

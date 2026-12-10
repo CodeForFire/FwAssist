@@ -125,6 +125,31 @@ public sealed partial class ShellViewModel : ObservableObject
         }
     }
 
+    /// <summary>The longest shared text handed on.</summary>
+    public const int MaxSharedTextLength = 8192;
+
+    /// <summary>
+    /// Opens a helper because another app shared text with it, as from its tile on the home screen:
+    /// system Back returns to the overview. A helper that takes text gets it unless it is blank; a
+    /// text over <see cref="MaxSharedTextLength"/> is not handed on, the helper gets an empty one
+    /// to say it is unusable. An id no module claims lands on the home screen.
+    /// </summary>
+    public void OpenWithSharedText(string helperId, string? text)
+    {
+        ArgumentNullException.ThrowIfNull(helperId);
+        if (!TryShow(helperId))
+        {
+            GoHome();
+            return;
+        }
+
+        _openedFromLauncher = false;
+        if (Current is ISharedTextReceiver receiver && !string.IsNullOrWhiteSpace(text))
+        {
+            receiver.ReceiveSharedText(text.Length > MaxSharedTextLength ? string.Empty : text);
+        }
+    }
+
     /// <summary>
     /// Creates a helper's page without showing it, for a helper that has something running from
     /// before the process was killed. The page is the one <see cref="Open"/> shows later. An

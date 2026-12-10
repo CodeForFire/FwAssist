@@ -312,4 +312,59 @@ public class ShellViewModelTests
         Assert.Equal(1, _stoppuhr.Created);
         Assert.IsType<TestModule.Page>(shell.Current);
     }
+
+    [Fact]
+    public void Shared_text_opens_the_helper_and_hands_it_over()
+    {
+        var shell = Shell();
+
+        shell.OpenWithSharedText("stoppuhr", "Hier: https://cloud.example.org/s/AbCdEf123456789");
+
+        Assert.Equal("Stoppuhr", shell.Title);
+        var page = Assert.IsType<TestModule.Page>(shell.Current);
+        Assert.Equal(["Hier: https://cloud.example.org/s/AbCdEf123456789"], page.Received);
+    }
+
+    [Fact]
+    public void Shared_text_for_an_unknown_helper_lands_on_the_overview()
+    {
+        var shell = Shell();
+        shell.OpenFromLauncher("stoppuhr");
+
+        shell.OpenWithSharedText("removed-helper", "text");
+
+        Assert.True(shell.IsHome);
+    }
+
+    [Fact]
+    public void Overlong_shared_text_reaches_the_helper_as_empty()
+    {
+        var shell = Shell();
+
+        shell.OpenWithSharedText("stoppuhr", new string('x', ShellViewModel.MaxSharedTextLength + 1));
+
+        Assert.Equal([string.Empty], Assert.IsType<TestModule.Page>(shell.Current).Received);
+    }
+
+    [Fact]
+    public void Blank_shared_text_only_opens_the_helper()
+    {
+        var shell = Shell();
+
+        shell.OpenWithSharedText("stoppuhr", "  ");
+
+        Assert.Empty(Assert.IsType<TestModule.Page>(shell.Current).Received);
+    }
+
+    [Fact]
+    public void Back_after_a_share_returns_to_the_overview()
+    {
+        var shell = Shell();
+        shell.OpenFromLauncher("other");
+
+        shell.OpenWithSharedText("stoppuhr", "text");
+
+        Assert.True(shell.HandleSystemBack());
+        Assert.True(shell.IsHome);
+    }
 }

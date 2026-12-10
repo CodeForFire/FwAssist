@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Documents;
 using FwAssist.Core;
@@ -14,7 +15,7 @@ namespace FwAssist.Helpers.Dokumente;
 /// the copies are updated and a Wehr is removed. What the phone holds is the shelf's: no link is
 /// stored here, only which tab was open.
 /// </summary>
-public sealed partial class DokumenteViewModel : ObservableObject
+public sealed partial class DokumenteViewModel : ObservableObject, ISharedTextReceiver
 {
     private const string SeiteKey = DokumenteModule.HelperId + ".seite";
     private const long Megabyte = 1024 * 1024;
@@ -239,6 +240,29 @@ public sealed partial class DokumenteViewModel : ObservableObject
         else
         {
             Say("Keine App zum Öffnen dieser Datei gefunden.", isError: true);
+        }
+    }
+
+    /// <summary>
+    /// A link another app shared (the phone's camera read a Wehr's QR code): put in the field under
+    /// QUELLE for the member to confirm with HINZUFÜGEN. Nothing is added or downloaded here, and the
+    /// text is hostile input, so only a link <see cref="NextcloudShareLink"/> accepts is taken.
+    /// </summary>
+    public void ReceiveSharedText(string text)
+    {
+        if (!CanAddMore)
+        {
+            Say(CapText, isError: true);
+        }
+        else if (NextcloudShareLink.TryFind(text, out var link))
+        {
+            LinkInput = link.Text;
+            Seite = DokumenteSeite.Quelle;
+            Say("Link übernommen. Mit HINZUFÜGEN bestätigen.");
+        }
+        else
+        {
+            Say("Kein Dokumenten-Link einer Wehr.", isError: true);
         }
     }
 

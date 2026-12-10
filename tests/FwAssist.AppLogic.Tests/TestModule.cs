@@ -27,10 +27,14 @@ internal sealed class TestModule(string id, string title, HelperCategory? catego
         return new Page();
     }
 
-    /// <summary>The page this module's helper shows; counts how often the user came to it and left it.</summary>
-    internal sealed class Page : ObservableObject, IHelperPage
+    /// <summary>The page this module's helper shows; counts how often the user came to it and left it, and keeps the texts shared to it.</summary>
+    internal sealed class Page : ObservableObject, IHelperPage, ISharedTextReceiver
     {
         public int Entered { get; private set; }
+
+        public List<string> Received { get; } = [];
+
+        public void ReceiveSharedText(string text) => Received.Add(text);
 
         public int Left { get; private set; }
 

@@ -841,4 +841,87 @@ public class DokumenteViewModelTests
     {
         public override TimeZoneInfo LocalTimeZone => zone ?? TimeZoneInfo.Utc;
     }
+
+    [Fact]
+    public void Shared_link_fills_the_field_and_opens_quelle()
+    {
+        var vm = WithShare();
+        vm.Seite = DokumenteSeite.Dokumente;
+        vm.LinkInput = "alt";
+
+        vm.ReceiveSharedText("Unterlagen: <" + LinkB + ">");
+
+        Assert.Equal(LinkB, vm.LinkInput);
+        Assert.True(vm.IsQuelleSelected);
+        Assert.Equal("Link übernommen. Mit HINZUFÜGEN bestätigen.", vm.Status);
+        Assert.False(vm.IsError);
+        Assert.True(vm.HasNotice);
+        Assert.Contains("Link übernommen. Mit HINZUFÜGEN bestätigen.", _reader.Said);
+    }
+
+    [Fact]
+    public void Shared_link_adds_nothing_until_confirmed()
+    {
+        var vm = Create();
+
+        vm.ReceiveSharedText(LinkA);
+
+        Assert.Empty(_shelf.Added);
+        Assert.Equal(0, _shelf.SyncAllCalls);
+        Assert.False(vm.HasWehr);
+    }
+
+    [Fact]
+    public void Shared_text_without_a_link_is_an_error()
+    {
+        var vm = Create();
+        vm.LinkInput = "bleibt";
+
+        vm.ReceiveSharedText("Treffpunkt 19 Uhr");
+        Assert.Equal("Kein Dokumenten-Link einer Wehr.", vm.Status);
+        Assert.True(vm.IsError);
+        Assert.Equal("bleibt", vm.LinkInput);
+
+        vm.ReceiveSharedText(string.Empty);
+        Assert.Equal("Kein Dokumenten-Link einer Wehr.", vm.Status);
+        Assert.Equal("bleibt", vm.LinkInput);
+        Assert.Empty(_shelf.Added);
+    }
+
+    [Fact]
+    public void Shared_link_at_five_wehren_shows_the_cap()
+    {
+        for (var i = 1; i <= 5; i++)
+        {
+            _shelf.Put(Wehr("w" + i, "FF " + i));
+        }
+
+        var vm = Create();
+        vm.LinkInput = "bleibt";
+
+        vm.ReceiveSharedText(LinkB);
+
+        Assert.Equal(DokumenteViewModel.CapText, vm.Status);
+        Assert.True(vm.IsError);
+        Assert.Equal("bleibt", vm.LinkInput);
+    }
+
+    [Fact]
+    public async Task Shared_link_during_an_update_waits_in_the_field()
+    {
+        var vm = WithShare();
+        var gate = new TaskCompletionSource<ShelfSyncReport>();
+        _shelf.NextSyncAll = (_, _) => gate.Task;
+        var running = vm.SyncCommand.ExecuteAsync(null);
+
+        vm.ReceiveSharedText(LinkB);
+
+        Assert.True(vm.IsSyncing);
+        Assert.Equal(LinkB, vm.LinkInput);
+        Assert.True(vm.IsQuelleSelected);
+        Assert.Empty(_shelf.Added);
+
+        gate.SetResult(new ShelfSyncReport(0, 0, [], []));
+        await running;
+    }
 }
