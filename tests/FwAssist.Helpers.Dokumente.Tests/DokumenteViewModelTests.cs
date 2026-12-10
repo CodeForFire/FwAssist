@@ -261,7 +261,7 @@ public class DokumenteViewModelTests
 
         Assert.Equal("Atemschutz", vm.CurrentFolder);
         Assert.True(vm.CanGoUp);
-        Assert.Equal("◀ Übersicht", vm.UpText);
+        Assert.Equal("Übersicht", vm.UpText);
         Assert.Equal(["Plan.pdf"], vm.Documents.Select(d => d.Name));
         Assert.Equal("Atemschutz/Alt", Assert.Single(vm.Folders).Path);
         Assert.Equal("2 Dateien", vm.Folders[0].Detail);
@@ -269,7 +269,7 @@ public class DokumenteViewModelTests
         vm.OpenFolderCommand.Execute(vm.Folders[0]);
 
         Assert.Equal("Atemschutz/Alt", vm.CurrentFolder);
-        Assert.Equal("◀ Atemschutz", vm.UpText);
+        Assert.Equal("Atemschutz", vm.UpText);
         Assert.Equal(["X.pdf", "Z.pdf"], vm.Documents.Select(d => d.Name));
 
         vm.GoUpCommand.Execute(null);

@@ -26,8 +26,15 @@
     <!-- DOKUMENTE: the folder shown, files first, then the folders below it. -->
     <ScrollViewer x:Name="DokumenteScroller" Grid.Row="1" IsVisible="{Binding IsDokumenteSelected}">
       <StackPanel Spacing="8">
-        <Button x:Name="UpButton" Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                Content="{Binding UpText}" Command="{Binding GoUpCommand}" IsVisible="{Binding CanGoUp}" />
+        <Button x:Name="UpButton" Classes="entry" Command="{Binding GoUpCommand}" IsVisible="{Binding CanGoUp}">
+          <Grid ColumnDefinitions="Auto,12,*">
+            <PathIcon Grid.Column="0" Width="24" Height="24" VerticalAlignment="Center"
+                      Foreground="{DynamicResource TextSecondaryBrush}"
+                      Data="M15,4 L7,12 L15,20 L16.5,18.5 L10,12 L16.5,5.5 Z" />
+            <TextBlock Grid.Column="2" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"
+                       TextAlignment="Left" Text="{Binding UpText}" />
+          </Grid>
+        </Button>
         <TextBlock x:Name="EmptyHint" Classes="secondary" TextWrapping="Wrap"
                    Text="Noch keine Dokumente. Unter QUELLE den Link der Wehr eintragen."
                    IsVisible="{Binding StandText, Converter={x:Static ObjectConverters.IsNull}}" />

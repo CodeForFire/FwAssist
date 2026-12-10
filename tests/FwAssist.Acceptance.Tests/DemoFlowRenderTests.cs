@@ -1905,6 +1905,26 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
+    public void The_dokumente_quelle_shows_the_host_the_size_and_a_way_to_remove_the_share()
+    {
+        var phone = new PhoneRender();
+        phone.Documents.Current = new ShareIndex(
+            DemoShare,
+            new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+            [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)]);
+        var vm = OpenDokumente(phone);
+
+        ((RadioButton)Named(phone, "QuelleTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        Assert.True(vm.IsQuelleSelected);
+        Assert.Contains("Server: cloud.ff-musterstadt.example", VisibleTexts(phone.Window));
+        Assert.True(Named(phone, "RemoveButton").IsEffectivelyVisible);
+        Assert.True(Named(phone, "RemoveButton").Bounds.Height >= 48);
+        phone.Capture("28-dokumente-quelle-freigabe.png");
+    }
+
+    [AvaloniaFact]
     public void Every_dokumente_control_is_glove_sized()
     {
         var phone = new PhoneRender();
@@ -1912,7 +1932,10 @@ public class DemoFlowRenderTests
             DemoShare,
             new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
             [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)]);
-        _ = OpenDokumente(phone);
+        var vm = OpenDokumente(phone);
+        vm.OpenFolderCommand.Execute(Assert.Single(vm.Folders));
+        PhoneRender.Settle();
+        Assert.True(Named(phone, "UpButton").IsEffectivelyVisible);
 
         foreach (var name in new[] { "DokumenteTab", "QuelleTab", "RefreshButton" })
         {

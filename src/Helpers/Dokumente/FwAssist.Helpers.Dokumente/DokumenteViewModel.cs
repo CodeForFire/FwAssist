@@ -110,13 +110,13 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
     public bool CanGoUp => CurrentFolder.Length > 0;
 
-    /// <summary>"◀ Übersicht" at the first level, else "◀ " and the folder above.</summary>
+    /// <summary>"Übersicht" at the first level, else the folder above; the view draws the arrow.</summary>
     public string UpText
     {
         get
         {
             var parent = ParentOf(CurrentFolder);
-            return "◀ " + (parent.Length == 0 ? "Übersicht" : LastSegment(parent));
+            return parent.Length == 0 ? "Übersicht" : LastSegment(parent);
         }
     }
 
