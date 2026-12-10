@@ -37,7 +37,7 @@
         </Button>
         <TextBlock x:Name="EmptyHint" Classes="secondary" TextWrapping="Wrap"
                    Text="Noch keine Dokumente. Unter QUELLE den Link der Wehr eintragen."
-                   IsVisible="{Binding StandText, Converter={x:Static ObjectConverters.IsNull}}" />
+                   IsVisible="{Binding !HasShare}" />
         <ItemsControl x:Name="DocumentRows" ItemsSource="{Binding Documents}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:DocumentRow">

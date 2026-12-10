@@ -231,7 +231,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
             return;
         }
 
-        if (_link is not null && !string.Equals(_link.Text, link.Text, StringComparison.Ordinal))
+        if (_link is not null && !_link.IsSameShare(link))
         {
             _replacement = link;
             ConfirmingReplace = true;
@@ -269,13 +269,22 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
     private bool CanConfirmRemove => ConfirmingRemove && !IsSyncing;
 
-    /// <summary>The second tap: deletes the copy and forgets the link.</summary>
+    /// <summary>The second tap: deletes the copy and forgets the link. A failure keeps the link.</summary>
     [RelayCommand(CanExecute = nameof(CanConfirmRemove))]
     private void ConfirmRemove()
     {
         ConfirmingRemove = false;
         CancelReplace();
-        _library.Remove();
+        try
+        {
+            _library.Remove();
+        }
+        catch (ShareException e)
+        {
+            Say(e.Message, isError: true);
+            return;
+        }
+
         _settings.Set(LinkKey, string.Empty);
         _link = null;
         LinkInput = null;
@@ -318,7 +327,8 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
         // A share already on the phone stays the shown one until the new one arrived; a first link is
         // kept at once, so a failed first attempt can be retried with AKTUALISIEREN.
-        var replacing = _library.Current is { } held && !string.Equals(held.Link, link.Text, StringComparison.Ordinal);
+        var replacing = _library.Current is { } held
+            && !(NextcloudShareLink.TryParse(held.Link, out var heldLink) && heldLink.IsSameShare(link));
         if (!replacing)
         {
             SetLink(link);
@@ -332,6 +342,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         {
             var report = await _library.SyncAsync(link, new SyncProgressReport(ReportProgress), cancel.Token);
             SetLink(link);
+            LinkInput = null;
             Say(Describe(report));
             Seite = DokumenteSeite.Dokumente;
         }
@@ -375,7 +386,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         }
 
         return report.Skipped.Count > 0
-            ? $"{text} Zu groß und übersprungen: {string.Join(", ", report.Skipped.Select(LastSegment))}."
+            ? $"{text} Übersprungen: {string.Join(", ", report.Skipped.Select(LastSegment))}."
             : text;
     }
 

@@ -34,6 +34,6 @@ public sealed class DokumenteModule : IHelperModule
             services.DocumentViewer,
             services.DeviceOnlySettings ?? new InMemoryHelperSettings(),
             services.ScreenReader,
-            TimeProvider.System);
+            services.Time);
     }
 }

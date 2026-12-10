@@ -13,6 +13,9 @@ internal sealed class FakeTimeProvider : TimeProvider
     public FakeTimeProvider(DateTimeOffset? start = null) =>
         _now = start ?? new DateTimeOffset(2026, 11, 3, 14, 0, 0, TimeSpan.Zero);
 
+    // A fixed zone, so what a test or a screenshot shows does not depend on the machine.
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
     public override DateTimeOffset GetUtcNow() => _now;

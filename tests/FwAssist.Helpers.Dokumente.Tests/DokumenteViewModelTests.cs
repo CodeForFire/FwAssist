@@ -1,3 +1,4 @@
+using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Documents;
 using FwAssist.Testing;
@@ -78,6 +79,7 @@ public class DokumenteViewModelTests
         Assert.True(vm.HasShare);
         Assert.Equal("cloud.example.de", vm.Host);
         Assert.False(vm.IsSyncing);
+        Assert.Null(vm.LinkInput);
     }
 
     [Fact]
@@ -347,7 +349,7 @@ public class DokumenteViewModelTests
 
         await vm.SyncCommand.ExecuteAsync(null);
 
-        Assert.Equal("1 Datei geladen. Zu groß und übersprungen: Video.mp4, Gross.zip.", vm.Status);
+        Assert.Equal("1 Datei geladen. Übersprungen: Video.mp4, Gross.zip.", vm.Status);
         Assert.False(vm.IsError);
     }
 
@@ -574,6 +576,50 @@ public class DokumenteViewModelTests
         _library.RaiseChanged();
 
         Assert.Equal(2, vm.Documents.Count);
+    }
+
+    [Fact]
+    public async Task Same_share_under_another_link_text_only_updates()
+    {
+        const string sameShare = "https://cloud.example.de/index.php/s/AAAAAAAAAAAAAAA/";
+        var vm = WithShare(Doc("Hinweis.pdf"));
+        vm.LinkInput = sameShare;
+
+        await vm.ApplyLinkCommand.ExecuteAsync(null);
+
+        Assert.False(vm.ConfirmingReplace);
+        Assert.Equal(sameShare, Assert.Single(_library.Synced).Text);
+        Assert.Equal(sameShare, _settings.Get("dokumente.link"));
+        Assert.False(vm.IsError);
+    }
+
+    [Fact]
+    public void Failed_remove_says_so_and_keeps_the_link()
+    {
+        var vm = WithShare(Doc("Hinweis.pdf"));
+        _library.RemoveFailure = new ShareException("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.");
+        vm.RemoveCommand.Execute(null);
+
+        vm.ConfirmRemoveCommand.Execute(null);
+
+        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", vm.Status);
+        Assert.True(vm.IsError);
+        Assert.True(vm.HasShare);
+        Assert.Equal(LinkA, _settings.Get("dokumente.link"));
+        Assert.False(vm.ConfirmingRemove);
+    }
+
+    [Fact]
+    public void The_module_reads_dates_through_the_services_clock()
+    {
+        var zone = TimeZoneInfo.CreateCustomTimeZone("plus2", TimeSpan.FromHours(2), "plus2", "plus2");
+        _settings.Set("dokumente.link", LinkA);
+        _library.Current = Index(Doc("a.pdf"));
+        var services = new HelperServices(new UtcTime(zone), new ManualTicker(), DeviceOnlySettings: _settings, Documents: _library, DocumentViewer: _viewer);
+
+        var vm = Assert.IsType<DokumenteViewModel>(new DokumenteModule().CreateViewModel(services));
+
+        Assert.Equal("Stand: 03.12.2026 16:20", vm.StandText);
     }
 
     private sealed class UtcTime(TimeZoneInfo? zone = null) : TimeProvider

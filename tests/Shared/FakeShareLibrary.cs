@@ -5,7 +5,7 @@ using FwAssist.AppLogic.Services.Documents;
 namespace FwAssist.Testing;
 
 /// <summary>An <see cref="IShareLibrary"/> held in memory; <see cref="NextSync"/> scripts the next sync.</summary>
-[SuppressMessage("Performance", "CA1812", Justification = "Shared into several test projects; the Dokumente view model tests that construct it follow in the next change.")]
+[SuppressMessage("Performance", "CA1812", Justification = "AppLogic.Tests compiles every Shared file without using this one.")]
 internal sealed class FakeShareLibrary : IShareLibrary
 {
     private readonly List<NextcloudShareLink> _synced = [];
@@ -21,6 +21,9 @@ internal sealed class FakeShareLibrary : IShareLibrary
     public IReadOnlyList<NextcloudShareLink> Synced => _synced;
 
     public int Removed { get; private set; }
+
+    /// <summary>Thrown by <see cref="Remove"/> instead of removing anything; null removes.</summary>
+    public ShareException? RemoveFailure { get; set; }
 
     public async Task<SyncReport> SyncAsync(NextcloudShareLink link, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
     {
@@ -38,6 +41,11 @@ internal sealed class FakeShareLibrary : IShareLibrary
 
     public void Remove()
     {
+        if (RemoveFailure is { } failure)
+        {
+            throw failure;
+        }
+
         Removed++;
         Current = null;
         RaiseChanged();
