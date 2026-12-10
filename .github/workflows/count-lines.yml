@@ -1,0 +1,164 @@
+name: Count and Compare Lines of Code
+
+# release.yml publishes its releases with GITHUB_TOKEN, and GitHub starts no workflow from an
+# event that token caused, so it calls this one through workflow_call. The release trigger
+# covers a release published by hand.
+on:
+  release:
+    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: The release tag to report on.
+        required: true
+        type: string
+  workflow_dispatch:
+
+permissions: {}
+
+# One group per release: a shared group keeps only one pending run, so a third release would
+# cancel the second one's report. A manual run has no tag and groups by its ref.
+concurrency:
+  group: release-loc-${{ inputs.tag || github.event.release.tag_name || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  count-lines:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload the reports to the release
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install cloc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cloc
+
+      - name: Analyze all published stable releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Called from release.yml, the event is that workflow's tag push; the tag comes as input.
+          EVENT_NAME: ${{ inputs.tag && 'release' || github.event_name }}
+          EVENT_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv
+          import json
+          import os
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          def run(*args, **kwargs):
+              return subprocess.run(args, check=True, text=True, **kwargs)
+
+          api = run(
+              'gh', 'api', '--paginate',
+              f'repos/{os.environ["GITHUB_REPOSITORY"]}/releases?per_page=100',
+              '--jq', '.[] | @json', capture_output=True
+          )
+          releases = [json.loads(line) for line in api.stdout.splitlines() if line.strip()]
+          releases = [r for r in releases if not r['draft'] and not r['prerelease'] and r.get('published_at')]
+          releases.sort(key=lambda r: (r['published_at'], r['id']))
+
+          if not releases:
+              raise SystemExit('No published stable releases found.')
+
+          event_tag = os.environ.get('EVENT_TAG', '')
+          if os.environ['EVENT_NAME'] == 'release' and event_tag not in {r['tag_name'] for r in releases}:
+              print('This release is a prerelease; no stable-release analysis needed.')
+              raise SystemExit(0)
+
+          results = []
+          language_rows = []
+          current_report = None
+          current_text = None
+
+          for release in releases:
+              tag = release['tag_name']
+              print(f'Counting {tag}', flush=True)
+              with tempfile.TemporaryDirectory() as directory:
+                  archive = subprocess.Popen(['git', 'archive', '--format=tar', tag], stdout=subprocess.PIPE)
+                  extraction = subprocess.run(['tar', '-xf', '-', '-C', directory], stdin=archive.stdout)
+                  archive.stdout.close()
+                  if archive.wait() != 0 or extraction.returncode != 0:
+                      raise RuntimeError(f'Cannot extract release tag: {tag}')
+                  report = json.loads(run('cloc', directory, '--json', capture_output=True).stdout)
+                  text = run('cloc', directory, capture_output=True).stdout
+
+              total = report.get('SUM', {}).get('code', 0)
+              prior = results[-1] if results else None
+              delta = total - prior['code'] if prior else None
+              percent = (100 * delta / prior['code']) if prior and prior['code'] else None
+              results.append({
+                  'release': tag, 'published_at': release['published_at'],
+                  'previous_release': prior['release'] if prior else '',
+                  'code': total, 'delta': delta, 'percent': percent
+              })
+              for language, metrics in report.items():
+                  if language not in ('header', 'SUM') and isinstance(metrics, dict):
+                      language_rows.append({
+                          'release': tag, 'language': language,
+                          'files': metrics.get('nFiles', 0),
+                          'blank': metrics.get('blank', 0),
+                          'comment': metrics.get('comment', 0),
+                          'code': metrics.get('code', 0)
+                      })
+              if tag == event_tag or (os.environ['EVENT_NAME'] != 'release' and release is releases[-1]):
+                  current_report, current_text = report, text
+
+          def write_csv(path, fields, rows):
+              with open(path, 'w', newline='', encoding='utf-8') as f:
+                  writer = csv.DictWriter(f, fieldnames=fields)
+                  writer.writeheader()
+                  writer.writerows(rows)
+
+          history = [{**r, 'delta': '' if r['delta'] is None else r['delta'],
+                      'percent': '' if r['percent'] is None else round(r['percent'], 2)} for r in results]
+          write_csv('loc-history.csv', ['release', 'published_at', 'previous_release', 'code', 'delta', 'percent'], history)
+          write_csv('loc-languages.csv', ['release', 'language', 'files', 'blank', 'comment', 'code'], language_rows)
+
+          selected_tag = event_tag if os.environ['EVENT_NAME'] == 'release' else results[-1]['release']
+          selected_index = next(i for i, r in enumerate(results) if r['release'] == selected_tag)
+          selected = results[selected_index]
+          previous = results[selected_index - 1] if selected_index else None
+
+          def value(v):
+              return '-' if v is None else str(v)
+
+          lines = ['# Lines of Code', '', f'Current release: **{selected_tag}**', '',
+                   '## Current release comparison', '',
+                   '| Metric | Previous | Current | Change |', '|---|---:|---:|---:|',
+                   f'| Code lines | {value(previous["code"] if previous else None)} | {selected["code"]} | {value(selected["delta"])} |',
+                   f'| Change (%) | - | - | {value(round(selected["percent"], 2) if selected["percent"] is not None else None)} |',
+                   '', '## Complete stable-release history', '',
+                   '| Release | Published (UTC) | Code lines | Delta | Change (%) |',
+                   '|---|---|---:|---:|---:|']
+          for r in results:
+              safe_tag = r["release"].replace("|", "&#124;")
+              lines.append(f'| {safe_tag} | {r["published_at"]} | {r["code"]} | {value(r["delta"])} | {value(round(r["percent"], 2) if r["percent"] is not None else None)} |')
+          lines += ['', 'Note: LOC counts tracked source files in each release tag, including any generated code unless excluded.']
+          Path('loc-history.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          Path('loc-report.json').write_text(json.dumps(current_report, indent=2) + '\n', encoding='utf-8')
+          Path('loc-report.txt').write_text(current_text, encoding='utf-8')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
+              f.write('\n'.join(lines) + '\n')
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as f:
+              f.write(f'REPORT_TAG={selected_tag}\n')
+          PY
+
+      - name: Upload reports to release
+        if: env.REPORT_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$REPORT_TAG" \
+            loc-report.json loc-report.txt \
+            loc-history.csv loc-languages.csv loc-history.md \
+            --clobber
