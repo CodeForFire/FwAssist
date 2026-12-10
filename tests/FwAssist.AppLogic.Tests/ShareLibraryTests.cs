@@ -245,7 +245,7 @@ public sealed class ShareLibraryTests : IDisposable
     private readonly List<string> _gets = [];
     private readonly HashSet<string> _failing = [];
 
-    private static Remote Text(string etag, string body) => new(etag, () => new StringContent(body));
+    private static Remote Text(string etag, string body) => new(etag, () => new StringContent(body), Encoding.UTF8.GetByteCount(body));
 
     // A flat share served from _shares; every GET is recorded in _gets.
     private void Serve()
@@ -325,7 +325,7 @@ public sealed class ShareLibraryTests : IDisposable
 
         Assert.Empty(_gets);
         Assert.Equal(0, report.Downloaded);
-        Assert.Single(library.Current!.Documents);
+        Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents);
     }
 
     [Fact]
@@ -621,6 +621,82 @@ public sealed class ShareLibraryTests : IDisposable
         await library.SyncAsync(Link());
 
         Assert.Equal(DateTimeOffset.MinValue, library.Current!.Documents.Single().Modified);
+    }
+
+    [Fact]
+    public async Task Body_longer_than_its_listed_size_is_skipped()
+    {
+        ShareA["Lang.pdf"] = new("l", () => new UnknownLengthContent(Encoding.UTF8.GetBytes("123456")), 5);
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+
+        var report = await Library().SyncAsync(Link());
+
+        Assert.Equal("Lang.pdf", Assert.Single(report.Skipped));
+        Assert.Equal(1, report.Downloaded);
+        Assert.Equal(2, RootFiles().Length);
+    }
+
+    [Fact]
+    public async Task Content_length_different_from_the_listing_is_skipped()
+    {
+        ShareA["Kurz.pdf"] = new("k", () => new StringContent("123"), 5);
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+
+        var report = await Library().SyncAsync(Link());
+
+        Assert.Equal("Kurz.pdf", Assert.Single(report.Skipped));
+        Assert.Equal(2, RootFiles().Length);
+    }
+
+    [Fact]
+    public async Task Bytes_received_beyond_the_total_cap_abort_the_sync()
+    {
+        ShareA["A.pdf"] = new("a", () => new UnknownLengthContent(Encoding.UTF8.GetBytes("123456")), 5);
+        ShareA["B.pdf"] = new("b", () => new StringContent("12345"), 5);
+        Serve();
+        var library = new ShareLibrary(_http, _root, _time, 1000, 10);
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
+
+        Assert.Equal("Die Freigabe ist zu groß für das Telefon.", e.Message);
+        Assert.Null(library.Current);
+        Assert.Empty(RootFiles());
+    }
+
+    [Fact]
+    public async Task Changed_file_gets_a_new_name_and_the_old_one_stays_until_the_index_is_written()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        var before = library.Current;
+        ShareA["Plan.pdf"] = Text("b", "plan 2");
+
+        // A directory where the index is staged makes the index write fail after the files moved.
+        Directory.CreateDirectory(Path.Join(_root, "index.json.tmp"));
+        await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
+
+        AssertSameIndex(before, library.Current);
+        var reopened = Library();
+        AssertSameIndex(before, reopened.Current);
+        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(reopened.PathOf(Assert.Single(reopened.Current!.Documents))));
+    }
+
+    [Fact]
+    public async Task Failed_remove_surfaces_as_ShareException()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        System.IO.File.Delete(Path.Join(_root, "index.json"));
+        Directory.CreateDirectory(Path.Join(_root, "index.json"));
+        Directory.CreateDirectory(Path.Join(_root, new string('a', 64)));
+
+        Assert.Throws<ShareException>(library.Remove);
     }
 
     private sealed class EndlessContent : HttpContent

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -9,6 +10,7 @@ public sealed partial class ShareLibrary
 {
     private const string IndexName = "index.json";
     private const string TempSuffix = ".tmp";
+    private const string TooBig = "Die Freigabe ist zu groß für das Telefon.";
     private const string DiskError = "Die Dokumente konnten nicht auf dem Telefon gespeichert werden.";
 
     private ShareIndex? _current;
@@ -33,6 +35,7 @@ public sealed partial class ShareLibrary
     }
 
     /// <inheritdoc />
+    /// <exception cref="OperationCanceledException">The caller cancelled; the previous copy is kept.</exception>
     /// <remarks>
     /// Not safe to run twice at once: the two runs would share the same <c>.tmp</c> names. The view
     /// model starts one sync at a time and disables the button meanwhile.
@@ -87,12 +90,28 @@ public sealed partial class ShareLibrary
     /// <inheritdoc />
     public void Remove()
     {
-        if (Directory.Exists(_root))
+        try
         {
-            foreach (var path in Directory.EnumerateFiles(_root).Where(p => IsOwned(Path.GetFileName(p))))
+            if (Directory.Exists(_root))
             {
-                File.Delete(path);
+                // The index goes first: a crash half way leaves files nobody lists, never an index
+                // that lists files which are gone.
+                File.Delete(ResolveInRoot(IndexName));
+                _current = null;
+                _loaded = true;
+                foreach (var path in Directory.EnumerateFiles(_root).Where(p => IsOwned(Path.GetFileName(p))))
+                {
+                    File.Delete(path);
+                }
             }
+        }
+        catch (IOException e)
+        {
+            throw new ShareException(DiskError, e);
+        }
+        catch (UnauthorizedAccessException e)
+        {
+            throw new ShareException(DiskError, e);
         }
 
         _current = null;
@@ -111,7 +130,7 @@ public sealed partial class ShareLibrary
         var wanted = new List<ShareEntry>();
         foreach (var entry in entries)
         {
-            if (entry.Size > MaxFileBytes)
+            if (entry.Size > _maxFileBytes)
             {
                 skipped.Add(entry.Path);
             }
@@ -121,9 +140,9 @@ public sealed partial class ShareLibrary
             }
         }
 
-        if (wanted.Sum(e => e.Size) > MaxTotalBytes)
+        if (wanted.Sum(e => e.Size) > _maxTotalBytes)
         {
-            throw new ShareException("Die Freigabe ist zu groß für das Telefon.");
+            throw new ShareException(TooBig);
         }
 
         Directory.CreateDirectory(_root);
@@ -141,7 +160,7 @@ public sealed partial class ShareLibrary
         var downloads = new List<(ShareEntry Entry, string Local)>();
         foreach (var entry in wanted)
         {
-            var local = LocalName(entry);
+            var local = LocalName(link, entry);
             if (kept.TryGetValue(entry.Path, out var existing) && IsUpToDate(existing, entry, local))
             {
                 result[entry.Path] = ToDocument(entry, local);
@@ -155,6 +174,7 @@ public sealed partial class ShareLibrary
         // Every download lands in a .tmp next to its final name. Until the index is written the
         // final names, and so the old copy, are untouched; a failure deletes the .tmp files again.
         var temps = new List<string>();
+        long received = 0;
         var committed = false;
         try
         {
@@ -165,7 +185,14 @@ public sealed partial class ShareLibrary
             {
                 var temp = ResolveInRoot(local + TempSuffix);
                 temps.Add(temp);
-                if (await DownloadAsync(endpoint, entry, temp, cancellationToken))
+                var (complete, bytes) = await DownloadAsync(endpoint, entry, temp, cancellationToken);
+                received += bytes;
+                if (received > _maxTotalBytes)
+                {
+                    throw new ShareException(TooBig);
+                }
+
+                if (complete)
                 {
                     done.Add((entry, local, temp));
                 }
@@ -218,8 +245,9 @@ public sealed partial class ShareLibrary
     private static SharedDocument ToDocument(ShareEntry entry, string local) =>
         new(entry.Path, entry.Name, entry.Size, entry.Modified, entry.ETag, local);
 
-    // false: the file is over the cap, by its header or by the bytes that actually arrived.
-    private async Task<bool> DownloadAsync(Endpoint endpoint, ShareEntry entry, string tempPath, CancellationToken cancellationToken)
+    // complete is false when the body does not match the listing: announced or streamed longer or
+    // shorter than the listed size. Bytes counts what was received, for the running total.
+    private async Task<(bool Complete, long Bytes)> DownloadAsync(Endpoint endpoint, ShareEntry entry, string tempPath, CancellationToken cancellationToken)
     {
         var uri = new Uri(endpoint.Root, Escape(entry.Path));
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
@@ -235,9 +263,9 @@ public sealed partial class ShareLibrary
             throw new ShareException($"Der Server antwortet mit einem Fehler (HTTP {(int)response.StatusCode}).");
         }
 
-        if (response.Content.Headers.ContentLength > MaxFileBytes)
+        if (response.Content.Headers.ContentLength is { } announced && announced != entry.Size)
         {
-            return false;
+            return (false, 0);
         }
 
         await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
@@ -248,24 +276,26 @@ public sealed partial class ShareLibrary
         while ((n = await body.ReadAsync(chunk, cancellationToken)) > 0)
         {
             read += n;
-            if (read > MaxFileBytes)
+            if (read > entry.Size)
             {
-                return false;
+                return (false, read);
             }
 
             await file.WriteAsync(chunk.AsMemory(0, n), cancellationToken);
         }
 
-        return true;
+        return (read == entry.Size, read);
     }
 
-    private static string LocalName(ShareEntry entry)
+    // The name is a hash of token, path and ETag: an unchanged file keeps its name, a changed file or
+    // another share gets a new one, so a move never overwrites what the current index uses.
+    [SuppressMessage("Globalization", "CA1308", Justification = "A file extension is kept lower-case to match the local name pattern; it is not a security comparison.")]
+    private static string LocalName(NextcloudShareLink link, ShareEntry entry)
     {
-        var name = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(entry.Path)));
+        var name = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(link.Token + "\n" + entry.Path + "\n" + entry.ETag)));
         var extension = Path.GetExtension(entry.Name).TrimStart('.');
 
-        // The pattern admits ASCII letters and digits only, so lower-casing per char is exact.
-        return ExtensionPattern().IsMatch(extension) ? name + "." + string.Concat(extension.Select(char.ToLowerInvariant)) : name;
+        return ExtensionPattern().IsMatch(extension) ? name + "." + extension.ToLowerInvariant() : name;
     }
 
     // Every path the library touches is built from a name it made itself, and still checked.
@@ -296,13 +326,24 @@ public sealed partial class ShareLibrary
     // never documents, and the next sync tries again.
     private void DeleteLeftovers(HashSet<string> referenced)
     {
-        foreach (var path in Directory.EnumerateFiles(_root))
+        try
         {
-            var name = Path.GetFileName(path);
-            if (IsOwned(name) && name != IndexName && !referenced.Contains(name))
+            foreach (var path in Directory.EnumerateFiles(_root))
             {
-                TryDelete(path);
+                var name = Path.GetFileName(path);
+                if (IsOwned(name) && name != IndexName && !referenced.Contains(name))
+                {
+                    TryDelete(path);
+                }
             }
+        }
+        catch (IOException)
+        {
+            // The index is written; what is left over only costs space and the next sync retries.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Same as above.
         }
     }
 
@@ -328,7 +369,7 @@ public sealed partial class ShareLibrary
         {
             if (new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName)).TryRead(out var index) &&
                 index.Documents is not null && index.Link is not null &&
-                index.Documents.All(d => d is not null && d.LocalFile is not null && LocalFilePattern().IsMatch(d.LocalFile)))
+                index.Documents.All(d => d is not null && !string.IsNullOrEmpty(d.Path) && !string.IsNullOrEmpty(d.Name) && d.LocalFile is not null && LocalFilePattern().IsMatch(d.LocalFile)))
             {
                 return index;
             }

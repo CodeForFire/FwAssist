@@ -39,6 +39,16 @@ public sealed partial class ShareLibrary : IShareLibrary
     private readonly HttpClient _http;
     private readonly string _root;
     private readonly TimeProvider _time;
+    private readonly long _maxFileBytes = MaxFileBytes;
+    private readonly long _maxTotalBytes = MaxTotalBytes;
+
+    /// <summary>For tests: smaller caps than the real ones, so a cap can be hit without a gigabyte.</summary>
+    internal ShareLibrary(HttpClient http, string root, TimeProvider time, long maxFileBytes, long maxTotalBytes)
+        : this(http, root, time)
+    {
+        _maxFileBytes = maxFileBytes;
+        _maxTotalBytes = maxTotalBytes;
+    }
 
     public ShareLibrary(HttpClient http, string root, TimeProvider time)
     {
