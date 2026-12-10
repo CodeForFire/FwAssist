@@ -809,6 +809,34 @@ public class DokumenteViewModelTests
         Assert.Equal("Einsatzunterlagen · a.example (2) hinzugefügt.", vm.Status);
     }
 
+    [Fact]
+    public void At_five_wehren_no_further_one_can_be_added()
+    {
+        for (var i = 1; i <= 4; i++)
+        {
+            _shelf.Put(Wehr("w" + i, "FF " + i));
+        }
+
+        var vm = Create();
+        Assert.True(vm.CanAddMore);
+
+        _shelf.Put(Wehr("w5", "FF 5"));
+
+        Assert.False(vm.CanAddMore);
+        Assert.Equal("Höchstens 5 Wehren. Zum Wechseln eine entfernen.", DokumenteViewModel.CapText);
+    }
+
+    [Fact]
+    public void An_unexpected_remove_failure_shows_the_shelfs_disk_message()
+    {
+        _shelf.RemoveFailure = new InvalidOperationException("boom");
+        var vm = WithShare(Doc("a.pdf"));
+
+        vm.ConfirmRemoveCommand.Execute(vm.Sources[0]);
+
+        Assert.Equal(ShareLibrary.DiskError, vm.Status);
+    }
+
     private sealed class UtcTime(TimeZoneInfo? zone = null) : TimeProvider
     {
         public override TimeZoneInfo LocalTimeZone => zone ?? TimeZoneInfo.Utc;

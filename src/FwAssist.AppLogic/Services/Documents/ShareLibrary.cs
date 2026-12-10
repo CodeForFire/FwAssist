@@ -29,6 +29,9 @@ public sealed partial class ShareLibrary
     /// <summary>Largest sum of all files of a share.</summary>
     public const long MaxTotalBytes = 1_073_741_824;
 
+    /// <summary>What any failure of the phone's own storage says on screen.</summary>
+    public const string DiskError = "Die Dokumente konnten nicht auf dem Telefon gespeichert werden.";
+
     internal const string NotFoundMessage = "Freigabe nicht gefunden – ist der Link noch gültig?";
 
     private const string NoConnection = "Keine Verbindung zum Server. Internetverbindung prüfen.";

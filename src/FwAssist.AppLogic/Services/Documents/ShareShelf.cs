@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using FwAssist.Core;
 
 namespace FwAssist.AppLogic.Services.Documents;
 
@@ -16,7 +17,8 @@ public sealed partial class ShareShelf : IShareShelf
     public const int MaxWehren = 5;
 
     private const string AlreadyThere = "Diese Wehr ist schon eingetragen.";
-    private const string TooManyWehren = "Mehr als 5 Wehren werden nicht unterstützt.";
+
+    private static readonly string TooManyWehren = $"Mehr als {Formatting.Number(MaxWehren)} Wehren werden nicht unterstützt.";
 
     private readonly HttpClient _http;
     private readonly string _root;

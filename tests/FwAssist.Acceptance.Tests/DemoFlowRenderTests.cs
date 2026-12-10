@@ -1973,6 +1973,29 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
+    public void At_five_wehren_the_quelle_says_to_remove_one_instead_of_offering_the_field()
+    {
+        var phone = new PhoneRender();
+        for (var i = 1; i <= 5; i++)
+        {
+            phone.Documents.Put(new ShelfWehr("w" + i, new ShareIndex(
+                DemoShare + i,
+                "FF Wehr " + i,
+                new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+                [DemoDocument("Alarmplan.pdf", 90_112, 2)])));
+        }
+
+        OpenDokumente(phone);
+        ((RadioButton)Named(phone, "QuelleTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        Assert.False(Named(phone, "LinkField").IsEffectivelyVisible);
+        Assert.False(Named(phone, "AddWehr").IsEffectivelyVisible);
+        Assert.True(Named(phone, "CapHint").IsEffectivelyVisible);
+        Assert.Contains("Höchstens 5 Wehren. Zum Wechseln eine entfernen.", VisibleTexts(phone.Window));
+    }
+
+    [AvaloniaFact]
     public void Every_dokumente_control_is_glove_sized()
     {
         var phone = new PhoneRender();

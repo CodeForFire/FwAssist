@@ -18,7 +18,6 @@ public sealed partial class DokumenteViewModel : ObservableObject
 {
     private const string SeiteKey = DokumenteModule.HelperId + ".seite";
     private const long Megabyte = 1024 * 1024;
-    private const string DiskError = "Die Dokumente konnten nicht auf dem Telefon gespeichert werden.";
 
     private readonly IShareShelf _shelf;
     private readonly IDocumentViewer _viewer;
@@ -90,6 +89,12 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
     /// <summary>DOKUMENTE lists the Wehren rather than a folder: there are two or more and none is open.</summary>
     public bool ShowsWehren => _shelf.Wehren.Count >= 2 && _openWehrId is null;
+
+    /// <summary>Another Wehr fits: fewer than <see cref="ShareShelf.MaxWehren"/> are on the phone.</summary>
+    public bool CanAddMore => _shelf.Wehren.Count < ShareShelf.MaxWehren;
+
+    /// <summary>Shown instead of the link field once no further Wehr fits.</summary>
+    public static string CapText { get; } = $"Höchstens {Formatting.Number(ShareShelf.MaxWehren)} Wehren. Zum Wechseln eine entfernen.";
 
     /// <summary>The label of the link field: the first Wehr is "deiner", every further one "einer weiteren".</summary>
     public string LinkLabel => HasWehr ? "LINK EINER WEITEREN WEHR" : "LINK DEINER WEHR";
@@ -314,7 +319,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         catch (Exception e) when (e is not OperationCanceledException)
         {
             // Whatever else the shelf throws, the command ends in a status, never in a crash.
-            error = DiskError;
+            error = ShareLibrary.DiskError;
         }
 
         if (!HasWehr)
@@ -387,7 +392,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         catch (Exception e) when (e is not OperationCanceledException)
         {
             // Whatever else the shelf throws, the command ends in a status, never in a crash.
-            Say(DiskError, isError: true);
+            Say(ShareLibrary.DiskError, isError: true);
         }
         finally
         {
@@ -494,6 +499,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         OnPropertyChanged(nameof(HasWehr));
         OnPropertyChanged(nameof(ShowsWehren));
         OnPropertyChanged(nameof(LinkLabel));
+        OnPropertyChanged(nameof(CanAddMore));
         OnPropertyChanged(nameof(StandText));
         OnPropertyChanged(nameof(CanGoUp));
         OnPropertyChanged(nameof(UpText));

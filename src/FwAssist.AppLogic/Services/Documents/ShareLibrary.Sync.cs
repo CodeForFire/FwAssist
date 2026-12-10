@@ -14,7 +14,6 @@ public sealed partial class ShareLibrary
     private const string TempSuffix = ".tmp";
     private const string TooBig = "Die Freigabe ist zu groß für das Telefon.";
     private const string TooBigTogether = "Zusammen mit den anderen Wehren ist das zu viel für das Telefon (höchstens 1 GB).";
-    internal const string DiskError = "Die Dokumente konnten nicht auf dem Telefon gespeichert werden.";
 
     private ShareIndex? _current;
     private bool _loaded;
