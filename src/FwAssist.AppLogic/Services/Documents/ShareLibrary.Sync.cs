@@ -210,10 +210,10 @@ public sealed partial class ShareLibrary
 
             foreach (var (entry, local, temp) in done)
             {
-                if (live.Contains(local))
+                if (live.Contains(local) && File.Exists(ResolveInRoot(local)))
                 {
                     // Names carry the ETag (or the sync's start time), so a live name is only ever
-                    // this run's identical content. Anything else must not replace the live copy.
+                    // this run's identical content. A live name whose file is gone protects nothing. Anything else must not replace the live copy.
                     throw new ShareException(DiskError);
                 }
 

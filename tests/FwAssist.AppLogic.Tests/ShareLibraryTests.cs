@@ -705,6 +705,22 @@ public sealed class ShareLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task Missing_local_file_is_downloaded_again()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        var path = library.PathOf(Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents));
+        System.IO.File.Delete(path);
+
+        var report = await library.SyncAsync(Link());
+
+        Assert.Equal(1, report.Downloaded);
+        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(path));
+    }
+
+    [Fact]
     public async Task Failed_remove_surfaces_as_ShareException()
     {
         ShareA["Plan.pdf"] = Text("a", "plan");
