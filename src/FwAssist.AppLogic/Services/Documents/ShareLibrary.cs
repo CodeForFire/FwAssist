@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace FwAssist.AppLogic.Services.Documents;
 
@@ -7,7 +8,7 @@ namespace FwAssist.AppLogic.Services.Documents;
 /// Lists a Nextcloud public share over WebDAV. The server is any Feuerwehr's own and is treated as
 /// hostile: every listing, the depth and the number of entries are capped.
 /// </summary>
-public sealed class ShareLibrary : IShareLibrary
+public sealed partial class ShareLibrary : IShareLibrary
 {
     /// <summary>Largest PROPFIND answer that is read.</summary>
     public const long MaxListingBytes = 1_048_576;
@@ -56,7 +57,10 @@ public sealed class ShareLibrary : IShareLibrary
     /// Lists every file of the share, breadth first, with its path relative to the share root.
     /// </summary>
     /// <exception cref="ShareException">The share cannot be read, or outgrows a cap.</exception>
-    internal async Task<IReadOnlyList<ShareEntry>> ListAsync(NextcloudShareLink link, CancellationToken cancellationToken)
+    internal async Task<IReadOnlyList<ShareEntry>> ListAsync(NextcloudShareLink link, CancellationToken cancellationToken) =>
+        (await ListWithEndpointAsync(link, cancellationToken)).Files;
+
+    private async Task<(IReadOnlyList<ShareEntry> Files, Endpoint Endpoint)> ListWithEndpointAsync(NextcloudShareLink link, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(link);
 
@@ -105,7 +109,7 @@ public sealed class ShareLibrary : IShareLibrary
             }
         }
 
-        return files;
+        return (files, endpoint);
     }
 
     private static Endpoint LegacyEndpoint(NextcloudShareLink link)
@@ -193,4 +197,12 @@ public sealed class ShareLibrary : IShareLibrary
     }
 
     private static ShareException TooLarge() => new("Die Antwort des Servers ist zu groß.");
+
+    private static string Escape(string path) => string.Join('/', path.Split('/').Select(Uri.EscapeDataString));
+
+    [GeneratedRegex("^[0-9a-f]{64}(\\.[a-z0-9]{1,8})?$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex LocalFilePattern();
+
+    [GeneratedRegex("^[A-Za-z0-9]{1,8}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ExtensionPattern();
 }

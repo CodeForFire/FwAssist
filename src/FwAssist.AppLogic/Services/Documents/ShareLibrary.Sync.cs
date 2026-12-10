@@ -1,0 +1,347 @@
+using System.Security.Cryptography;
+using System.Text;
+
+namespace FwAssist.AppLogic.Services.Documents;
+
+// Keeping a copy of the share on the phone. The rule of this half: nothing of the old copy is
+// touched until every new file is complete on disk, and the index is the commit point.
+public sealed partial class ShareLibrary
+{
+    private const string IndexName = "index.json";
+    private const string TempSuffix = ".tmp";
+    private const string DiskError = "Die Dokumente konnten nicht auf dem Telefon gespeichert werden.";
+
+    private ShareIndex? _current;
+    private bool _loaded;
+
+    /// <inheritdoc />
+    public event EventHandler? Changed;
+
+    /// <inheritdoc />
+    public ShareIndex? Current
+    {
+        get
+        {
+            if (!_loaded)
+            {
+                _current = LoadIndex();
+                _loaded = true;
+            }
+
+            return _current;
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Not safe to run twice at once: the two runs would share the same <c>.tmp</c> names. The view
+    /// model starts one sync at a time and disables the button meanwhile.
+    /// </remarks>
+    public async Task<SyncReport> SyncAsync(NextcloudShareLink link, IProgress<SyncProgress>? progress = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+
+        SyncReport report;
+        try
+        {
+            report = await RunSyncAsync(link, progress, cancellationToken);
+        }
+        catch (HttpRequestException e)
+        {
+            throw new ShareException(NoConnection, e);
+        }
+        catch (TaskCanceledException e) when (!cancellationToken.IsCancellationRequested)
+        {
+            // HttpClient reports its own timeout as a cancellation nobody asked for.
+            throw new ShareException(NoConnection, e);
+        }
+        catch (IOException e) when (IsNetworkFailure(e))
+        {
+            throw new ShareException(NoConnection, e);
+        }
+        catch (IOException e)
+        {
+            throw new ShareException(DiskError, e);
+        }
+        catch (UnauthorizedAccessException e)
+        {
+            throw new ShareException(DiskError, e);
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        return report;
+    }
+
+    /// <inheritdoc />
+    public string PathOf(SharedDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        if (!LocalFilePattern().IsMatch(document.LocalFile))
+        {
+            throw new InvalidOperationException("Not a file of this library.");
+        }
+
+        return ResolveInRoot(document.LocalFile);
+    }
+
+    /// <inheritdoc />
+    public void Remove()
+    {
+        if (Directory.Exists(_root))
+        {
+            foreach (var path in Directory.EnumerateFiles(_root).Where(p => IsOwned(Path.GetFileName(p))))
+            {
+                File.Delete(path);
+            }
+        }
+
+        _current = null;
+        _loaded = true;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static bool IsNetworkFailure(IOException e) =>
+        e is HttpIOException || e.InnerException is HttpRequestException or System.Net.Sockets.SocketException;
+
+    private async Task<SyncReport> RunSyncAsync(NextcloudShareLink link, IProgress<SyncProgress>? progress, CancellationToken cancellationToken)
+    {
+        var (entries, endpoint) = await ListWithEndpointAsync(link, cancellationToken);
+
+        var skipped = new List<string>();
+        var wanted = new List<ShareEntry>();
+        foreach (var entry in entries)
+        {
+            if (entry.Size > MaxFileBytes)
+            {
+                skipped.Add(entry.Path);
+            }
+            else
+            {
+                wanted.Add(entry);
+            }
+        }
+
+        if (wanted.Sum(e => e.Size) > MaxTotalBytes)
+        {
+            throw new ShareException("Die Freigabe ist zu groß für das Telefon.");
+        }
+
+        Directory.CreateDirectory(_root);
+        var old = Current;
+        var kept = new Dictionary<string, SharedDocument>(StringComparer.Ordinal);
+        if (old is not null && string.Equals(old.Link, link.Text, StringComparison.Ordinal))
+        {
+            foreach (var document in old.Documents)
+            {
+                kept.TryAdd(document.Path, document);
+            }
+        }
+
+        var result = new Dictionary<string, SharedDocument>(StringComparer.Ordinal);
+        var downloads = new List<(ShareEntry Entry, string Local)>();
+        foreach (var entry in wanted)
+        {
+            var local = LocalName(entry);
+            if (kept.TryGetValue(entry.Path, out var existing) && IsUpToDate(existing, entry, local))
+            {
+                result[entry.Path] = ToDocument(entry, local);
+            }
+            else
+            {
+                downloads.Add((entry, local));
+            }
+        }
+
+        // Every download lands in a .tmp next to its final name. Until the index is written the
+        // final names, and so the old copy, are untouched; a failure deletes the .tmp files again.
+        var temps = new List<string>();
+        var committed = false;
+        try
+        {
+            var done = new List<(ShareEntry Entry, string Local, string Temp)>();
+            var finished = 0;
+            progress?.Report(new SyncProgress(0, downloads.Count));
+            foreach (var (entry, local) in downloads)
+            {
+                var temp = ResolveInRoot(local + TempSuffix);
+                temps.Add(temp);
+                if (await DownloadAsync(endpoint, entry, temp, cancellationToken))
+                {
+                    done.Add((entry, local, temp));
+                }
+                else
+                {
+                    skipped.Add(entry.Path);
+                    File.Delete(temp);
+                }
+
+                progress?.Report(new SyncProgress(++finished, downloads.Count));
+            }
+
+            foreach (var (entry, local, temp) in done)
+            {
+                File.Move(temp, ResolveInRoot(local), overwrite: true);
+                result[entry.Path] = ToDocument(entry, local);
+            }
+
+            var documents = wanted.Where(e => result.ContainsKey(e.Path)).Select(e => result[e.Path]).ToList();
+            var index = new ShareIndex(link.Text, _time.GetUtcNow(), documents);
+            new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName)).Write(index);
+            committed = true;
+            _current = index;
+            _loaded = true;
+
+            var referenced = documents.Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal);
+            var removed = old?.Documents.Count(d => !referenced.Contains(d.LocalFile)) ?? 0;
+            DeleteLeftovers(referenced);
+            return new SyncReport(done.Count, removed, skipped);
+        }
+        finally
+        {
+            if (!committed)
+            {
+                foreach (var temp in temps)
+                {
+                    TryDelete(temp);
+                }
+            }
+        }
+    }
+
+    private bool IsUpToDate(SharedDocument existing, ShareEntry entry, string local) =>
+        entry.ETag.Length > 0 &&
+        string.Equals(existing.ETag, entry.ETag, StringComparison.Ordinal) &&
+        existing.Size == entry.Size &&
+        string.Equals(existing.LocalFile, local, StringComparison.Ordinal) &&
+        File.Exists(ResolveInRoot(local));
+
+    private static SharedDocument ToDocument(ShareEntry entry, string local) =>
+        new(entry.Path, entry.Name, entry.Size, entry.Modified, entry.ETag, local);
+
+    // false: the file is over the cap, by its header or by the bytes that actually arrived.
+    private async Task<bool> DownloadAsync(Endpoint endpoint, ShareEntry entry, string tempPath, CancellationToken cancellationToken)
+    {
+        var uri = new Uri(endpoint.Root, Escape(entry.Path));
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        request.Headers.Authorization = endpoint.Auth;
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        if (response.RequestMessage?.RequestUri is { } final && !SameOrigin(final, uri))
+        {
+            throw new ShareException("Der Server leitet auf eine andere Adresse um. Abgebrochen.");
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new ShareException($"Der Server antwortet mit einem Fehler (HTTP {(int)response.StatusCode}).");
+        }
+
+        if (response.Content.Headers.ContentLength > MaxFileBytes)
+        {
+            return false;
+        }
+
+        await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+        await using var file = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+        var chunk = new byte[81920];
+        long read = 0;
+        int n;
+        while ((n = await body.ReadAsync(chunk, cancellationToken)) > 0)
+        {
+            read += n;
+            if (read > MaxFileBytes)
+            {
+                return false;
+            }
+
+            await file.WriteAsync(chunk.AsMemory(0, n), cancellationToken);
+        }
+
+        return true;
+    }
+
+    private static string LocalName(ShareEntry entry)
+    {
+        var name = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(entry.Path)));
+        var extension = Path.GetExtension(entry.Name).TrimStart('.');
+
+        // The pattern admits ASCII letters and digits only, so lower-casing per char is exact.
+        return ExtensionPattern().IsMatch(extension) ? name + "." + string.Concat(extension.Select(char.ToLowerInvariant)) : name;
+    }
+
+    // Every path the library touches is built from a name it made itself, and still checked.
+    private string ResolveInRoot(string fileName)
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_root));
+        var full = Path.GetFullPath(Path.Join(root, fileName));
+        if (!full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Not a file of this library.");
+        }
+
+        return full;
+    }
+
+    private static bool IsOwned(string name)
+    {
+        if (name.EndsWith(TempSuffix, StringComparison.Ordinal))
+        {
+            var stem = name[..^TempSuffix.Length];
+            return stem == IndexName || LocalFilePattern().IsMatch(stem);
+        }
+
+        return name == IndexName || LocalFilePattern().IsMatch(name);
+    }
+
+    // After the index is written the old copy is garbage. Failing to delete it costs disk space,
+    // never documents, and the next sync tries again.
+    private void DeleteLeftovers(HashSet<string> referenced)
+    {
+        foreach (var path in Directory.EnumerateFiles(_root))
+        {
+            var name = Path.GetFileName(path);
+            if (IsOwned(name) && name != IndexName && !referenced.Contains(name))
+            {
+                TryDelete(path);
+            }
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (IOException)
+        {
+            // Left behind; the next sync's cleanup removes it.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Left behind; the next sync's cleanup removes it.
+        }
+    }
+
+    private ShareIndex? LoadIndex()
+    {
+        try
+        {
+            if (new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName)).TryRead(out var index) &&
+                index.Documents is not null && index.Link is not null &&
+                index.Documents.All(d => d is not null && d.LocalFile is not null && LocalFilePattern().IsMatch(d.LocalFile)))
+            {
+                return index;
+            }
+        }
+        catch (IOException)
+        {
+            // An unreadable index reads as "nothing synced"; the next sync writes a new one.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Same as above.
+        }
+
+        return null;
+    }
+}
