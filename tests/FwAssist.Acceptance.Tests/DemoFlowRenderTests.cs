@@ -1496,8 +1496,11 @@ public class DemoFlowRenderTests
     public async Task A_refused_standort_explains_first_and_then_leads_to_android_s_settings()
     {
         var phone = new PhoneRender();
-        var vm = OpenHydrantenkarte(phone);
+
+        // Refused once: the permission is not there, so opening the map does not look for the phone.
+        phone.Location.IsGranted = false;
         phone.Location.NeedsExplanation = true;
+        var vm = OpenHydrantenkarte(phone);
 
         await vm.StandortZeigenCommand.ExecuteAsync(null);
         PhoneRender.Settle();

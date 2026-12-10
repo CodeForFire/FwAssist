@@ -79,12 +79,22 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public bool IsHome => ReferenceEquals(Current, Home);
 
-    // A helper that runs something only while it is on screen hears when the user leaves it.
+    // A helper that runs something only while it is on screen hears when the user comes and leaves.
     partial void OnCurrentChanged(ObservableObject? oldValue, ObservableObject newValue)
     {
-        if (!ReferenceEquals(oldValue, newValue) && oldValue is IHelperPage page)
+        if (ReferenceEquals(oldValue, newValue))
         {
-            page.Leave();
+            return;
+        }
+
+        if (oldValue is IHelperPage left)
+        {
+            left.Leave();
+        }
+
+        if (newValue is IHelperPage entered)
+        {
+            entered.Enter();
         }
     }
 

@@ -174,6 +174,11 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
     private bool _isLocating;
 
+    /// <summary>The wait for a fix started by coming to the page, which says nothing until MEIN STANDORT is tapped.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
+    private bool _isLocatingQuietly;
+
     /// <summary>What MEIN STANDORT has to say, in German; null when it has nothing to say.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
@@ -302,6 +307,13 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             Nearest = [];
             Selected = null;
             _settings?.Set(EinsatzstelleKey, Persisted(at));
+
+            // The map is on the pin now; a late fix of the search on opening must not pull it away.
+            if (IsLocatingQuietly)
+            {
+                CancelLocate(stop: true);
+            }
+
             Map.ChangeViewCommand.Execute(new MapViewChange(at, Math.Max(Map.Zoom, CloseZoom)));
             return;
         }
@@ -431,6 +443,22 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         }
     }
 
+    /// <summary>
+    /// Coming to the page without an Einsatzstelle shows where the phone is, as MEIN STANDORT would
+    /// (#180). Only with the permission already granted: opening the map never brings up Android's
+    /// dialog, and says nothing when no position comes. With an Einsatzstelle the map stays on it,
+    /// because every distance is measured from there.
+    /// </summary>
+    public void Enter()
+    {
+        if (_location is { IsGranted: true } && Einsatzstelle is null && Pfeil is null && !IsLocating)
+        {
+            // Nothing to surface: a quiet locate ends without a message by design, and a fix
+            // arrives through OnStandortFix.
+            _ = LocateAsync(explained: true, quiet: true);
+        }
+    }
+
     /// <summary>Leaving the page stops the GPS and the compass: they must not run on unseen.</summary>
     public void Leave()
     {
@@ -439,14 +467,25 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         Standort = null;
     }
 
-    private bool CanStandortZeigen => _location is not null && !IsLocating && Pfeil is null;
+    // While the page's own quiet locate waits, the button stays: it then says that it searches.
+    private bool CanStandortZeigen => _location is not null && (!IsLocating || IsLocatingQuietly) && Pfeil is null;
 
     /// <summary>
     /// MEIN STANDORT: one fix, the map moves there and the dot marks it, and the GPS goes off again.
     /// Asks for the location permission the first time.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanStandortZeigen))]
-    private Task StandortZeigen() => LocateAsync(explained: false);
+    private Task StandortZeigen()
+    {
+        if (IsLocatingQuietly)
+        {
+            IsLocatingQuietly = false;
+            StandortMeldung = StandortSuchtText;
+            return Task.CompletedTask;
+        }
+
+        return LocateAsync(explained: false, quiet: false);
+    }
 
     /// <summary>What the button under the status does: see <see cref="StatusActionLabel"/>.</summary>
     [RelayCommand]
@@ -461,7 +500,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
                 StandortMeldung = null;
                 if (CanStandortZeigen)
                 {
-                    await LocateAsync(explained: true);
+                    await LocateAsync(explained: true, quiet: false);
                 }
 
                 break;
@@ -495,7 +534,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         }
     }
 
-    private async Task LocateAsync(bool explained)
+    // A quiet locate, the one coming to the page starts, says nothing while it waits and nothing
+    // when no position comes.
+    private async Task LocateAsync(bool explained, bool quiet)
     {
         if (_location is not { } location)
         {
@@ -512,7 +553,12 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         var run = ++_locateRun;
         _stopWhenStarted = false;
         IsLocating = true;
-        StandortMeldung = StandortSuchtText;
+        IsLocatingQuietly = quiet;
+        if (!quiet)
+        {
+            StandortMeldung = StandortSuchtText;
+        }
+
         location.FixChanged += OnStandortFix;
         var access = await location.StartAsync();
 
@@ -532,6 +578,11 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         {
             location.FixChanged -= OnStandortFix;
             IsLocating = false;
+            if (IsLocatingQuietly)
+            {
+                IsLocatingQuietly = false;
+                return;
+            }
 
             // Refused, but Android would still ask: the reason and the way to the dialog. Refused
             // for good: the way to Android's settings.
@@ -579,6 +630,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         _stopWhenStarted = stop;
         location.FixChanged -= OnStandortFix;
         IsLocating = false;
+        IsLocatingQuietly = false;
         StandortMeldung = null;
         if (stop)
         {
