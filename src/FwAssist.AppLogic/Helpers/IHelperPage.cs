@@ -1,11 +1,15 @@
 namespace FwAssist.AppLogic.Helpers;
 
 /// <summary>
-/// A helper's view model that has to know when the user leaves its page, to stop what only runs
-/// while it is on screen, such as the GPS. The shell keeps the view model, so it is not disposed.
+/// A helper's view model that has to know when the user comes to its page and leaves it, to start
+/// and stop what only runs while it is on screen, such as the GPS. The shell keeps the view model,
+/// so it is not disposed.
 /// </summary>
 public interface IHelperPage
 {
+    /// <summary>The user came to this page. Called once per coming; not when the page is only prepared.</summary>
+    void Enter();
+
     /// <summary>The user went to another page. Called once per leaving.</summary>
     void Leave();
 }

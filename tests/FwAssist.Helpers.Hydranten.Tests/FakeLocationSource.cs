@@ -10,6 +10,8 @@ internal sealed class FakeLocationSource : ILocationSource
 
     public LocationAccess Access { get; set; } = LocationAccess.Granted;
 
+    public bool IsGranted { get; set; } = true;
+
     public bool NeedsExplanation { get; set; }
 
     public bool IsApproximate { get; set; }

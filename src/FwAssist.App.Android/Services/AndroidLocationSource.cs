@@ -49,6 +49,8 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
     /// <summary>The activity that can show the permission dialog; MainActivity sets it on every create.</summary>
     public Activity? Activity { get; set; }
 
+    public bool IsGranted => HasPermission();
+
     /// <summary>
     /// Refused once, and Android would still show its dialog: it then wants the reason said first.
     /// False before the first request and after a refusal for good.
