@@ -218,14 +218,10 @@ public sealed partial class ShareLibrary
 
             foreach (var (entry, local, temp) in done)
             {
-                if (live.Contains(local) && File.Exists(ResolveInRoot(local)))
-                {
-                    // Names carry token, path and ETag (or the sync's start time), so a live name on
-                    // disk already holds this version; it is used as it is, never overwritten. A
-                    // live name whose file is gone protects nothing and is written below.
-                    File.Delete(temp);
-                }
-                else
+                // Names carry token, path and ETag (or the sync's start time), so a live name on disk
+                // already holds this version: it is used as it is, never overwritten, and the .tmp
+                // goes with the leftovers. A live name whose file is gone protects nothing.
+                if (!live.Contains(local) || !File.Exists(ResolveInRoot(local)))
                 {
                     File.Move(temp, ResolveInRoot(local), overwrite: true);
                 }

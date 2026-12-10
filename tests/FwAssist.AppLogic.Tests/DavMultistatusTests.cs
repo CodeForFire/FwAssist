@@ -95,6 +95,9 @@ public sealed class DavMultistatusTests
     [InlineData("/public.php/dav/files/TOKEN/./b.pdf")]
     [InlineData("http://cloud.example.org/public.php/dav/files/TOKEN/b.pdf")]
     [InlineData("https://cloud.example.org:8443/public.php/dav/files/TOKEN/b.pdf")]
+    [InlineData("/")]
+    [InlineData("https://cloud.example.org")]
+    [InlineData("/public.php/dav/files/token/b.pdf")]
     public void Hostile_hrefs_are_dropped(string href)
     {
         using var xml = Xml(Wrap(FileResponse(href)));
