@@ -59,10 +59,6 @@ public sealed partial class ShareLibrary
             // HttpClient reports its own timeout as a cancellation nobody asked for.
             throw new ShareException(NoConnection, e);
         }
-        catch (IOException e) when (IsNetworkFailure(e))
-        {
-            throw new ShareException(NoConnection, e);
-        }
         catch (IOException e)
         {
             throw new ShareException(DiskError, e);
@@ -98,8 +94,6 @@ public sealed partial class ShareLibrary
                 // The index goes first: a crash half way leaves files nobody lists, never an index
                 // that lists files which are gone.
                 File.Delete(ResolveInRoot(IndexName));
-                _current = null;
-                _loaded = true;
                 foreach (var path in Directory.EnumerateFiles(_root).Where(p => IsOwned(Path.GetFileName(p))))
                 {
                     File.Delete(path);
@@ -119,9 +113,6 @@ public sealed partial class ShareLibrary
         _loaded = true;
         Changed?.Invoke(this, EventArgs.Empty);
     }
-
-    private static bool IsNetworkFailure(IOException e) =>
-        e is HttpIOException || e.InnerException is HttpRequestException or System.Net.Sockets.SocketException;
 
     private async Task<SyncReport> RunSyncAsync(NextcloudShareLink link, IProgress<SyncProgress>? progress, CancellationToken cancellationToken)
     {
@@ -151,7 +142,7 @@ public sealed partial class ShareLibrary
         var started = _time.GetUtcNow();
         var live = old?.Documents.Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal) ?? [];
         var kept = new Dictionary<string, SharedDocument>(StringComparer.Ordinal);
-        if (old is not null && string.Equals(old.Link, link.Text, StringComparison.Ordinal))
+        if (old is not null && NextcloudShareLink.TryParse(old.Link, out var oldLink) && oldLink.IsSameShare(link))
         {
             foreach (var document in old.Documents)
             {
@@ -160,6 +151,22 @@ public sealed partial class ShareLibrary
         }
 
         var result = new Dictionary<string, SharedDocument>(StringComparer.Ordinal);
+
+        // A file that could not be fetched this time keeps the version the phone has, if it has
+        // one: an update never leaves fewer documents than before.
+        void KeepOld(string path)
+        {
+            if (kept.TryGetValue(path, out var existing) && File.Exists(ResolveInRoot(existing.LocalFile)))
+            {
+                result[path] = existing;
+            }
+        }
+
+        foreach (var path in skipped)
+        {
+            KeepOld(path);
+        }
+
         var downloads = new List<(ShareEntry Entry, string Local)>();
         foreach (var entry in wanted)
         {
@@ -203,6 +210,7 @@ public sealed partial class ShareLibrary
                 {
                     skipped.Add(entry.Path);
                     File.Delete(temp);
+                    KeepOld(entry.Path);
                 }
 
                 progress?.Report(new SyncProgress(++finished, downloads.Count));
@@ -212,16 +220,20 @@ public sealed partial class ShareLibrary
             {
                 if (live.Contains(local) && File.Exists(ResolveInRoot(local)))
                 {
-                    // Names carry the ETag (or the sync's start time), so a live name is only ever
-                    // this run's identical content. A live name whose file is gone protects nothing. Anything else must not replace the live copy.
-                    throw new ShareException(DiskError);
+                    // Names carry token, path and ETag (or the sync's start time), so a live name on
+                    // disk already holds this version; it is used as it is, never overwritten. A
+                    // live name whose file is gone protects nothing and is written below.
+                    File.Delete(temp);
+                }
+                else
+                {
+                    File.Move(temp, ResolveInRoot(local), overwrite: true);
                 }
 
-                File.Move(temp, ResolveInRoot(local), overwrite: true);
                 result[entry.Path] = ToDocument(entry, local);
             }
 
-            var documents = wanted.Where(e => result.ContainsKey(e.Path)).Select(e => result[e.Path]).ToList();
+            var documents = entries.Where(e => result.ContainsKey(e.Path)).Select(e => result[e.Path]).ToList();
             var index = new ShareIndex(link.Text, started, documents);
             new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName)).Write(index);
             committed = true;
@@ -229,7 +241,8 @@ public sealed partial class ShareLibrary
             _loaded = true;
 
             var referenced = documents.Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal);
-            var removed = old?.Documents.Count(d => !referenced.Contains(d.LocalFile)) ?? 0;
+            var paths = documents.Select(d => d.Path).ToHashSet(StringComparer.Ordinal);
+            var removed = old?.Documents.Count(d => !paths.Contains(d.Path)) ?? 0;
             DeleteLeftovers(referenced);
             return new SyncReport(done.Count, removed, skipped);
         }
@@ -265,7 +278,12 @@ public sealed partial class ShareLibrary
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if (response.RequestMessage?.RequestUri is { } final && !SameOrigin(final, uri))
         {
-            throw new ShareException("Der Server leitet auf eine andere Adresse um. Abgebrochen.");
+            throw Redirected();
+        }
+
+        if ((int)response.StatusCode is >= 300 and < 400)
+        {
+            throw Redirected();
         }
 
         if (!response.IsSuccessStatusCode)
@@ -283,7 +301,7 @@ public sealed partial class ShareLibrary
         var chunk = new byte[81920];
         long read = 0;
         int n;
-        while ((n = await body.ReadAsync(chunk, cancellationToken)) > 0)
+        while ((n = await ReadBodyAsync(body, chunk, cancellationToken)) > 0)
         {
             read += n;
             if (read > entry.Size)
@@ -291,10 +309,24 @@ public sealed partial class ShareLibrary
                 return (false, read);
             }
 
+            // A failing write is the phone's disk; SyncAsync reports it as such.
             await file.WriteAsync(chunk.AsMemory(0, n), cancellationToken);
         }
 
         return (read == entry.Size, read);
+    }
+
+    // A failing read is the connection dropping mid-body, whatever exception type the handler uses.
+    private static async Task<int> ReadBodyAsync(Stream body, byte[] chunk, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await body.ReadAsync(chunk, cancellationToken);
+        }
+        catch (IOException e)
+        {
+            throw new ShareException(NoConnection, e);
+        }
     }
 
     // Without an ETag nothing tells versions apart, so the name is unique per sync instead; such

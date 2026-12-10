@@ -77,6 +77,18 @@ public sealed partial record NextcloudShareLink
         return true;
     }
 
+    /// <summary>
+    /// True when <paramref name="other"/> names the same share, whatever its text: <c>…/s/TOKEN</c>,
+    /// <c>…/index.php/s/TOKEN</c> and <c>…/s/TOKEN/</c> are one share.
+    /// </summary>
+    public bool IsSameShare(NextcloudShareLink other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return Base == other.Base
+            && string.Equals(Token, other.Token, StringComparison.Ordinal)
+            && string.Equals(RootPath, other.RootPath, StringComparison.Ordinal);
+    }
+
     // The synthesized member list would print the token and the whole link, which is a secret.
     private bool PrintMembers(StringBuilder builder)
     {
@@ -96,9 +108,8 @@ public sealed partial record NextcloudShareLink
     private static bool TryReadRoot(string query, out string root)
     {
         root = string.Empty;
-        foreach (var pair in query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var parts in query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(p => p.Split('=', 2)))
         {
-            var parts = pair.Split('=', 2);
             if (!string.Equals(parts[0], "path", StringComparison.Ordinal) || parts.Length < 2)
             {
                 continue;

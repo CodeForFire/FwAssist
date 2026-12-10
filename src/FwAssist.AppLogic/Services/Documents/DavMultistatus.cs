@@ -50,9 +50,8 @@ internal static class DavMultistatus
         var entries = new List<ShareEntry>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         rejected = 0;
-        foreach (var response in document.Descendants(Dav + "response"))
+        foreach (var entry in document.Descendants(Dav + "response").Select(r => ReadResponse(r, davRoot)))
         {
-            var entry = ReadResponse(response, davRoot);
             if (entry is null || !seen.Add(entry.Path))
             {
                 rejected++;
@@ -91,16 +90,10 @@ internal static class DavMultistatus
 
         var modified = DateTimeOffset.MinValue;
         var lastModified = props.Select(p => p.Element(Dav + "getlastmodified")?.Value).FirstOrDefault(v => v is not null);
-        if (lastModified is not null)
+        if (lastModified is not null
+            && !DateTimeOffset.TryParse(lastModified.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out modified))
         {
-            if (!DateTimeOffset.TryParse(
-                lastModified.Trim(),
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal,
-                out modified))
-            {
-                modified = DateTimeOffset.MinValue;
-            }
+            modified = DateTimeOffset.MinValue;
         }
 
         var etag = props.Select(p => p.Element(Dav + "getetag")?.Value).FirstOrDefault(v => v is not null) ?? string.Empty;
@@ -160,40 +153,32 @@ internal static class DavMultistatus
             rawPath = rawPath[..cut];
         }
 
-        var rootPath = davRoot.AbsolutePath;
-        if (!rawPath.StartsWith(rootPath, StringComparison.Ordinal))
+        // Compared segment by segment once decoded: servers escape differently (Sabre writes
+        // lower-case hex and leaves "(" or "&" as they are), so the escaped texts need not match.
+        // UnescapeDataString leaves a malformed escape as it is and never throws.
+        var root = Segments(davRoot.AbsolutePath);
+        var segments = Segments(rawPath);
+        if (segments.Count < root.Count || !root.SequenceEqual(segments.Take(root.Count), StringComparer.Ordinal))
         {
-            // The listed folder itself may come without its trailing slash.
-            return rawPath + "/" == rootPath;
+            return false;
         }
 
-        var remainder = rawPath[rootPath.Length..];
-        if (remainder.EndsWith('/'))
+        var rest = segments.Skip(root.Count).ToList();
+        if (!rest.All(IsSafeSegment))
         {
-            remainder = remainder[..^1];
+            return false;
         }
 
-        if (remainder.Length == 0)
-        {
-            return true;
-        }
-
-        var segments = new List<string>();
-        foreach (var raw in remainder.Split('/'))
-        {
-            // UnescapeDataString leaves a malformed escape as it is and never throws.
-            var segment = Uri.UnescapeDataString(raw);
-
-            if (!IsSafeSegment(segment))
-            {
-                return false;
-            }
-
-            segments.Add(segment);
-        }
-
-        path = string.Join('/', segments);
+        path = string.Join('/', rest);
         return true;
+    }
+
+    // The decoded segments of a path that starts with "/", without the one trailing "/" a folder
+    // may carry. An empty segment stays, so "a//b" is refused; a literal dot segment stays too.
+    private static List<string> Segments(string path)
+    {
+        var inner = path.EndsWith('/') ? path[..^1] : path;
+        return inner.Length <= 1 ? [] : inner[1..].Split('/').Select(Uri.UnescapeDataString).ToList();
     }
 
     private static bool IsSafeSegment(string segment) =>

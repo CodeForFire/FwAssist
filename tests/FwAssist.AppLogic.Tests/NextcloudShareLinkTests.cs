@@ -93,4 +93,30 @@ public sealed class NextcloudShareLinkTests
         Assert.DoesNotContain("AbCdEf123456789", text, StringComparison.Ordinal);
         Assert.Contains("cloud.example.org", text, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("https://cloud.example.org/index.php/s/AbCdEf123456789")]
+    [InlineData("https://cloud.example.org/s/AbCdEf123456789/")]
+    [InlineData("https://CLOUD.example.org/s/AbCdEf123456789")]
+    public void Different_text_for_one_share_is_the_same_share(string other)
+    {
+        Assert.True(NextcloudShareLink.TryParse("https://cloud.example.org/s/AbCdEf123456789", out var link));
+        Assert.True(NextcloudShareLink.TryParse(other, out var same));
+
+        Assert.True(link.IsSameShare(same));
+    }
+
+    [Theory]
+    [InlineData("https://cloud.example.org/s/ZzZzZz987654321")]
+    [InlineData("https://cloud.example.org/s/AbCdEf123456789?path=/Atemschutz")]
+    [InlineData("https://other.example.org/s/AbCdEf123456789")]
+    [InlineData("https://cloud.example.org/nextcloud/s/AbCdEf123456789")]
+    [InlineData("https://cloud.example.org:8443/s/AbCdEf123456789")]
+    public void Another_token_folder_or_server_is_another_share(string other)
+    {
+        Assert.True(NextcloudShareLink.TryParse("https://cloud.example.org/s/AbCdEf123456789", out var link));
+        Assert.True(NextcloudShareLink.TryParse(other, out var different));
+
+        Assert.False(link.IsSameShare(different));
+    }
 }

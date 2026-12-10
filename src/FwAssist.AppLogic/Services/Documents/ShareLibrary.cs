@@ -30,6 +30,7 @@ public sealed partial class ShareLibrary : IShareLibrary
 
     private const string NoConnection = "Keine Verbindung zum Server. Internetverbindung prüfen.";
     private const string TooMany = "Die Freigabe enthält zu viele Dateien.";
+    private const string Invalid = "Der Server hat ungültige Einträge geliefert. Die vorhandenen Dokumente bleiben erhalten.";
 
     private const string PropfindBody =
         """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/><d:getcontentlength/><d:getlastmodified/><d:resourcetype/></d:prop></d:propfind>""";
@@ -78,8 +79,10 @@ public sealed partial class ShareLibrary : IShareLibrary
         var rootEntries = await ListFolderAsync(endpoint, string.Empty, cancellationToken);
         if (rootEntries is null)
         {
+            // A 401 here means the token is unknown to the old endpoint too, not a password: the new
+            // endpoint already said the share does not exist.
             endpoint = LegacyEndpoint(link);
-            rootEntries = await ListFolderAsync(endpoint, string.Empty, cancellationToken);
+            rootEntries = await ListFolderAsync(endpoint, string.Empty, cancellationToken, unauthorizedIsMissing: true);
         }
 
         if (rootEntries is null)
@@ -128,14 +131,20 @@ public sealed partial class ShareLibrary : IShareLibrary
         return new Endpoint(link.LegacyDavRoot, new AuthenticationHeaderValue("Basic", credentials));
     }
 
+    // Defence in depth: the head's client follows no redirect, so a 3xx arrives as a status. A
+    // client that does follow one shows it here, as a final address on another origin.
     private static bool SameOrigin(Uri a, Uri b) =>
         a.Scheme == b.Scheme && string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase) && a.Port == b.Port;
 
     private static ShareException NotFound() => new("Freigabe nicht gefunden – ist der Link noch gültig?");
 
-    // Lists one folder. Returns null when the server answers 404, so the caller can try the other endpoint.
-    // Paths of the result are relative to the share root, not to the folder.
-    private async Task<IReadOnlyList<ShareEntry>?> ListFolderAsync(Endpoint endpoint, string folderPath, CancellationToken cancellationToken)
+    private static ShareException Redirected() => new("Der Server leitet auf eine andere Adresse um. Abgebrochen.");
+
+    // Lists one folder. Returns null when the server answers 404 (or 401, if unauthorizedIsMissing),
+    // so the caller can try the other endpoint. Paths of the result are relative to the share root.
+    // A listing with any entry that had to be dropped fails: a shortened listing would be committed
+    // as the share and delete the documents it left out.
+    private async Task<IReadOnlyList<ShareEntry>?> ListFolderAsync(Endpoint endpoint, string folderPath, CancellationToken cancellationToken, bool unauthorizedIsMissing = false)
     {
         var folderRoot = folderPath.Length == 0
             ? endpoint.Root
@@ -154,16 +163,19 @@ public sealed partial class ShareLibrary : IShareLibrary
             using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             if (response.RequestMessage?.RequestUri is { } final && !SameOrigin(final, folderRoot))
             {
-                throw new ShareException("Der Server leitet auf eine andere Adresse um. Abgebrochen.");
+                throw Redirected();
             }
 
             switch ((int)response.StatusCode)
             {
                 case 404:
+                case 401 when unauthorizedIsMissing:
                     return null;
                 case 401:
                     throw new ShareException("Die Freigabe ist passwortgeschützt. Das wird noch nicht unterstützt.");
-                case < 200 or >= 300:
+                case >= 300 and < 400:
+                    throw Redirected();
+                case < 200 or >= 400:
                     throw new ShareException($"Der Server antwortet mit einem Fehler (HTTP {(int)response.StatusCode}).");
             }
 
@@ -196,9 +208,19 @@ public sealed partial class ShareLibrary : IShareLibrary
             // HttpClient reports its own timeout as a cancellation nobody asked for.
             throw new ShareException(NoConnection, e);
         }
+        catch (IOException e)
+        {
+            // The body is read into memory, so a failing read is the connection, not the disk.
+            throw new ShareException(NoConnection, e);
+        }
 
         buffer.Position = 0;
-        var entries = DavMultistatus.Parse(buffer, folderRoot, out _);
+        var entries = DavMultistatus.Parse(buffer, folderRoot, out var rejected);
+        if (rejected > 0)
+        {
+            throw new ShareException(Invalid);
+        }
+
         var prefix = folderPath.Length == 0 ? string.Empty : folderPath + "/";
         return entries
             .Where(e => e.Path.Length > 0)

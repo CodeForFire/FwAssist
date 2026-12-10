@@ -244,6 +244,7 @@ public sealed class ShareLibraryTests : IDisposable
     private readonly Dictionary<string, Dictionary<string, Remote>> _shares = new() { ["AbCdEf123456789"] = [], [TokenB] = [] };
     private readonly List<string> _gets = [];
     private readonly HashSet<string> _failing = [];
+    private readonly List<string> _extraResponses = [];
 
     private static Remote Text(string etag, string body) => new(etag, () => new StringContent(body), Encoding.UTF8.GetByteCount(body));
 
@@ -258,7 +259,7 @@ public sealed class ShareLibraryTests : IDisposable
             var prefix = $"/public.php/dav/files/{token}/";
             if (r.Method.Method == "PROPFIND")
             {
-                return Multistatus([Folder(prefix), .. files.Select(f => FileOfSize(prefix + Uri.EscapeDataString(f.Key), f.Value.ListedSize ?? 5, f.Value.ETag))]);
+                return Multistatus([Folder(prefix), .. files.Select(f => FileOfSize(prefix + Uri.EscapeDataString(f.Key), f.Value.ListedSize ?? 5, f.Value.ETag)), .. _extraResponses]);
             }
 
             var name = Uri.UnescapeDataString(path[prefix.Length..]);
@@ -340,6 +341,7 @@ public sealed class ShareLibraryTests : IDisposable
         var report = await library.SyncAsync(Link());
 
         Assert.Equal(1, report.Downloaded);
+        Assert.Equal(0, report.Removed);
         Assert.Equal("plan 2", await System.IO.File.ReadAllTextAsync(library.PathOf(library.Current!.Documents.Single())));
     }
 
@@ -734,6 +736,214 @@ public sealed class ShareLibraryTests : IDisposable
         Assert.Throws<ShareException>(library.Remove);
     }
 
+    [Fact]
+    public async Task Sabre_style_lower_case_escapes_in_a_folder_stay_inside_the_share()
+    {
+        _handler.Respond(r => Uri.UnescapeDataString(r.RequestUri!.AbsolutePath) switch
+        {
+            NewPrefix => Multistatus(Folder(NewPrefix), Folder(NewPrefix + "Objektpl%c3%a4ne/")),
+            NewPrefix + "Objektpläne/" => Multistatus(Folder(NewPrefix + "Objektpl%c3%a4ne/"), File(NewPrefix + "Objektpl%c3%a4ne/Schule%20Nord.pdf")),
+            _ => new HttpResponseMessage(HttpStatusCode.NotFound),
+        });
+
+        var files = await Library().ListAsync(Link(), CancellationToken.None);
+
+        Assert.Equal("Objektpläne/Schule Nord.pdf", Assert.Single(files).Path);
+    }
+
+    [Fact]
+    public async Task Folder_with_literal_parentheses_stays_inside_the_share()
+    {
+        _handler.Respond(r => Uri.UnescapeDataString(r.RequestUri!.AbsolutePath) switch
+        {
+            NewPrefix => Multistatus(Folder(NewPrefix), Folder(NewPrefix + "Plan%20(alt)/")),
+            NewPrefix + "Plan (alt)/" => Multistatus(Folder(NewPrefix + "Plan%20(alt)/"), File(NewPrefix + "Plan%20(alt)/Lage+Karte.pdf")),
+            _ => new HttpResponseMessage(HttpStatusCode.NotFound),
+        });
+
+        var files = await Library().ListAsync(Link(), CancellationToken.None);
+
+        Assert.Equal("Plan (alt)/Lage+Karte.pdf", Assert.Single(files).Path);
+    }
+
+    [Fact]
+    public async Task Share_opened_at_a_folder_with_an_umlaut_lists_its_files()
+    {
+        Assert.True(NextcloudShareLink.TryParse($"{Host}/s/AbCdEf123456789?path=/Objektpläne", out var link));
+        _handler.Respond(r => Uri.UnescapeDataString(r.RequestUri!.AbsolutePath) == NewPrefix + "Objektpläne/"
+            ? Multistatus(Folder(NewPrefix + "Objektpl%c3%a4ne/"), File(NewPrefix + "Objektpl%c3%a4ne/Plan.pdf"))
+            : new HttpResponseMessage(HttpStatusCode.NotFound));
+
+        var files = await Library().ListAsync(link, CancellationToken.None);
+
+        Assert.Equal("Plan.pdf", Assert.Single(files).Path);
+    }
+
+    [Fact]
+    public async Task Rejected_href_fails_the_sync_and_keeps_the_old_copy()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        var before = library.Current;
+        var filesBefore = RootFiles();
+        _extraResponses.Add(File("/public.php/dav/files/OTHER/x.pdf"));
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
+
+        Assert.Equal("Der Server hat ungültige Einträge geliefert. Die vorhandenen Dokumente bleiben erhalten.", e.Message);
+        AssertSameIndex(before, library.Current);
+        AssertSameIndex(before, Library().Current);
+        Assert.Equal(filesBefore, RootFiles());
+    }
+
+    [Fact]
+    public async Task Same_share_under_another_link_text_only_updates()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        _gets.Clear();
+        Assert.True(NextcloudShareLink.TryParse($"{Host}/index.php/s/AbCdEf123456789/", out var other));
+
+        var report = await library.SyncAsync(other);
+
+        Assert.Empty(_gets);
+        Assert.Equal(0, report.Downloaded);
+        Assert.Equal(0, report.Removed);
+        Assert.Equal(other.Text, library.Current!.Link);
+        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(library.PathOf(Assert.Single(library.Current.Documents))));
+    }
+
+    [Fact]
+    public async Task Same_etag_with_a_new_size_reuses_the_file_on_the_phone()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        var local = Assert.Single(library.Current!.Documents).LocalFile;
+        ShareA["Plan.pdf"] = Text("a", "plan 2");
+
+        var report = await library.SyncAsync(Link());
+
+        Assert.Empty(report.Skipped);
+        Assert.Equal(local, Assert.Single(library.Current.Documents).LocalFile);
+        Assert.Equal(2, RootFiles().Length);
+    }
+
+    [Fact]
+    public async Task File_that_changes_mid_sync_keeps_its_old_version()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        ShareA["Liste.pdf"] = Text("b", "liste");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        var old = library.Current!.Documents.Single(d => d.Name == "Plan.pdf");
+        ShareA["Plan.pdf"] = new("a2", () => new StringContent("plan, now longer"), 6);
+
+        var report = await library.SyncAsync(Link());
+
+        Assert.Equal("Plan.pdf", Assert.Single(report.Skipped));
+        Assert.Equal(0, report.Removed);
+        Assert.Equal(old, library.Current!.Documents.Single(d => d.Name == "Plan.pdf"));
+        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(library.PathOf(old)));
+        Assert.Equal(2, Library().Current!.Documents.Count);
+    }
+
+    [Fact]
+    public async Task File_that_outgrows_the_cap_keeps_its_old_version()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = new ShareLibrary(_http, _root, _time, 100, 1000);
+        await library.SyncAsync(Link());
+        var old = Assert.Single(library.Current!.Documents);
+        ShareA["Plan.pdf"] = new("a2", () => new StringContent("x"), 101);
+
+        var report = await library.SyncAsync(Link());
+
+        Assert.Equal("Plan.pdf", Assert.Single(report.Skipped));
+        Assert.Equal(old, Assert.Single(library.Current.Documents));
+        Assert.True(System.IO.File.Exists(library.PathOf(old)));
+    }
+
+    [Fact]
+    public async Task Legacy_401_after_a_404_reports_not_found()
+    {
+        _handler.Respond(r => r.RequestUri!.AbsolutePath == NewPrefix
+            ? new HttpResponseMessage(HttpStatusCode.NotFound)
+            : new HttpResponseMessage(HttpStatusCode.Unauthorized));
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
+
+        Assert.Equal("Freigabe nicht gefunden – ist der Link noch gültig?", e.Message);
+    }
+
+    [Fact]
+    public async Task Redirect_of_a_listing_is_refused()
+    {
+        _handler.Respond(_ => new HttpResponseMessage(HttpStatusCode.Found) { Headers = { Location = new Uri("https://evil.example/") } });
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
+
+        Assert.Equal("Der Server leitet auf eine andere Adresse um. Abgebrochen.", e.Message);
+    }
+
+    [Fact]
+    public async Task Redirect_of_a_download_is_refused()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var serve = _handler.Current;
+        _handler.Respond(r => r.Method == HttpMethod.Get ? new HttpResponseMessage(HttpStatusCode.MovedPermanently) : serve(r));
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => Library().SyncAsync(Link()));
+
+        Assert.Equal("Der Server leitet auf eine andere Adresse um. Abgebrochen.", e.Message);
+    }
+
+    [Fact]
+    public async Task Connection_dropped_mid_download_is_the_network_message()
+    {
+        ShareA["Plan.pdf"] = new("a", () => new StreamContent(new BrokenStream()), 5);
+        Serve();
+        var library = Library();
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
+
+        Assert.Equal("Keine Verbindung zum Server. Internetverbindung prüfen.", e.Message);
+        Assert.Empty(RootFiles());
+    }
+
+    private sealed class BrokenStream : Stream
+    {
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+        public override void Flush()
+        {
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new IOException("The connection was reset.");
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
     private sealed class EndlessContent : HttpContent
     {
         protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => Task.CompletedTask;
@@ -800,6 +1010,8 @@ public sealed class ShareLibraryTests : IDisposable
         private Func<HttpRequestMessage, HttpResponseMessage> _respond = _ => new HttpResponseMessage(HttpStatusCode.InternalServerError);
 
         public int Requests { get; private set; }
+
+        public Func<HttpRequestMessage, HttpResponseMessage> Current => _respond;
 
         public void Respond(Func<HttpRequestMessage, HttpResponseMessage> respond) => _respond = respond;
 

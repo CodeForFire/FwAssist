@@ -20,8 +20,12 @@ namespace FwAssist.App.Android;
 [Register("de/codeforfire/fwassist/MainActivity")]
 public class MainActivity : AvaloniaMainActivity
 {
-    // One client for the app's life, as HttpClient is meant to be used: the Kartenpakete and the Dokumente use it.
+    // One client for the app's life, as HttpClient is meant to be used, for the Kartenpakete.
     private static readonly HttpClient Http = new();
+
+    // The Dokumente come from a server the app does not know, so they get their own client that
+    // follows no redirect: a 3xx reaches ShareLibrary as a status and ends the sync.
+    private static readonly HttpClient DocumentsHttp = new(new HttpClientHandler { AllowAutoRedirect = false });
 
     // Per process, not per Activity: Android recreates the Activity for a configuration change it
     // does not handle (locale, font scale, split screen), and a running Stoppuhr must survive that.
@@ -65,7 +69,7 @@ public class MainActivity : AvaloniaMainActivity
                 _screenReader,
                 new AndroidSystemSettings(context),
                 Awake: _awake,
-                Documents: new ShareLibrary(Http, Path.Join(files, "documents"), time),
+                Documents: new ShareLibrary(DocumentsHttp, Path.Join(files, "documents"), time),
                 DocumentViewer: new AndroidDocumentViewer(context)),
             new AndroidLauncherIcons(context),
             new AndroidExternalLinks(context),
