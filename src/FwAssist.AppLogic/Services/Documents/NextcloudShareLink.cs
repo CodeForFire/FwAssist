@@ -26,6 +26,9 @@ public sealed partial record NextcloudShareLink
     /// <summary>Scheme, host and path prefix of the Nextcloud installation, ending in <c>/</c>.</summary>
     public Uri Base { get; }
 
+    /// <summary>Upper bound for the link text, as accepted by <see cref="TryParse"/>.</summary>
+    public const int MaxLinkLength = 2048;
+
     public string Token { get; }
 
     /// <summary>The folder the share is read from, without leading or trailing <c>/</c>; empty for the share root.</summary>
@@ -45,7 +48,7 @@ public sealed partial record NextcloudShareLink
     {
         link = null;
         var trimmed = text?.Trim();
-        if (string.IsNullOrEmpty(trimmed) ||
+        if (string.IsNullOrEmpty(trimmed) || trimmed.Length > MaxLinkLength ||
             !Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) ||
             uri.Scheme != Uri.UriSchemeHttps ||
             uri.UserInfo.Length > 0)
@@ -53,7 +56,8 @@ public sealed partial record NextcloudShareLink
             return false;
         }
 
-        // Uri folds ".." away, so look at the raw path: a link that tries it is rejected, not repaired.
+        // Uri folds literal "." and ".." segments away, so look at the raw path: a link that has
+        // one is rejected, not repaired. Encoded forms are not decoded here; they stay data.
         var rawPath = trimmed.Split('?', '#')[0];
         var segments = Segments(uri.AbsolutePath);
         if (HasDotSegment(rawPath) || !TryFindToken(segments, out var tokenIndex) ||
@@ -70,6 +74,13 @@ public sealed partial record NextcloudShareLink
 
         var baseText = uri.GetLeftPart(UriPartial.Authority) + "/" + string.Concat(prefix.Select(s => s + "/"));
         link = new NextcloudShareLink(trimmed, new Uri(baseText), segments[tokenIndex], root, uri.Host);
+        return true;
+    }
+
+    // The synthesized member list would print the token and the whole link, which is a secret.
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("Host = ").Append(Host);
         return true;
     }
 
@@ -100,7 +111,7 @@ public sealed partial record NextcloudShareLink
             }
 
             if (value.Contains('\\', StringComparison.Ordinal) ||
-                value.Split('/').Any(s => s.Length == 0 || s is "." or ".."))
+                value.Split('/').Any(s => s.Length == 0 || s is "." or ".." || s.Any(char.IsControl)))
             {
                 return false;
             }

@@ -9,6 +9,9 @@ public sealed class NextcloudShareLinkTests
     [InlineData("https://cloud.example.org/index.php/s/AbCdEf123456789", "https://cloud.example.org/", "AbCdEf123456789", "")]
     [InlineData("https://example.org/nextcloud/s/AbCdEf123456789", "https://example.org/nextcloud/", "AbCdEf123456789", "")]
     [InlineData("https://cloud.example.org/s/AbCdEf123456789?path=%2FAtemschutz", "https://cloud.example.org/", "AbCdEf123456789", "Atemschutz")]
+    [InlineData("https://cloud.example.org:8443/s/AbCdEf123456789", "https://cloud.example.org:8443/", "AbCdEf123456789", "")]
+    [InlineData("HTTPS://cloud.example.org/s/AbCdEf123456789", "https://cloud.example.org/", "AbCdEf123456789", "")]
+    [InlineData("https://cloud.example.org/s/AbCdEf123456789?path=%252e%252e", "https://cloud.example.org/", "AbCdEf123456789", "%2e%2e")]
     [InlineData("  https://cloud.example.org/s/AbCdEf123456789/  ", "https://cloud.example.org/", "AbCdEf123456789", "")]
     public void Accepts_public_share_links(string text, string expectedBase, string token, string root)
     {
@@ -30,6 +33,13 @@ public sealed class NextcloudShareLinkTests
     [InlineData("https://cloud.example.org/s/AbCdEf123456789/../x")]
     [InlineData("https://cloud.example.org/s/AbCdEf123456789?path=/../etc")]
     [InlineData("https://cloud.example.org/s/AbCdEf123456789?path=%2Fa%5Cb")]
+    [InlineData("https://cloud.example.org/s/AbCdEf123456789?path=%00a")]
+    [InlineData("https://cloud.example.org/s/AbCdEf123456789?path=%2e%2e")]
+    [InlineData("https://cloud.example.org/s/AbCdEf123456789?path=/a//b")]
+    [InlineData("https://cloud.example.org/s/AbCdEf123456789?path=/./a")]
+    [InlineData("https://u:p@cloud.example.org/s/AbCdEf123456789")]
+    [InlineData("https://cloud.example.org/s/AbCdEf123456789/x")]
+    [InlineData("https://cloud.example.org/s/AbCdEf123456789AbCdEf123456789AbCdEf123456789AbCdEf123456789abcde")]
     [InlineData("intent://cloud.example.org/s/AbCdEf123456789")]
     public void Rejects_anything_else(string? text)
     {
@@ -66,5 +76,21 @@ public sealed class NextcloudShareLinkTests
     {
         Assert.True(NextcloudShareLink.TryParse("https://cloud.example.org/s/AbCdEf123456789", out var link));
         Assert.Equal("cloud.example.org", link.Host);
+    }
+
+    [Fact]
+    public void Links_longer_than_the_cap_are_rejected()
+    {
+        var text = "https://cloud.example.org/s/AbCdEf123456789?path=/" + new string('a', NextcloudShareLink.MaxLinkLength);
+        Assert.False(NextcloudShareLink.TryParse(text, out _));
+    }
+
+    [Fact]
+    public void To_string_does_not_contain_the_token()
+    {
+        Assert.True(NextcloudShareLink.TryParse("https://cloud.example.org/s/AbCdEf123456789", out var link));
+        var text = link.ToString();
+        Assert.DoesNotContain("AbCdEf123456789", text, StringComparison.Ordinal);
+        Assert.Contains("cloud.example.org", text, StringComparison.Ordinal);
     }
 }
