@@ -101,6 +101,10 @@ public class DokumenteViewModelTests
         _library.NextSync = (_, _, _) => Task.FromResult(new SyncReport(0, 1, []));
         await vm.SyncCommand.ExecuteAsync(null);
         Assert.Equal("1 Datei entfernt.", vm.Status);
+
+        _library.NextSync = (_, _, _) => Task.FromResult(new SyncReport(2, 1, []));
+        await vm.SyncCommand.ExecuteAsync(null);
+        Assert.Equal("2 Dateien geladen, 1 entfernt.", vm.Status);
     }
 
     [Fact]
@@ -135,6 +139,80 @@ public class DokumenteViewModelTests
         Assert.False(vm.ConfirmingReplace);
         Assert.Empty(_library.Synced);
         Assert.Equal(LinkA, _settings.Get("dokumente.link"));
+    }
+
+    [Fact]
+    public async Task Failed_replacement_keeps_the_old_share()
+    {
+        var vm = WithShare(Doc("Hinweis.pdf"));
+        _library.NextSync = (_, _, _) => throw new ShareException("Keine Verbindung.");
+        vm.LinkInput = LinkB;
+        await vm.ApplyLinkCommand.ExecuteAsync(null);
+
+        await vm.ConfirmReplaceCommand.ExecuteAsync(null);
+
+        Assert.Equal("Keine Verbindung.", vm.Status);
+        Assert.True(vm.IsError);
+        Assert.Equal(LinkA, _settings.Get("dokumente.link"));
+        Assert.Equal("cloud.example.de", vm.Host);
+        Assert.Equal(["Hinweis.pdf"], vm.Documents.Select(d => d.Name));
+    }
+
+    [Fact]
+    public async Task Cancelled_replacement_keeps_the_old_share()
+    {
+        var vm = WithShare(Doc("Hinweis.pdf"));
+        _library.NextSync = (_, _, _) => throw new OperationCanceledException();
+        vm.LinkInput = LinkB;
+        await vm.ApplyLinkCommand.ExecuteAsync(null);
+
+        await vm.ConfirmReplaceCommand.ExecuteAsync(null);
+
+        Assert.Equal("Abgleich abgebrochen.", vm.Status);
+        Assert.Equal(LinkA, _settings.Get("dokumente.link"));
+        Assert.Equal(["Hinweis.pdf"], vm.Documents.Select(d => d.Name));
+    }
+
+    [Fact]
+    public async Task Failed_first_link_stays_stored_for_a_retry()
+    {
+        _library.NextSync = (_, _, _) => throw new ShareException("Keine Verbindung.");
+        var vm = Create();
+        vm.LinkInput = LinkA;
+
+        await vm.ApplyLinkCommand.ExecuteAsync(null);
+
+        Assert.Equal(LinkA, _settings.Get("dokumente.link"));
+        Assert.True(vm.HasShare);
+        Assert.True(vm.SyncCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void Stored_link_that_disagrees_with_the_index_yields_to_the_index()
+    {
+        _settings.Set("dokumente.link", LinkB);
+        _library.Current = Index(Doc("a.pdf"));
+
+        var vm = Create();
+
+        Assert.Equal(LinkA, _settings.Get("dokumente.link"));
+        Assert.Equal("cloud.example.de", vm.Host);
+        Assert.True(vm.HasShare);
+    }
+
+    [Fact]
+    public async Task Removing_the_share_drops_a_pending_replacement()
+    {
+        var vm = WithShare();
+        vm.LinkInput = LinkB;
+        await vm.ApplyLinkCommand.ExecuteAsync(null);
+        vm.RemoveCommand.Execute(null);
+
+        vm.ConfirmRemoveCommand.Execute(null);
+
+        Assert.False(vm.ConfirmingReplace);
+        await vm.ConfirmReplaceCommand.ExecuteAsync(null);
+        Assert.Empty(_library.Synced);
     }
 
     [Fact]

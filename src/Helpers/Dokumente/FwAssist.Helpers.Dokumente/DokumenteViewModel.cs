@@ -45,6 +45,16 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
         // The stored text came from this class, but the file is the user's phone: parse it again.
         _link = NextcloudShareLink.TryParse(settings.Get(LinkKey), out var stored) ? stored : null;
+
+        // The documents on the phone are the truth: a stored link that names another share yields to them.
+        if (library.Current is { } held
+            && !string.Equals(held.Link, _link?.Text, StringComparison.Ordinal)
+            && NextcloudShareLink.TryParse(held.Link, out var heldLink))
+        {
+            _link = heldLink;
+            settings.Set(LinkKey, heldLink.Text);
+        }
+
         var open = Enum.TryParse<DokumenteSeite>(settings.Get(SeiteKey), out var seite) && Enum.IsDefined(seite) ? seite : DokumenteSeite.Dokumente;
         _seite = _link is null ? DokumenteSeite.Quelle : open;
 
@@ -264,6 +274,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
     private void ConfirmRemove()
     {
         ConfirmingRemove = false;
+        CancelReplace();
         _library.Remove();
         _settings.Set(LinkKey, string.Empty);
         _link = null;
@@ -304,9 +315,15 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
         using var cancel = new CancellationTokenSource();
         _syncCancel = cancel;
-        _link = link;
-        _settings.Set(LinkKey, link.Text);
-        OnLinkChanged();
+
+        // A share already on the phone stays the shown one until the new one arrived; a first link is
+        // kept at once, so a failed first attempt can be retried with AKTUALISIEREN.
+        var replacing = _library.Current is { } held && !string.Equals(held.Link, link.Text, StringComparison.Ordinal);
+        if (!replacing)
+        {
+            SetLink(link);
+        }
+
         IsSyncing = true;
         Progress = 0;
         ProgressText = null;
@@ -314,6 +331,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         try
         {
             var report = await _library.SyncAsync(link, new SyncProgressReport(ReportProgress), cancel.Token);
+            SetLink(link);
             Say(Describe(report));
             Seite = DokumenteSeite.Dokumente;
         }
@@ -343,7 +361,11 @@ public sealed partial class DokumenteViewModel : ObservableObject
     private static string Describe(SyncReport report)
     {
         var text = "Alles aktuell.";
-        if (report.Downloaded > 0)
+        if (report.Downloaded > 0 && report.Removed > 0)
+        {
+            text = $"{Files(report.Downloaded)} geladen, {Formatting.Number(report.Removed)} entfernt.";
+        }
+        else if (report.Downloaded > 0)
         {
             text = $"{Files(report.Downloaded)} geladen.";
         }
@@ -366,8 +388,10 @@ public sealed partial class DokumenteViewModel : ObservableObject
         Status = text;
     }
 
-    private void OnLinkChanged()
+    private void SetLink(NextcloudShareLink link)
     {
+        _link = link;
+        _settings.Set(LinkKey, link.Text);
         OnPropertyChanged(nameof(HasShare));
         OnPropertyChanged(nameof(Host));
         SyncCommand.NotifyCanExecuteChanged();
