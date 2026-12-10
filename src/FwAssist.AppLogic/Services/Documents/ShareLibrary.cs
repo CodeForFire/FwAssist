@@ -1,0 +1,185 @@
+using System.Net.Http.Headers;
+using System.Text;
+
+namespace FwAssist.AppLogic.Services.Documents;
+
+/// <summary>
+/// Lists a Nextcloud public share over WebDAV. The server is any Feuerwehr's own and is treated as
+/// hostile: every listing, the depth and the number of entries are capped.
+/// </summary>
+public sealed class ShareLibrary : IShareLibrary
+{
+    /// <summary>Largest PROPFIND answer that is read.</summary>
+    public const long MaxListingBytes = 1_048_576;
+
+    /// <summary>Deepest folder level that is entered; the share root is level 0.</summary>
+    public const int MaxDepth = 6;
+
+    /// <summary>Most files (and, separately, folders) one share may hold.</summary>
+    public const int MaxFiles = 1000;
+
+    /// <summary>Largest single file that is downloaded.</summary>
+    public const long MaxFileBytes = 104_857_600;
+
+    /// <summary>Largest sum of all files of a share.</summary>
+    public const long MaxTotalBytes = 1_073_741_824;
+
+    private const string NoConnection = "Keine Verbindung zum Server. Internetverbindung prüfen.";
+    private const string TooMany = "Die Freigabe enthält zu viele Dateien.";
+
+    private const string PropfindBody =
+        """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/><d:getcontentlength/><d:getlastmodified/><d:resourcetype/></d:prop></d:propfind>""";
+
+    private static readonly HttpMethod Propfind = new("PROPFIND");
+
+    private readonly HttpClient _http;
+    private readonly string _root;
+    private readonly TimeProvider _time;
+
+    public ShareLibrary(HttpClient http, string root, TimeProvider time)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(time);
+        _http = http;
+        _root = root;
+        _time = time;
+    }
+
+    /// <summary>Which WebDAV root answers, and with what authorization. Decided once per run.</summary>
+    private sealed record Endpoint(Uri Root, AuthenticationHeaderValue? Auth);
+
+    /// <summary>
+    /// Lists every file of the share, breadth first, with its path relative to the share root.
+    /// </summary>
+    /// <exception cref="ShareException">The share cannot be read, or outgrows a cap.</exception>
+    internal async Task<IReadOnlyList<ShareEntry>> ListAsync(NextcloudShareLink link, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+
+        var endpoint = new Endpoint(link.DavRoot, null);
+        var rootEntries = await ListFolderAsync(endpoint, string.Empty, cancellationToken);
+        if (rootEntries is null)
+        {
+            endpoint = LegacyEndpoint(link);
+            rootEntries = await ListFolderAsync(endpoint, string.Empty, cancellationToken);
+        }
+
+        if (rootEntries is null)
+        {
+            throw NotFound();
+        }
+
+        var files = new List<ShareEntry>();
+        var folders = 0;
+        var pending = new Queue<(IReadOnlyList<ShareEntry> Entries, int Depth)>();
+        pending.Enqueue((rootEntries, 0));
+        while (pending.TryDequeue(out var item))
+        {
+            foreach (var entry in item.Entries)
+            {
+                if (entry.IsFolder)
+                {
+                    if (++folders > MaxFiles)
+                    {
+                        throw new ShareException(TooMany);
+                    }
+
+                    if (item.Depth < MaxDepth)
+                    {
+                        var sub = await ListFolderAsync(endpoint, entry.Path, cancellationToken) ?? throw NotFound();
+                        pending.Enqueue((sub, item.Depth + 1));
+                    }
+                }
+                else
+                {
+                    files.Add(entry);
+                    if (files.Count > MaxFiles)
+                    {
+                        throw new ShareException(TooMany);
+                    }
+                }
+            }
+        }
+
+        return files;
+    }
+
+    private static Endpoint LegacyEndpoint(NextcloudShareLink link)
+    {
+        var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes(link.Token + ":"));
+        return new Endpoint(link.LegacyDavRoot, new AuthenticationHeaderValue("Basic", credentials));
+    }
+
+    private static ShareException NotFound() => new("Freigabe nicht gefunden – ist der Link noch gültig?");
+
+    // Lists one folder. Returns null when the server answers 404, so the caller can try the other endpoint.
+    // Paths of the result are relative to the share root, not to the folder.
+    private async Task<IReadOnlyList<ShareEntry>?> ListFolderAsync(Endpoint endpoint, string folderPath, CancellationToken cancellationToken)
+    {
+        var folderRoot = folderPath.Length == 0
+            ? endpoint.Root
+            : new Uri(endpoint.Root, string.Join('/', folderPath.Split('/').Select(Uri.EscapeDataString)) + "/");
+
+        using var request = new HttpRequestMessage(Propfind, folderRoot)
+        {
+            Content = new StringContent(PropfindBody, Encoding.UTF8, "application/xml"),
+        };
+        request.Headers.Add("Depth", "1");
+        request.Headers.Authorization = endpoint.Auth;
+
+        using var buffer = new MemoryStream();
+        try
+        {
+            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            switch ((int)response.StatusCode)
+            {
+                case 404:
+                    return null;
+                case 401:
+                    throw new ShareException("Die Freigabe ist passwortgeschützt. Das wird noch nicht unterstützt.");
+                case < 200 or >= 300:
+                    throw new ShareException($"Der Server antwortet mit einem Fehler (HTTP {(int)response.StatusCode}).");
+            }
+
+            if (response.Content.Headers.ContentLength > MaxListingBytes)
+            {
+                throw TooLarge();
+            }
+
+            await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+            var chunk = new byte[81920];
+            long read = 0;
+            int n;
+            while ((n = await body.ReadAsync(chunk, cancellationToken)) > 0)
+            {
+                read += n;
+                if (read > MaxListingBytes)
+                {
+                    throw TooLarge();
+                }
+
+                await buffer.WriteAsync(chunk.AsMemory(0, n), cancellationToken);
+            }
+        }
+        catch (HttpRequestException e)
+        {
+            throw new ShareException(NoConnection, e);
+        }
+        catch (TaskCanceledException e) when (!cancellationToken.IsCancellationRequested)
+        {
+            // HttpClient reports its own timeout as a cancellation nobody asked for.
+            throw new ShareException(NoConnection, e);
+        }
+
+        buffer.Position = 0;
+        var entries = DavMultistatus.Parse(buffer, folderRoot, out _);
+        var prefix = folderPath.Length == 0 ? string.Empty : folderPath + "/";
+        return entries
+            .Where(e => e.Path.Length > 0)
+            .Select(e => e with { Path = prefix + e.Path })
+            .ToList();
+    }
+
+    private static ShareException TooLarge() => new("Die Antwort des Servers ist zu groß.");
+}
