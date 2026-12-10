@@ -125,8 +125,8 @@ public sealed partial class DokumenteViewModel : ObservableObject
             }
 
             // With several Wehren the level above a first folder is its Wehr, not an overview.
-            return _openWehrId is { } open && _shelf.Wehren.FirstOrDefault(w => w.Id == open) is { } wehr
-                ? wehr.Index.Name
+            return _openWehrId is { } open && ShelfNames.Of(_shelf.Wehren).TryGetValue(open, out var name)
+                ? name
                 : "Übersicht";
         }
     }
@@ -269,9 +269,9 @@ public sealed partial class DokumenteViewModel : ObservableObject
         await Run(async (progress, token) =>
         {
             await _shelf.AddAsync(link, progress, token);
-            var name = _shelf.Wehren
-                .Select(w => NextcloudShareLink.TryParse(w.Index.Link, out var held) && held.IsSameShare(link) ? w.Index.Name : null)
-                .FirstOrDefault(n => n is not null) ?? link.Host;
+            var wehren = _shelf.Wehren;
+            var added = wehren.FirstOrDefault(w => NextcloudShareLink.TryParse(w.Index.Link, out var held) && held.IsSameShare(link));
+            var name = added is null ? link.Host : ShelfNames.Of(wehren)[added.Id];
             LinkInput = null;
             Seite = DokumenteSeite.Dokumente;
             return ($"{name} hinzugefügt.", false);
@@ -481,14 +481,15 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
         Fill(Documents, files);
         Fill(Folders, folders);
-        Fill(Wehren, ShowsWehren ? wehren.Select(w => new WehrRow(w.Id, w.Index.Name, Files(w.Index.Documents.Count))).ToList() : []);
+        var names = ShelfNames.Of(wehren);
+        Fill(Wehren, ShowsWehren ? wehren.Select(w => new WehrRow(w.Id, names[w.Id], Files(w.Index.Documents.Count))).ToList() : []);
 
         if (_confirmingId is not null && wehren.All(w => w.Id != _confirmingId))
         {
             _confirmingId = null;
         }
 
-        Fill(Sources, wehren.Select(SourceOf).ToList());
+        Fill(Sources, wehren.Select(w => SourceOf(w, names[w.Id])).ToList());
 
         OnPropertyChanged(nameof(HasWehr));
         OnPropertyChanged(nameof(ShowsWehren));
@@ -499,10 +500,10 @@ public sealed partial class DokumenteViewModel : ObservableObject
         SyncCommand.NotifyCanExecuteChanged();
     }
 
-    private WehrSourceRow SourceOf(ShelfWehr wehr) =>
+    private WehrSourceRow SourceOf(ShelfWehr wehr, string name) =>
         new(
             wehr.Id,
-            wehr.Index.Name,
+            name,
             NextcloudShareLink.TryParse(wehr.Index.Link, out var link) ? link.Host : string.Empty,
             SizeOf(wehr.Index.Documents.Sum(d => d.Size)),
             StandOf(wehr.Index.LastSync))

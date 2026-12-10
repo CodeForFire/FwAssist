@@ -484,4 +484,25 @@ public sealed class ShareShelfTests : IDisposable
         shelf.Remove(shelf.Wehren[0].Id);
         Assert.Equal(3, changed);
     }
+
+    [Fact]
+    public async Task Failures_and_progress_of_an_update_use_the_shown_names()
+    {
+        Share("TokenAlpha0001", "Einsatzunterlagen", ("Plan.pdf", "a", "plan"));
+        Share("TokenBeta00002", "Einsatzunterlagen", ("Liste.pdf", "b", "liste"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        await shelf.AddAsync(Link("TokenBeta00002"));
+        var names = ShelfNames.Of(shelf.Wehren);
+        _down.Add("TokenAlpha0001");
+        _shares["TokenBeta00002"].Files["Neu.pdf"] = ("n", "neu");
+        var seen = new List<ShelfProgress>();
+
+        var report = await shelf.SyncAllAsync(new InlineProgress(seen.Add));
+
+        Assert.Equal(names[ExpectedId(Link("TokenAlpha0001"))], Assert.Single(report.Failed).Name);
+        Assert.Contains(" · cloud.example.org", report.Failed[0].Name, StringComparison.Ordinal);
+        Assert.All(seen, p => Assert.Equal(names[ExpectedId(Link("TokenBeta00002"))], p.Name));
+        Assert.NotEmpty(seen);
+    }
 }

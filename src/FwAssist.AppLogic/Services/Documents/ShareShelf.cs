@@ -112,12 +112,15 @@ public sealed partial class ShareShelf : IShareShelf
         var any = false;
         try
         {
-            foreach (var wehr in Wehren)
+            var wehren = Wehren;
+            var names = ShelfNames.Of(wehren);
+            foreach (var wehr in wehren)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                var name = names[wehr.Id];
                 if (!NextcloudShareLink.TryParse(wehr.Index.Link, out var link))
                 {
-                    failed.Add(new ShelfFailure(wehr.Index.Name, ShareLibrary.NotFoundMessage));
+                    failed.Add(new ShelfFailure(name, ShareLibrary.NotFoundMessage));
                     continue;
                 }
 
@@ -125,7 +128,7 @@ public sealed partial class ShareShelf : IShareShelf
                 library.TotalBudget = BudgetFor(Wehren, wehr.Id);
                 try
                 {
-                    var report = await library.SyncAsync(link, Relay(wehr.Index.Name, progress), cancellationToken);
+                    var report = await library.SyncAsync(link, Relay(name, progress), cancellationToken);
                     any = true;
                     downloaded += report.Downloaded;
                     removed += report.Removed;
@@ -133,11 +136,11 @@ public sealed partial class ShareShelf : IShareShelf
                 }
                 catch (ShareException e)
                 {
-                    failed.Add(new ShelfFailure(wehr.Index.Name, e.Message));
+                    failed.Add(new ShelfFailure(name, e.Message));
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
-                    failed.Add(new ShelfFailure(wehr.Index.Name, ShareLibrary.DiskError));
+                    failed.Add(new ShelfFailure(name, ShareLibrary.DiskError));
                 }
             }
         }

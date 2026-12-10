@@ -772,6 +772,43 @@ public class DokumenteViewModelTests
         Assert.Equal("Stand: 03.12.2026 16:20", vm.StandText);
     }
 
+    private static ShelfWehr NamedOn(string id, string name, string host, params SharedDocument[] docs) =>
+        new(id, new ShareIndex($"https://{host}/s/{id.ToUpperInvariant()}AAAAAAAAAAAAAA", name, new DateTimeOffset(2026, 12, 3, 14, 20, 0, TimeSpan.Zero), docs));
+
+    [Fact]
+    public void Two_wehren_with_the_same_name_are_told_apart_everywhere()
+    {
+        _shelf.Put(NamedOn("a", "Einsatzunterlagen", "a.example", Doc("Ordner/X.pdf")));
+        _shelf.Put(NamedOn("b", "Einsatzunterlagen", "b.example", Doc("Plan.pdf")));
+        var vm = Create();
+
+        Assert.Equal(["Einsatzunterlagen · a.example", "Einsatzunterlagen · b.example"], vm.Wehren.Select(w => w.Name));
+        Assert.Equal(["Einsatzunterlagen · a.example", "Einsatzunterlagen · b.example"], vm.Sources.Select(s => s.Name));
+        Assert.StartsWith("Einsatzunterlagen · b.example vom Telefon löschen?", vm.Sources[1].ConfirmText, StringComparison.Ordinal);
+
+        vm.OpenWehrCommand.Execute(vm.Wehren[0]);
+        vm.OpenFolderCommand.Execute(vm.Folders[0]);
+
+        Assert.Equal("Einsatzunterlagen · a.example", vm.UpText);
+    }
+
+    [Fact]
+    public async Task Adding_a_wehr_whose_name_is_taken_says_the_shown_name()
+    {
+        _shelf.Put(NamedOn("a", "Einsatzunterlagen", "a.example"));
+        _shelf.NextAdd = (link, _, _) =>
+        {
+            _shelf.Put(new ShelfWehr("b", new ShareIndex(link.Text, "Einsatzunterlagen", new DateTimeOffset(2026, 12, 3, 14, 20, 0, TimeSpan.Zero), [])));
+            return Task.FromResult(new SyncReport(0, 0, []));
+        };
+        var vm = Create();
+        vm.LinkInput = "https://a.example/s/BBBBBBBBBBBBBBB";
+
+        await vm.AddWehrCommand.ExecuteAsync(null);
+
+        Assert.Equal("Einsatzunterlagen · a.example (2) hinzugefügt.", vm.Status);
+    }
+
     private sealed class UtcTime(TimeZoneInfo? zone = null) : TimeProvider
     {
         public override TimeZoneInfo LocalTimeZone => zone ?? TimeZoneInfo.Utc;
