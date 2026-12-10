@@ -1,4 +1,5 @@
 using FwAssist.AppLogic.Services;
+using FwAssist.AppLogic.Services.Documents;
 using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
 
@@ -26,6 +27,8 @@ namespace FwAssist.AppLogic.Helpers;
 /// helper that needs a Kartenpaket can lead there; null offers no way there.
 /// </param>
 /// <param name="Awake">Keeps the screen on while a helper needs it seen; null lets it switch off as usual.</param>
+/// <param name="Documents">The copy of a Nextcloud share kept on the phone; null where there is none to be had.</param>
+/// <param name="DocumentViewer">Opens a synced file in whatever app handles it; null offers no way to open one.</param>
 public sealed record HelperServices(
     TimeProvider Time,
     ITicker Ticker,
@@ -38,4 +41,6 @@ public sealed record HelperServices(
     IScreenReader? ScreenReader = null,
     ISystemSettings? SystemSettings = null,
     Action? OpenSettings = null,
-    IScreenAwake? Awake = null);
+    IScreenAwake? Awake = null,
+    IShareLibrary? Documents = null,
+    IDocumentViewer? DocumentViewer = null);
