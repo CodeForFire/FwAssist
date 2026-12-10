@@ -255,6 +255,25 @@ public class ShellViewModelTests
         Assert.Equal(2, page.Left);
     }
 
+    [Fact]
+    public void A_helper_page_hears_when_the_user_comes_to_it_and_not_when_it_is_only_prepared()
+    {
+        var shell = Shell();
+        shell.Prepare("stoppuhr");
+        shell.OpenFromLauncher("stoppuhr");
+        var page = Assert.IsType<TestModule.Page>(shell.Current);
+        Assert.Equal(1, page.Entered);
+
+        shell.Open("stoppuhr");
+        Assert.Equal(1, page.Entered);
+
+        shell.GoHome();
+        Assert.Equal(1, page.Entered);
+
+        shell.Open("stoppuhr");
+        Assert.Equal(2, page.Entered);
+    }
+
     // A helper that needs a Kartenpaket leads to Einstellungen, where they are loaded (#129).
     [Fact]
     public void A_helper_is_handed_the_way_to_einstellungen_and_back_then_goes_to_the_overview()

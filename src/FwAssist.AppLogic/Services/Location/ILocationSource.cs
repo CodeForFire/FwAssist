@@ -10,6 +10,12 @@ public interface ILocationSource
     event EventHandler<GeoFixEventArgs>? FixChanged;
 
     /// <summary>
+    /// The location permission is granted, so <see cref="StartAsync"/> shows no dialog. A caller
+    /// that starts on its own, without the user asking, checks this first.
+    /// </summary>
+    bool IsGranted { get; }
+
+    /// <summary>
     /// The user refused the permission once and can still be asked. Android wants the app to say
     /// what the position is for before it asks again; a caller shows that first.
     /// </summary>

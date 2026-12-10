@@ -311,6 +311,19 @@ jobs:
           files: dist/* # flat since the checksum step; includes SHA256SUMS.txt
           body_path: release-notes.md
 
+  # Lines of code per stable release, uploaded to the release. Called here because a release
+  # published with GITHUB_TOKEN starts no workflow on its own `release` event.
+  count-lines:
+    needs: [version, release]
+    if: needs.version.outputs.prerelease == 'false'
+    permissions:
+      contents: write # upload the reports to the release
+    # The `$/` self-repository form is not yet documented for a job-level reusable workflow call;
+    # `./` is, and a broken release workflow only shows on a tag.
+    uses: ./.github/workflows/count-lines.yml # zizmor: ignore[self-repository]
+    with:
+      tag: v${{ needs.version.outputs.version }}
+
   # The signed bundle goes to Google Play as a draft. Nothing reaches a device until someone
   # rolls it out in the Console (docs/releasing.md, "Google Play"). After `release`, so a bundle
   # never reaches Play for a version that has no GitHub release.

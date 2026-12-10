@@ -888,6 +888,139 @@ public class HydrantenkarteViewModelTests
         Assert.Equal(0, location.Stops);
     }
 
+    // Opening the map shows where the phone is, as MEIN STANDORT would (#180).
+    [Fact]
+    public async Task Coming_to_the_page_without_an_einsatzstelle_centres_the_map_on_the_phone()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        var here = new GeoPoint(48.20, 11.30);
+
+        vm.Enter();
+        Assert.True(vm.IsLocating);
+        location.Move(here, DateTimeOffset.UnixEpoch);
+
+        Assert.Equal(here, vm.Standort);
+        Assert.Equal(here, vm.Map.Center);
+        Assert.True(vm.Map.Zoom >= HydrantenkarteViewModel.CloseZoom);
+        Assert.False(location.IsRunning);
+        Assert.Equal(1, location.Stops);
+        Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
+    }
+
+    [Fact]
+    public async Task Coming_to_the_page_with_an_einsatzstelle_leaves_the_map_on_it()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        vm.TapCommand.Execute(Marktplatz);
+
+        vm.Enter();
+
+        Assert.Equal(0, location.Starts);
+        Assert.False(vm.IsLocating);
+        Assert.Equal(Marktplatz, vm.Map.Center);
+    }
+
+    [Fact]
+    public async Task Coming_to_the_page_without_the_permission_does_not_ask_for_it()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        location.IsGranted = false;
+
+        vm.Enter();
+
+        Assert.Equal(0, location.Starts);
+        Assert.False(vm.IsLocating);
+        Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
+        Assert.True(vm.StandortZeigenCommand.CanExecute(null));
+    }
+
+    // The search on opening is not announced: it would be said every time the map is opened.
+    [Fact]
+    public async Task Coming_to_the_page_searches_without_a_word()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+
+        vm.Enter();
+
+        Assert.True(location.IsRunning);
+        Assert.Null(vm.StandortMeldung);
+        Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
+    }
+
+    [Theory]
+    [InlineData(LocationAccess.Denied)]
+    [InlineData(LocationAccess.SwitchedOff)]
+    public async Task Coming_to_the_page_without_a_position_says_nothing(LocationAccess access)
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        location.Access = access;
+
+        vm.Enter();
+
+        Assert.False(vm.IsLocating);
+        Assert.Null(vm.StandortMeldung);
+        Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
+        Assert.True(vm.StandortZeigenCommand.CanExecute(null));
+    }
+
+    // Indoors the first fix can take long; MEIN STANDORT then says that it searches, without a second start.
+    [Fact]
+    public async Task Mein_standort_during_the_search_on_opening_says_it_searches_and_starts_nothing_more()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        vm.Enter();
+        Assert.True(vm.StandortZeigenCommand.CanExecute(null));
+
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, location.Starts);
+        Assert.Equal(HydrantenkarteViewModel.StandortSuchtText, vm.Status);
+        Assert.False(vm.StandortZeigenCommand.CanExecute(null));
+        location.Move(new GeoPoint(48.20, 11.30), DateTimeOffset.UnixEpoch);
+        Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
+        Assert.True(vm.StandortZeigenCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task An_einsatzstelle_set_during_the_search_on_opening_ends_it_and_keeps_the_map_on_the_pin()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        vm.Enter();
+
+        vm.TapCommand.Execute(Marktplatz);
+        location.Move(new GeoPoint(48.20, 11.30), DateTimeOffset.UnixEpoch);
+
+        Assert.False(vm.IsLocating);
+        Assert.False(location.IsRunning);
+        Assert.Null(vm.Standort);
+        Assert.Equal(Marktplatz, vm.Map.Center);
+    }
+
+    [Fact]
+    public async Task Leaving_during_the_search_on_opening_switches_the_gps_off_and_coming_back_searches_again()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        vm.Enter();
+
+        vm.Leave();
+        Assert.False(location.IsRunning);
+        Assert.False(vm.IsLocating);
+
+        vm.Enter();
+        Assert.Equal(2, location.Starts);
+        Assert.True(vm.IsLocating);
+    }
+
+    [Fact]
+    public void Without_a_location_service_coming_to_the_page_changes_nothing()
+    {
+        var vm = new HydrantenkarteViewModel(_library, _settings);
+
+        vm.Enter();
+
+        Assert.False(vm.IsLocating);
+    }
+
     // The fake library, with the water points of a load held back until a test lets them go.
     private sealed class GatedLibrary(FakeRegionPackLibrary inner, Task<IReadOnlyList<WaterPoint>>? gate) : IRegionPackLibrary
     {

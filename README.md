@@ -77,8 +77,9 @@ keine Werbung. Die App fordert zwei Berechtigungen an:
   nicht in der Datensicherung.
 - **Standort**, erst wenn in der Hydrantenkarte der Richtungspfeil oder
   **Mein Standort** zum ersten Mal benutzt wird, und nur solange der Pfeil offen
-  ist oder die Karte den Standort sucht. Der Standort wird weder gespeichert
-  noch gesendet.
+  ist oder die Karte den Standort sucht. Ist er freigegeben, sucht ihn die Karte
+  auch beim Öffnen, solange keine Einsatzstelle gesetzt ist. Der Standort wird
+  weder gespeichert noch gesendet.
 
 ## Installation
 
