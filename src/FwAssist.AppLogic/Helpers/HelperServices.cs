@@ -29,6 +29,7 @@ namespace FwAssist.AppLogic.Helpers;
 /// <param name="Awake">Keeps the screen on while a helper needs it seen; null lets it switch off as usual.</param>
 /// <param name="Documents">The copies of up to five Wehren's Nextcloud shares kept on the phone; null where there is none to be had.</param>
 /// <param name="DocumentViewer">Opens a synced file in whatever app handles it; null offers no way to open one.</param>
+/// <param name="QrScanner">Reads a QR code with the camera; null offers no scanning.</param>
 public sealed record HelperServices(
     TimeProvider Time,
     ITicker Ticker,
@@ -43,4 +44,5 @@ public sealed record HelperServices(
     Action? OpenSettings = null,
     IScreenAwake? Awake = null,
     IShareShelf? Documents = null,
-    IDocumentViewer? DocumentViewer = null);
+    IDocumentViewer? DocumentViewer = null,
+    IQrScanner? QrScanner = null);
