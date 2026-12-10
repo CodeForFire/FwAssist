@@ -16,8 +16,10 @@ on:
 
 permissions: {}
 
+# One group per release: a shared group keeps only one pending run, so a third release would
+# cancel the second one's report. A manual run has no tag and groups by its ref.
 concurrency:
-  group: release-loc-${{ github.repository }}
+  group: release-loc-${{ inputs.tag || github.event.release.tag_name || github.ref }}
   cancel-in-progress: false
 
 jobs:
