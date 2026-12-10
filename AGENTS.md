@@ -410,7 +410,7 @@ memory. The rules below are the ones this app has learned the hard way.
 
 ## Security
 
-**Threat model.** Two inputs cross a trust boundary today, both downloaded on
+**Threat model.** Three inputs cross a trust boundary today. Two are downloaded on
 request through the `INTERNET` permission. The Hydrantenkarte's Kartenpakete are
 checked by `RegionPackLibrary` (https only, size caps, SHA-256, fixed file
 names). The Dokumente helper's Nextcloud share comes from any Wehr's own server
@@ -425,7 +425,7 @@ PROPFIND): TLS is validated through Android's trust store, https is enforced by
 `NextcloudShareLink`, not by the cleartext flag, and Android's system proxy is not used. The other permission, location, feeds the Richtungspfeil while it is on
 screen, and the Mein Standort button and the opening of the map without an
 Einsatzstelle (only once the permission is granted) until they have one fix; the position is
-personal data and is never stored or sent. A second input is the text another app shares to "Wehr zu FwAssist hinzufügen", the
+personal data and is never stored or sent. The third is the text another app shares to "Wehr zu FwAssist hinzufügen", the
 Dokumente helper's share target: hostile, capped at `ShellViewModel.MaxSharedTextLength`, only a
 link `NextcloudShareLink` accepts is taken, and never acted on without the user's tap on
 HINZUFÜGEN. Beyond that the app reads no file and receives no intent

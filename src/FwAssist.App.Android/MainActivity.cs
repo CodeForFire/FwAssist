@@ -152,10 +152,12 @@ public class MainActivity : AvaloniaMainActivity
 
     // A share is any app's input, so it is only read here: the helper caps it, takes a link it
     // recognises into a field and adds nothing before the user taps HINZUFÜGEN. Returns whether the
-    // intent was a share. The Activity's intent is then replaced by a plain one, so a share is
-    // never applied twice: Android re-delivers the original intent when the Activity is recreated
-    // after the process was killed, and when the app is brought back from the recent-apps list,
-    // which carries LaunchedFromHistory.
+    // intent was a share. The text is read as a CharSequence, because a camera app may send a
+    // spanned one, for which getString returns null. A recreated Activity has a saved state, so
+    // Route never runs for it, and setIntent does not survive the process being killed. The
+    // Activity's intent is replaced by a plain one to protect a relaunch from the recent-apps list,
+    // which re-delivers the original intent with LaunchedFromHistory (skipped above), and any later
+    // read of Intent.
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A share must never crash the app; the failure surfaces as the overview opening instead of the Dokumente.")]
     private bool TakeSharedText(Intent? intent)
     {
@@ -173,7 +175,7 @@ public class MainActivity : AvaloniaMainActivity
 
         try
         {
-            shell.OpenWithSharedText(CompositionRoot.SharedLinkHelperId, intent.GetStringExtra(Intent.ExtraText));
+            shell.OpenWithSharedText(CompositionRoot.SharedLinkHelperId, intent.GetCharSequenceExtra(Intent.ExtraText)?.ToString());
         }
         catch (Exception)
         {

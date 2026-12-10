@@ -94,6 +94,9 @@ public sealed partial class DokumenteViewModel : ObservableObject, ISharedTextRe
     /// <summary>Another Wehr fits: fewer than <see cref="ShareShelf.MaxWehren"/> are on the phone.</summary>
     public bool CanAddMore => _shelf.Wehren.Count < ShareShelf.MaxWehren;
 
+    /// <summary>How to get a Wehr's link into the app without typing it.</summary>
+    public const string ShareHintText = "QR-Code der Wehr mit der Kamera scannen und den Link über „Teilen“ an FwAssist senden.";
+
     /// <summary>Shown instead of the link field once no further Wehr fits.</summary>
     public static string CapText { get; } = $"Höchstens {Formatting.Number(ShareShelf.MaxWehren)} Wehren. Zum Wechseln eine entfernen.";
 

@@ -39,7 +39,7 @@
                    Text="Noch keine Dokumente. Unter QUELLE den Link deiner Wehr eintragen."
                    IsVisible="{Binding !HasWehr}" />
         <TextBlock x:Name="ShareHintEmpty" Classes="secondary" TextWrapping="Wrap"
-                   Text="QR-Code der Wehr mit der Kamera scannen und den Link über „Teilen“ an FwAssist senden."
+                   Text="{x:Static vm:DokumenteViewModel.ShareHintText}"
                    IsVisible="{Binding !HasWehr}" />
         <ItemsControl x:Name="WehrRows" ItemsSource="{Binding Wehren}">
           <ItemsControl.ItemTemplate>
@@ -143,7 +143,7 @@
         <!-- At the cap the field and HINZUFÜGEN give way to a hint that says how to make room. -->
         <StackPanel x:Name="AddForm" Spacing="12" IsVisible="{Binding CanAddMore}">
           <TextBlock x:Name="ShareHint" Classes="secondary" TextWrapping="Wrap"
-                     Text="QR-Code der Wehr mit der Kamera scannen und den Link über „Teilen“ an FwAssist senden." />
+                     Text="{x:Static vm:DokumenteViewModel.ShareHintText}" />
           <TextBlock x:Name="LinkLabelText" Classes="overline label" Text="{Binding LinkLabel}" />
           <TextBox x:Name="LinkField" PlaceholderText="https://…/s/…" Text="{Binding LinkInput}"
                    AutomationProperties.Name="Link einer Wehr" />

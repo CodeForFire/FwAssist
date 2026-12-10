@@ -93,6 +93,17 @@ public class HelperRegistrationTests
         }
     }
 
+    // The head names the target of a shared link through this id; a rename or a page that stops
+    // taking text would turn every share into a plain opening of the overview.
+    [Fact]
+    public void The_shared_link_helper_is_a_module_whose_page_takes_shared_text()
+    {
+        var module = Assert.Single(CompositionRoot.Modules, m => m.Id == CompositionRoot.SharedLinkHelperId);
+        var services = new HelperServices(new FakeTimeProvider(), new ManualTicker(), Documents: new FakeShareShelf(), DocumentViewer: new FakeDocumentViewer());
+
+        Assert.IsAssignableFrom<ISharedTextReceiver>(module.CreateViewModel(services));
+    }
+
     // Killed with a Stoppuhr running, the app may come back on the overview or in another helper.
     // The Zeitmarken still have to ring and the screen has to stay on (#129).
     [Fact]
