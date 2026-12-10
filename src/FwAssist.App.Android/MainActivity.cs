@@ -26,7 +26,8 @@ public class MainActivity : AvaloniaMainActivity
     // The Dokumente come from a server the app does not know, so they get their own client that
     // follows no redirect: a 3xx reaches ShareLibrary as a status and ends the sync. It is .NET's
     // own SocketsHttpHandler, because Android's handler (HttpURLConnection) refuses WebDAV's
-    // PROPFIND; its TLS still validates against Android's trusted CAs.
+    // PROPFIND; its TLS is validated through Android's trust store, https is enforced by
+    // NextcloudShareLink rather than by the cleartext flag, and Android's system proxy is not used.
     // A server that never answers the connection gives up after 20 s; ShareLibrary's own idle
     // timeout catches one that connects and then stalls.
     private static readonly HttpClient DocumentsHttp = new(new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(20) });

@@ -226,7 +226,8 @@ public sealed partial class ShareLibrary
         }
         catch (WebException e)
         {
-            // Android's own HTTP handler reports a refused request this way, not as HttpRequestException.
+            // Defence only: a handler other than SocketsHttpHandler, e.g. Android's own, reports a
+            // refused request this way rather than as HttpRequestException.
             throw new ShareException(NoConnection, e);
         }
         catch (TaskCanceledException e) when (!cancellationToken.IsCancellationRequested)

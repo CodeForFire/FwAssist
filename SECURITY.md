@@ -46,8 +46,9 @@ address the issue before any public disclosure.
     under fixed names inside the app's own folder.
   - The Dokumente helper's copy of a Nextcloud public share (checked by `ShareLibrary`, kept
     by `ShareShelf` in one folder per Wehr), from whatever server the link the user entered names. That server is treated as hostile: only https
-    is accepted, redirects are not followed, every listing, file, the number of
-    files and folders and the share's total size are capped, every WebDAV href is
+    is accepted, redirects are not followed, every listing, file and the number of
+    files and folders are capped, the total size of all Wehren together (at most
+    five) is capped at 1 GiB, every WebDAV href is
     decoded and confined to the share (a listing with an entry that fails is
     refused as a whole and the previous copy kept), and files are stored under
     names hashed from token, path and ETag, never under a name from the server.
