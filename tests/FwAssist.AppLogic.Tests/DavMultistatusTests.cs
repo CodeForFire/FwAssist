@@ -1,0 +1,145 @@
+using System.Text;
+using FwAssist.AppLogic.Services.Documents;
+
+namespace FwAssist.AppLogic.Tests;
+
+public sealed class DavMultistatusTests
+{
+    private static readonly Uri Root = new("https://cloud.example.org/public.php/dav/files/TOKEN/");
+
+    private static MemoryStream Xml(string text) => new(Encoding.UTF8.GetBytes(text));
+
+    private static string Wrap(string responses) =>
+        $"""
+        <?xml version="1.0"?>
+        <d:multistatus xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">{responses}</d:multistatus>
+        """;
+
+    private static string FileResponse(string href) =>
+        $"""
+        <d:response><d:href>{href}</d:href><d:propstat><d:prop>
+        <d:getcontentlength>5</d:getcontentlength><d:resourcetype/>
+        </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+        """;
+
+    [Fact]
+    public void Lists_files_and_folders_below_the_root()
+    {
+        using var xml = Xml(Wrap("""
+            <d:response><d:href>/public.php/dav/files/TOKEN/</d:href><d:propstat><d:prop>
+            <d:resourcetype><d:collection/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+            <d:response><d:href>/public.php/dav/files/TOKEN/Atemschutz/</d:href><d:propstat><d:prop>
+            <d:resourcetype><d:collection/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+            <d:response><d:href>/public.php/dav/files/TOKEN/Atemschutz/Plan.pdf</d:href><d:propstat><d:prop>
+            <d:getcontentlength>1234</d:getcontentlength><d:getetag>"abc"</d:getetag>
+            <d:getlastmodified>Tue, 01 Dec 2026 10:00:00 GMT</d:getlastmodified>
+            <d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+            """));
+
+        var entries = DavMultistatus.Parse(xml, Root, out var rejected);
+
+        Assert.Equal(0, rejected);
+        Assert.Equal(3, entries.Count);
+        Assert.Equal((string.Empty, string.Empty, true), (entries[0].Path, entries[0].Name, entries[0].IsFolder));
+        Assert.Equal(("Atemschutz", "Atemschutz", true), (entries[1].Path, entries[1].Name, entries[1].IsFolder));
+        var file = entries[2];
+        Assert.Equal("Atemschutz/Plan.pdf", file.Path);
+        Assert.Equal("Plan.pdf", file.Name);
+        Assert.False(file.IsFolder);
+        Assert.Equal(1234, file.Size);
+        Assert.Equal("abc", file.ETag);
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero), file.Modified);
+    }
+
+    [Fact]
+    public void Href_is_percent_decoded_into_the_display_name()
+    {
+        using var xml = Xml(Wrap(FileResponse("/public.php/dav/files/TOKEN/Einsatzplan%20%C3%96lspur%2050%25.pdf")));
+
+        var entries = DavMultistatus.Parse(xml, Root, out _);
+
+        Assert.Equal("Einsatzplan Ölspur 50%.pdf", Assert.Single(entries).Name);
+    }
+
+    [Fact]
+    public void Absolute_href_on_the_same_host_is_accepted()
+    {
+        using var xml = Xml(Wrap(FileResponse("https://cloud.example.org/public.php/dav/files/TOKEN/a.pdf")));
+
+        var entries = DavMultistatus.Parse(xml, Root, out var rejected);
+
+        Assert.Equal(0, rejected);
+        Assert.Equal("a.pdf", Assert.Single(entries).Path);
+    }
+
+    [Fact]
+    public void Href_outside_the_root_is_dropped()
+    {
+        using var xml = Xml(Wrap(
+            FileResponse("/public.php/dav/files/OTHER/x.pdf")
+            + FileResponse("/public.php/dav/files/TOKEN/../x.pdf")
+            + FileResponse("/public.php/dav/files/TOKEN/%2E%2E/x.pdf")
+            + FileResponse("https://evil.example/public.php/dav/files/TOKEN/x.pdf")));
+
+        var entries = DavMultistatus.Parse(xml, Root, out var rejected);
+
+        Assert.Empty(entries);
+        Assert.Equal(4, rejected);
+    }
+
+    [Theory]
+    [InlineData("/public.php/dav/files/TOKEN/a%5Cb.pdf")]
+    [InlineData("/public.php/dav/files/TOKEN/a%2Fb.pdf")]
+    [InlineData("/public.php/dav/files/TOKEN/a%00b.pdf")]
+    [InlineData("/public.php/dav/files/TOKEN/a//b.pdf")]
+    [InlineData("/public.php/dav/files/TOKEN/./b.pdf")]
+    [InlineData("http://cloud.example.org/public.php/dav/files/TOKEN/b.pdf")]
+    [InlineData("https://cloud.example.org:8443/public.php/dav/files/TOKEN/b.pdf")]
+    public void Hostile_hrefs_are_dropped(string href)
+    {
+        using var xml = Xml(Wrap(FileResponse(href)));
+
+        var entries = DavMultistatus.Parse(xml, Root, out var rejected);
+
+        Assert.Empty(entries);
+        Assert.Equal(1, rejected);
+    }
+
+    [Fact]
+    public void Negative_size_drops_the_entry_and_missing_size_is_zero()
+    {
+        using var xml = Xml(Wrap(
+            """
+            <d:response><d:href>/public.php/dav/files/TOKEN/neg.pdf</d:href><d:propstat><d:prop>
+            <d:getcontentlength>-1</d:getcontentlength></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+            <d:response><d:href>/public.php/dav/files/TOKEN/none.pdf</d:href><d:propstat><d:prop>
+            </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+            """));
+
+        var entries = DavMultistatus.Parse(xml, Root, out var rejected);
+
+        Assert.Equal(1, rejected);
+        var entry = Assert.Single(entries);
+        Assert.Equal(0, entry.Size);
+    }
+
+    [Fact]
+    public void Document_type_definition_is_refused()
+    {
+        using var xml = Xml("""
+            <?xml version="1.0"?>
+            <!DOCTYPE d:multistatus [<!ENTITY x "y">]>
+            <d:multistatus xmlns:d="DAV:">&x;</d:multistatus>
+            """);
+
+        Assert.Throws<ShareException>(() => DavMultistatus.Parse(xml, Root, out _));
+    }
+
+    [Fact]
+    public void Malformed_xml_is_a_share_exception()
+    {
+        using var xml = Xml("<d:multistatus xmlns:d=\"DAV:\"><d:response>");
+
+        Assert.Throws<ShareException>(() => DavMultistatus.Parse(xml, Root, out _));
+    }
+}

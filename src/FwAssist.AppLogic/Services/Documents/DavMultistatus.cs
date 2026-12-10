@@ -1,0 +1,193 @@
+using System.Globalization;
+using System.Xml;
+using System.Xml.Linq;
+
+namespace FwAssist.AppLogic.Services.Documents;
+
+/// <summary>
+/// Reads a WebDAV <c>multistatus</c> answer to a PROPFIND. The answer comes from a server the app
+/// does not control, so the XML is read without DTDs or external resolution, and every href is
+/// confined to the share: an entry that points anywhere else is dropped and counted.
+/// </summary>
+internal static class DavMultistatus
+{
+    private const long MaxCharacters = 16 * 1024 * 1024;
+
+    private static readonly XNamespace Dav = "DAV:";
+
+    /// <summary>
+    /// Parses <paramref name="xml"/>. Entries whose href leaves <paramref name="davRoot"/>, or whose
+    /// size is unusable, are left out and counted in <paramref name="rejected"/>.
+    /// </summary>
+    /// <exception cref="ShareException">The answer is not readable XML, or carries a DTD.</exception>
+    public static IReadOnlyList<ShareEntry> Parse(Stream xml, Uri davRoot, out int rejected)
+    {
+        ArgumentNullException.ThrowIfNull(xml);
+        ArgumentNullException.ThrowIfNull(davRoot);
+
+        var settings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = MaxCharacters,
+        };
+
+        XDocument document;
+        try
+        {
+            using var reader = XmlReader.Create(xml, settings);
+            document = XDocument.Load(reader);
+        }
+        catch (XmlException exception)
+        {
+            throw new ShareException("Die Antwort des Servers ist unlesbar.", exception);
+        }
+
+        var entries = new List<ShareEntry>();
+        rejected = 0;
+        foreach (var response in document.Descendants(Dav + "response"))
+        {
+            var entry = ReadResponse(response, davRoot);
+            if (entry is null)
+            {
+                rejected++;
+            }
+            else
+            {
+                entries.Add(entry);
+            }
+        }
+
+        return entries;
+    }
+
+    private static ShareEntry? ReadResponse(XElement response, Uri davRoot)
+    {
+        var href = response.Element(Dav + "href")?.Value.Trim();
+        if (string.IsNullOrEmpty(href) || !TryRelativePath(href, davRoot, out var path))
+        {
+            return null;
+        }
+
+        var props = response.Elements(Dav + "propstat")
+            .Where(IsSuccessful)
+            .SelectMany(p => p.Elements(Dav + "prop"))
+            .ToList();
+
+        var isFolder = props.Any(p => p.Element(Dav + "resourcetype")?.Element(Dav + "collection") is not null);
+
+        long size = 0;
+        var length = props.Select(p => p.Element(Dav + "getcontentlength")?.Value).FirstOrDefault(v => v is not null);
+        if (length is not null
+            && (!long.TryParse(length.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out size) || size < 0))
+        {
+            return null;
+        }
+
+        var modified = default(DateTimeOffset);
+        var lastModified = props.Select(p => p.Element(Dav + "getlastmodified")?.Value).FirstOrDefault(v => v is not null);
+        if (lastModified is not null)
+        {
+            _ = DateTimeOffset.TryParse(
+                lastModified.Trim(),
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal,
+                out modified);
+        }
+
+        var etag = props.Select(p => p.Element(Dav + "getetag")?.Value).FirstOrDefault(v => v is not null) ?? string.Empty;
+        etag = etag.Trim().Trim('"');
+
+        var name = path.Length == 0 ? string.Empty : path[(path.LastIndexOf('/') + 1)..];
+        return new ShareEntry(path, name, isFolder, isFolder ? 0 : size, modified, etag);
+    }
+
+    private static bool IsSuccessful(XElement propstat)
+    {
+        var status = propstat.Element(Dav + "status")?.Value;
+        return status is null || status.Contains(" 2", StringComparison.Ordinal);
+    }
+
+    private static bool TryRelativePath(string href, Uri davRoot, out string path)
+    {
+        path = string.Empty;
+        string rawPath;
+        if (href.StartsWith('/'))
+        {
+            rawPath = href;
+        }
+        else
+        {
+            // Uri normalizes dot segments away, so the path is cut from the text, not from Uri.
+            var schemeEnd = href.IndexOf("://", StringComparison.Ordinal);
+            if (schemeEnd < 0 || !Uri.TryCreate(href, UriKind.Absolute, out var absolute)
+                || !string.Equals(absolute.Scheme, davRoot.Scheme, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(absolute.Host, davRoot.Host, StringComparison.OrdinalIgnoreCase)
+                || absolute.Port != davRoot.Port)
+            {
+                return false;
+            }
+
+            var pathStart = href.IndexOf('/', schemeEnd + 3);
+            if (pathStart < 0)
+            {
+                return false;
+            }
+
+            rawPath = href[pathStart..];
+        }
+
+        var cut = rawPath.IndexOfAny(['?', '#']);
+        if (cut >= 0)
+        {
+            rawPath = rawPath[..cut];
+        }
+
+        var rootPath = davRoot.AbsolutePath;
+        if (!rawPath.StartsWith(rootPath, StringComparison.Ordinal))
+        {
+            // The listed folder itself may come without its trailing slash.
+            return rawPath + "/" == rootPath;
+        }
+
+        var remainder = rawPath[rootPath.Length..];
+        if (remainder.EndsWith('/'))
+        {
+            remainder = remainder[..^1];
+        }
+
+        if (remainder.Length == 0)
+        {
+            return true;
+        }
+
+        var segments = new List<string>();
+        foreach (var raw in remainder.Split('/'))
+        {
+            string segment;
+            try
+            {
+                segment = Uri.UnescapeDataString(raw);
+            }
+            catch (UriFormatException)
+            {
+                return false;
+            }
+
+            if (!IsSafeSegment(segment))
+            {
+                return false;
+            }
+
+            segments.Add(segment);
+        }
+
+        path = string.Join('/', segments);
+        return true;
+    }
+
+    private static bool IsSafeSegment(string segment) =>
+        segment.Length > 0
+        && segment is not ("." or "..")
+        && !segment.Any(c => c is '/' or '\\' || char.IsControl(c));
+}
