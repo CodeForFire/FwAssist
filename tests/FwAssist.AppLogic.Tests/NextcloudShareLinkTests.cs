@@ -86,6 +86,16 @@ public sealed class NextcloudShareLinkTests
     }
 
     [Fact]
+    public void Link_exactly_at_the_cap_is_accepted()
+    {
+        const string Start = "https://cloud.example.org/s/AbCdEf123456789?path=/";
+        var text = Start + new string('a', NextcloudShareLink.MaxLinkLength - Start.Length);
+
+        Assert.Equal(NextcloudShareLink.MaxLinkLength, text.Length);
+        Assert.True(NextcloudShareLink.TryParse(text, out _));
+    }
+
+    [Fact]
     public void To_string_does_not_contain_the_token()
     {
         Assert.True(NextcloudShareLink.TryParse("https://cloud.example.org/s/AbCdEf123456789", out var link));

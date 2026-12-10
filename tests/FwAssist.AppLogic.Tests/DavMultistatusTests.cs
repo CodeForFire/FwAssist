@@ -253,4 +253,35 @@ public sealed class DavMultistatusTests
 
         Assert.Equal(DateTimeOffset.MinValue, entry.Modified);
     }
+
+    [Fact]
+    public void Display_name_of_exactly_the_cap_is_kept_whole()
+    {
+        var name = new string('x', DavMultistatus.MaxNameLength);
+
+        Assert.Equal(name, DavMultistatus.CleanDisplayName(name));
+    }
+
+    [Fact]
+    public void Display_name_one_over_the_cap_is_cut_to_the_cap()
+    {
+        var name = new string('x', DavMultistatus.MaxNameLength + 1);
+
+        Assert.Equal(new string('x', DavMultistatus.MaxNameLength), DavMultistatus.CleanDisplayName(name));
+    }
+
+    [Fact]
+    public void Cut_never_ends_on_half_of_a_surrogate_pair()
+    {
+        // The emoji's high surrogate sits at the last place the cut keeps.
+        var name = new string('x', DavMultistatus.MaxNameLength - 1) + "\U0001F692" + "yy";
+
+        Assert.Equal(new string('x', DavMultistatus.MaxNameLength - 1), DavMultistatus.CleanDisplayName(name));
+    }
+
+    [Fact]
+    public void Display_name_is_trimmed()
+    {
+        Assert.Equal("FF Musterstadt", DavMultistatus.CleanDisplayName("  FF Musterstadt  "));
+    }
 }

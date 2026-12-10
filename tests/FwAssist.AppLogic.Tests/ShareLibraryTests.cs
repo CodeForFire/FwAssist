@@ -178,6 +178,30 @@ public sealed class ShareLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task Exactly_the_folder_cap_is_listed()
+    {
+        _handler.Respond(r => r.RequestUri!.AbsolutePath == NewPrefix
+            ? Multistatus(new[] { Folder(NewPrefix) }.Concat(Enumerable.Range(0, ShareLibrary.MaxFolders).Select(i => Folder($"{NewPrefix}d{i}/"))).ToArray())
+            : Multistatus(Folder(r.RequestUri.AbsolutePath)));
+
+        var files = await Library().ListAsync(Link(), CancellationToken.None);
+
+        Assert.Empty(files);
+    }
+
+    [Fact]
+    public async Task One_folder_over_the_cap_is_refused()
+    {
+        _handler.Respond(r => r.RequestUri!.AbsolutePath == NewPrefix
+            ? Multistatus(new[] { Folder(NewPrefix) }.Concat(Enumerable.Range(0, ShareLibrary.MaxFolders + 1).Select(i => Folder($"{NewPrefix}d{i}/"))).ToArray())
+            : Multistatus(Folder(r.RequestUri.AbsolutePath)));
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
+
+        Assert.Equal("Die Freigabe enthält zu viele Ordner.", e.Message);
+    }
+
+    [Fact]
     public async Task More_than_a_thousand_files_is_refused()
     {
         _handler.Respond(_ => Multistatus(Enumerable.Range(0, 1001).Select(i => DavFile($"{NewPrefix}f{i}.pdf")).ToArray()));
