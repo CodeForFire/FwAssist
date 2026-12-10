@@ -410,10 +410,17 @@ memory. The rules below are the ones this app has learned the hard way.
 
 ## Security
 
-**Threat model.** One input crosses a trust boundary today: the Hydrantenkarte's
-Kartenpakete, downloaded on request through the `INTERNET` permission and
+**Threat model.** Two inputs cross a trust boundary today, both downloaded on
+request through the `INTERNET` permission. The Hydrantenkarte's Kartenpakete are
 checked by `RegionPackLibrary` (https only, size caps, SHA-256, fixed file
-names). The other permission, location, feeds the Richtungspfeil while it is on
+names). The Dokumente helper's Nextcloud share comes from any Wehr's own server
+and is checked by `NextcloudShareLink`, `DavMultistatus` and `ShareLibrary`:
+https only, no redirects followed, caps on every listing, file, file and folder
+count and the total, every href decoded and confined to the share (a listing
+with a rejected entry fails the sync and keeps the old copy), local names hashed
+from token, path and ETag. The copy lives in `documents/`, which is excluded
+from Android's backup, and the `FileProvider` that hands a file to the viewer
+serves that folder alone. The other permission, location, feeds the Richtungspfeil while it is on
 screen and the Mein Standort button until it has one fix; the position is
 personal data and is never stored or sent. Beyond that the app reads no file and receives no intent
 except its own launcher icons. A helper that imports a file, shares data or
@@ -443,7 +450,7 @@ confidentiality is a requirement, not a nice-to-have.
     Lagebuch's `SyncCommand`.
   - Never use `BinaryFormatter`, Newtonsoft `TypeNameHandling`, or
     `Type.GetType` on input.
-- **Network.** None today. A helper that adds it uses TLS only, never accepts
+- **Network.** Only the two downloads above. A helper that adds more uses TLS only, never accepts
   any certificate (not even in a debug build), and takes anything secret from
   `RandomNumberGenerator`, never `Random`. Lagebuch's sync is the reference.
 - **Launching things.**

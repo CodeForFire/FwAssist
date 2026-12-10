@@ -66,12 +66,15 @@ erreichbar.
 
 ## Datenschutz
 
-Kein Konto, keine Anmeldung, keine Cloud, kein Server. Keine Telemetrie, keine
-Werbung. Die App fordert zwei Berechtigungen an:
+Kein Konto, keine Anmeldung, kein eigener Server der App. Keine Telemetrie,
+keine Werbung. Die App fordert zwei Berechtigungen an:
 
 - **Internetzugriff**, nur wenn unter **Einstellungen** Kartenpakete für die
-  Hydrantenkarte geladen werden. Dabei wird nichts über euch oder einen Einsatz
-  gesendet; die Karte funktioniert danach ohne Netz.
+  Hydrantenkarte geladen werden oder der Helfer **Dokumente** die
+  Nextcloud-Freigabe eurer Wehr abgleicht, deren Link ihr eingebt. Dabei wird
+  nichts über euch oder einen Einsatz gesendet; Karte und Dokumente
+  funktionieren danach ohne Netz. Die Dokumente liegen nur auf dem Handy und
+  nicht in der Datensicherung.
 - **Standort**, erst wenn in der Hydrantenkarte der Richtungspfeil oder
   **Mein Standort** zum ersten Mal benutzt wird, und nur solange der Pfeil offen
   ist oder die Karte den Standort sucht. Der Standort wird weder gespeichert
