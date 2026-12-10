@@ -1,0 +1,38 @@
+name: Count Lines of Code
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  count-lines:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout release
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Install cloc
+        run: sudo apt-get update && sudo apt-get install -y cloc
+
+      - name: Count lines
+        run: |
+          cloc . --exclude-dir=.git \
+            --json --out=loc-report.json
+
+          cloc . --exclude-dir=.git \
+            --out=loc-report.txt
+
+      - name: Upload reports to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$TAG" \
+            loc-report.json loc-report.txt \
+            --clobber
