@@ -1,0 +1,349 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using FwAssist.AppLogic.Services.Documents;
+using FwAssist.Testing;
+using static FwAssist.AppLogic.Tests.DavFixtures;
+
+namespace FwAssist.AppLogic.Tests;
+
+public sealed class ShareShelfTests : IDisposable
+{
+    private const string Host = "https://cloud.example.org";
+    private const string NotFoundMessage = "Freigabe nicht gefunden – ist der Link noch gültig?";
+
+    private readonly FakeHandler _handler = new();
+    private readonly HttpClient _http;
+    private readonly FakeTimeProvider _time = new();
+    private readonly string _root = Directory.CreateTempSubdirectory("fwassist-shelf-").FullName;
+
+    // token -> (shared folder name, files by name -> (etag, body))
+    private readonly Dictionary<string, (string Name, Dictionary<string, (string ETag, string Body)> Files)> _shares = [];
+    private readonly HashSet<string> _down = [];
+    private Action<string>? _onRequest;
+
+    public ShareShelfTests()
+    {
+        _http = new HttpClient(_handler);
+        _handler.Respond(Serve);
+    }
+
+    public void Dispose()
+    {
+        _http.Dispose();
+        _handler.Dispose();
+        Directory.Delete(_root, recursive: true);
+    }
+
+    private ShareShelf Shelf() => new(_http, _root, _time);
+
+    private static NextcloudShareLink Link(string token, string form = "{0}/s/{1}")
+    {
+        Assert.True(NextcloudShareLink.TryParse(string.Format(System.Globalization.CultureInfo.InvariantCulture, form, Host, token), out var link));
+        return link;
+    }
+
+    private void Share(string token, string name, params (string File, string ETag, string Body)[] files) =>
+        _shares[token] = (name, files.ToDictionary(f => f.File, f => (f.ETag, f.Body)));
+
+    private HttpResponseMessage Serve(HttpRequestMessage r)
+    {
+        var path = r.RequestUri!.AbsolutePath;
+        if (!path.StartsWith("/public.php/dav/files/", StringComparison.Ordinal))
+        {
+            return new HttpResponseMessage(HttpStatusCode.NotFound); // the legacy endpoint: no share here has one
+        }
+
+        var token = path["/public.php/dav/files/".Length..].Split('/')[0];
+        _onRequest?.Invoke(token);
+        if (_down.Contains(token) || !_shares.TryGetValue(token, out var share))
+        {
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        }
+
+        var prefix = $"/public.php/dav/files/{token}/";
+        if (r.Method.Method == "PROPFIND")
+        {
+            return Multistatus([NamedFolder(prefix, share.Name), .. share.Files.Select(f => FileOfSize(prefix + Uri.EscapeDataString(f.Key), Encoding.UTF8.GetByteCount(f.Value.Body), f.Value.ETag))]);
+        }
+
+        var name = Uri.UnescapeDataString(path[prefix.Length..]);
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(share.Files[name].Body) };
+    }
+
+    private string FolderOf(string id) => Path.Join(_root, id);
+
+    private static string ExpectedId(NextcloudShareLink link) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{link.Base}\n{link.Token}\n{link.RootPath}")))[..16];
+
+    [Fact]
+    public async Task Two_wehren_sync_into_separate_folders()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        Share("TokenBeta00002", "Beta", ("Liste.pdf", "b", "liste"));
+        var shelf = Shelf();
+        var changed = 0;
+        shelf.Changed += (_, _) => changed++;
+
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        await shelf.AddAsync(Link("TokenBeta00002"));
+
+        Assert.Equal(2, shelf.Wehren.Count);
+        Assert.Equal(2, changed);
+        Assert.Equal(["Alpha", "Beta"], shelf.Wehren.Select(w => w.Index.Name).ToArray());
+        foreach (var wehr in shelf.Wehren)
+        {
+            Assert.True(File.Exists(Path.Join(FolderOf(wehr.Id), "index.json")));
+            var document = Assert.Single(wehr.Index.Documents);
+            var path = shelf.PathOf(wehr.Id, document);
+            Assert.StartsWith(FolderOf(wehr.Id) + Path.DirectorySeparatorChar, path, StringComparison.Ordinal);
+            Assert.True(File.Exists(path));
+        }
+
+        Assert.Equal(2, Directory.GetDirectories(_root).Length);
+        Assert.Empty(Directory.GetFiles(_root));
+    }
+
+    [Fact]
+    public async Task Same_share_under_another_link_text_is_already_present()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        var requests = _handler.Requests;
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => shelf.AddAsync(Link("TokenAlpha0001", "{0}/index.php/s/{1}/")));
+
+        Assert.Equal("Diese Wehr ist schon eingetragen.", e.Message);
+        Assert.Equal(requests, _handler.Requests);
+        Assert.Single(shelf.Wehren);
+    }
+
+    [Fact]
+    public async Task Sixth_wehr_is_refused()
+    {
+        var shelf = Shelf();
+        for (var i = 0; i < ShareShelf.MaxWehren; i++)
+        {
+            Share($"TokenWehr{i}0001", $"Wehr {i}", ("Plan.pdf", "a", "plan"));
+            await shelf.AddAsync(Link($"TokenWehr{i}0001"));
+        }
+
+        Share("TokenSixth0001", "Sechste", ("Plan.pdf", "a", "plan"));
+        var requests = _handler.Requests;
+        var e = await Assert.ThrowsAsync<ShareException>(() => shelf.AddAsync(Link("TokenSixth0001")));
+
+        Assert.Equal("Mehr als 5 Wehren werden nicht unterstützt.", e.Message);
+        Assert.Equal(requests, _handler.Requests);
+        Assert.Equal(5, shelf.Wehren.Count);
+    }
+
+    [Fact]
+    public async Task Failed_first_add_leaves_nothing_behind()
+    {
+        var shelf = Shelf();
+        var changed = 0;
+        shelf.Changed += (_, _) => changed++;
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => shelf.AddAsync(Link("TokenGone00001")));
+
+        Assert.Equal(NotFoundMessage, e.Message);
+        Assert.Empty(shelf.Wehren);
+        Assert.Equal(0, changed);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_root));
+    }
+
+    [Fact]
+    public async Task Cancelled_first_add_leaves_nothing_behind()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        using var cts = new CancellationTokenSource();
+        _onRequest = _ => cts.Cancel();
+        _handler.Respond(r =>
+        {
+            var response = Serve(r);
+            cts.Token.ThrowIfCancellationRequested();
+            return response;
+        });
+        var shelf = Shelf();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => shelf.AddAsync(Link("TokenAlpha0001"), cancellationToken: cts.Token));
+
+        Assert.Empty(shelf.Wehren);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_root));
+    }
+
+    [Fact]
+    public async Task One_wehr_failing_does_not_stop_the_other()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        Share("TokenBeta00002", "Beta", ("Liste.pdf", "b", "liste"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        await shelf.AddAsync(Link("TokenBeta00002"));
+        _down.Add("TokenAlpha0001");
+        _shares["TokenBeta00002"].Files["Neu.pdf"] = ("n", "neu");
+
+        var report = await shelf.SyncAllAsync();
+
+        var failure = Assert.Single(report.Failed);
+        Assert.Equal("Alpha", failure.Name);
+        Assert.Equal(NotFoundMessage, failure.Message);
+        Assert.Equal(1, report.Downloaded);
+        var alpha = shelf.Wehren.Single(w => w.Index.Name == "Alpha");
+        Assert.Equal("Plan.pdf", Assert.Single(alpha.Index.Documents).Name);
+        Assert.Equal("plan", await File.ReadAllTextAsync(shelf.PathOf(alpha.Id, alpha.Index.Documents[0])));
+        var beta = shelf.Wehren.Single(w => w.Index.Name == "Beta");
+        Assert.Equal(["Liste.pdf", "Neu.pdf"], beta.Index.Documents.Select(d => d.Name).Order(StringComparer.Ordinal).ToArray());
+    }
+
+    [Fact]
+    public async Task Cancel_during_the_second_wehr_keeps_the_first_new_and_the_second_old()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        Share("TokenBeta00002", "Beta", ("Liste.pdf", "b", "liste"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        await shelf.AddAsync(Link("TokenBeta00002"));
+        _shares["TokenAlpha0001"].Files["Neu.pdf"] = ("n", "neu");
+        _shares["TokenBeta00002"].Files["Neu.pdf"] = ("n", "neu");
+        using var cts = new CancellationTokenSource();
+        _onRequest = token =>
+        {
+            if (token == "TokenBeta00002")
+            {
+                cts.Cancel();
+            }
+        };
+        _handler.Respond(r =>
+        {
+            var response = Serve(r);
+            cts.Token.ThrowIfCancellationRequested();
+            return response;
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => shelf.SyncAllAsync(cancellationToken: cts.Token));
+
+        Assert.Equal(2, shelf.Wehren.Single(w => w.Index.Name == "Alpha").Index.Documents.Count);
+        Assert.Equal("Liste.pdf", Assert.Single(shelf.Wehren.Single(w => w.Index.Name == "Beta").Index.Documents).Name);
+        Assert.Empty(Directory.EnumerateFiles(_root, "*.tmp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task Removing_one_wehr_leaves_the_other_untouched()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        Share("TokenBeta00002", "Beta", ("Liste.pdf", "b", "liste"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        await shelf.AddAsync(Link("TokenBeta00002"));
+        var alpha = shelf.Wehren[0];
+        var beta = shelf.Wehren[1];
+        var changed = 0;
+        shelf.Changed += (_, _) => changed++;
+
+        shelf.Remove(alpha.Id);
+
+        Assert.Equal(beta.Id, Assert.Single(shelf.Wehren).Id);
+        Assert.Equal(1, changed);
+        Assert.False(Directory.Exists(FolderOf(alpha.Id)));
+        Assert.True(File.Exists(shelf.PathOf(beta.Id, beta.Index.Documents[0])));
+        Assert.Equal(beta.Id, Assert.Single(Shelf().Wehren).Id);
+    }
+
+    [Fact]
+    public async Task Remove_ignores_an_id_that_is_no_wehr()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        var outside = Directory.CreateDirectory(Path.Join(_root, "..", Path.GetFileName(_root) + "-other"));
+        try
+        {
+            shelf.Remove("../" + outside.Name);
+            shelf.Remove("0123456789abcdef");
+
+            Assert.True(outside.Exists);
+            Assert.Single(shelf.Wehren);
+        }
+        finally
+        {
+            outside.Delete();
+        }
+    }
+
+    [Fact]
+    public void Old_single_share_index_is_deleted_on_start()
+    {
+        File.WriteAllText(Path.Join(_root, "index.json"), "{}");
+        File.WriteAllText(Path.Join(_root, new string('a', 64) + ".pdf"), "old");
+
+        var shelf = Shelf();
+
+        Assert.Empty(shelf.Wehren);
+        Assert.Empty(Directory.GetFiles(_root));
+    }
+
+    [Fact]
+    public async Task Folder_that_is_no_wehr_id_is_ignored()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        await Shelf().AddAsync(Link("TokenAlpha0001"));
+        var stranger = Directory.CreateDirectory(Path.Join(_root, "notes"));
+        await File.WriteAllTextAsync(Path.Join(stranger.FullName, "a.txt"), "x");
+        var crashed = Directory.CreateDirectory(Path.Join(_root, "0123456789abcdef"));
+        await File.WriteAllTextAsync(Path.Join(crashed.FullName, "x.tmp"), "x");
+
+        var shelf = Shelf();
+
+        Assert.Equal("Alpha", Assert.Single(shelf.Wehren).Index.Name);
+        Assert.True(File.Exists(Path.Join(stranger.FullName, "a.txt")));
+        Assert.False(Directory.Exists(crashed.FullName));
+    }
+
+    [Fact]
+    public async Task Total_cap_counts_every_wehr()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "12345"));
+        Share("TokenBeta00002", "Beta", ("Liste.pdf", "b", "12345"));
+        var shelf = new ShareShelf(_http, _root, _time, maxFileBytes: 100, maxTotalBytes: 8);
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => shelf.AddAsync(Link("TokenBeta00002")));
+
+        Assert.Equal("Die Freigabe ist zu groß für das Telefon.", e.Message);
+        Assert.Equal("Alpha", Assert.Single(shelf.Wehren).Index.Name);
+        Assert.Single(Directory.GetDirectories(_root));
+    }
+
+    [Fact]
+    public async Task Wehren_are_sorted_by_name()
+    {
+        Share("TokenZebra0001", "Zebra", ("a.pdf", "a", "a"));
+        Share("TokenAlpha0001", "alpha", ("a.pdf", "a", "a"));
+        Share("TokenMitte0001", "Mitte", ("a.pdf", "a", "a"));
+        var shelf = Shelf();
+
+        await shelf.AddAsync(Link("TokenZebra0001"));
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        await shelf.AddAsync(Link("TokenMitte0001"));
+
+        Assert.Equal(["alpha", "Mitte", "Zebra"], shelf.Wehren.Select(w => w.Index.Name).ToArray());
+        Assert.Equal(["alpha", "Mitte", "Zebra"], Shelf().Wehren.Select(w => w.Index.Name).ToArray());
+    }
+
+    [Fact]
+    public async Task Ids_are_sixteen_hex_characters_of_the_link_hash()
+    {
+        Share("TokenAlpha0001", "Alpha", ("a.pdf", "a", "a"));
+        var shelf = Shelf();
+        var link = Link("TokenAlpha0001");
+
+        await shelf.AddAsync(link);
+
+        var id = Assert.Single(shelf.Wehren).Id;
+        Assert.Matches("^[0-9a-f]{16}$", id);
+        Assert.Equal(ExpectedId(link), id);
+        Assert.True(Directory.Exists(FolderOf(id)));
+    }
+}

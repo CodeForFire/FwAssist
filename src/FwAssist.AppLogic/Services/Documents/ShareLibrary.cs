@@ -29,6 +29,8 @@ public sealed partial class ShareLibrary : IShareLibrary
     /// <summary>Largest sum of all files of a share.</summary>
     public const long MaxTotalBytes = 1_073_741_824;
 
+    internal const string NotFoundMessage = "Freigabe nicht gefunden – ist der Link noch gültig?";
+
     private const string NoConnection = "Keine Verbindung zum Server. Internetverbindung prüfen.";
     private const string TooMany = "Die Freigabe enthält zu viele Dateien.";
     private const string Invalid = "Der Server hat ungültige Einträge geliefert. Die vorhandenen Dokumente bleiben erhalten.";
@@ -51,6 +53,12 @@ public sealed partial class ShareLibrary : IShareLibrary
         _maxFileBytes = maxFileBytes;
         _maxTotalBytes = maxTotalBytes;
     }
+
+    /// <summary>
+    /// What the next sync may hold in all, when this library is one of several that share the phone's
+    /// cap (<see cref="ShareShelf"/>). Null keeps the library's own total cap, as for a single share.
+    /// </summary>
+    internal long? TotalBudget { get; set; }
 
     public ShareLibrary(HttpClient http, string root, TimeProvider time)
     {
@@ -137,7 +145,7 @@ public sealed partial class ShareLibrary : IShareLibrary
     private static bool SameOrigin(Uri a, Uri b) =>
         a.Scheme == b.Scheme && string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase) && a.Port == b.Port;
 
-    private static ShareException NotFound() => new("Freigabe nicht gefunden – ist der Link noch gültig?");
+    private static ShareException NotFound() => new(NotFoundMessage);
 
     private static ShareException Redirected() => new("Der Server leitet auf eine andere Adresse um. Abgebrochen.");
 

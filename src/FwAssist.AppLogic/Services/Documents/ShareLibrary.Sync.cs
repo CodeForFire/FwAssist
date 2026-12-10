@@ -13,7 +13,7 @@ public sealed partial class ShareLibrary
     private const string IndexName = "index.json";
     private const string TempSuffix = ".tmp";
     private const string TooBig = "Die Freigabe ist zu groß für das Telefon.";
-    private const string DiskError = "Die Dokumente konnten nicht auf dem Telefon gespeichert werden.";
+    internal const string DiskError = "Die Dokumente konnten nicht auf dem Telefon gespeichert werden.";
 
     private ShareIndex? _current;
     private bool _loaded;
@@ -138,7 +138,8 @@ public sealed partial class ShareLibrary
             }
         }
 
-        if (wanted.Sum(e => e.Size) > _maxTotalBytes)
+        var maxTotal = TotalBudget ?? _maxTotalBytes;
+        if (wanted.Sum(e => e.Size) > maxTotal)
         {
             throw new ShareException(TooBig);
         }
@@ -203,7 +204,7 @@ public sealed partial class ShareLibrary
                 temps.Add(temp);
                 var (complete, bytes) = await DownloadAsync(endpoint, entry, temp, cancellationToken);
                 received += bytes;
-                if (received > _maxTotalBytes)
+                if (received > maxTotal)
                 {
                     throw new ShareException(TooBig);
                 }

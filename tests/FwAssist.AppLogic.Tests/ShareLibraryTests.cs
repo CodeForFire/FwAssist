@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using FwAssist.AppLogic.Services.Documents;
 using FwAssist.Testing;
+using static FwAssist.AppLogic.Tests.DavFixtures;
 
 namespace FwAssist.AppLogic.Tests;
 
@@ -35,15 +36,6 @@ public sealed class ShareLibraryTests : IDisposable
         Directory.Delete(_root, recursive: true);
     }
 
-    private static string Folder(string href) =>
-        $"<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>";
-
-    private static string File(string href) =>
-        $"<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:getcontentlength>5</d:getcontentlength><d:getetag>\"e\"</d:getetag><d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>";
-
-    private static HttpResponseMessage Multistatus(params string[] responses) =>
-        new((HttpStatusCode)207) { Content = new StringContent($"<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\">{string.Concat(responses)}</d:multistatus>", Encoding.UTF8, "application/xml") };
-
     [Fact]
     public async Task Lists_subfolders_one_level_at_a_time()
     {
@@ -56,8 +48,8 @@ public sealed class ShareLibraryTests : IDisposable
             seen.Add(r.RequestUri!.AbsolutePath);
             return r.RequestUri.AbsolutePath switch
             {
-                NewPrefix => Multistatus(Folder(NewPrefix), Folder(NewPrefix + "Atemschutz/"), File(NewPrefix + "Readme.pdf")),
-                NewPrefix + "Atemschutz/" => Multistatus(Folder(NewPrefix + "Atemschutz/"), File(NewPrefix + "Atemschutz/Plan.pdf")),
+                NewPrefix => Multistatus(Folder(NewPrefix), Folder(NewPrefix + "Atemschutz/"), DavFile(NewPrefix + "Readme.pdf")),
+                NewPrefix + "Atemschutz/" => Multistatus(Folder(NewPrefix + "Atemschutz/"), DavFile(NewPrefix + "Atemschutz/Plan.pdf")),
                 _ => new HttpResponseMessage(HttpStatusCode.NotFound),
             };
         });
@@ -81,7 +73,7 @@ public sealed class ShareLibraryTests : IDisposable
 
             Assert.Equal("Basic", r.Headers.Authorization?.Scheme);
             Assert.Equal(expected, r.Headers.Authorization?.Parameter);
-            return Multistatus(Folder(LegacyPrefix), File(LegacyPrefix + "Plan.pdf"));
+            return Multistatus(Folder(LegacyPrefix), DavFile(LegacyPrefix + "Plan.pdf"));
         });
 
         var files = await Library().ListAsync(Link(), CancellationToken.None);
@@ -173,7 +165,7 @@ public sealed class ShareLibraryTests : IDisposable
         {
             requested.Add(r.RequestUri!.AbsolutePath);
             var here = r.RequestUri.AbsolutePath;
-            return Multistatus(Folder(here), File(here + "f.pdf"), Folder(here + "d/"));
+            return Multistatus(Folder(here), DavFile(here + "f.pdf"), Folder(here + "d/"));
         });
 
         var files = await Library().ListAsync(Link(), CancellationToken.None);
@@ -187,7 +179,7 @@ public sealed class ShareLibraryTests : IDisposable
     [Fact]
     public async Task More_than_a_thousand_files_is_refused()
     {
-        _handler.Respond(_ => Multistatus(Enumerable.Range(0, 1001).Select(i => File($"{NewPrefix}f{i}.pdf")).ToArray()));
+        _handler.Respond(_ => Multistatus(Enumerable.Range(0, 1001).Select(i => DavFile($"{NewPrefix}f{i}.pdf")).ToArray()));
 
         var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
 
@@ -197,7 +189,7 @@ public sealed class ShareLibraryTests : IDisposable
     [Fact]
     public async Task Exactly_a_thousand_files_is_accepted()
     {
-        _handler.Respond(_ => Multistatus(Enumerable.Range(0, 1000).Select(i => File($"{NewPrefix}f{i}.pdf")).ToArray()));
+        _handler.Respond(_ => Multistatus(Enumerable.Range(0, 1000).Select(i => DavFile($"{NewPrefix}f{i}.pdf")).ToArray()));
 
         var files = await Library().ListAsync(Link(), CancellationToken.None);
 
@@ -258,9 +250,6 @@ public sealed class ShareLibraryTests : IDisposable
         Assert.True(NextcloudShareLink.TryParse($"{Host}/s/{TokenB}", out var link));
         return link;
     }
-
-    private static string FileOfSize(string href, long size, string etag) =>
-        $"<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:getcontentlength>{size}</d:getcontentlength>{(etag.Length == 0 ? string.Empty : $"<d:getetag>\"{etag}\"</d:getetag>")}<d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>";
 
     private sealed record Remote(string ETag, Func<HttpContent> Body, long? ListedSize = null);
 
@@ -585,9 +574,6 @@ public sealed class ShareLibraryTests : IDisposable
         Assert.Matches("^[0-9a-f]{64}\\.pdf$", local["PLAN.PDF"]);
     }
 
-    private static string NamedFolder(string href, string displayName) =>
-        $"<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:displayname>{displayName}</d:displayname><d:resourcetype><d:collection/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>";
-
     private async Task<ShareIndex> SyncRootNamed(string? displayName)
     {
         _handler.Respond(r => r.Method.Method == "PROPFIND"
@@ -822,7 +808,7 @@ public sealed class ShareLibraryTests : IDisposable
         _handler.Respond(r => Uri.UnescapeDataString(r.RequestUri!.AbsolutePath) switch
         {
             NewPrefix => Multistatus(Folder(NewPrefix), Folder(NewPrefix + "Objektpl%c3%a4ne/")),
-            NewPrefix + "Objektpläne/" => Multistatus(Folder(NewPrefix + "Objektpl%c3%a4ne/"), File(NewPrefix + "Objektpl%c3%a4ne/Schule%20Nord.pdf")),
+            NewPrefix + "Objektpläne/" => Multistatus(Folder(NewPrefix + "Objektpl%c3%a4ne/"), DavFile(NewPrefix + "Objektpl%c3%a4ne/Schule%20Nord.pdf")),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound),
         });
 
@@ -837,7 +823,7 @@ public sealed class ShareLibraryTests : IDisposable
         _handler.Respond(r => Uri.UnescapeDataString(r.RequestUri!.AbsolutePath) switch
         {
             NewPrefix => Multistatus(Folder(NewPrefix), Folder(NewPrefix + "Plan%20(alt)/")),
-            NewPrefix + "Plan (alt)/" => Multistatus(Folder(NewPrefix + "Plan%20(alt)/"), File(NewPrefix + "Plan%20(alt)/Lage+Karte.pdf")),
+            NewPrefix + "Plan (alt)/" => Multistatus(Folder(NewPrefix + "Plan%20(alt)/"), DavFile(NewPrefix + "Plan%20(alt)/Lage+Karte.pdf")),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound),
         });
 
@@ -851,7 +837,7 @@ public sealed class ShareLibraryTests : IDisposable
     {
         Assert.True(NextcloudShareLink.TryParse($"{Host}/s/AbCdEf123456789?path=/Objektpläne", out var link));
         _handler.Respond(r => Uri.UnescapeDataString(r.RequestUri!.AbsolutePath) == NewPrefix + "Objektpläne/"
-            ? Multistatus(Folder(NewPrefix + "Objektpl%c3%a4ne/"), File(NewPrefix + "Objektpl%c3%a4ne/Plan.pdf"))
+            ? Multistatus(Folder(NewPrefix + "Objektpl%c3%a4ne/"), DavFile(NewPrefix + "Objektpl%c3%a4ne/Plan.pdf"))
             : new HttpResponseMessage(HttpStatusCode.NotFound));
 
         var files = await Library().ListAsync(link, CancellationToken.None);
@@ -868,7 +854,7 @@ public sealed class ShareLibraryTests : IDisposable
         await library.SyncAsync(Link());
         var before = library.Current;
         var filesBefore = RootFiles();
-        _extraResponses.Add(File("/public.php/dav/files/OTHER/x.pdf"));
+        _extraResponses.Add(DavFile("/public.php/dav/files/OTHER/x.pdf"));
 
         var e = await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
 
@@ -1082,23 +1068,6 @@ public sealed class ShareLibraryTests : IDisposable
         {
             length = 0;
             return false;
-        }
-    }
-
-    private sealed class FakeHandler : HttpMessageHandler
-    {
-        private Func<HttpRequestMessage, HttpResponseMessage> _respond = _ => new HttpResponseMessage(HttpStatusCode.InternalServerError);
-
-        public int Requests { get; private set; }
-
-        public Func<HttpRequestMessage, HttpResponseMessage> Current => _respond;
-
-        public void Respond(Func<HttpRequestMessage, HttpResponseMessage> respond) => _respond = respond;
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            Requests++;
-            return Task.FromResult(_respond(request));
         }
     }
 }

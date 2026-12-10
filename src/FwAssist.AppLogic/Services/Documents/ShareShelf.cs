@@ -1,0 +1,285 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace FwAssist.AppLogic.Services.Documents;
+
+/// <summary>
+/// Up to <see cref="MaxWehren"/> Wehren side by side, each in a folder of its own that a
+/// <see cref="ShareLibrary"/> keeps. The folder is named by the link alone (a hash of server, token
+/// and folder), never by anything the server said, so no server text becomes a path.
+/// </summary>
+public sealed partial class ShareShelf : IShareShelf
+{
+    /// <summary>Most Wehren the shelf holds.</summary>
+    public const int MaxWehren = 5;
+
+    private const string AlreadyThere = "Diese Wehr ist schon eingetragen.";
+    private const string TooManyWehren = "Mehr als 5 Wehren werden nicht unterstützt.";
+
+    private readonly HttpClient _http;
+    private readonly string _root;
+    private readonly TimeProvider _time;
+    private readonly long _maxFileBytes = ShareLibrary.MaxFileBytes;
+    private readonly long _maxTotalBytes = ShareLibrary.MaxTotalBytes;
+    private readonly Dictionary<string, ShareLibrary> _libraries = new(StringComparer.Ordinal);
+
+    /// <summary>For tests: smaller caps than the real ones, so a cap can be hit without a gigabyte.</summary>
+    internal ShareShelf(HttpClient http, string root, TimeProvider time, long maxFileBytes, long maxTotalBytes)
+        : this(http, root, time)
+    {
+        _maxFileBytes = maxFileBytes;
+        _maxTotalBytes = maxTotalBytes;
+    }
+
+    public ShareShelf(HttpClient http, string root, TimeProvider time)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(time);
+        _http = http;
+        _root = root;
+        _time = time;
+        Load();
+    }
+
+    /// <inheritdoc />
+    public event EventHandler? Changed;
+
+    /// <inheritdoc />
+    public IReadOnlyList<ShelfWehr> Wehren =>
+        _libraries
+            .Select(l => l.Value.Current is { } index ? new ShelfWehr(l.Key, index) : null)
+            .OfType<ShelfWehr>()
+            .OrderBy(w => w.Index.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(w => w.Id, StringComparer.Ordinal)
+            .ToList();
+
+    /// <inheritdoc />
+    public async Task<SyncReport> AddAsync(NextcloudShareLink link, IProgress<ShelfProgress>? progress = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+
+        var present = Wehren;
+        if (present.Any(w => NextcloudShareLink.TryParse(w.Index.Link, out var existing) && existing.IsSameShare(link)))
+        {
+            throw new ShareException(AlreadyThere);
+        }
+
+        if (present.Count >= MaxWehren)
+        {
+            throw new ShareException(TooManyWehren);
+        }
+
+        var id = IdOf(link);
+        var folder = ResolveFolder(id);
+        var library = NewLibrary(folder);
+        library.TotalBudget = BudgetFor(present, id);
+        SyncReport report;
+        try
+        {
+            report = await library.SyncAsync(link, Relay(link.Host, progress), cancellationToken);
+        }
+        catch
+        {
+            // Whatever went wrong, a first add leaves nothing of itself on the phone; the failure
+            // itself reaches the caller unchanged.
+            TryDeleteFolder(folder);
+            throw;
+        }
+
+        _libraries[id] = library;
+        Changed?.Invoke(this, EventArgs.Empty);
+        return report;
+    }
+
+    /// <inheritdoc />
+    public async Task<ShelfSyncReport> SyncAllAsync(IProgress<ShelfProgress>? progress = null, CancellationToken cancellationToken = default)
+    {
+        var downloaded = 0;
+        var removed = 0;
+        var skipped = new List<string>();
+        var failed = new List<ShelfFailure>();
+        var any = false;
+        try
+        {
+            foreach (var wehr in Wehren)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!NextcloudShareLink.TryParse(wehr.Index.Link, out var link))
+                {
+                    failed.Add(new ShelfFailure(wehr.Index.Name, ShareLibrary.NotFoundMessage));
+                    continue;
+                }
+
+                var library = _libraries[wehr.Id];
+                library.TotalBudget = BudgetFor(Wehren, wehr.Id);
+                try
+                {
+                    var report = await library.SyncAsync(link, Relay(wehr.Index.Name, progress), cancellationToken);
+                    any = true;
+                    downloaded += report.Downloaded;
+                    removed += report.Removed;
+                    skipped.AddRange(report.Skipped);
+                }
+                catch (ShareException e)
+                {
+                    failed.Add(new ShelfFailure(wehr.Index.Name, e.Message));
+                }
+            }
+        }
+        finally
+        {
+            if (any)
+            {
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        return new ShelfSyncReport(downloaded, removed, skipped, failed);
+    }
+
+    /// <inheritdoc />
+    public string PathOf(string id, SharedDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(document);
+        if (!_libraries.TryGetValue(id, out var library))
+        {
+            throw new InvalidOperationException("Not a Wehr of this shelf.");
+        }
+
+        return library.PathOf(document);
+    }
+
+    /// <inheritdoc />
+    public void Remove(string id)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        if (!_libraries.TryGetValue(id, out var library))
+        {
+            return;
+        }
+
+        var folder = ResolveFolder(id);
+        try
+        {
+            // The index goes first, so a crash half way leaves a folder nobody lists.
+            library.Remove();
+            _libraries.Remove(id);
+            Directory.Delete(folder, recursive: true);
+        }
+        catch (IOException e)
+        {
+            throw new ShareException(ShareLibrary.DiskError, e);
+        }
+        catch (UnauthorizedAccessException e)
+        {
+            throw new ShareException(ShareLibrary.DiskError, e);
+        }
+        finally
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>The folder name of a Wehr: sixteen hex characters of a hash of its server, token and folder.</summary>
+    internal static string IdOf(NextcloudShareLink link)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{link.Base}\n{link.Token}\n{link.RootPath}")))[..16];
+    }
+
+    // The total cap is the phone's, not a Wehr's: each Wehr may use what the others leave.
+    private long BudgetFor(IReadOnlyList<ShelfWehr> wehren, string id) =>
+        Math.Max(0, _maxTotalBytes - wehren.Where(w => w.Id != id).Sum(w => w.Index.Documents.Sum(d => d.Size)));
+
+    private ShareLibrary NewLibrary(string folder) => new(_http, folder, _time, _maxFileBytes, _maxTotalBytes);
+
+    private static Progress<SyncProgress>? Relay(string name, IProgress<ShelfProgress>? progress) =>
+        progress is null ? null : new Progress<SyncProgress>(p => progress.Report(new ShelfProgress(name, p.Done, p.Total)));
+
+    // A folder of the old single-share layout, or of a first add that crashed, is not a Wehr: the
+    // files at the top and an id folder without an index go, anything else that is no id is left alone.
+    private void Load()
+    {
+        if (!Directory.Exists(_root))
+        {
+            return;
+        }
+
+        foreach (var file in Directory.EnumerateFiles(_root))
+        {
+            TryDeleteFile(file);
+        }
+
+        foreach (var directory in Directory.EnumerateDirectories(_root))
+        {
+            var id = Path.GetFileName(directory);
+            if (!IdPattern().IsMatch(id))
+            {
+                continue;
+            }
+
+            var library = NewLibrary(ResolveFolder(id));
+            if (library.Current is null)
+            {
+                TryDeleteFolder(directory);
+            }
+            else
+            {
+                _libraries[id] = library;
+            }
+        }
+    }
+
+    private string ResolveFolder(string id)
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_root));
+        var full = Path.GetFullPath(Path.Join(root, id));
+        if (!IdPattern().IsMatch(id) || !full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Not a folder of this shelf.");
+        }
+
+        return full;
+    }
+
+    private static void TryDeleteFolder(string folder)
+    {
+        try
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+            // An id folder without an index is deleted again on the next start.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Same as above.
+        }
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (IOException)
+        {
+            // Left over from the old layout; nothing lists it and the next start tries again.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Same as above.
+        }
+    }
+
+    [GeneratedRegex("^[0-9a-f]{16}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex IdPattern();
+}
