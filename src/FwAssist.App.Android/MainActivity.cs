@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Android.Content;
 using Android.Content.PM;
 using Android.Runtime;
@@ -25,9 +24,10 @@ public class MainActivity : AvaloniaMainActivity
     private static readonly HttpClient Http = new();
 
     // The Dokumente come from a server the app does not know, so they get their own client that
-    // follows no redirect: a 3xx reaches ShareLibrary as a status and ends the sync.
-    [SuppressMessage("Security", "CA5399", Justification = "Certificates are checked by Android's own trust manager, as for the default client above; the handler is only there to turn redirects off.")]
-    private static readonly HttpClient DocumentsHttp = new(new HttpClientHandler { AllowAutoRedirect = false });
+    // follows no redirect: a 3xx reaches ShareLibrary as a status and ends the sync. It is .NET's
+    // own SocketsHttpHandler, because Android's handler (HttpURLConnection) refuses WebDAV's
+    // PROPFIND; its TLS still validates against Android's trusted CAs.
+    private static readonly HttpClient DocumentsHttp = new(new SocketsHttpHandler { AllowAutoRedirect = false });
 
     // Per process, not per Activity: Android recreates the Activity for a configuration change it
     // does not handle (locale, font scale, split screen), and a running Stoppuhr must survive that.

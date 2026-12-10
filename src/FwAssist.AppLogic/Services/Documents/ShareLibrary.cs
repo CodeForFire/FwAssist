@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -201,6 +202,11 @@ public sealed partial class ShareLibrary : IShareLibrary
         }
         catch (HttpRequestException e)
         {
+            throw new ShareException(NoConnection, e);
+        }
+        catch (WebException e)
+        {
+            // Android's own HTTP handler reports a refused request this way, not as HttpRequestException.
             throw new ShareException(NoConnection, e);
         }
         catch (TaskCanceledException e) when (!cancellationToken.IsCancellationRequested)

@@ -131,6 +131,29 @@ public sealed class ShareLibraryTests : IDisposable
         Assert.Equal("Keine Verbindung zum Server. Internetverbindung prüfen.", e.Message);
     }
 
+    // Android's own handler refuses PROPFIND with a WebException; it once crashed the app (#182).
+    [Fact]
+    public async Task Handler_web_exception_while_listing_is_the_network_message()
+    {
+        _handler.Respond(_ => throw new WebException("Expected one of [GET] but was PROPFIND"));
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
+
+        Assert.Equal("Keine Verbindung zum Server. Internetverbindung prüfen.", e.Message);
+    }
+
+    [Fact]
+    public async Task Handler_web_exception_while_syncing_keeps_nothing_and_is_the_network_message()
+    {
+        _handler.Respond(_ => throw new WebException("Expected one of [GET] but was PROPFIND"));
+        var library = Library();
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
+
+        Assert.Equal("Keine Verbindung zum Server. Internetverbindung prüfen.", e.Message);
+        Assert.Empty(RootFiles());
+    }
+
     [Fact]
     public async Task Listing_larger_than_the_cap_is_refused()
     {
