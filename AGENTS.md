@@ -425,8 +425,11 @@ PROPFIND): TLS is validated through Android's trust store, https is enforced by
 `NextcloudShareLink`, not by the cleartext flag, and Android's system proxy is not used. The other permission, location, feeds the Richtungspfeil while it is on
 screen, and the Mein Standort button and the opening of the map without an
 Einsatzstelle (only once the permission is granted) until they have one fix; the position is
-personal data and is never stored or sent. Beyond that the app reads no file and receives no intent
-except its own launcher icons. A helper that imports a file, shares data or
+personal data and is never stored or sent. A second input is the text another app shares to "Wehr zu FwAssist hinzufügen", the
+Dokumente helper's share target: hostile, capped at `ShellViewModel.MaxSharedTextLength`, only a
+link `NextcloudShareLink` accepts is taken, and never acted on without the user's tap on
+HINZUFÜGEN. Beyond that the app reads no file and receives no intent
+except its own launcher icons and that share. A helper that imports a file, shares data or
 talks to the network brings the rules below with it. Treat any such input as
 hostile. Data a helper records about people at an Einsatz is personal data, so
 confidentiality is a requirement, not a nice-to-have.

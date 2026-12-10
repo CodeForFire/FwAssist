@@ -58,6 +58,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The share sheet's target for a Wehr's link, scanned from the QR code with the camera
+                 app. Plain text only; MainActivity caps it and the Dokumente helper adds nothing
+                 without a tap on HINZUFÜGEN. -->
+            <intent-filter android:label="Wehr zu FwAssist hinzufügen">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <!-- One alias per helper: its own icon on the home screen, opening that helper directly.

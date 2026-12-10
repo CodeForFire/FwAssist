@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Android.Content;
 using Android.Content.PM;
 using Android.Runtime;
@@ -134,13 +135,52 @@ public class MainActivity : AvaloniaMainActivity
         Route(intent);
     }
 
-    // A helper's own icon opens that helper, the app's icon the home screen.
-    private static void Route(Intent? intent)
+    // A helper's own icon opens that helper, the app's icon the home screen, and a text shared to
+    // the app goes to the helper that takes links.
+    private void Route(Intent? intent)
     {
+        if (TakeSharedText(intent))
+        {
+            return;
+        }
+
         if (OpenFromLauncher(intent) is false && intent?.Action == Intent.ActionMain)
         {
             _shell?.GoHome();
         }
+    }
+
+    // A share is any app's input, so it is only read here: the helper caps it, takes a link it
+    // recognises into a field and adds nothing before the user taps HINZUFÜGEN. Returns whether the
+    // intent was a share. The Activity's intent is then replaced by a plain one, so a share is
+    // never applied twice: Android re-delivers the original intent when the Activity is recreated
+    // after the process was killed, and when the app is brought back from the recent-apps list,
+    // which carries LaunchedFromHistory.
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A share must never crash the app; the failure surfaces as the overview opening instead of the Dokumente.")]
+    private bool TakeSharedText(Intent? intent)
+    {
+        if (intent?.Action != Intent.ActionSend || intent.Type != "text/plain")
+        {
+            return false;
+        }
+
+        var fromHistory = (intent.Flags & ActivityFlags.LaunchedFromHistory) != 0;
+        Intent = new Intent(Intent.ActionMain);
+        if (fromHistory || _shell is not { } shell)
+        {
+            return true;
+        }
+
+        try
+        {
+            shell.OpenWithSharedText(CompositionRoot.SharedLinkHelperId, intent.GetStringExtra(Intent.ExtraText));
+        }
+        catch (Exception)
+        {
+            shell.GoHome();
+        }
+
+        return true;
     }
 
     // Null when there is no shell yet, false when the intent named no helper.

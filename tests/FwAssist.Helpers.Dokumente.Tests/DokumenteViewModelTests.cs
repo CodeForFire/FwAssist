@@ -907,6 +907,22 @@ public class DokumenteViewModelTests
     }
 
     [Fact]
+    public void Unusable_shared_text_at_five_wehren_shows_the_cap()
+    {
+        for (var i = 1; i <= 5; i++)
+        {
+            _shelf.Put(Wehr("w" + i, "FF " + i));
+        }
+
+        var vm = Create();
+
+        vm.ReceiveSharedText("kein Link");
+
+        Assert.Equal(DokumenteViewModel.CapText, vm.Status);
+        Assert.True(vm.IsError);
+    }
+
+    [Fact]
     public async Task Shared_link_during_an_update_waits_in_the_field()
     {
         var vm = WithShare();

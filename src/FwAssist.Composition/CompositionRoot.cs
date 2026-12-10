@@ -32,6 +32,12 @@ namespace FwAssist.Composition;
 public static class CompositionRoot
 {
     /// <summary>
+    /// The helper a link shared to the app goes to, for the head, which does not reference any
+    /// helper project.
+    /// </summary>
+    public static string SharedLinkHelperId => DokumenteModule.HelperId;
+
+    /// <summary>
     /// Every helper, in the order the home screen lists them. The home screen groups them by
     /// category, each group where its first helper stands, so a category's helpers stay together
     /// here: Brand, THL, Gefahrgut / CBRN, Allgemein.

@@ -1857,6 +1857,8 @@ public class DemoFlowRenderTests
         Assert.Equal(string.Empty, ((TextBox)Named(phone, "Search")).Text);
     }
 
+    private const string ShareHintText = "QR-Code der Wehr mit der Kamera scannen und den Link über „Teilen“ an FwAssist senden.";
+
     private const string DemoShare = "https://cloud.ff-musterstadt.example/s/Muster1234567890";
 
     private static SharedDocument DemoDocument(string path, long size, int day) =>
@@ -1881,6 +1883,7 @@ public class DemoFlowRenderTests
         var vm = OpenDokumente(phone);
 
         Assert.True(Named(phone, "LinkField").IsEffectivelyVisible);
+        Assert.Contains(ShareHintText, VisibleTexts(phone.Window));
         Assert.DoesNotContain(phone.Window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "ENTFERNEN"));
         phone.Capture("25-dokumente-quelle.png");
 
@@ -1996,6 +1999,27 @@ public class DemoFlowRenderTests
         Assert.False(Named(phone, "AddWehr").IsEffectivelyVisible);
         Assert.True(Named(phone, "CapHint").IsEffectivelyVisible);
         Assert.Contains("Höchstens 5 Wehren. Zum Wechseln eine entfernen.", VisibleTexts(phone.Window));
+    }
+
+    [AvaloniaFact]
+    public void A_shared_link_lands_in_the_quelle_field_with_a_notice_and_the_empty_dokumente_say_how()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenDokumente(phone);
+
+        ((RadioButton)Named(phone, "DokumenteTab")).IsChecked = true;
+        PhoneRender.Settle();
+        Assert.True(Named(phone, "ShareHintEmpty").IsEffectivelyVisible);
+        Assert.Contains(ShareHintText, VisibleTexts(phone.Window));
+
+        phone.Shell.OpenWithSharedText(DokumenteModule.HelperId, "Wehr: " + DemoShare);
+        PhoneRender.Settle();
+
+        Assert.True(vm.IsQuelleSelected);
+        Assert.Equal(DemoShare, vm.LinkInput);
+        Assert.Contains("Link übernommen. Mit HINZUFÜGEN bestätigen.", VisibleTexts(phone.Window));
+        Assert.Contains(ShareHintText, VisibleTexts(phone.Window));
+        phone.Capture("31-dokumente-geteilt.png");
     }
 
     [AvaloniaFact]

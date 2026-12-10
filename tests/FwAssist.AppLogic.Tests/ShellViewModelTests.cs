@@ -347,6 +347,17 @@ public class ShellViewModelTests
     }
 
     [Fact]
+    public void Shared_text_of_exactly_the_cap_reaches_the_helper_unchanged()
+    {
+        var shell = Shell();
+        var text = new string('x', ShellViewModel.MaxSharedTextLength);
+
+        shell.OpenWithSharedText("stoppuhr", text);
+
+        Assert.Equal([text], Assert.IsType<TestModule.Page>(shell.Current).Received);
+    }
+
+    [Fact]
     public void Blank_shared_text_only_opens_the_helper()
     {
         var shell = Shell();

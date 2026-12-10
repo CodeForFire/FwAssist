@@ -47,4 +47,18 @@ public class ManifestFeatureTests
             Manifest().Descendants("uses-feature"),
             f => (string?)f.Attribute(Android + "name") == "android.hardware.sensor.compass"
                 && (string?)f.Attribute(Android + "required") == "false");
+
+    [Fact]
+    public void The_share_sheet_target_is_plain_text_on_the_main_activity_alone()
+    {
+        var sends = Manifest().Descendants("intent-filter")
+            .Where(f => f.Elements("action").Any(a => (string?)a.Attribute(Android + "name") == "android.intent.action.SEND"))
+            .ToList();
+
+        var filter = Assert.Single(sends);
+        Assert.Equal("de.codeforfire.fwassist.MainActivity", (string?)filter.Parent?.Attribute(Android + "name"));
+        Assert.Equal("Wehr zu FwAssist hinzufügen", (string?)filter.Attribute(Android + "label"));
+        Assert.Equal("text/plain", Assert.Single(filter.Elements("data")).Attribute(Android + "mimeType")?.Value);
+        Assert.Equal("android.intent.category.DEFAULT", Assert.Single(filter.Elements("category")).Attribute(Android + "name")?.Value);
+    }
 }

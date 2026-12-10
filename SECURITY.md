@@ -59,8 +59,14 @@ address the issue before any public disclosure.
   Dokumente folder (`documents/`), which Android's backup excludes. A way to make
   it serve another file, or to reach it from another app without that grant, is
   in scope.
+- **A text shared to the app is hostile input.** The share sheet's "Wehr zu
+  FwAssist hinzufügen" takes plain text only, which the shell caps at 8 192
+  characters. Only a link `NextcloudShareLink` accepts is taken, and only into the
+  field: nothing is added to the Dokumente without the user's tap on HINZUFÜGEN,
+  and nothing is downloaded on receipt. A way to make a share do more than that,
+  or to crash the app, is in scope.
 - **Otherwise the app reads no files** and receives no intents other than its
-  own launcher icons. Anything that lets another app or a website make it do
+  own launcher icons and that share. Anything that lets another app or a website make it do
   something — an exported component reachable with crafted extras, for
   example — is in scope.
 - **Data stays on the device.** Nothing is sent to the developers; the app has
