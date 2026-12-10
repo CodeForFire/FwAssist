@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -147,6 +148,8 @@ public sealed partial class ShareLibrary
 
         Directory.CreateDirectory(_root);
         var old = Current;
+        var started = _time.GetUtcNow();
+        var live = old?.Documents.Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal) ?? [];
         var kept = new Dictionary<string, SharedDocument>(StringComparer.Ordinal);
         if (old is not null && string.Equals(old.Link, link.Text, StringComparison.Ordinal))
         {
@@ -160,7 +163,7 @@ public sealed partial class ShareLibrary
         var downloads = new List<(ShareEntry Entry, string Local)>();
         foreach (var entry in wanted)
         {
-            var local = LocalName(link, entry);
+            var local = LocalName(link, entry, started);
             if (kept.TryGetValue(entry.Path, out var existing) && IsUpToDate(existing, entry, local))
             {
                 result[entry.Path] = ToDocument(entry, local);
@@ -207,12 +210,19 @@ public sealed partial class ShareLibrary
 
             foreach (var (entry, local, temp) in done)
             {
+                if (live.Contains(local))
+                {
+                    // Names carry the ETag (or the sync's start time), so a live name is only ever
+                    // this run's identical content. Anything else must not replace the live copy.
+                    throw new ShareException(DiskError);
+                }
+
                 File.Move(temp, ResolveInRoot(local), overwrite: true);
                 result[entry.Path] = ToDocument(entry, local);
             }
 
             var documents = wanted.Where(e => result.ContainsKey(e.Path)).Select(e => result[e.Path]).ToList();
-            var index = new ShareIndex(link.Text, _time.GetUtcNow(), documents);
+            var index = new ShareIndex(link.Text, started, documents);
             new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName)).Write(index);
             committed = true;
             _current = index;
@@ -287,12 +297,17 @@ public sealed partial class ShareLibrary
         return (read == entry.Size, read);
     }
 
+    // Without an ETag nothing tells versions apart, so the name is unique per sync instead; such
+    // files are downloaded on every sync anyway.
+    private static string Version(ShareEntry entry, DateTimeOffset started) =>
+        entry.ETag.Length > 0 ? entry.ETag : "sync:" + started.UtcTicks.ToString(CultureInfo.InvariantCulture);
+
     // The name is a hash of token, path and ETag: an unchanged file keeps its name, a changed file or
     // another share gets a new one, so a move never overwrites what the current index uses.
     [SuppressMessage("Globalization", "CA1308", Justification = "A file extension is kept lower-case to match the local name pattern; it is not a security comparison.")]
-    private static string LocalName(NextcloudShareLink link, ShareEntry entry)
+    private static string LocalName(NextcloudShareLink link, ShareEntry entry, DateTimeOffset started)
     {
-        var name = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(link.Token + "\n" + entry.Path + "\n" + entry.ETag)));
+        var name = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(link.Token + "\n" + entry.Path + "\n" + Version(entry, started))));
         var extension = Path.GetExtension(entry.Name).TrimStart('.');
 
         return ExtensionPattern().IsMatch(extension) ? name + "." + extension.ToLowerInvariant() : name;

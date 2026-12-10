@@ -237,7 +237,7 @@ public sealed class ShareLibraryTests : IDisposable
     }
 
     private static string FileOfSize(string href, long size, string etag) =>
-        $"<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:getcontentlength>{size}</d:getcontentlength><d:getetag>\"{etag}\"</d:getetag><d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>";
+        $"<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:getcontentlength>{size}</d:getcontentlength>{(etag.Length == 0 ? string.Empty : $"<d:getetag>\"{etag}\"</d:getetag>")}<d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>";
 
     private sealed record Remote(string ETag, Func<HttpContent> Body, long? ListedSize = null);
 
@@ -680,6 +680,25 @@ public sealed class ShareLibraryTests : IDisposable
         await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
 
         AssertSameIndex(before, library.Current);
+        var reopened = Library();
+        AssertSameIndex(before, reopened.Current);
+        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(reopened.PathOf(Assert.Single(reopened.Current!.Documents))));
+    }
+
+    [Fact]
+    public async Task File_without_etag_never_overwrites_the_live_copy()
+    {
+        ShareA["Plan.pdf"] = Text(string.Empty, "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        var before = library.Current;
+        _time.Advance(TimeSpan.FromMinutes(1));
+        ShareA["Plan.pdf"] = Text(string.Empty, "plan 2");
+
+        Directory.CreateDirectory(Path.Join(_root, "index.json.tmp"));
+        await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
+
         var reopened = Library();
         AssertSameIndex(before, reopened.Current);
         Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(reopened.PathOf(Assert.Single(reopened.Current!.Documents))));
