@@ -505,4 +505,31 @@ public sealed class ShareShelfTests : IDisposable
         Assert.All(seen, p => Assert.Equal(names[ExpectedId(Link("TokenBeta00002"))], p.Name));
         Assert.NotEmpty(seen);
     }
+
+    [Fact]
+    public async Task A_stalled_wehr_fails_on_its_idle_timeout_and_the_next_one_still_updates()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        Share("TokenBeta00002", "Beta", ("Liste.pdf", "b", "liste"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        await shelf.AddAsync(Link("TokenBeta00002"));
+        _shares["TokenAlpha0001"].Files["Plan.pdf"] = ("a2", "plan");
+        _shares["TokenBeta00002"].Files["Neu.pdf"] = ("n", "neu");
+        var stall = new StallingStream(Encoding.UTF8.GetBytes("pl"));
+        _handler.Respond(r => r.Method == HttpMethod.Get && r.RequestUri!.AbsolutePath.Contains("TokenAlpha0001", StringComparison.Ordinal)
+            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(stall) }
+            : Serve(r));
+
+        var sync = shelf.SyncAllAsync();
+        await stall.Stalled.WaitAsync(TimeSpan.FromSeconds(30));
+        _time.Advance(ShareLibrary.IdleTimeout);
+        var report = await sync.WaitAsync(TimeSpan.FromSeconds(30));
+
+        var failure = Assert.Single(report.Failed);
+        Assert.Equal("Alpha", failure.Name);
+        Assert.Equal("Keine Verbindung zum Server. Internetverbindung prüfen.", failure.Message);
+        Assert.Equal("a", Assert.Single(shelf.Wehren.Single(w => w.Index.Name == "Alpha").Index.Documents).ETag);
+        Assert.Equal(2, shelf.Wehren.Single(w => w.Index.Name == "Beta").Index.Documents.Count);
+    }
 }

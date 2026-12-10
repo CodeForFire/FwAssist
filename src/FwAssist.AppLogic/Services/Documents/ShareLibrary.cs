@@ -38,6 +38,12 @@ public sealed partial class ShareLibrary
     private const string PropfindBody =
         """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:displayname/><d:getetag/><d:getcontentlength/><d:getlastmodified/><d:resourcetype/></d:prop></d:propfind>""";
 
+    /// <summary>
+    /// How long a body may stay silent before the connection counts as lost; it starts again with
+    /// every chunk, so a slow server is waited for and a stalled one is not.
+    /// </summary>
+    internal static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(60);
+
     private static readonly HttpMethod Propfind = new("PROPFIND");
 
     private readonly HttpClient _http;
@@ -195,10 +201,12 @@ public sealed partial class ShareLibrary
             }
 
             await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var idle = new CancellationTokenSource(IdleTimeout, _time);
+            using var reading = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, idle.Token);
             var chunk = new byte[81920];
             long read = 0;
             int n;
-            while ((n = await body.ReadAsync(chunk, cancellationToken)) > 0)
+            while ((n = await ReadBodyAsync(body, chunk, idle, reading.Token, cancellationToken)) > 0)
             {
                 read += n;
                 if (read > MaxListingBytes)

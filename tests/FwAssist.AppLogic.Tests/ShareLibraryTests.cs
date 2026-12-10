@@ -12,6 +12,7 @@ public sealed class ShareLibraryTests : IDisposable
     private const string NewPrefix = "/public.php/dav/files/AbCdEf123456789/";
     private const string LegacyPrefix = "/public.php/webdav/";
     private const string TokenB = "ZzZzZz987654321";
+    private const string NoConnection = "Keine Verbindung zum Server. Internetverbindung prüfen.";
 
     private readonly FakeHandler _handler = new();
     private readonly HttpClient _http;
@@ -983,6 +984,76 @@ public sealed class ShareLibraryTests : IDisposable
 
         Assert.Equal("Keine Verbindung zum Server. Internetverbindung prüfen.", e.Message);
         Assert.Empty(RootFiles());
+    }
+
+    // Only a broken idle timeout ever waits this long: the clock the library reads is the fake one.
+    private static readonly TimeSpan Guard = TimeSpan.FromSeconds(30);
+
+    [Fact]
+    public async Task Listing_that_stalls_for_the_idle_timeout_is_the_network_message()
+    {
+        var stream = new StallingStream(Encoding.UTF8.GetBytes("<?xml"));
+        _handler.Respond(_ => new HttpResponseMessage((HttpStatusCode)207) { Content = new StreamContent(stream) });
+
+        var listing = Library().ListAsync(Link(), CancellationToken.None);
+        await stream.Stalled.WaitAsync(Guard);
+        _time.Advance(ShareLibrary.IdleTimeout - TimeSpan.FromSeconds(1));
+        Assert.False(listing.IsCompleted);
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => listing.WaitAsync(Guard));
+        Assert.Equal(NoConnection, e.Message);
+    }
+
+    [Fact]
+    public async Task Download_that_stalls_for_the_idle_timeout_is_the_network_message_and_keeps_the_old_copy()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan!");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        var before = library.Current;
+        var filesBefore = RootFiles();
+        var stream = new StallingStream(Encoding.UTF8.GetBytes("pl"));
+        ShareA["Plan.pdf"] = new("a2", () => new StreamContent(stream), 5);
+
+        var sync = library.SyncAsync(Link());
+        await stream.Stalled.WaitAsync(Guard);
+        _time.Advance(ShareLibrary.IdleTimeout);
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => sync.WaitAsync(Guard));
+        Assert.Equal(NoConnection, e.Message);
+        AssertSameIndex(before, library.Current);
+        Assert.Equal(filesBefore, RootFiles());
+    }
+
+    [Fact]
+    public async Task Download_that_is_slow_but_never_silent_for_the_idle_timeout_completes()
+    {
+        var perByte = ShareLibrary.IdleTimeout - TimeSpan.FromSeconds(10);
+        ShareA["Plan.pdf"] = new("a", () => new StreamContent(new TricklingStream(Encoding.UTF8.GetBytes("plan!"), _time, perByte)), 5);
+        Serve();
+        var library = Library();
+
+        var report = await library.SyncAsync(Link()).WaitAsync(Guard);
+
+        Assert.Equal(1, report.Downloaded);
+        Assert.Equal("plan!", await System.IO.File.ReadAllTextAsync(library.PathOf(Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents))));
+    }
+
+    [Fact]
+    public async Task Cancelling_during_a_stall_is_a_cancellation_not_a_network_failure()
+    {
+        var stream = new StallingStream(Encoding.UTF8.GetBytes("pl"));
+        ShareA["Plan.pdf"] = new("a", () => new StreamContent(stream), 5);
+        Serve();
+        using var cts = new CancellationTokenSource();
+
+        var sync = Library().SyncAsync(Link(), cancellationToken: cts.Token);
+        await stream.Stalled.WaitAsync(Guard);
+        await cts.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sync.WaitAsync(Guard));
     }
 
     private sealed class BrokenStream : Stream

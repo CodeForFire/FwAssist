@@ -38,3 +38,108 @@ internal sealed class FakeHandler : HttpMessageHandler
         return Task.FromResult(_respond(request));
     }
 }
+
+/// <summary>
+/// A body that hands out <paramref name="head"/> and then waits for ever, the way a stalled server
+/// keeps a connection open without sending more. <see cref="Stalled"/> completes once a read waits.
+/// </summary>
+internal sealed class StallingStream(byte[] head) : Stream
+{
+    private readonly TaskCompletionSource _stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private bool _headSent;
+
+    public Task Stalled => _stalled.Task;
+
+    public override bool CanRead => true;
+
+    public override bool CanSeek => false;
+
+    public override bool CanWrite => false;
+
+    public override long Length => throw new NotSupportedException();
+
+    public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+    public override void Flush()
+    {
+    }
+
+    public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!_headSent && head.Length > 0)
+        {
+            _headSent = true;
+            head.CopyTo(buffer);
+            return head.Length;
+        }
+
+        var never = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using (cancellationToken.Register(() => never.TrySetCanceled(cancellationToken)))
+        {
+            _stalled.TrySetResult();
+            await never.Task;
+        }
+
+        return 0;
+    }
+
+    public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+        ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+    public override void SetLength(long value) => throw new NotSupportedException();
+
+    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+}
+
+/// <summary>
+/// A body that hands out one byte per read and lets <paramref name="perByte"/> pass on the clock
+/// before each: slow, but never silent for long. A read whose token is already cancelled fails.
+/// </summary>
+internal sealed class TricklingStream(byte[] body, FwAssist.Testing.FakeTimeProvider time, TimeSpan perByte) : Stream
+{
+    private int _sent;
+
+    public override bool CanRead => true;
+
+    public override bool CanSeek => false;
+
+    public override bool CanWrite => false;
+
+    public override long Length => throw new NotSupportedException();
+
+    public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+    public override void Flush()
+    {
+    }
+
+    public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+    public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_sent == body.Length)
+        {
+            return ValueTask.FromResult(0);
+        }
+
+        time.Advance(perByte);
+        cancellationToken.ThrowIfCancellationRequested();
+        buffer.Span[0] = body[_sent++];
+        return ValueTask.FromResult(1);
+    }
+
+    public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+        ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+    public override void SetLength(long value) => throw new NotSupportedException();
+
+    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+}

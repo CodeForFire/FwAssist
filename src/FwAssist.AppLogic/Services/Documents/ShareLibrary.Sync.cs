@@ -304,10 +304,12 @@ public sealed partial class ShareLibrary
 
         await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
         await using var file = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+        using var idle = new CancellationTokenSource(IdleTimeout, _time);
+        using var reading = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, idle.Token);
         var chunk = new byte[81920];
         long read = 0;
         int n;
-        while ((n = await ReadBodyAsync(body, chunk, cancellationToken)) > 0)
+        while ((n = await ReadBodyAsync(body, chunk, idle, reading.Token, cancellationToken)) > 0)
         {
             read += n;
             if (read > entry.Size)
@@ -322,12 +324,21 @@ public sealed partial class ShareLibrary
         return (read == entry.Size, read);
     }
 
-    // A failing read is the connection dropping mid-body, whatever exception type the handler uses.
-    private static async Task<int> ReadBodyAsync(Stream body, byte[] chunk, CancellationToken cancellationToken)
+    // One read of a listing's or a file's body. A failing read is the connection dropping mid-body,
+    // whatever exception type the handler uses; a body silent for IdleTimeout is a connection lost
+    // too, so a stalled server cannot hold up the Wehren after it. Every chunk restarts the wait.
+    // reading is the caller's token linked with idle's.
+    private static async Task<int> ReadBodyAsync(Stream body, byte[] chunk, CancellationTokenSource idle, CancellationToken reading, CancellationToken cancellationToken)
     {
         try
         {
-            return await body.ReadAsync(chunk, cancellationToken);
+            var n = await body.ReadAsync(chunk, reading);
+            idle.CancelAfter(IdleTimeout);
+            return n;
+        }
+        catch (OperationCanceledException e) when (idle.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new ShareException(NoConnection, e);
         }
         catch (IOException e)
         {
