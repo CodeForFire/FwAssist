@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -61,7 +62,9 @@ public sealed partial class ShareShelf : IShareShelf
         ArgumentNullException.ThrowIfNull(link);
 
         var present = Wehren;
-        if (present.Any(w => NextcloudShareLink.TryParse(w.Index.Link, out var existing) && existing.IsSameShare(link)))
+        var id = IdOf(link);
+        if (_libraries.ContainsKey(id) ||
+            present.Any(w => NextcloudShareLink.TryParse(w.Index.Link, out var existing) && existing.IsSameShare(link)))
         {
             throw new ShareException(AlreadyThere);
         }
@@ -71,7 +74,6 @@ public sealed partial class ShareShelf : IShareShelf
             throw new ShareException(TooManyWehren);
         }
 
-        var id = IdOf(link);
         var folder = ResolveFolder(id);
         var library = NewLibrary(folder);
         library.TotalBudget = BudgetFor(present, id);
@@ -94,6 +96,7 @@ public sealed partial class ShareShelf : IShareShelf
     }
 
     /// <inheritdoc />
+    [SuppressMessage("Design", "CA1031", Justification = "A Wehr that fails for any reason must not stop the others; the failure surfaces as an entry of ShelfSyncReport.Failed.")]
     public async Task<ShelfSyncReport> SyncAllAsync(IProgress<ShelfProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         var downloaded = 0;
@@ -125,6 +128,10 @@ public sealed partial class ShareShelf : IShareShelf
                 catch (ShareException e)
                 {
                     failed.Add(new ShelfFailure(wehr.Index.Name, e.Message));
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    failed.Add(new ShelfFailure(wehr.Index.Name, ShareLibrary.DiskError));
                 }
             }
         }
@@ -203,33 +210,56 @@ public sealed partial class ShareShelf : IShareShelf
     // files at the top and an id folder without an index go, anything else that is no id is left alone.
     private void Load()
     {
-        if (!Directory.Exists(_root))
+        try
+        {
+            if (!Directory.Exists(_root))
+            {
+                return;
+            }
+
+            // Listed first, so nothing is deleted unless the whole root could be read.
+            var files = Directory.EnumerateFiles(_root).ToList();
+            var directories = Directory.EnumerateDirectories(_root).ToList();
+            foreach (var file in files)
+            {
+                TryDeleteFile(file);
+            }
+
+            foreach (var directory in directories)
+            {
+                LoadWehr(directory);
+            }
+        }
+        catch (IOException)
+        {
+            // An unreadable root reads as an empty shelf and nothing is deleted; the next start tries again.
+            _libraries.Clear();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Same as above.
+            _libraries.Clear();
+        }
+    }
+
+    private void LoadWehr(string directory)
+    {
+        var id = Path.GetFileName(directory);
+        if (!IdPattern().IsMatch(id))
         {
             return;
         }
 
-        foreach (var file in Directory.EnumerateFiles(_root))
+        var folder = ResolveFolder(id);
+        var library = NewLibrary(folder);
+        if (library.Current is not null)
         {
-            TryDeleteFile(file);
+            _libraries[id] = library;
         }
-
-        foreach (var directory in Directory.EnumerateDirectories(_root))
+        else if (!File.Exists(Path.Join(folder, "index.json")))
         {
-            var id = Path.GetFileName(directory);
-            if (!IdPattern().IsMatch(id))
-            {
-                continue;
-            }
-
-            var library = NewLibrary(ResolveFolder(id));
-            if (library.Current is null)
-            {
-                TryDeleteFolder(directory);
-            }
-            else
-            {
-                _libraries[id] = library;
-            }
+            // No index at all: a first add that crashed. An index that cannot be read stays on disk.
+            TryDeleteFolder(directory);
         }
     }
 

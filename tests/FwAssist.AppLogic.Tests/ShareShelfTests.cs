@@ -346,4 +346,109 @@ public sealed class ShareShelfTests : IDisposable
         Assert.Equal(ExpectedId(link), id);
         Assert.True(Directory.Exists(FolderOf(id)));
     }
+
+    [Fact]
+    public async Task Folder_with_an_unreadable_index_is_kept_but_not_listed()
+    {
+        var folder = Directory.CreateDirectory(Path.Join(_root, "0123456789abcdef"));
+        await File.WriteAllTextAsync(Path.Join(folder.FullName, "index.json"), "{ not json");
+        await File.WriteAllTextAsync(Path.Join(folder.FullName, new string('a', 64) + ".pdf"), "doc");
+
+        var shelf = Shelf();
+
+        Assert.Empty(shelf.Wehren);
+        Assert.True(File.Exists(Path.Join(folder.FullName, "index.json")));
+        Assert.True(File.Exists(Path.Join(folder.FullName, new string('a', 64) + ".pdf")));
+    }
+
+    [Fact]
+    public async Task Unreadable_root_starts_an_empty_shelf_and_deletes_nothing()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return; // a folder is made unreadable by its Unix mode
+        }
+
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        await Shelf().AddAsync(Link("TokenAlpha0001"));
+        File.SetUnixFileMode(_root, UnixFileMode.None);
+        try
+        {
+            var shelf = Shelf();
+
+            Assert.Empty(shelf.Wehren);
+        }
+        finally
+        {
+            File.SetUnixFileMode(_root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        Assert.Single(Shelf().Wehren);
+    }
+
+    [Fact]
+    public async Task A_wehr_failing_with_an_unexpected_exception_is_reported_and_the_next_one_updates()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        Share("TokenBeta00002", "Beta", ("Liste.pdf", "b", "liste"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        await shelf.AddAsync(Link("TokenBeta00002"));
+        _shares["TokenBeta00002"].Files["Neu.pdf"] = ("n", "neu");
+        _onRequest = token =>
+        {
+            if (token == "TokenAlpha0001")
+            {
+                throw new InvalidOperationException("boom");
+            }
+        };
+
+        var report = await shelf.SyncAllAsync();
+
+        var failure = Assert.Single(report.Failed);
+        Assert.Equal("Alpha", failure.Name);
+        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", failure.Message);
+        Assert.Equal(1, report.Downloaded);
+        Assert.Equal(2, shelf.Wehren.Single(w => w.Index.Name == "Beta").Index.Documents.Count);
+    }
+
+    [Fact]
+    public async Task An_id_already_on_the_shelf_is_refused_and_its_folder_survives()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        var link = Link("TokenAlpha0001");
+        await Shelf().AddAsync(link);
+        var id = ExpectedId(link);
+        var indexPath = Path.Join(FolderOf(id), "index.json");
+        var index = (await File.ReadAllTextAsync(indexPath)).Replace(link.Text, "garbled", StringComparison.Ordinal);
+        await File.WriteAllTextAsync(indexPath, index);
+        var shelf = Shelf();
+        Assert.Single(shelf.Wehren);
+        _down.Add("TokenAlpha0001");
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => shelf.AddAsync(link));
+
+        Assert.Equal("Diese Wehr ist schon eingetragen.", e.Message);
+        Assert.True(File.Exists(indexPath));
+        Assert.Single(shelf.Wehren);
+    }
+
+    [Fact]
+    public async Task Changed_fires_after_add_sync_and_remove()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        var shelf = Shelf();
+        var changed = 0;
+        shelf.Changed += (_, _) => changed++;
+
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        Assert.Equal(1, changed);
+
+        _shares["TokenAlpha0001"].Files["Neu.pdf"] = ("n", "neu");
+        await shelf.SyncAllAsync();
+        Assert.Equal(2, changed);
+
+        shelf.Remove(shelf.Wehren[0].Id);
+        Assert.Equal(3, changed);
+    }
 }
