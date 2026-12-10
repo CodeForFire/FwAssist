@@ -9,7 +9,7 @@ namespace FwAssist.AppLogic.Services.Documents;
 /// Lists a Nextcloud public share over WebDAV. The server is any Feuerwehr's own and is treated as
 /// hostile: every listing, the depth and the number of entries are capped.
 /// </summary>
-public sealed partial class ShareLibrary : IShareLibrary
+public sealed partial class ShareLibrary
 {
     /// <summary>Largest PROPFIND answer that is read.</summary>
     public const long MaxListingBytes = 1_048_576;

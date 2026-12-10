@@ -174,6 +174,39 @@ public sealed class ShareShelfTests : IDisposable
     }
 
     [Fact]
+    public async Task An_unexpected_failure_during_an_add_becomes_a_share_exception_and_leaves_nothing_behind()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        _handler.Respond(_ => throw new InvalidOperationException("boom"));
+        var shelf = Shelf();
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => shelf.AddAsync(Link("TokenAlpha0001")));
+
+        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", e.Message);
+        Assert.Empty(shelf.Wehren);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_root));
+    }
+
+    [Fact]
+    public async Task Progress_of_an_add_is_reported_synchronously()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        var seen = new List<ShelfProgress>();
+        var shelf = Shelf();
+
+        await shelf.AddAsync(Link("TokenAlpha0001"), new InlineProgress(seen.Add));
+
+        // Every report has arrived by the time the add returns: none is posted for later.
+        Assert.Equal(Link("TokenAlpha0001").Host, seen[^1].Name);
+        Assert.Equal(seen[^1].Total, seen[^1].Done);
+    }
+
+    private sealed class InlineProgress(Action<ShelfProgress> report) : IProgress<ShelfProgress>
+    {
+        public void Report(ShelfProgress value) => report(value);
+    }
+
+    [Fact]
     public async Task One_wehr_failing_does_not_stop_the_other()
     {
         Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));

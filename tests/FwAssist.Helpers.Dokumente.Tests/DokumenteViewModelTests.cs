@@ -345,7 +345,7 @@ public class DokumenteViewModelTests
         Assert.Equal("Wehren", vm.UpText);
 
         vm.OpenFolderCommand.Execute(vm.Folders[0]);
-        Assert.Equal("Übersicht", vm.UpText);
+        Assert.Equal("FF Zweitdorf", vm.UpText);
         vm.GoUpCommand.Execute(null);
         Assert.Equal(string.Empty, vm.CurrentFolder);
         Assert.Equal("Wehren", vm.UpText);
@@ -527,9 +527,10 @@ public class DokumenteViewModelTests
     }
 
     [Fact]
-    public void Failed_remove_says_so_and_keeps_the_wehr()
+    public void Failed_remove_says_so_and_the_wehr_is_no_longer_listed()
     {
         var vm = WithShare(Doc("Hinweis.pdf"));
+        vm.IsDokumenteSelected = true;
         _shelf.RemoveFailure = new ShareException("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.");
         var row = vm.Sources[0];
         vm.RemoveCommand.Execute(row);
@@ -538,9 +539,98 @@ public class DokumenteViewModelTests
 
         Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", vm.Status);
         Assert.True(vm.IsError);
-        Assert.True(vm.HasWehr);
-        Assert.Single(vm.Sources);
-        Assert.False(vm.Sources[0].IsConfirming);
+        Assert.False(vm.HasWehr);
+        Assert.Empty(vm.Sources);
+        Assert.Empty(vm.Documents);
+        Assert.True(vm.IsQuelleSelected);
+    }
+
+    [Fact]
+    public async Task An_unexpected_failure_while_adding_is_an_error_not_a_crash()
+    {
+        var vm = Create();
+        _shelf.NextAdd = (_, _, _) => throw new InvalidOperationException("boom");
+        vm.LinkInput = LinkA;
+
+        await vm.AddWehrCommand.ExecuteAsync(null);
+
+        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", vm.Status);
+        Assert.True(vm.IsError);
+        Assert.False(vm.IsSyncing);
+    }
+
+    [Fact]
+    public async Task An_unexpected_failure_while_updating_is_an_error_not_a_crash()
+    {
+        var vm = WithShare();
+        _shelf.NextSyncAll = (_, _) => throw new InvalidOperationException("boom");
+
+        await vm.SyncCommand.ExecuteAsync(null);
+
+        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", vm.Status);
+        Assert.True(vm.IsError);
+    }
+
+    [Fact]
+    public async Task Update_with_one_failing_wehr_names_it_and_shows_the_others_new_documents()
+    {
+        var vm = WithTwo();
+        vm.OpenWehrCommand.Execute(vm.Wehren[1]);
+        _shelf.NextSyncAll = (_, _) =>
+        {
+            _shelf.Put(Wehr("b", "FF Zweitdorf", null, Doc("Plan.pdf"), Doc("Neu.pdf")));
+            return Task.FromResult(new ShelfSyncReport(1, 0, [], [new ShelfFailure("FF Altstadt", "Keine Verbindung.")]));
+        };
+
+        await vm.SyncCommand.ExecuteAsync(null);
+
+        Assert.Equal("FF Altstadt: Keine Verbindung.", vm.Status);
+        Assert.True(vm.IsError);
+        Assert.Equal(["Neu.pdf", "Plan.pdf"], vm.Documents.Select(d => d.Name));
+    }
+
+    [Fact]
+    public async Task Cancel_during_the_second_wehr_says_so_and_shows_the_first_wehrs_new_documents()
+    {
+        var vm = WithTwo();
+        vm.OpenWehrCommand.Execute(vm.Wehren[0]);
+        _shelf.NextSyncAll = (_, _) =>
+        {
+            _shelf.Put(Wehr("a", "FF Altstadt", null, Doc("Hinweis.pdf"), Doc("Neu.pdf")));
+            throw new OperationCanceledException();
+        };
+
+        await vm.SyncCommand.ExecuteAsync(null);
+
+        Assert.Equal("Abgleich abgebrochen.", vm.Status);
+        Assert.False(vm.IsError);
+        Assert.Equal(["Hinweis.pdf", "Neu.pdf"], vm.Documents.Select(d => d.Name));
+    }
+
+    [Fact]
+    public void With_several_wehren_the_first_folder_level_goes_up_to_the_name_of_its_wehr()
+    {
+        var vm = WithTwo();
+        vm.OpenWehrCommand.Execute(vm.Wehren[1]);
+
+        vm.OpenFolderCommand.Execute(vm.Folders[0]);
+
+        Assert.Equal("FF Zweitdorf", vm.UpText);
+    }
+
+    [Fact]
+    public void A_document_that_is_gone_says_so_and_the_rows_are_rebuilt()
+    {
+        var vm = WithShare(Doc("Hinweis.pdf"));
+        var row = vm.Documents[0];
+        _shelf.Remove("a");
+
+        vm.OpenDocumentCommand.Execute(row);
+
+        Assert.Equal("Dieses Dokument ist nicht mehr auf dem Telefon.", vm.Status);
+        Assert.True(vm.IsError);
+        Assert.Empty(_viewer.Opened);
+        Assert.Empty(vm.Documents);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FwAssist.AppLogic.Services;
@@ -117,7 +118,15 @@ public sealed partial class DokumenteViewModel : ObservableObject
             }
 
             var parent = ParentOf(CurrentFolder);
-            return parent.Length == 0 ? "Übersicht" : LastSegment(parent);
+            if (parent.Length > 0)
+            {
+                return LastSegment(parent);
+            }
+
+            // With several Wehren the level above a first folder is its Wehr, not an overview.
+            return _openWehrId is { } open && _shelf.Wehren.FirstOrDefault(w => w.Id == open) is { } wehr
+                ? wehr.Index.Name
+                : "Übersicht";
         }
     }
 
@@ -204,7 +213,20 @@ public sealed partial class DokumenteViewModel : ObservableObject
             return;
         }
 
-        if (_viewer.TryOpen(_shelf.PathOf(row.WehrId, row.Document), row.Name))
+        string path;
+        try
+        {
+            path = _shelf.PathOf(row.WehrId, row.Document);
+        }
+        catch (InvalidOperationException)
+        {
+            // The Wehr or the file left the phone since the row was listed; the rows are listed again.
+            Say("Dieses Dokument ist nicht mehr auf dem Telefon.", isError: true);
+            Rebuild();
+            return;
+        }
+
+        if (_viewer.TryOpen(path, row.Name))
         {
             Say(null);
         }
@@ -277,14 +299,15 @@ public sealed partial class DokumenteViewModel : ObservableObject
             return;
         }
 
+        // The shelf unlists the Wehr first, so a failed delete still leaves it gone from the lists.
+        string? error = null;
         try
         {
             _shelf.Remove(row.Id);
         }
         catch (ShareException e)
         {
-            Say(e.Message, isError: true);
-            return;
+            error = e.Message;
         }
 
         if (!HasWehr)
@@ -292,7 +315,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
             Seite = DokumenteSeite.Quelle;
         }
 
-        Say(null);
+        Say(error, isError: error is not null);
         Rebuild();
     }
 
@@ -327,6 +350,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
     }
 
     // Runs one add or update: the bar, the cancel token and the three ways it can end.
+    [SuppressMessage("Design", "CA1031", Justification = "The last-resort catch surfaces as Status, shown on the screen and announced.")]
     private async Task Run(Func<IProgress<ShelfProgress>, CancellationToken, Task<(string Text, bool IsError)>> work)
     {
         if (IsSyncing)
@@ -352,6 +376,11 @@ public sealed partial class DokumenteViewModel : ObservableObject
         catch (ShareException e)
         {
             Say(e.Message, isError: true);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // Whatever else the shelf throws, the command ends in a status, never in a crash.
+            Say("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", isError: true);
         }
         finally
         {

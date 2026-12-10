@@ -33,7 +33,7 @@ internal sealed class FakeShareShelf : IShareShelf
     public Func<IProgress<ShelfProgress>?, CancellationToken, Task<ShelfSyncReport>> NextSyncAll { get; set; } =
         (_, _) => Task.FromResult(new ShelfSyncReport(0, 0, [], []));
 
-    /// <summary>Thrown by <see cref="Remove"/> instead of removing anything; null removes.</summary>
+    /// <summary>Thrown by <see cref="Remove"/> after the Wehr was unlisted, as the real shelf does; null throws nothing.</summary>
     public ShareException? RemoveFailure { get; set; }
 
     public IReadOnlyList<NextcloudShareLink> Added => _added;
@@ -70,19 +70,24 @@ internal sealed class FakeShareShelf : IShareShelf
     public string PathOf(string id, SharedDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
+        if (_wehren.All(w => w.Id != id))
+        {
+            throw new InvalidOperationException("Not a Wehr of this shelf.");
+        }
+
         return "/fake/documents/" + id + "/" + document.LocalFile;
     }
 
     public void Remove(string id)
     {
+        // As the real shelf: the index goes first, so a failure still leaves the Wehr unlisted.
+        _removed.Add(id);
+        _wehren.RemoveAll(w => w.Id == id);
+        RaiseChanged();
         if (RemoveFailure is { } failure)
         {
             throw failure;
         }
-
-        _removed.Add(id);
-        _wehren.RemoveAll(w => w.Id == id);
-        RaiseChanged();
     }
 
     public void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);

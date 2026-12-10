@@ -153,8 +153,14 @@
           <TextBlock x:Name="StatusErrorText" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Status}" />
         </Grid>
       </Border>
-      <TextBlock x:Name="StandLine" Classes="secondary" TextWrapping="Wrap" Text="{Binding StandText}"
-                 IsVisible="{Binding IsDokumenteSelected}" />
+      <TextBlock x:Name="StandLine" Classes="secondary" TextWrapping="Wrap" Text="{Binding StandText}">
+        <TextBlock.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="IsDokumenteSelected" />
+            <Binding Path="HasWehr" />
+          </MultiBinding>
+        </TextBlock.IsVisible>
+      </TextBlock>
       <StackPanel x:Name="SyncProgress" Spacing="6" IsVisible="{Binding IsSyncing}">
         <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" AutomationProperties.Name="Fortschritt des Abgleichs" />
         <Grid ColumnDefinitions="*,12,Auto">

@@ -18,10 +18,10 @@ public sealed partial class ShareLibrary
     private ShareIndex? _current;
     private bool _loaded;
 
-    /// <inheritdoc />
+    /// <summary>Raised after a sync or <see cref="Remove"/> changed what <see cref="Current"/> holds.</summary>
     public event EventHandler? Changed;
 
-    /// <inheritdoc />
+    /// <summary>What the phone holds, or null when nothing was synced yet.</summary>
     public ShareIndex? Current
     {
         get
@@ -36,7 +36,10 @@ public sealed partial class ShareLibrary
         }
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Brings the phone's copy up to date. A failed or cancelled run leaves the previous copy as it was.
+    /// </summary>
+    /// <exception cref="ShareException">The share cannot be read or kept.</exception>
     /// <exception cref="OperationCanceledException">The caller cancelled; the previous copy is kept.</exception>
     /// <remarks>
     /// Not safe to run twice at once: the two runs would share the same <c>.tmp</c> names. The view
@@ -78,7 +81,7 @@ public sealed partial class ShareLibrary
         return report;
     }
 
-    /// <inheritdoc />
+    /// <summary>The full path of a synced file.</summary>
     public string PathOf(SharedDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -90,7 +93,7 @@ public sealed partial class ShareLibrary
         return ResolveInRoot(document.LocalFile);
     }
 
-    /// <inheritdoc />
+    /// <summary>Deletes everything this library keeps on the phone.</summary>
     public void Remove()
     {
         try

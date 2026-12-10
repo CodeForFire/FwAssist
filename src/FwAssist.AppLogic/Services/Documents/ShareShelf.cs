@@ -57,6 +57,7 @@ public sealed partial class ShareShelf : IShareShelf
             .ToList();
 
     /// <inheritdoc />
+    [SuppressMessage("Design", "CA1031", Justification = "Any failure of a first add reaches the caller as a ShareException, which the view model shows as its status.")]
     public async Task<SyncReport> AddAsync(NextcloudShareLink link, IProgress<ShelfProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(link);
@@ -82,12 +83,17 @@ public sealed partial class ShareShelf : IShareShelf
         {
             report = await library.SyncAsync(link, Relay(link.Host, progress), cancellationToken);
         }
-        catch
+        catch (Exception e) when (e is OperationCanceledException or ShareException)
         {
-            // Whatever went wrong, a first add leaves nothing of itself on the phone; the failure
-            // itself reaches the caller unchanged.
+            // A first add leaves nothing of itself on the phone; the failure itself reaches the
+            // caller unchanged.
             TryDeleteFolder(folder);
             throw;
+        }
+        catch (Exception e)
+        {
+            TryDeleteFolder(folder);
+            throw new ShareException(ShareLibrary.DiskError, e);
         }
 
         _libraries[id] = library;
@@ -203,8 +209,15 @@ public sealed partial class ShareShelf : IShareShelf
 
     private ShareLibrary NewLibrary(string folder) => new(_http, folder, _time, _maxFileBytes, _maxTotalBytes);
 
-    private static Progress<SyncProgress>? Relay(string name, IProgress<ShelfProgress>? progress) =>
-        progress is null ? null : new Progress<SyncProgress>(p => progress.Report(new ShelfProgress(name, p.Done, p.Total)));
+    // Reports where it is called: Progress<T> would post each report once more, after the caller may
+    // have finished and cleared what it shows.
+    private static RelayProgress? Relay(string name, IProgress<ShelfProgress>? progress) =>
+        progress is null ? null : new RelayProgress(name, progress);
+
+    private sealed class RelayProgress(string name, IProgress<ShelfProgress> outer) : IProgress<SyncProgress>
+    {
+        public void Report(SyncProgress value) => outer.Report(new ShelfProgress(name, value.Done, value.Total));
+    }
 
     // A folder of the old single-share layout, or of a first add that crashed, is not a Wehr: the
     // files at the top and an id folder without an index go, anything else that is no id is left alone.
