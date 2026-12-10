@@ -510,10 +510,10 @@ public sealed class ShareShelfTests : IDisposable
 
         _shares["TokenAlpha0001"].Files["Neu.pdf"] = ("n", "neu");
         await shelf.SyncAllAsync();
-        Assert.Equal(2, changed);
+        Assert.Equal(3, changed); // once after the Wehr, once at the end
 
         shelf.Remove(shelf.Wehren[0].Id);
-        Assert.Equal(3, changed);
+        Assert.Equal(4, changed);
     }
 
     [Fact]
@@ -562,5 +562,58 @@ public sealed class ShareShelfTests : IDisposable
         Assert.Equal("Keine Verbindung zum Server. Internetverbindung prüfen.", failure.Message);
         Assert.Equal("a", Assert.Single(shelf.Wehren.Single(w => w.Index.Name == "Alpha").Index.Documents).ETag);
         Assert.Equal(2, shelf.Wehren.Single(w => w.Index.Name == "Beta").Index.Documents.Count);
+    }
+
+    [Fact]
+    public async Task Changed_fires_after_each_wehr_before_the_next_one_starts()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        Share("TokenBeta00002", "Beta", ("Liste.pdf", "b", "liste"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        await shelf.AddAsync(Link("TokenBeta00002"));
+        _shares["TokenAlpha0001"].Files["Neu.pdf"] = ("n", "neu");
+        var changed = 0;
+        int? beforeBeta = null;
+        var alphaDocumentsThen = 0;
+        shelf.Changed += (_, _) => changed++;
+        _onRequest = token =>
+        {
+            if (token == "TokenBeta00002" && beforeBeta is null)
+            {
+                beforeBeta = changed;
+                alphaDocumentsThen = shelf.Wehren.Single(w => w.Index.Name == "Alpha").Index.Documents.Count;
+            }
+        };
+
+        await shelf.SyncAllAsync();
+
+        Assert.Equal(1, beforeBeta);
+        Assert.Equal(2, alphaDocumentsThen);
+    }
+
+    [Fact]
+    public async Task PathOf_a_document_not_in_the_wehrs_index_throws()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        var wehr = Assert.Single(shelf.Wehren);
+        var stranger = wehr.Index.Documents[0] with { Path = "Anderes.pdf", LocalFile = new string('0', 64) + ".pdf" };
+
+        Assert.Throws<InvalidOperationException>(() => shelf.PathOf(wehr.Id, stranger));
+    }
+
+    [Fact]
+    public async Task PathOf_a_document_whose_file_is_gone_throws()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        var wehr = Assert.Single(shelf.Wehren);
+        var document = wehr.Index.Documents[0];
+        File.Delete(shelf.PathOf(wehr.Id, document));
+
+        Assert.Throws<InvalidOperationException>(() => shelf.PathOf(wehr.Id, document));
     }
 }

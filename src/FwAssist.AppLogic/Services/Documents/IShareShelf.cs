@@ -3,7 +3,10 @@ namespace FwAssist.AppLogic.Services.Documents;
 /// <summary>Keeps a copy of several Nextcloud public shares, one Wehr each, side by side.</summary>
 public interface IShareShelf
 {
-    /// <summary>Raised after any add, sync or remove changed what <see cref="Wehren"/> holds.</summary>
+    /// <summary>
+    /// Raised after any add, sync or remove changed what <see cref="Wehren"/> holds; during
+    /// <see cref="SyncAllAsync"/> right after each Wehr that was updated, and once more at the end.
+    /// </summary>
     event EventHandler? Changed;
 
     /// <summary>The Wehren the phone holds, sorted by name (ordinal, ignoring case), then id.</summary>
@@ -21,6 +24,7 @@ public interface IShareShelf
     Task<ShelfSyncReport> SyncAllAsync(IProgress<ShelfProgress>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>The full path of a synced file of the Wehr <paramref name="id"/>.</summary>
+    /// <exception cref="InvalidOperationException">The Wehr's current index does not list the document, or its file is gone.</exception>
     string PathOf(string id, SharedDocument document);
 
     /// <summary>Deletes a Wehr and its files; an id that is no Wehr is ignored.</summary>

@@ -7,6 +7,7 @@ namespace FwAssist.Testing;
 /// <summary>
 /// An <see cref="IShareShelf"/> held in memory. <see cref="Put"/> places a Wehr, <see cref="NextAdd"/>
 /// and <see cref="NextSyncAll"/> script what the next add or update does, and every call is recorded.
+/// An update raises <see cref="Changed"/> once per Wehr not named in its Failed, then once at the end.
 /// </summary>
 [SuppressMessage("Performance", "CA1812", Justification = "AppLogic.Tests compiles every Shared file without using this one.")]
 internal sealed class FakeShareShelf : IShareShelf
@@ -70,16 +71,34 @@ internal sealed class FakeShareShelf : IShareShelf
     {
         SyncAllCalls++;
         ShelfSyncReport report = await NextSyncAll(progress, cancellationToken);
-        RaiseChanged();
+
+        // As the real shelf: once for every Wehr that was updated, then once at the end.
+        var names = ShelfNames.Of(Wehren);
+        var updated = Wehren.Count(w => report.Failed.All(f => f.Name != names[w.Id]));
+        for (var i = 0; i < updated; i++)
+        {
+            RaiseChanged();
+        }
+
+        if (updated > 0)
+        {
+            RaiseChanged();
+        }
+
         return report;
     }
 
     public string PathOf(string id, SharedDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        if (_wehren.All(w => w.Id != id))
+        if (_wehren.FirstOrDefault(w => w.Id == id) is not { } wehr)
         {
             throw new InvalidOperationException("Not a Wehr of this shelf.");
+        }
+
+        if (!wehr.Index.Documents.Contains(document))
+        {
+            throw new InvalidOperationException("Not a document of this Wehr on the phone.");
         }
 
         return "/fake/documents/" + id + "/" + document.LocalFile;

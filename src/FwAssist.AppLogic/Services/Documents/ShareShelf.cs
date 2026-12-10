@@ -133,6 +133,9 @@ public sealed partial class ShareShelf : IShareShelf
                     downloaded += report.Downloaded;
                     removed += report.Removed;
                     skipped.AddRange(report.Skipped);
+
+                    // Shown at once: the list must not offer this Wehr's old files while the next one loads.
+                    Changed?.Invoke(this, EventArgs.Empty);
                 }
                 catch (ShareException e)
                 {
@@ -165,7 +168,18 @@ public sealed partial class ShareShelf : IShareShelf
             throw new InvalidOperationException("Not a Wehr of this shelf.");
         }
 
-        return library.PathOf(document);
+        // Only a file the Wehr's current index lists, and only while it is there: a row listed
+        // before an update may name a file that update has since replaced.
+        var listed = library.Current?.Documents.Any(d =>
+            string.Equals(d.Path, document.Path, StringComparison.Ordinal) &&
+            string.Equals(d.LocalFile, document.LocalFile, StringComparison.Ordinal)) ?? false;
+        var path = listed ? library.PathOf(document) : null;
+        if (path is null || !File.Exists(path))
+        {
+            throw new InvalidOperationException("Not a document of this Wehr on the phone.");
+        }
+
+        return path;
     }
 
     /// <inheritdoc />
