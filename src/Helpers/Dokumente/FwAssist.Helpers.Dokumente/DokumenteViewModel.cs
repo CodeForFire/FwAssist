@@ -8,59 +8,48 @@ using FwAssist.Core;
 namespace FwAssist.Helpers.Dokumente;
 
 /// <summary>
-/// The Wehr's documents, kept on the phone from a Nextcloud share and opened in the phone's viewer.
-/// Two tabs: the documents by folder, and the source, where the share link is entered and the copy
-/// is updated or removed. The link is the Wehr's own and sits in the device-only settings.
+/// The documents of up to five Wehren, kept on the phone from Nextcloud shares and opened in the
+/// phone's viewer. Two tabs: the documents by Wehr and folder, and the source, where a Wehr is added,
+/// the copies are updated and a Wehr is removed. What the phone holds is the shelf's: no link is
+/// stored here, only which tab was open.
 /// </summary>
 public sealed partial class DokumenteViewModel : ObservableObject
 {
-    private const string LinkKey = DokumenteModule.HelperId + ".link";
     private const string SeiteKey = DokumenteModule.HelperId + ".seite";
     private const long Megabyte = 1024 * 1024;
 
-    private readonly IShareLibrary _library;
+    private readonly IShareShelf _shelf;
     private readonly IDocumentViewer _viewer;
     private readonly IHelperSettings _settings;
     private readonly TimeProvider _time;
 
-    // The share this phone follows; null until a valid link was entered.
-    private NextcloudShareLink? _link;
+    // The Wehr whose folders are shown while there are several; null at the list of Wehren, and
+    // always null with a single Wehr, whose root is the top.
+    private string? _openWehrId;
 
-    // The link entered while another share is kept, waiting for ConfirmReplace.
-    private NextcloudShareLink? _replacement;
+    // The Wehr whose ENTFERNEN waits for the second tap; one at a time.
+    private string? _confirmingId;
 
-    // The running sync, so ABBRECHEN can stop it.
+    // The running update, so ABBRECHEN can stop it.
     private CancellationTokenSource? _syncCancel;
 
-    public DokumenteViewModel(IShareLibrary library, IDocumentViewer viewer, IHelperSettings settings, IScreenReader? screenReader, TimeProvider time)
+    public DokumenteViewModel(IShareShelf shelf, IDocumentViewer viewer, IHelperSettings settings, IScreenReader? screenReader, TimeProvider time)
     {
-        ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(shelf);
         ArgumentNullException.ThrowIfNull(viewer);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(time);
-        _library = library;
+        _shelf = shelf;
         _viewer = viewer;
         _settings = settings;
         _time = time;
 
-        // The stored text came from this class, but the file is the user's phone: parse it again.
-        _link = NextcloudShareLink.TryParse(settings.Get(LinkKey), out var stored) ? stored : null;
-
-        // The documents on the phone are the truth: a stored link that names another share yields to them.
-        if (library.Current is { } held
-            && !string.Equals(held.Link, _link?.Text, StringComparison.Ordinal)
-            && NextcloudShareLink.TryParse(held.Link, out var heldLink))
-        {
-            _link = heldLink;
-            settings.Set(LinkKey, heldLink.Text);
-        }
-
         var open = Enum.TryParse<DokumenteSeite>(settings.Get(SeiteKey), out var seite) && Enum.IsDefined(seite) ? seite : DokumenteSeite.Dokumente;
-        _seite = _link is null ? DokumenteSeite.Quelle : open;
+        _seite = shelf.Wehren.Count == 0 ? DokumenteSeite.Quelle : open;
 
-        // How a sync ended, or why it did not. The progress in between is not read out.
+        // How an update ended, or why it did not. The progress in between is not read out.
         screenReader.AnnounceChanges(this, nameof(Status), () => Status);
-        library.Changed += (_, _) => Rebuild();
+        shelf.Changed += (_, _) => Rebuild();
         Rebuild();
     }
 
@@ -69,6 +58,12 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
     /// <summary>The folders directly below <see cref="CurrentFolder"/>, by name.</summary>
     public ObservableCollection<FolderRow> Folders { get; } = new();
+
+    /// <summary>The Wehren to choose from; filled only at the top while there are two or more.</summary>
+    public ObservableCollection<WehrRow> Wehren { get; } = new();
+
+    /// <summary>One row per Wehr under QUELLE, by name.</summary>
+    public ObservableCollection<WehrSourceRow> Sources { get; } = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDokumenteSelected))]
@@ -88,33 +83,39 @@ public sealed partial class DokumenteViewModel : ObservableObject
         set => Choose(value, DokumenteSeite.Quelle);
     }
 
-    /// <summary>A valid share link is stored.</summary>
-    public bool HasShare => _link is not null;
+    /// <summary>At least one Wehr is on the phone.</summary>
+    public bool HasWehr => _shelf.Wehren.Count > 0;
 
-    /// <summary>The server's name; the link itself holds a secret and is never shown.</summary>
-    public string? Host => _link?.Host;
+    /// <summary>DOKUMENTE lists the Wehren rather than a folder: there are two or more and none is open.</summary>
+    public bool ShowsWehren => _shelf.Wehren.Count >= 2 && _openWehrId is null;
 
-    /// <summary>"Stand: 03.12.2026 14:20", or null before the first sync.</summary>
-    public string? StandText => _library.Current is { } index
-        ? $"Stand: {Formatting.Timestamp(TimeZoneInfo.ConvertTime(index.LastSync, _time.LocalTimeZone))}"
+    /// <summary>The label of the link field: the first Wehr is "deiner", every further one "einer weiteren".</summary>
+    public string LinkLabel => HasWehr ? "LINK EINER WEITEREN WEHR" : "LINK DEINER WEHR";
+
+    /// <summary>"Stand: 03.12.2026 14:20" of the oldest update of any Wehr, or null with none.</summary>
+    public string? StandText => _shelf.Wehren.Count > 0
+        ? StandOf(_shelf.Wehren.Min(w => w.Index.LastSync))
         : null;
 
-    /// <summary>The size of everything kept on the phone.</summary>
-    public string SizeText => SizeOf(_library.Current?.Documents.Sum(d => d.Size) ?? 0);
-
-    /// <summary>The folder shown, as a path from the share root; empty for the top.</summary>
+    /// <summary>The folder shown, as a path from the Wehr's root; empty for the top.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanGoUp))]
     [NotifyPropertyChangedFor(nameof(UpText))]
     private string _currentFolder = string.Empty;
 
-    public bool CanGoUp => CurrentFolder.Length > 0;
+    /// <summary>There is a level above: a folder's parent, or the list of Wehren from a Wehr's root.</summary>
+    public bool CanGoUp => CurrentFolder.Length > 0 || _openWehrId is not null;
 
-    /// <summary>"Übersicht" at the first level, else the folder above; the view draws the arrow.</summary>
+    /// <summary>"Wehren" at a Wehr's root, "Übersicht" at the first folder level, else the folder above; the view draws the arrow.</summary>
     public string UpText
     {
         get
         {
+            if (CurrentFolder.Length == 0)
+            {
+                return "Wehren";
+            }
+
             var parent = ParentOf(CurrentFolder);
             return parent.Length == 0 ? "Übersicht" : LastSegment(parent);
         }
@@ -126,17 +127,16 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SyncCommand))]
-    [NotifyCanExecuteChangedFor(nameof(ApplyLinkCommand))]
-    [NotifyCanExecuteChangedFor(nameof(ConfirmReplaceCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddWehrCommand))]
     [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
     [NotifyCanExecuteChangedFor(nameof(ConfirmRemoveCommand))]
     private bool _isSyncing;
 
-    /// <summary>0..1 while a sync downloads.</summary>
+    /// <summary>0..1 while files download.</summary>
     [ObservableProperty]
     private double _progress;
 
-    /// <summary>"12 / 40 Dateien" while a sync downloads.</summary>
+    /// <summary>"FF Musterstadt: 12 / 40 Dateien" while files download.</summary>
     [ObservableProperty]
     private string? _progressText;
 
@@ -156,13 +156,18 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
     public bool HasNotice => Status is not null && !IsError;
 
-    /// <summary>A different link was entered; the copy of the old share goes only after a second tap.</summary>
-    [ObservableProperty]
-    private bool _confirmingReplace;
+    [RelayCommand]
+    private void OpenWehr(WehrRow? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
 
-    /// <summary>ENTFERNEN was tapped; the copy goes only after a second tap.</summary>
-    [ObservableProperty]
-    private bool _confirmingRemove;
+        _openWehrId = row.Id;
+        CurrentFolder = string.Empty;
+        Rebuild();
+    }
 
     [RelayCommand]
     private void OpenFolder(FolderRow? row)
@@ -179,7 +184,15 @@ public sealed partial class DokumenteViewModel : ObservableObject
     [RelayCommand]
     private void GoUp()
     {
-        CurrentFolder = ParentOf(CurrentFolder);
+        if (CurrentFolder.Length > 0)
+        {
+            CurrentFolder = ParentOf(CurrentFolder);
+        }
+        else
+        {
+            _openWehrId = null;
+        }
+
         Rebuild();
     }
 
@@ -191,7 +204,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
             return;
         }
 
-        if (_viewer.TryOpen(_library.PathOf(row.Document), row.Name))
+        if (_viewer.TryOpen(_shelf.PathOf(row.WehrId, row.Document), row.Name))
         {
             Say(null);
         }
@@ -201,29 +214,28 @@ public sealed partial class DokumenteViewModel : ObservableObject
         }
     }
 
-    private bool CanSync => !IsSyncing && _link is not null;
+    private bool CanSync => !IsSyncing && HasWehr;
 
+    /// <summary>Updates every Wehr; one that fails keeps its copy and is named in the status.</summary>
     [RelayCommand(CanExecute = nameof(CanSync))]
-    private async Task Sync()
-    {
-        if (_link is { } link)
+    private async Task Sync() =>
+        await Run(async (progress, token) =>
         {
-            await RunSync(link);
-        }
-    }
+            var report = await _shelf.SyncAllAsync(progress, token);
+            return report.Failed.Count > 0
+                ? (string.Join("\n", report.Failed.Select(f => $"{f.Name}: {f.Message}")), true)
+                : (Describe(report), false);
+        });
 
-    /// <summary>Stops the running sync; the phone keeps the copy it had.</summary>
+    /// <summary>Stops the running update; the phone keeps the copy it had.</summary>
     [RelayCommand]
     private void CancelSync() => _syncCancel?.Cancel();
 
-    private bool CanApply => !IsSyncing;
+    private bool CanAdd => !IsSyncing;
 
-    /// <summary>
-    /// Takes the link from the field: it is checked, and a link other than the stored one asks first,
-    /// because the copy of the old share is replaced.
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(CanApply))]
-    private async Task ApplyLink()
+    /// <summary>Takes the link from the field and adds that Wehr; the shelf refuses one already there and a sixth.</summary>
+    [RelayCommand(CanExecute = nameof(CanAdd))]
+    private async Task AddWehr()
     {
         if (!NextcloudShareLink.TryParse(LinkInput, out var link))
         {
@@ -231,53 +243,43 @@ public sealed partial class DokumenteViewModel : ObservableObject
             return;
         }
 
-        if (_link is not null && !_link.IsSameShare(link))
+        await Run(async (progress, token) =>
         {
-            _replacement = link;
-            ConfirmingReplace = true;
+            await _shelf.AddAsync(link, progress, token);
+            var name = _shelf.Wehren
+                .Select(w => NextcloudShareLink.TryParse(w.Index.Link, out var held) && held.IsSameShare(link) ? w.Index.Name : null)
+                .FirstOrDefault(n => n is not null) ?? link.Host;
+            LinkInput = null;
+            Seite = DokumenteSeite.Dokumente;
+            return ($"{name} hinzugefügt.", false);
+        });
+    }
+
+    private bool CanChange => !IsSyncing;
+
+    /// <summary>The first tap on ENTFERNEN: asks again, because the files must be fetched back with a network.</summary>
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private void Remove(WehrSourceRow? row)
+    {
+        if (row is not null)
+        {
+            Confirm(row.Id);
+        }
+    }
+
+    /// <summary>The second tap: deletes that Wehr's copy. A failure keeps the Wehr.</summary>
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private void ConfirmRemove(WehrSourceRow? row)
+    {
+        Confirm(null);
+        if (row is null)
+        {
             return;
         }
 
-        await RunSync(link);
-    }
-
-    private bool CanConfirmReplace => ConfirmingReplace && !IsSyncing;
-
-    [RelayCommand(CanExecute = nameof(CanConfirmReplace))]
-    private async Task ConfirmReplace()
-    {
-        var link = _replacement;
-        CancelReplace();
-        if (link is not null)
-        {
-            await RunSync(link);
-        }
-    }
-
-    [RelayCommand]
-    private void CancelReplace()
-    {
-        _replacement = null;
-        ConfirmingReplace = false;
-    }
-
-    private bool CanRemove => !IsSyncing && HasShare;
-
-    /// <summary>The first tap on ENTFERNEN: asks again, because the files must be fetched back with a network.</summary>
-    [RelayCommand(CanExecute = nameof(CanRemove))]
-    private void Remove() => ConfirmingRemove = true;
-
-    private bool CanConfirmRemove => ConfirmingRemove && !IsSyncing;
-
-    /// <summary>The second tap: deletes the copy and forgets the link. A failure keeps the link.</summary>
-    [RelayCommand(CanExecute = nameof(CanConfirmRemove))]
-    private void ConfirmRemove()
-    {
-        ConfirmingRemove = false;
-        CancelReplace();
         try
         {
-            _library.Remove();
+            _shelf.Remove(row.Id);
         }
         catch (ShareException e)
         {
@@ -285,17 +287,17 @@ public sealed partial class DokumenteViewModel : ObservableObject
             return;
         }
 
-        _settings.Set(LinkKey, string.Empty);
-        _link = null;
-        LinkInput = null;
-        CurrentFolder = string.Empty;
-        Seite = DokumenteSeite.Quelle;
+        if (!HasWehr)
+        {
+            Seite = DokumenteSeite.Quelle;
+        }
+
         Say(null);
         Rebuild();
     }
 
     [RelayCommand]
-    private void CancelRemove() => ConfirmingRemove = false;
+    private void CancelRemove() => Confirm(null);
 
     partial void OnSeiteChanged(DokumenteSeite value) => _settings.Set(SeiteKey, value.ToString());
 
@@ -303,7 +305,16 @@ public sealed partial class DokumenteViewModel : ObservableObject
     {
         if (value)
         {
-            ConfirmingRemove = false;
+            Confirm(null);
+        }
+    }
+
+    private void Confirm(string? id)
+    {
+        _confirmingId = id;
+        foreach (var row in Sources)
+        {
+            row.IsConfirming = id is not null && string.Equals(row.Id, id, StringComparison.Ordinal);
         }
     }
 
@@ -315,7 +326,8 @@ public sealed partial class DokumenteViewModel : ObservableObject
         }
     }
 
-    private async Task RunSync(NextcloudShareLink link)
+    // Runs one add or update: the bar, the cancel token and the three ways it can end.
+    private async Task Run(Func<IProgress<ShelfProgress>, CancellationToken, Task<(string Text, bool IsError)>> work)
     {
         if (IsSyncing)
         {
@@ -324,27 +336,14 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
         using var cancel = new CancellationTokenSource();
         _syncCancel = cancel;
-
-        // A share already on the phone stays the shown one until the new one arrived; a first link is
-        // kept at once, so a failed first attempt can be retried with AKTUALISIEREN.
-        var replacing = _library.Current is { } held
-            && !(NextcloudShareLink.TryParse(held.Link, out var heldLink) && heldLink.IsSameShare(link));
-        if (!replacing)
-        {
-            SetLink(link);
-        }
-
         IsSyncing = true;
         Progress = 0;
         ProgressText = null;
         Say(null);
         try
         {
-            var report = await _library.SyncAsync(link, new SyncProgressReport(ReportProgress), cancel.Token);
-            SetLink(link);
-            LinkInput = null;
-            Say(Describe(report));
-            Seite = DokumenteSeite.Dokumente;
+            var (text, isError) = await work(new ShelfProgressReport(ReportProgress), cancel.Token);
+            Say(text, isError);
         }
         catch (OperationCanceledException)
         {
@@ -363,13 +362,13 @@ public sealed partial class DokumenteViewModel : ObservableObject
         }
     }
 
-    private void ReportProgress(SyncProgress p)
+    private void ReportProgress(ShelfProgress p)
     {
         Progress = p.Total > 0 ? Math.Clamp((double)p.Done / p.Total, 0, 1) : 0;
-        ProgressText = $"{Formatting.Number(p.Done)} / {Formatting.Number(p.Total)} Dateien";
+        ProgressText = $"{p.Name}: {Formatting.Number(p.Done)} / {Formatting.Number(p.Total)} Dateien";
     }
 
-    private static string Describe(SyncReport report)
+    private static string Describe(ShelfSyncReport report)
     {
         var text = "Alles aktuell.";
         if (report.Downloaded > 0 && report.Removed > 0)
@@ -399,21 +398,32 @@ public sealed partial class DokumenteViewModel : ObservableObject
         Status = text;
     }
 
-    private void SetLink(NextcloudShareLink link)
-    {
-        _link = link;
-        _settings.Set(LinkKey, link.Text);
-        OnPropertyChanged(nameof(HasShare));
-        OnPropertyChanged(nameof(Host));
-        SyncCommand.NotifyCanExecuteChanged();
-        RemoveCommand.NotifyCanExecuteChanged();
-    }
+    private string StandOf(DateTimeOffset lastSync) =>
+        $"Stand: {Formatting.Timestamp(TimeZoneInfo.ConvertTime(lastSync, _time.LocalTimeZone))}";
 
-    // Lists the folder shown from the library's index; a folder that vanished sends the list to the top.
+    // Lists what the shelf holds: the Wehren, or the folder shown of the open one. A Wehr that vanished
+    // or a folder that vanished sends the list to the top.
     private void Rebuild()
     {
-        var documents = _library.Current?.Documents ?? [];
-        if (CurrentFolder.Length > 0 && !documents.Any(d => IsBelow(d.Path, CurrentFolder)))
+        var wehren = _shelf.Wehren;
+        if (_openWehrId is { } open)
+        {
+            if (wehren.All(w => w.Id != open))
+            {
+                _openWehrId = null;
+                CurrentFolder = string.Empty;
+            }
+            else if (wehren.Count < 2)
+            {
+                _openWehrId = null;
+            }
+        }
+
+        var shown = _openWehrId is null
+            ? (wehren.Count == 1 ? wehren[0] : null)
+            : wehren.First(w => w.Id == _openWehrId);
+        var documents = shown?.Index.Documents ?? [];
+        if (shown is null || (CurrentFolder.Length > 0 && !documents.Any(d => IsBelow(d.Path, CurrentFolder))))
         {
             CurrentFolder = string.Empty;
         }
@@ -424,7 +434,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         var files = below
             .Where(d => d.Path.IndexOf('/', prefix.Length) < 0)
             .OrderBy(d => d.Name, Formatting.NameOrder)
-            .Select(d => new DocumentRow(d, d.Name, DetailOf(d)))
+            .Select(d => new DocumentRow(shown?.Id ?? string.Empty, d, d.Name, DetailOf(d)))
             .ToList();
         var folders = below
             .Where(d => d.Path.IndexOf('/', prefix.Length) >= 0)
@@ -433,20 +443,44 @@ public sealed partial class DokumenteViewModel : ObservableObject
             .Select(g => new FolderRow(prefix + g.Key, g.Key, Files(g.Count())))
             .ToList();
 
-        Documents.Clear();
-        foreach (var file in files)
+        Fill(Documents, files);
+        Fill(Folders, folders);
+        Fill(Wehren, ShowsWehren ? wehren.Select(w => new WehrRow(w.Id, w.Index.Name, Files(w.Index.Documents.Count))).ToList() : []);
+
+        if (_confirmingId is not null && wehren.All(w => w.Id != _confirmingId))
         {
-            Documents.Add(file);
+            _confirmingId = null;
         }
 
-        Folders.Clear();
-        foreach (var folder in folders)
-        {
-            Folders.Add(folder);
-        }
+        Fill(Sources, wehren.Select(SourceOf).ToList());
 
+        OnPropertyChanged(nameof(HasWehr));
+        OnPropertyChanged(nameof(ShowsWehren));
+        OnPropertyChanged(nameof(LinkLabel));
         OnPropertyChanged(nameof(StandText));
-        OnPropertyChanged(nameof(SizeText));
+        OnPropertyChanged(nameof(CanGoUp));
+        OnPropertyChanged(nameof(UpText));
+        SyncCommand.NotifyCanExecuteChanged();
+    }
+
+    private WehrSourceRow SourceOf(ShelfWehr wehr) =>
+        new(
+            wehr.Id,
+            wehr.Index.Name,
+            NextcloudShareLink.TryParse(wehr.Index.Link, out var link) ? link.Host : string.Empty,
+            SizeOf(wehr.Index.Documents.Sum(d => d.Size)),
+            StandOf(wehr.Index.LastSync))
+        {
+            IsConfirming = string.Equals(wehr.Id, _confirmingId, StringComparison.Ordinal),
+        };
+
+    private static void Fill<T>(ObservableCollection<T> target, List<T> rows)
+    {
+        target.Clear();
+        foreach (var row in rows)
+        {
+            target.Add(row);
+        }
     }
 
     private string DetailOf(SharedDocument d) =>
@@ -470,10 +504,10 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
     private static string LastSegment(string path) => path[(path.LastIndexOf('/') + 1)..];
 
-    // Reports where it is called. Progress<T> would post each report once more, after the sync may
+    // Reports where it is called. Progress<T> would post each report once more, after the run may
     // have finished and reset the bar.
-    private sealed class SyncProgressReport(Action<SyncProgress> report) : IProgress<SyncProgress>
+    private sealed class ShelfProgressReport(Action<ShelfProgress> report) : IProgress<ShelfProgress>
     {
-        public void Report(SyncProgress value) => report(value);
+        public void Report(ShelfProgress value) => report(value);
     }
 }

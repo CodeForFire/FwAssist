@@ -73,7 +73,7 @@ internal sealed class PhoneRender
 
     public FakeTimeProvider Time { get; } = new();
 
-    public FakeShareLibrary Documents { get; } = new();
+    public FakeShareShelf Documents { get; } = new();
 
     public FakeDocumentViewer DocumentViewer { get; } = new();
 

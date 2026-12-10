@@ -71,7 +71,7 @@ public class MainActivity : AvaloniaMainActivity
                 _screenReader,
                 new AndroidSystemSettings(context),
                 Awake: _awake,
-                Documents: new ShareLibrary(DocumentsHttp, Path.Join(files, "documents"), time),
+                Documents: new ShareShelf(DocumentsHttp, Path.Join(files, "documents"), time),
                 DocumentViewer: new AndroidDocumentViewer(context)),
             new AndroidLauncherIcons(context),
             new AndroidExternalLinks(context),

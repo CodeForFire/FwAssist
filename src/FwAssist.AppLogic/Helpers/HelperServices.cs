@@ -27,7 +27,7 @@ namespace FwAssist.AppLogic.Helpers;
 /// helper that needs a Kartenpaket can lead there; null offers no way there.
 /// </param>
 /// <param name="Awake">Keeps the screen on while a helper needs it seen; null lets it switch off as usual.</param>
-/// <param name="Documents">The copy of a Nextcloud share kept on the phone; null where there is none to be had.</param>
+/// <param name="Documents">The copies of up to five Wehren's Nextcloud shares kept on the phone; null where there is none to be had.</param>
 /// <param name="DocumentViewer">Opens a synced file in whatever app handles it; null offers no way to open one.</param>
 public sealed record HelperServices(
     TimeProvider Time,
@@ -42,5 +42,5 @@ public sealed record HelperServices(
     ISystemSettings? SystemSettings = null,
     Action? OpenSettings = null,
     IScreenAwake? Awake = null,
-    IShareLibrary? Documents = null,
+    IShareShelf? Documents = null,
     IDocumentViewer? DocumentViewer = null);

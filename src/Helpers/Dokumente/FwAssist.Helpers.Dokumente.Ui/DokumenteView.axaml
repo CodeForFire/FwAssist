@@ -37,7 +37,21 @@
         </Button>
         <TextBlock x:Name="EmptyHint" Classes="secondary" TextWrapping="Wrap"
                    Text="Noch keine Dokumente. Unter QUELLE den Link deiner Wehr eintragen."
-                   IsVisible="{Binding !HasShare}" />
+                   IsVisible="{Binding !HasWehr}" />
+        <ItemsControl x:Name="WehrRows" ItemsSource="{Binding Wehren}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:WehrRow">
+              <Button Classes="entry" Margin="0,0,0,8"
+                      Command="{Binding $parent[ItemsControl].((vm:DokumenteViewModel)DataContext).OpenWehrCommand}"
+                      CommandParameter="{Binding}">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Left" />
+                  <TextBlock Classes="secondary" Text="{Binding FileCountText}" TextWrapping="Wrap" TextAlignment="Left" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
         <ItemsControl x:Name="DocumentRows" ItemsSource="{Binding Documents}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:DocumentRow">
@@ -84,46 +98,43 @@
     <!-- QUELLE: the share link, and what is kept of it. The link holds a secret, so only the host is shown. -->
     <ScrollViewer x:Name="QuelleScroller" Grid.Row="1" IsVisible="{Binding IsQuelleSelected}">
       <StackPanel Spacing="12">
-        <TextBlock Classes="overline label" Text="LINK DEINER WEHR" />
-        <TextBox x:Name="LinkField" PlaceholderText="https://…/s/…" Text="{Binding LinkInput}"
-                 AutomationProperties.Name="Link deiner Wehr" />
-        <Button x:Name="ApplyLink" Classes="signal" HorizontalAlignment="Stretch" Content="LINK ÜBERNEHMEN"
-                Command="{Binding ApplyLinkCommand}" />
-
-        <Border x:Name="ConfirmReplace" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" Padding="12"
-                IsVisible="{Binding ConfirmingReplace}">
-          <StackPanel Spacing="8">
-            <TextBlock TextWrapping="Wrap"
-                       Text="Ein anderer Link: Die bisherigen Dokumente werden ersetzt." />
-            <Grid ColumnDefinitions="*,12,*">
-              <Button Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch" Content="ERSETZEN"
-                      Command="{Binding ConfirmReplaceCommand}" />
-              <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="ABBRECHEN"
-                      Command="{Binding CancelReplaceCommand}" />
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <StackPanel x:Name="ShareInfo" Spacing="8" IsVisible="{Binding HasShare}">
+        <StackPanel x:Name="ShareInfo" Spacing="12" IsVisible="{Binding HasWehr}">
           <TextBlock Classes="overline" Text="AUF DIESEM TELEFON" />
-          <TextBlock x:Name="HostText" TextWrapping="Wrap" Text="{Binding Host, StringFormat='Server: {0}'}" />
-          <TextBlock x:Name="SizeLine" Classes="secondary" TextWrapping="Wrap" Text="{Binding SizeText}" />
-          <Button x:Name="RemoveButton" HorizontalAlignment="Stretch" Content="ENTFERNEN"
-                  Command="{Binding RemoveCommand}" IsVisible="{Binding !ConfirmingRemove}" />
-          <Border x:Name="ConfirmRemove" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" Padding="12"
-                  IsVisible="{Binding ConfirmingRemove}">
-            <StackPanel Spacing="8">
-              <TextBlock TextWrapping="Wrap"
-                         Text="Alle Dokumente vom Telefon löschen? Zum erneuten Laden wird Netz gebraucht." />
-              <Grid ColumnDefinitions="*,12,*">
-                <Button Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch" Content="WIRKLICH ENTFERNEN"
-                        Command="{Binding ConfirmRemoveCommand}" />
-                <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="BEHALTEN"
-                        Command="{Binding CancelRemoveCommand}" />
-              </Grid>
-            </StackPanel>
-          </Border>
+          <ItemsControl x:Name="SourceRows" ItemsSource="{Binding Sources}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:WehrSourceRow">
+                <StackPanel Spacing="8" Margin="0,0,0,12">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock x:Name="HostText" TextWrapping="Wrap" Text="{Binding Host, StringFormat='Server: {0}'}" />
+                  <TextBlock x:Name="SizeLine" Classes="secondary" TextWrapping="Wrap" Text="{Binding SizeText}" />
+                  <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding StandText}" />
+                  <Button x:Name="RemoveButton" HorizontalAlignment="Stretch" Content="ENTFERNEN"
+                          Command="{Binding $parent[ItemsControl].((vm:DokumenteViewModel)DataContext).RemoveCommand}"
+                          CommandParameter="{Binding}" IsVisible="{Binding !IsConfirming}" />
+                  <Border x:Name="ConfirmRemove" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" Padding="12"
+                          IsVisible="{Binding IsConfirming}">
+                    <StackPanel Spacing="8">
+                      <TextBlock TextWrapping="Wrap" Text="{Binding ConfirmText}" />
+                      <Grid ColumnDefinitions="*,12,*">
+                        <Button Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch" Content="WIRKLICH ENTFERNEN"
+                                Command="{Binding $parent[ItemsControl].((vm:DokumenteViewModel)DataContext).ConfirmRemoveCommand}"
+                                CommandParameter="{Binding}" />
+                        <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="BEHALTEN"
+                                Command="{Binding $parent[ItemsControl].((vm:DokumenteViewModel)DataContext).CancelRemoveCommand}" />
+                      </Grid>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
+
+        <TextBlock x:Name="LinkLabelText" Classes="overline label" Text="{Binding LinkLabel}" />
+        <TextBox x:Name="LinkField" PlaceholderText="https://…/s/…" Text="{Binding LinkInput}"
+                 AutomationProperties.Name="Link einer Wehr" />
+        <Button x:Name="AddWehr" Classes="signal" HorizontalAlignment="Stretch" Content="HINZUFÜGEN"
+                Command="{Binding AddWehrCommand}" />
       </StackPanel>
     </ScrollViewer>
 

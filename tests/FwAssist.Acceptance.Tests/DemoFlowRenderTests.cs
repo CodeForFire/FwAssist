@@ -1859,6 +1859,10 @@ public class DemoFlowRenderTests
     private static SharedDocument DemoDocument(string path, long size, int day) =>
         new(path, path[(path.LastIndexOf('/') + 1)..], size, new DateTimeOffset(2026, 11, day, 19, 0, 0, TimeSpan.Zero), "etag", new string('a', 64));
 
+    // The ENTFERNEN of a Wehr sits in a row template, so it has no name to look it up by.
+    private static Button RemoveButtonOf(PhoneRender phone) =>
+        phone.Window.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, "ENTFERNEN"));
+
     private static DokumenteViewModel OpenDokumente(PhoneRender phone)
     {
         phone.Shell.Open(DokumenteModule.HelperId);
@@ -1874,20 +1878,24 @@ public class DemoFlowRenderTests
         var vm = OpenDokumente(phone);
 
         Assert.True(Named(phone, "LinkField").IsEffectivelyVisible);
-        Assert.False(Named(phone, "RemoveButton").IsEffectivelyVisible);
+        Assert.DoesNotContain(phone.Window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "ENTFERNEN"));
         phone.Capture("25-dokumente-quelle.png");
 
-        phone.Documents.Current = new ShareIndex(
-            DemoShare,
-            "cloud.ff-musterstadt.example",
-            new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
-            [
-                DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28),
-                DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15),
-                DemoDocument("Gefahrstoffe/Ölspur.pdf", 90_112, 2),
-            ]);
+        phone.Documents.NextAdd = (link, _, _) =>
+        {
+            phone.Documents.Put(new ShelfWehr("muster", new ShareIndex(
+                link.Text,
+                "FF Musterstadt",
+                new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+                [
+                    DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28),
+                    DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15),
+                    DemoDocument("Gefahrstoffe/Ölspur.pdf", 90_112, 2),
+                ])));
+            return Task.FromResult(new SyncReport(3, 0, []));
+        };
         vm.LinkInput = DemoShare;
-        vm.ApplyLinkCommand.Execute(null);
+        vm.AddWehrCommand.Execute(null);
         PhoneRender.Settle();
 
         Assert.True(vm.IsDokumenteSelected);
@@ -1909,11 +1917,11 @@ public class DemoFlowRenderTests
     public void The_dokumente_quelle_shows_the_host_the_size_and_a_way_to_remove_the_share()
     {
         var phone = new PhoneRender();
-        phone.Documents.Current = new ShareIndex(
+        phone.Documents.Put(new ShelfWehr("muster", new ShareIndex(
             DemoShare,
-            "cloud.ff-musterstadt.example",
+            "FF Musterstadt",
             new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
-            [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)]);
+            [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)])));
         var vm = OpenDokumente(phone);
 
         ((RadioButton)Named(phone, "QuelleTab")).IsChecked = true;
@@ -1921,8 +1929,8 @@ public class DemoFlowRenderTests
 
         Assert.True(vm.IsQuelleSelected);
         Assert.Contains("Server: cloud.ff-musterstadt.example", VisibleTexts(phone.Window));
-        Assert.True(Named(phone, "RemoveButton").IsEffectivelyVisible);
-        Assert.True(Named(phone, "RemoveButton").Bounds.Height >= 48);
+        Assert.True(RemoveButtonOf(phone).IsEffectivelyVisible);
+        Assert.True(RemoveButtonOf(phone).Bounds.Height >= 48);
         phone.Capture("28-dokumente-quelle-freigabe.png");
     }
 
@@ -1930,11 +1938,11 @@ public class DemoFlowRenderTests
     public void Every_dokumente_control_is_glove_sized()
     {
         var phone = new PhoneRender();
-        phone.Documents.Current = new ShareIndex(
+        phone.Documents.Put(new ShelfWehr("muster", new ShareIndex(
             DemoShare,
-            "cloud.ff-musterstadt.example",
+            "FF Musterstadt",
             new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
-            [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)]);
+            [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)])));
         var vm = OpenDokumente(phone);
         vm.OpenFolderCommand.Execute(Assert.Single(vm.Folders));
         PhoneRender.Settle();

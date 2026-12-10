@@ -22,7 +22,7 @@
 
   <ItemGroup>
     <!-- Handwritten doubles shared by the test projects; no mocking library (AGENTS.md, "Tests"). -->
-    <Compile Include="..\Shared\FakeTimeProvider.cs;..\Shared\FakeScreenReader.cs;..\Shared\FakeShareLibrary.cs;..\Shared\FakeDocumentViewer.cs;..\Shared\ManualTicker.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\FakeTimeProvider.cs;..\Shared\FakeScreenReader.cs;..\Shared\FakeShareShelf.cs;..\Shared\FakeDocumentViewer.cs;..\Shared\ManualTicker.cs" LinkBase="Shared" />
   </ItemGroup>
 
 </Project>

@@ -10,227 +10,297 @@ public class DokumenteViewModelTests
     private const string LinkA = "https://cloud.example.de/s/AAAAAAAAAAAAAAA";
     private const string LinkB = "https://cloud.example.de/s/BBBBBBBBBBBBBBB";
 
-    private readonly FakeShareLibrary _library = new();
+    private readonly FakeShareShelf _shelf = new();
     private readonly FakeDocumentViewer _viewer = new();
     private readonly InMemoryHelperSettings _settings = new();
     private readonly FakeScreenReader _reader = new();
 
-    private DokumenteViewModel Create() => new(_library, _viewer, _settings, _reader, new UtcTime());
+    private DokumenteViewModel Create() => new(_shelf, _viewer, _settings, _reader, new UtcTime());
 
     private static SharedDocument Doc(string path, long size = 1000, DateTimeOffset? modified = null) =>
         new(path, path[(path.LastIndexOf('/') + 1)..], size, modified ?? new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), "etag", "h" + path.GetHashCode(StringComparison.Ordinal));
 
-    private static ShareIndex Index(params SharedDocument[] docs) =>
-        new(LinkA, "cloud.example.de", new DateTimeOffset(2026, 12, 3, 14, 20, 0, TimeSpan.Zero), docs);
+    private static ShelfWehr Wehr(string id, string name, DateTimeOffset? sync = null, params SharedDocument[] docs) =>
+        new(id, new ShareIndex(LinkA + id, name, sync ?? new DateTimeOffset(2026, 12, 3, 14, 20, 0, TimeSpan.Zero), docs));
 
     private DokumenteViewModel WithShare(params SharedDocument[] docs)
     {
-        _settings.Set("dokumente.link", LinkA);
-        _library.Current = Index(docs);
+        _shelf.Put(Wehr("a", "FF Musterstadt", null, docs));
+        return Create();
+    }
+
+    private DokumenteViewModel WithTwo()
+    {
+        _shelf.Put(Wehr("b", "FF Zweitdorf", null, Doc("Plan.pdf"), Doc("Ordner/X.pdf")));
+        _shelf.Put(Wehr("a", "FF Altstadt", null, Doc("Hinweis.pdf")));
         return Create();
     }
 
     [Fact]
-    public void Without_a_share_the_quelle_tab_is_selected_and_has_no_host()
+    public void Without_a_wehr_the_quelle_tab_is_selected()
     {
-        var vm = new DokumenteViewModel(_library, _viewer, _settings, null, new FakeTimeProvider());
+        var vm = new DokumenteViewModel(_shelf, _viewer, _settings, null, new FakeTimeProvider());
 
         Assert.True(vm.IsQuelleSelected);
         Assert.False(vm.IsDokumenteSelected);
-        Assert.False(vm.HasShare);
-        Assert.Null(vm.Host);
+        Assert.False(vm.HasWehr);
         Assert.Null(vm.StandText);
         Assert.Empty(vm.Documents);
+        Assert.Empty(vm.Wehren);
+        Assert.Empty(vm.Sources);
     }
 
     [Fact]
-    public async Task Invalid_link_says_so_and_stores_nothing()
+    public async Task Invalid_link_is_an_error()
     {
         var vm = Create();
         vm.LinkInput = "http://example.de/nope";
 
-        await vm.ApplyLinkCommand.ExecuteAsync(null);
+        await vm.AddWehrCommand.ExecuteAsync(null);
 
         Assert.Equal("Kein Dokumenten-Link einer Wehr.", vm.Status);
         Assert.True(vm.IsError);
         Assert.True(vm.HasError);
         Assert.False(vm.HasNotice);
-        Assert.Null(_settings.Get("dokumente.link"));
-        Assert.Empty(_library.Synced);
+        Assert.Empty(_shelf.Added);
         Assert.Contains("Kein Dokumenten-Link einer Wehr.", _reader.Said);
     }
 
     [Fact]
-    public async Task Valid_link_is_stored_and_synced()
+    public async Task Adding_a_wehr_says_its_name_and_clears_the_field()
     {
-        _library.NextSync = (_, _, _) => Task.FromResult(new SyncReport(2, 0, []));
+        _shelf.NextAdd = (link, _, _) =>
+        {
+            _shelf.Put(new ShelfWehr("w1", new ShareIndex(link.Text, "FF Musterstadt", new DateTimeOffset(2026, 12, 3, 14, 20, 0, TimeSpan.Zero), [Doc("a.pdf")])));
+            return Task.FromResult(new SyncReport(1, 0, []));
+        };
         var vm = Create();
         vm.LinkInput = "  " + LinkA + " ";
 
-        await vm.ApplyLinkCommand.ExecuteAsync(null);
+        await vm.AddWehrCommand.ExecuteAsync(null);
 
-        Assert.Equal(LinkA, _settings.Get("dokumente.link"));
-        Assert.Equal(LinkA, Assert.Single(_library.Synced).Text);
-        Assert.True(vm.IsDokumenteSelected);
-        Assert.Equal("Dokumente", _settings.Get("dokumente.seite"));
-        Assert.Equal("2 Dateien geladen.", vm.Status);
+        Assert.Equal(LinkA, Assert.Single(_shelf.Added).Text);
+        Assert.Equal("FF Musterstadt hinzugefügt.", vm.Status);
         Assert.False(vm.IsError);
         Assert.True(vm.HasNotice);
-        Assert.True(vm.HasShare);
-        Assert.Equal("cloud.example.de", vm.Host);
-        Assert.False(vm.IsSyncing);
         Assert.Null(vm.LinkInput);
+        Assert.True(vm.IsDokumenteSelected);
+        Assert.Equal("Dokumente", _settings.Get("dokumente.seite"));
+        Assert.True(vm.HasWehr);
+        Assert.False(vm.IsSyncing);
+        Assert.Contains("FF Musterstadt hinzugefügt.", _reader.Said);
+    }
+
+    [Fact]
+    public async Task Adding_a_present_wehr_shows_the_shelf_message()
+    {
+        var vm = WithShare(Doc("a.pdf"));
+        _shelf.NextAdd = (_, _, _) => throw new ShareException("Diese Wehr ist schon eingetragen.");
+        vm.LinkInput = LinkA;
+
+        await vm.AddWehrCommand.ExecuteAsync(null);
+
+        Assert.Equal("Diese Wehr ist schon eingetragen.", vm.Status);
+        Assert.True(vm.IsError);
+        Assert.Equal(LinkA, vm.LinkInput);
+        Assert.Single(vm.Sources);
+    }
+
+    [Fact]
+    public async Task Adding_a_sixth_wehr_shows_the_shelf_message()
+    {
+        var vm = Create();
+        _shelf.NextAdd = (_, _, _) => throw new ShareException("Mehr als 5 Wehren werden nicht unterstützt.");
+        vm.LinkInput = LinkB;
+
+        await vm.AddWehrCommand.ExecuteAsync(null);
+
+        Assert.Equal("Mehr als 5 Wehren werden nicht unterstützt.", vm.Status);
+        Assert.True(vm.IsError);
+    }
+
+    [Fact]
+    public async Task Cancelled_add_says_so()
+    {
+        var vm = Create();
+        _shelf.NextAdd = (_, _, _) => throw new OperationCanceledException();
+        vm.LinkInput = LinkA;
+
+        await vm.AddWehrCommand.ExecuteAsync(null);
+
+        Assert.Equal("Abgleich abgebrochen.", vm.Status);
+        Assert.False(vm.IsError);
+        Assert.False(vm.IsSyncing);
+        Assert.False(vm.HasWehr);
+    }
+
+    [Fact]
+    public void Field_label_changes_once_a_wehr_is_there()
+    {
+        var vm = Create();
+        Assert.Equal("LINK DEINER WEHR", vm.LinkLabel);
+
+        _shelf.Put(Wehr("a", "FF Musterstadt"));
+
+        Assert.Equal("LINK EINER WEITEREN WEHR", vm.LinkLabel);
     }
 
     [Fact]
     public async Task Status_counts_one_file_nothing_and_removals()
     {
         var vm = WithShare();
-        vm.LinkInput = LinkA;
 
-        _library.NextSync = (_, _, _) => Task.FromResult(new SyncReport(1, 0, []));
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(1, 0, [], []));
         await vm.SyncCommand.ExecuteAsync(null);
         Assert.Equal("1 Datei geladen.", vm.Status);
 
-        _library.NextSync = (_, _, _) => Task.FromResult(new SyncReport(0, 0, []));
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(0, 0, [], []));
         await vm.SyncCommand.ExecuteAsync(null);
         Assert.Equal("Alles aktuell.", vm.Status);
 
-        _library.NextSync = (_, _, _) => Task.FromResult(new SyncReport(0, 3, []));
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(0, 3, [], []));
         await vm.SyncCommand.ExecuteAsync(null);
         Assert.Equal("3 Dateien entfernt.", vm.Status);
 
-        _library.NextSync = (_, _, _) => Task.FromResult(new SyncReport(0, 1, []));
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(0, 1, [], []));
         await vm.SyncCommand.ExecuteAsync(null);
         Assert.Equal("1 Datei entfernt.", vm.Status);
 
-        _library.NextSync = (_, _, _) => Task.FromResult(new SyncReport(2, 1, []));
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(2, 1, [], []));
         await vm.SyncCommand.ExecuteAsync(null);
         Assert.Equal("2 Dateien geladen, 1 entfernt.", vm.Status);
+        Assert.False(vm.IsError);
     }
 
     [Fact]
-    public async Task Different_link_asks_before_replacing()
+    public async Task Update_with_one_failing_wehr_names_it()
     {
-        var vm = WithShare(Doc("Hinweis.pdf"));
-        vm.LinkInput = LinkB;
+        var vm = WithTwo();
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(1, 0, [], [new ShelfFailure("FF Zweitdorf", "Keine Verbindung.")]));
 
-        await vm.ApplyLinkCommand.ExecuteAsync(null);
+        await vm.SyncCommand.ExecuteAsync(null);
 
-        Assert.True(vm.ConfirmingReplace);
-        Assert.Empty(_library.Synced);
-        Assert.Equal(LinkA, _settings.Get("dokumente.link"));
-
-        await vm.ConfirmReplaceCommand.ExecuteAsync(null);
-
-        Assert.False(vm.ConfirmingReplace);
-        Assert.Equal(LinkB, Assert.Single(_library.Synced).Text);
-        Assert.Equal(LinkB, _settings.Get("dokumente.link"));
-    }
-
-    [Fact]
-    public async Task Cancelling_the_replacement_keeps_the_old_share()
-    {
-        var vm = WithShare();
-        vm.LinkInput = LinkB;
-        await vm.ApplyLinkCommand.ExecuteAsync(null);
-
-        vm.CancelReplaceCommand.Execute(null);
-        await vm.ConfirmReplaceCommand.ExecuteAsync(null);
-
-        Assert.False(vm.ConfirmingReplace);
-        Assert.Empty(_library.Synced);
-        Assert.Equal(LinkA, _settings.Get("dokumente.link"));
-    }
-
-    [Fact]
-    public async Task Failed_replacement_keeps_the_old_share()
-    {
-        var vm = WithShare(Doc("Hinweis.pdf"));
-        _library.NextSync = (_, _, _) => throw new ShareException("Keine Verbindung.");
-        vm.LinkInput = LinkB;
-        await vm.ApplyLinkCommand.ExecuteAsync(null);
-
-        await vm.ConfirmReplaceCommand.ExecuteAsync(null);
-
-        Assert.Equal("Keine Verbindung.", vm.Status);
+        Assert.Equal("FF Zweitdorf: Keine Verbindung.", vm.Status);
         Assert.True(vm.IsError);
-        Assert.Equal(LinkA, _settings.Get("dokumente.link"));
-        Assert.Equal("cloud.example.de", vm.Host);
-        Assert.Equal(["Hinweis.pdf"], vm.Documents.Select(d => d.Name));
+        Assert.Contains("FF Zweitdorf: Keine Verbindung.", _reader.Said);
     }
 
     [Fact]
-    public async Task Cancelled_replacement_keeps_the_old_share()
+    public async Task Update_with_two_failing_wehren_names_both()
+    {
+        var vm = WithTwo();
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(0, 0, [], [new ShelfFailure("FF Altstadt", "Kein Netz."), new ShelfFailure("FF Zweitdorf", "Zu gross.")]));
+
+        await vm.SyncCommand.ExecuteAsync(null);
+
+        Assert.Equal("FF Altstadt: Kein Netz.\nFF Zweitdorf: Zu gross.", vm.Status);
+        Assert.True(vm.IsError);
+    }
+
+    [Fact]
+    public async Task Cancelled_update_says_so()
     {
         var vm = WithShare(Doc("Hinweis.pdf"));
-        _library.NextSync = (_, _, _) => throw new OperationCanceledException();
-        vm.LinkInput = LinkB;
-        await vm.ApplyLinkCommand.ExecuteAsync(null);
+        _shelf.NextSyncAll = async (_, token) =>
+        {
+            vm.CancelSyncCommand.Execute(null);
+            await Task.Delay(Timeout.Infinite, token);
+            return new ShelfSyncReport(0, 0, [], []);
+        };
 
-        await vm.ConfirmReplaceCommand.ExecuteAsync(null);
+        await vm.SyncCommand.ExecuteAsync(null);
 
         Assert.Equal("Abgleich abgebrochen.", vm.Status);
-        Assert.Equal(LinkA, _settings.Get("dokumente.link"));
-        Assert.Equal(["Hinweis.pdf"], vm.Documents.Select(d => d.Name));
+        Assert.False(vm.IsError);
+        Assert.False(vm.IsSyncing);
+        Assert.Single(vm.Documents);
     }
 
     [Fact]
-    public async Task Failed_first_link_stays_stored_for_a_retry()
-    {
-        _library.NextSync = (_, _, _) => throw new ShareException("Keine Verbindung.");
-        var vm = Create();
-        vm.LinkInput = LinkA;
-
-        await vm.ApplyLinkCommand.ExecuteAsync(null);
-
-        Assert.Equal(LinkA, _settings.Get("dokumente.link"));
-        Assert.True(vm.HasShare);
-        Assert.True(vm.SyncCommand.CanExecute(null));
-    }
-
-    [Fact]
-    public void Stored_link_that_disagrees_with_the_index_yields_to_the_index()
-    {
-        _settings.Set("dokumente.link", LinkB);
-        _library.Current = Index(Doc("a.pdf"));
-
-        var vm = Create();
-
-        Assert.Equal(LinkA, _settings.Get("dokumente.link"));
-        Assert.Equal("cloud.example.de", vm.Host);
-        Assert.True(vm.HasShare);
-    }
-
-    [Fact]
-    public async Task Removing_the_share_drops_a_pending_replacement()
+    public async Task Skipped_files_are_named()
     {
         var vm = WithShare();
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(1, 0, ["Atemschutz/Video.mp4", "Gross.zip"], []));
+
+        await vm.SyncCommand.ExecuteAsync(null);
+
+        Assert.Equal("1 Datei geladen. Übersprungen: Video.mp4, Gross.zip.", vm.Status);
+        Assert.False(vm.IsError);
+    }
+
+    [Fact]
+    public async Task Progress_names_the_wehr_while_updating_and_is_cleared_after()
+    {
+        var vm = WithShare();
+        double seen = -1;
+        string? seenText = null;
+        bool syncing = false;
+        _shelf.NextSyncAll = (progress, _) =>
+        {
+            progress?.Report(new ShelfProgress("FF Musterstadt", 12, 40));
+            seen = vm.Progress;
+            seenText = vm.ProgressText;
+            syncing = vm.IsSyncing;
+            return Task.FromResult(new ShelfSyncReport(40, 0, [], []));
+        };
+
+        await vm.SyncCommand.ExecuteAsync(null);
+
+        Assert.Equal(0.3, seen, 5);
+        Assert.Equal("FF Musterstadt: 12 / 40 Dateien", seenText);
+        Assert.True(syncing);
+        Assert.Null(vm.ProgressText);
+        Assert.False(vm.IsSyncing);
+    }
+
+    [Fact]
+    public async Task Progress_without_a_total_stays_empty()
+    {
+        var vm = WithShare();
+        double seen = -1;
+        _shelf.NextSyncAll = (progress, _) =>
+        {
+            progress?.Report(new ShelfProgress("FF Musterstadt", 0, 0));
+            seen = vm.Progress;
+            return Task.FromResult(new ShelfSyncReport(0, 0, [], []));
+        };
+
+        await vm.SyncCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, seen, 5);
+    }
+
+    [Fact]
+    public async Task A_second_update_does_not_start_while_one_runs()
+    {
+        var vm = WithShare();
+        var gate = new TaskCompletionSource<ShelfSyncReport>();
+        _shelf.NextSyncAll = (_, _) => gate.Task;
+
+        var first = vm.SyncCommand.ExecuteAsync(null);
+        Assert.True(vm.IsSyncing);
+        Assert.False(vm.SyncCommand.CanExecute(null));
+        Assert.False(vm.AddWehrCommand.CanExecute(null));
+        Assert.False(vm.RemoveCommand.CanExecute(vm.Sources[0]));
         vm.LinkInput = LinkB;
-        await vm.ApplyLinkCommand.ExecuteAsync(null);
-        vm.RemoveCommand.Execute(null);
+        await vm.AddWehrCommand.ExecuteAsync(null);
+        Assert.Empty(_shelf.Added);
 
-        vm.ConfirmRemoveCommand.Execute(null);
-
-        Assert.False(vm.ConfirmingReplace);
-        await vm.ConfirmReplaceCommand.ExecuteAsync(null);
-        Assert.Empty(_library.Synced);
+        gate.SetResult(new ShelfSyncReport(0, 0, [], []));
+        await first;
+        Assert.True(vm.SyncCommand.CanExecute(null));
+        Assert.True(vm.RemoveCommand.CanExecute(vm.Sources[0]));
+        Assert.Equal(1, _shelf.SyncAllCalls);
     }
 
     [Fact]
-    public async Task Same_link_again_only_updates()
+    public void Update_is_not_offered_without_a_wehr()
     {
-        var vm = WithShare();
-        vm.LinkInput = LinkA;
-
-        await vm.ApplyLinkCommand.ExecuteAsync(null);
-
-        Assert.False(vm.ConfirmingReplace);
-        Assert.Equal(LinkA, Assert.Single(_library.Synced).Text);
+        Assert.False(Create().SyncCommand.CanExecute(null));
     }
 
     [Fact]
-    public void Top_level_lists_root_files_and_topics()
+    public void One_wehr_shows_its_root_directly()
     {
         var vm = WithShare(
             Doc("Hinweis.pdf"),
@@ -238,10 +308,53 @@ public class DokumenteViewModelTests
             Doc("Atemschutz/Alt/X.pdf"),
             Doc("Gefahrstoffe/Y.pdf"));
 
+        Assert.Empty(vm.Wehren);
+        Assert.False(vm.ShowsWehren);
         Assert.Equal(["Hinweis.pdf"], vm.Documents.Select(d => d.Name));
         Assert.Equal(["Atemschutz", "Gefahrstoffe"], vm.Folders.Select(f => f.Name));
         Assert.Equal(["2 Dateien", "1 Datei"], vm.Folders.Select(f => f.Detail));
         Assert.Equal(["Atemschutz", "Gefahrstoffe"], vm.Folders.Select(f => f.Path));
+        Assert.False(vm.CanGoUp);
+    }
+
+    [Fact]
+    public void Two_wehren_show_one_row_each_sorted_by_name()
+    {
+        var vm = WithTwo();
+
+        Assert.True(vm.ShowsWehren);
+        Assert.Equal(["FF Altstadt", "FF Zweitdorf"], vm.Wehren.Select(w => w.Name));
+        Assert.Equal(["1 Datei", "2 Dateien"], vm.Wehren.Select(w => w.FileCountText));
+        Assert.Empty(vm.Documents);
+        Assert.Empty(vm.Folders);
+        Assert.False(vm.CanGoUp);
+    }
+
+    [Fact]
+    public void Opening_a_wehr_shows_its_root_and_up_goes_back_to_the_wehren()
+    {
+        var vm = WithTwo();
+
+        vm.OpenWehrCommand.Execute(vm.Wehren[1]);
+
+        Assert.False(vm.ShowsWehren);
+        Assert.Empty(vm.Wehren);
+        Assert.Equal(["Plan.pdf"], vm.Documents.Select(d => d.Name));
+        Assert.Equal("Ordner", Assert.Single(vm.Folders).Name);
+        Assert.True(vm.CanGoUp);
+        Assert.Equal("Wehren", vm.UpText);
+
+        vm.OpenFolderCommand.Execute(vm.Folders[0]);
+        Assert.Equal("Übersicht", vm.UpText);
+        vm.GoUpCommand.Execute(null);
+        Assert.Equal(string.Empty, vm.CurrentFolder);
+        Assert.Equal("Wehren", vm.UpText);
+
+        vm.GoUpCommand.Execute(null);
+
+        Assert.True(vm.ShowsWehren);
+        Assert.Equal(2, vm.Wehren.Count);
+        Assert.Empty(vm.Documents);
         Assert.False(vm.CanGoUp);
     }
 
@@ -287,8 +400,7 @@ public class DokumenteViewModelTests
         var vm = WithShare(Doc("Atemschutz/Plan.pdf"), Doc("Hinweis.pdf"));
         vm.OpenFolderCommand.Execute(vm.Folders[0]);
 
-        _library.Current = Index(Doc("Hinweis.pdf"));
-        _library.RaiseChanged();
+        _shelf.Put(Wehr("a", "FF Musterstadt", null, Doc("Hinweis.pdf")));
 
         Assert.Equal(string.Empty, vm.CurrentFolder);
         Assert.Equal(["Hinweis.pdf"], vm.Documents.Select(d => d.Name));
@@ -299,12 +411,11 @@ public class DokumenteViewModelTests
     {
         var doc = Doc("Hinweis.pdf");
         var vm = WithShare(doc);
-        vm.LinkInput = null;
 
         vm.OpenDocumentCommand.Execute(vm.Documents[0]);
 
         var (path, name) = Assert.Single(_viewer.Opened);
-        Assert.Equal(_library.PathOf(doc), path);
+        Assert.Equal(_shelf.PathOf("a", doc), path);
         Assert.Equal("Hinweis.pdf", name);
         Assert.Null(vm.Status);
     }
@@ -327,152 +438,109 @@ public class DokumenteViewModelTests
     }
 
     [Fact]
-    public async Task Sync_error_keeps_the_document_list()
+    public void Sources_list_one_row_per_wehr_with_host_size_and_stand()
     {
-        var vm = WithShare(Doc("Hinweis.pdf"));
-        _library.NextSync = (_, _, _) => throw new ShareException("Keine Verbindung.");
+        var vm = WithTwo();
 
-        await vm.SyncCommand.ExecuteAsync(null);
-
-        Assert.Equal("Keine Verbindung.", vm.Status);
-        Assert.True(vm.IsError);
-        Assert.Equal(["Hinweis.pdf"], vm.Documents.Select(d => d.Name));
-        Assert.False(vm.IsSyncing);
-        Assert.True(vm.IsQuelleSelected || vm.IsDokumenteSelected);
+        Assert.Equal(["FF Altstadt", "FF Zweitdorf"], vm.Sources.Select(s => s.Name));
+        Assert.Equal(["a", "b"], vm.Sources.Select(s => s.Id));
+        Assert.All(vm.Sources, s => Assert.Equal("cloud.example.de", s.Host));
+        Assert.Equal(["1 KB", "2 KB"], vm.Sources.Select(s => s.SizeText));
+        Assert.All(vm.Sources, s => Assert.Equal("Stand: 03.12.2026 14:20", s.StandText));
     }
 
     [Fact]
-    public async Task Skipped_files_are_named()
+    public void Removing_a_wehr_asks_first_and_removes_only_it()
     {
-        var vm = WithShare();
-        _library.NextSync = (_, _, _) => Task.FromResult(new SyncReport(1, 0, ["Atemschutz/Video.mp4", "Gross.zip"]));
+        var vm = WithTwo();
+        var first = vm.Sources[0];
+        var second = vm.Sources[1];
 
-        await vm.SyncCommand.ExecuteAsync(null);
+        Assert.False(first.IsConfirming);
+        vm.RemoveCommand.Execute(first);
+        Assert.True(vm.Sources[0].IsConfirming);
+        Assert.False(vm.Sources[1].IsConfirming);
+        Assert.Empty(_shelf.Removed);
 
-        Assert.Equal("1 Datei geladen. Übersprungen: Video.mp4, Gross.zip.", vm.Status);
-        Assert.False(vm.IsError);
-    }
-
-    [Fact]
-    public async Task Cancelling_a_sync_says_so_and_keeps_the_copy()
-    {
-        var vm = WithShare(Doc("Hinweis.pdf"));
-        _library.NextSync = async (_, _, token) =>
-        {
-            vm.CancelSyncCommand.Execute(null);
-            await Task.Delay(Timeout.Infinite, token);
-            return new SyncReport(0, 0, []);
-        };
-
-        await vm.SyncCommand.ExecuteAsync(null);
-
-        Assert.Equal("Abgleich abgebrochen.", vm.Status);
-        Assert.False(vm.IsError);
-        Assert.False(vm.IsSyncing);
-        Assert.Single(vm.Documents);
-    }
-
-    [Fact]
-    public async Task Progress_is_shown_while_syncing_and_cleared_after()
-    {
-        var vm = WithShare();
-        double seen = -1;
-        string? seenText = null;
-        bool syncing = false;
-        _library.NextSync = (_, progress, _) =>
-        {
-            progress?.Report(new SyncProgress(12, 40));
-            seen = vm.Progress;
-            seenText = vm.ProgressText;
-            syncing = vm.IsSyncing;
-            return Task.FromResult(new SyncReport(40, 0, []));
-        };
-
-        await vm.SyncCommand.ExecuteAsync(null);
-
-        Assert.Equal(0.3, seen, 5);
-        Assert.Equal("12 / 40 Dateien", seenText);
-        Assert.True(syncing);
-        Assert.Null(vm.ProgressText);
-        Assert.False(vm.IsSyncing);
-    }
-
-    [Fact]
-    public async Task Progress_without_a_total_stays_empty()
-    {
-        var vm = WithShare();
-        double seen = -1;
-        _library.NextSync = (_, progress, _) =>
-        {
-            progress?.Report(new SyncProgress(0, 0));
-            seen = vm.Progress;
-            return Task.FromResult(new SyncReport(0, 0, []));
-        };
-
-        await vm.SyncCommand.ExecuteAsync(null);
-
-        Assert.Equal(0, seen, 5);
-    }
-
-    [Fact]
-    public async Task A_second_sync_does_not_start_while_one_runs()
-    {
-        var vm = WithShare();
-        var gate = new TaskCompletionSource<SyncReport>();
-        _library.NextSync = (_, _, _) => gate.Task;
-
-        var first = vm.SyncCommand.ExecuteAsync(null);
-        Assert.True(vm.IsSyncing);
-        Assert.False(vm.SyncCommand.CanExecute(null));
-        Assert.False(vm.ApplyLinkCommand.CanExecute(null));
-        Assert.False(vm.RemoveCommand.CanExecute(null));
-        vm.LinkInput = LinkA;
-        await vm.ApplyLinkCommand.ExecuteAsync(null);
-        Assert.Single(_library.Synced);
-
-        gate.SetResult(new SyncReport(0, 0, []));
-        await first;
-        Assert.True(vm.SyncCommand.CanExecute(null));
-        Assert.True(vm.RemoveCommand.CanExecute(null));
-    }
-
-    [Fact]
-    public void Remove_asks_first_then_clears_link_and_library()
-    {
-        var vm = WithShare(Doc("Atemschutz/Plan.pdf"));
-        vm.OpenFolderCommand.Execute(vm.Folders[0]);
-        vm.LinkInput = LinkA;
-
-        Assert.False(vm.ConfirmRemoveCommand.CanExecute(null));
-        vm.RemoveCommand.Execute(null);
-        Assert.True(vm.ConfirmingRemove);
-        Assert.Equal(0, _library.Removed);
+        vm.RemoveCommand.Execute(second);
+        Assert.False(vm.Sources[0].IsConfirming);
+        Assert.True(vm.Sources[1].IsConfirming);
 
         vm.CancelRemoveCommand.Execute(null);
-        Assert.False(vm.ConfirmingRemove);
-        vm.RemoveCommand.Execute(null);
-        vm.ConfirmRemoveCommand.Execute(null);
+        Assert.All(vm.Sources, s => Assert.False(s.IsConfirming));
+        Assert.Empty(_shelf.Removed);
 
-        Assert.False(vm.ConfirmingRemove);
-        Assert.Equal(1, _library.Removed);
-        Assert.True(string.IsNullOrEmpty(_settings.Get("dokumente.link")));
-        Assert.False(vm.HasShare);
-        Assert.Null(vm.Host);
-        Assert.Null(vm.LinkInput);
-        Assert.Equal(string.Empty, vm.CurrentFolder);
-        Assert.True(vm.IsQuelleSelected);
-        Assert.Empty(vm.Documents);
-        Assert.Empty(vm.Folders);
-        Assert.Null(vm.StandText);
-        Assert.Null(vm.Status);
-        Assert.False(vm.RemoveCommand.CanExecute(null));
-        Assert.False(Create().HasShare);
+        vm.RemoveCommand.Execute(vm.Sources[0]);
+        vm.ConfirmRemoveCommand.Execute(vm.Sources[0]);
+
+        Assert.Equal(["a"], _shelf.Removed);
+        var left = Assert.Single(vm.Sources);
+        Assert.Equal("b", left.Id);
+        Assert.False(left.IsConfirming);
+        Assert.True(vm.HasWehr);
+        Assert.Equal(["Plan.pdf"], vm.Documents.Select(d => d.Name));
     }
 
     [Fact]
-    public void Remove_is_not_offered_without_a_share()
+    public void Removing_the_last_wehr_goes_to_the_quelle()
     {
-        Assert.False(Create().RemoveCommand.CanExecute(null));
+        var vm = WithShare(Doc("a.pdf"));
+        vm.IsDokumenteSelected = true;
+
+        vm.RemoveCommand.Execute(vm.Sources[0]);
+        vm.ConfirmRemoveCommand.Execute(vm.Sources[0]);
+
+        Assert.False(vm.HasWehr);
+        Assert.True(vm.IsQuelleSelected);
+        Assert.Empty(vm.Documents);
+        Assert.Null(vm.StandText);
+        Assert.Equal("LINK DEINER WEHR", vm.LinkLabel);
+        Assert.Null(vm.Status);
+    }
+
+    [Fact]
+    public void Removing_the_open_wehr_returns_to_the_top()
+    {
+        var vm = WithTwo();
+        vm.OpenWehrCommand.Execute(vm.Wehren[1]);
+        vm.OpenFolderCommand.Execute(vm.Folders[0]);
+
+        var open = vm.Sources.Single(s => s.Id == "b");
+        vm.RemoveCommand.Execute(open);
+        vm.ConfirmRemoveCommand.Execute(open);
+
+        Assert.Equal(string.Empty, vm.CurrentFolder);
+        Assert.False(vm.CanGoUp);
+        Assert.Equal(["Hinweis.pdf"], vm.Documents.Select(d => d.Name));
+    }
+
+    [Fact]
+    public void A_wehr_that_vanishes_while_open_sends_the_list_to_the_top()
+    {
+        var vm = WithTwo();
+        vm.OpenWehrCommand.Execute(vm.Wehren[1]);
+
+        _shelf.Remove("b");
+
+        Assert.False(vm.CanGoUp);
+        Assert.Equal(["Hinweis.pdf"], vm.Documents.Select(d => d.Name));
+    }
+
+    [Fact]
+    public void Failed_remove_says_so_and_keeps_the_wehr()
+    {
+        var vm = WithShare(Doc("Hinweis.pdf"));
+        _shelf.RemoveFailure = new ShareException("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.");
+        var row = vm.Sources[0];
+        vm.RemoveCommand.Execute(row);
+
+        vm.ConfirmRemoveCommand.Execute(row);
+
+        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", vm.Status);
+        Assert.True(vm.IsError);
+        Assert.True(vm.HasWehr);
+        Assert.Single(vm.Sources);
+        Assert.False(vm.Sources[0].IsConfirming);
     }
 
     [Fact]
@@ -484,12 +552,22 @@ public class DokumenteViewModelTests
     }
 
     [Fact]
+    public void Stand_is_the_oldest_update()
+    {
+        _shelf.Put(Wehr("a", "FF Altstadt", new DateTimeOffset(2026, 12, 5, 8, 0, 0, TimeSpan.Zero)));
+        _shelf.Put(Wehr("b", "FF Zweitdorf", new DateTimeOffset(2026, 11, 30, 7, 5, 0, TimeSpan.Zero)));
+
+        var vm = Create();
+
+        Assert.Equal("Stand: 30.11.2026 07:05", vm.StandText);
+    }
+
+    [Fact]
     public void Stand_and_dates_are_in_local_time()
     {
         var zone = TimeZoneInfo.CreateCustomTimeZone("plus2", TimeSpan.FromHours(2), "plus2", "plus2");
-        _settings.Set("dokumente.link", LinkA);
-        _library.Current = Index(Doc("a.pdf", modified: new DateTimeOffset(2026, 12, 1, 23, 30, 0, TimeSpan.Zero)));
-        var vm = new DokumenteViewModel(_library, _viewer, _settings, null, new UtcTime(zone));
+        _shelf.Put(Wehr("a", "FF Musterstadt", null, Doc("a.pdf", modified: new DateTimeOffset(2026, 12, 1, 23, 30, 0, TimeSpan.Zero))));
+        var vm = new DokumenteViewModel(_shelf, _viewer, _settings, null, new UtcTime(zone));
 
         Assert.Equal("Stand: 03.12.2026 16:20", vm.StandText);
         Assert.Equal("1 KB · 02.12.2026", vm.Documents[0].Detail);
@@ -513,8 +591,7 @@ public class DokumenteViewModelTests
     {
         var vm = WithShare(Doc("a.pdf", 512 * 1024), Doc("x/b.pdf", (1024 * 1024) + (512 * 1024)));
 
-        Assert.Equal("2,0 MB", vm.SizeText);
-        Assert.Equal("0 KB", new DokumenteViewModel(new FakeShareLibrary(), _viewer, _settings, null, new UtcTime()).SizeText);
+        Assert.Equal("2,0 MB", vm.Sources[0].SizeText);
     }
 
     [Fact]
@@ -527,23 +604,7 @@ public class DokumenteViewModelTests
     }
 
     [Fact]
-    public void Folder_and_document_state_survives_a_new_view_model()
-    {
-        _settings.Set("dokumente.link", LinkA);
-        _settings.Set("dokumente.seite", "Quelle");
-        _library.Current = Index(Doc("Hinweis.pdf"), Doc("Atemschutz/Plan.pdf"));
-
-        var vm = Create();
-
-        Assert.True(vm.HasShare);
-        Assert.Equal("cloud.example.de", vm.Host);
-        Assert.True(vm.IsQuelleSelected);
-        Assert.Single(vm.Documents);
-        Assert.Single(vm.Folders);
-    }
-
-    [Fact]
-    public void The_tab_is_stored_and_a_share_opens_on_the_documents_by_default()
+    public void The_tab_is_stored_and_a_wehr_opens_on_the_documents_by_default()
     {
         var vm = WithShare();
         Assert.True(vm.IsDokumenteSelected);
@@ -557,65 +618,30 @@ public class DokumenteViewModelTests
     }
 
     [Fact]
-    public void A_stored_tab_that_is_no_tab_is_ignored_and_a_garbage_link_is_no_share()
+    public void A_stored_tab_that_is_no_tab_is_ignored()
     {
-        _settings.Set("dokumente.link", LinkA);
+        _shelf.Put(Wehr("a", "FF Musterstadt"));
         _settings.Set("dokumente.seite", "17");
-        Assert.True(Create().IsDokumenteSelected);
 
-        _settings.Set("dokumente.link", "not a link");
-        Assert.False(Create().HasShare);
+        Assert.True(Create().IsDokumenteSelected);
     }
 
     [Fact]
-    public void Changes_of_the_library_rebuild_the_rows()
+    public void Changes_of_the_shelf_rebuild_the_rows()
     {
         var vm = WithShare(Doc("a.pdf"));
 
-        _library.Current = Index(Doc("a.pdf"), Doc("b.pdf"));
-        _library.RaiseChanged();
+        _shelf.Put(Wehr("a", "FF Musterstadt", null, Doc("a.pdf"), Doc("b.pdf")));
 
         Assert.Equal(2, vm.Documents.Count);
-    }
-
-    [Fact]
-    public async Task Same_share_under_another_link_text_only_updates()
-    {
-        const string sameShare = "https://cloud.example.de/index.php/s/AAAAAAAAAAAAAAA/";
-        var vm = WithShare(Doc("Hinweis.pdf"));
-        vm.LinkInput = sameShare;
-
-        await vm.ApplyLinkCommand.ExecuteAsync(null);
-
-        Assert.False(vm.ConfirmingReplace);
-        Assert.Equal(sameShare, Assert.Single(_library.Synced).Text);
-        Assert.Equal(sameShare, _settings.Get("dokumente.link"));
-        Assert.False(vm.IsError);
-    }
-
-    [Fact]
-    public void Failed_remove_says_so_and_keeps_the_link()
-    {
-        var vm = WithShare(Doc("Hinweis.pdf"));
-        _library.RemoveFailure = new ShareException("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.");
-        vm.RemoveCommand.Execute(null);
-
-        vm.ConfirmRemoveCommand.Execute(null);
-
-        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", vm.Status);
-        Assert.True(vm.IsError);
-        Assert.True(vm.HasShare);
-        Assert.Equal(LinkA, _settings.Get("dokumente.link"));
-        Assert.False(vm.ConfirmingRemove);
     }
 
     [Fact]
     public void The_module_reads_dates_through_the_services_clock()
     {
         var zone = TimeZoneInfo.CreateCustomTimeZone("plus2", TimeSpan.FromHours(2), "plus2", "plus2");
-        _settings.Set("dokumente.link", LinkA);
-        _library.Current = Index(Doc("a.pdf"));
-        var services = new HelperServices(new UtcTime(zone), new ManualTicker(), DeviceOnlySettings: _settings, Documents: _library, DocumentViewer: _viewer);
+        _shelf.Put(Wehr("a", "FF Musterstadt"));
+        var services = new HelperServices(new UtcTime(zone), new ManualTicker(), DeviceOnlySettings: _settings, Documents: _shelf, DocumentViewer: _viewer);
 
         var vm = Assert.IsType<DokumenteViewModel>(new DokumenteModule().CreateViewModel(services));
 
