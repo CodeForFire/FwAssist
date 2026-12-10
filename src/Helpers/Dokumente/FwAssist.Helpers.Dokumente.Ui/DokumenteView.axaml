@@ -1,0 +1,158 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Dokumente;assembly=FwAssist.Helpers.Dokumente"
+             x:Class="FwAssist.Helpers.Dokumente.Ui.DokumenteView"
+             x:DataType="vm:DokumenteViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.entry">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- The two pages are tabs at the top (#100). The page is written before the bar under it, so a
+       screen reader reads the documents first: a Grid with rows, not a DockPanel. -->
+  <Grid Margin="16" RowDefinitions="Auto,*,Auto">
+    <Border x:Name="Tabs" Grid.Row="0" Classes="tabs">
+      <UniformGrid Columns="2">
+        <RadioButton x:Name="DokumenteTab" Classes="tab" GroupName="Seite" Content="DOKUMENTE"
+                     IsChecked="{Binding IsDokumenteSelected}" />
+        <RadioButton x:Name="QuelleTab" Classes="tab" GroupName="Seite" Content="QUELLE"
+                     IsChecked="{Binding IsQuelleSelected}" />
+      </UniformGrid>
+    </Border>
+
+    <!-- DOKUMENTE: the folder shown, files first, then the folders below it. -->
+    <ScrollViewer x:Name="DokumenteScroller" Grid.Row="1" IsVisible="{Binding IsDokumenteSelected}">
+      <StackPanel Spacing="8">
+        <Button x:Name="UpButton" Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                Content="{Binding UpText}" Command="{Binding GoUpCommand}" IsVisible="{Binding CanGoUp}" />
+        <TextBlock x:Name="EmptyHint" Classes="secondary" TextWrapping="Wrap"
+                   Text="Noch keine Dokumente. Unter QUELLE den Link der Wehr eintragen."
+                   IsVisible="{Binding StandText, Converter={x:Static ObjectConverters.IsNull}}" />
+        <ItemsControl x:Name="DocumentRows" ItemsSource="{Binding Documents}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DocumentRow">
+              <Button Classes="entry" Margin="0,0,0,8"
+                      Command="{Binding $parent[ItemsControl].((vm:DokumenteViewModel)DataContext).OpenDocumentCommand}"
+                      CommandParameter="{Binding}">
+                <Grid ColumnDefinitions="Auto,12,*">
+                  <PathIcon Grid.Column="0" Width="24" Height="24" VerticalAlignment="Top"
+                            AutomationProperties.Name="Dokument"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            Data="F0 M5,2 H14 L19,7 V22 H5 Z M7,4 V20 H17 V8 H13 V4 Z M9,12 H15 V14 H9 Z M9,16 H15 V18 H9 Z" />
+                  <StackPanel Grid.Column="2" Spacing="2">
+                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" TextAlignment="Left" />
+                    <TextBlock Classes="secondary" Text="{Binding Detail}" TextWrapping="Wrap" TextAlignment="Left" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl x:Name="FolderRows" ItemsSource="{Binding Folders}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:FolderRow">
+              <Button Classes="entry" Margin="0,0,0,8"
+                      Command="{Binding $parent[ItemsControl].((vm:DokumenteViewModel)DataContext).OpenFolderCommand}"
+                      CommandParameter="{Binding}">
+                <Grid ColumnDefinitions="Auto,12,*">
+                  <PathIcon Grid.Column="0" Width="24" Height="24" VerticalAlignment="Top"
+                            AutomationProperties.Name="Ordner"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            Data="F0 M2,4 H9 L11,6 H22 V20 H2 Z M4,8 V18 H20 V8 Z" />
+                  <StackPanel Grid.Column="2" Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Left" />
+                    <TextBlock Classes="secondary" Text="{Binding Detail}" TextWrapping="Wrap" TextAlignment="Left" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- QUELLE: the share link, and what is kept of it. The link holds a secret, so only the host is shown. -->
+    <ScrollViewer x:Name="QuelleScroller" Grid.Row="1" IsVisible="{Binding IsQuelleSelected}">
+      <StackPanel Spacing="12">
+        <TextBlock Classes="overline label" Text="LINK DER FREIGABE" />
+        <TextBox x:Name="LinkField" PlaceholderText="https://…/s/…" Text="{Binding LinkInput}"
+                 AutomationProperties.Name="Link der Freigabe" />
+        <Button x:Name="ApplyLink" Classes="signal" HorizontalAlignment="Stretch" Content="LINK ÜBERNEHMEN"
+                Command="{Binding ApplyLinkCommand}" />
+
+        <Border x:Name="ConfirmReplace" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" Padding="12"
+                IsVisible="{Binding ConfirmingReplace}">
+          <StackPanel Spacing="8">
+            <TextBlock TextWrapping="Wrap"
+                       Text="Ein anderer Link: Die Dokumente der bisherigen Freigabe werden ersetzt." />
+            <Grid ColumnDefinitions="*,12,*">
+              <Button Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch" Content="ERSETZEN"
+                      Command="{Binding ConfirmReplaceCommand}" />
+              <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="ABBRECHEN"
+                      Command="{Binding CancelReplaceCommand}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <StackPanel x:Name="ShareInfo" Spacing="8" IsVisible="{Binding HasShare}">
+          <TextBlock Classes="overline" Text="AUF DIESEM TELEFON" />
+          <TextBlock x:Name="HostText" TextWrapping="Wrap" Text="{Binding Host, StringFormat='Server: {0}'}" />
+          <TextBlock x:Name="SizeLine" Classes="secondary" TextWrapping="Wrap" Text="{Binding SizeText}" />
+          <Button x:Name="RemoveButton" HorizontalAlignment="Stretch" Content="ENTFERNEN"
+                  Command="{Binding RemoveCommand}" IsVisible="{Binding !ConfirmingRemove}" />
+          <Border x:Name="ConfirmRemove" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" Padding="12"
+                  IsVisible="{Binding ConfirmingRemove}">
+            <StackPanel Spacing="8">
+              <TextBlock TextWrapping="Wrap"
+                         Text="Alle Dokumente vom Telefon löschen? Zum erneuten Laden wird Netz gebraucht." />
+              <Grid ColumnDefinitions="*,12,*">
+                <Button Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch" Content="WIRKLICH ENTFERNEN"
+                        Command="{Binding ConfirmRemoveCommand}" />
+                <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="BEHALTEN"
+                        Command="{Binding CancelRemoveCommand}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- The bar: how the last update ended or what is going wrong, the progress of a running one, and
+         AKTUALISIEREN. A failure is framed and carries a warning sign, so it differs from a notice by
+         more than a colour. -->
+    <StackPanel x:Name="Bar" Grid.Row="2" Spacing="8" Margin="0,12,0,0">
+      <TextBlock x:Name="StatusNotice" Classes="secondary" TextWrapping="Wrap" Text="{Binding Status}"
+                 IsVisible="{Binding HasNotice}" />
+      <Border x:Name="StatusError" BorderBrush="{DynamicResource SignalBrush}" BorderThickness="1"
+              CornerRadius="{StaticResource RadiusSm}" Padding="12" IsVisible="{Binding HasError}">
+        <Grid ColumnDefinitions="Auto,*">
+          <PathIcon Grid.Column="0" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top"
+                    Foreground="{DynamicResource SignalBrush}"
+                    Data="M12,2.5 L22.5,21 H1.5 Z M11,9 V15 H13 V9 Z M11,16.5 V18.5 H13 V16.5 Z" />
+          <TextBlock x:Name="StatusErrorText" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Status}" />
+        </Grid>
+      </Border>
+      <TextBlock x:Name="StandLine" Classes="secondary" TextWrapping="Wrap" Text="{Binding StandText}"
+                 IsVisible="{Binding IsDokumenteSelected}" />
+      <StackPanel x:Name="SyncProgress" Spacing="6" IsVisible="{Binding IsSyncing}">
+        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" AutomationProperties.Name="Fortschritt des Abgleichs" />
+        <Grid ColumnDefinitions="*,12,Auto">
+          <TextBlock Text="{Binding ProgressText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <Button Grid.Column="2" Content="ABBRECHEN" Command="{Binding CancelSyncCommand}" />
+        </Grid>
+      </StackPanel>
+      <Button x:Name="RefreshButton" Classes="signal" HorizontalAlignment="Stretch" Content="AKTUALISIEREN"
+              Command="{Binding SyncCommand}">
+        <Button.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="IsDokumenteSelected" />
+            <Binding Path="!IsSyncing" />
+          </MultiBinding>
+        </Button.IsVisible>
+      </Button>
+    </StackPanel>
+  </Grid>
+</UserControl>

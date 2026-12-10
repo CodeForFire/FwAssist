@@ -24,6 +24,7 @@
       "src/Helpers/Strahlenschutz/FwAssist.Helpers.Strahlenschutz/FwAssist.Helpers.Strahlenschutz.csproj",
       "src/Helpers/Sandsack/FwAssist.Helpers.Sandsack.Ui/FwAssist.Helpers.Sandsack.Ui.csproj",
       "src/Helpers/Sandsack/FwAssist.Helpers.Sandsack/FwAssist.Helpers.Sandsack.csproj",
+      "src/Helpers/Dokumente/FwAssist.Helpers.Dokumente.Ui/FwAssist.Helpers.Dokumente.Ui.csproj",
       "src/Helpers/Dokumente/FwAssist.Helpers.Dokumente/FwAssist.Helpers.Dokumente.csproj",
       "tests/FwAssist.Acceptance.Tests/FwAssist.Acceptance.Tests.csproj",
       "tests/FwAssist.AppLogic.Tests/FwAssist.AppLogic.Tests.csproj",

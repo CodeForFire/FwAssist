@@ -52,6 +52,7 @@ GEFAHRGUT / CBRN
 ALLGEMEIN
 • Stoppuhr — Zeit messen, zum Beispiel bei einer Übung, auch mit den Zeitansagen und der Höchstzeit der Leistungsprüfung Brand oder THL
 • Buchstabieralphabet — Wörter für den Funk buchstabieren, mit der alten Tafel, nach DIN 5009:2022 oder mit dem NATO-Alphabet
+• Dokumente — die Unterlagen der eigenen Wehr aus deren Nextcloud-Freigabe, einmal geladen und dann ohne Netz lesbar
 
 Weitere Helfer folgen. Ideen dafür sammeln wir offen auf GitHub.
 

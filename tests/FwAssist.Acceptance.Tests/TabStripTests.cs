@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using FwAssist.Helpers.DekonPlatz;
+using FwAssist.Helpers.Dokumente;
 using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Kennzeichnungen;
 using FwAssist.Helpers.RthLandeplatz;
@@ -25,6 +26,7 @@ public class TabStripTests
         { SchaummittelModule.HelperId, 2 },
         { FunkalphabetModule.HelperId, 3 },
         { RthLandeplatzModule.HelperId, 2 },
+        { DokumenteModule.HelperId, 2 },
     };
 
     [AvaloniaTheory]

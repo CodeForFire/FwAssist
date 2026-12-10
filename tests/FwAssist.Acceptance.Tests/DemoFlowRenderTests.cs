@@ -11,12 +11,14 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Licences;
+using FwAssist.AppLogic.Services.Documents;
 using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
 using FwAssist.Core.Map;
 using FwAssist.Helpers.DekonPlatz;
+using FwAssist.Helpers.Dokumente;
 using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Hydranten;
 using FwAssist.Helpers.Hydranten.Ui;
@@ -1850,5 +1852,77 @@ public class DemoFlowRenderTests
         Assert.True(clear.Bounds.Height >= 48, $"LÖSCHEN is {clear.Bounds.Height} high");
         Tap(phone, clear);
         Assert.Equal(string.Empty, ((TextBox)Named(phone, "Search")).Text);
+    }
+
+    private const string DemoShare = "https://cloud.ff-musterstadt.example/s/Muster1234567890";
+
+    private static SharedDocument DemoDocument(string path, long size, int day) =>
+        new(path, path[(path.LastIndexOf('/') + 1)..], size, new DateTimeOffset(2026, 11, day, 19, 0, 0, TimeSpan.Zero), "etag", new string('a', 64));
+
+    private static DokumenteViewModel OpenDokumente(PhoneRender phone)
+    {
+        phone.Shell.Open(DokumenteModule.HelperId);
+        PhoneRender.Settle();
+        return phone.Window.GetVisualDescendants().OfType<Control>()
+            .Select(c => c.DataContext).OfType<DokumenteViewModel>().First();
+    }
+
+    [AvaloniaFact]
+    public void The_dokumente_start_at_the_quelle_and_then_list_the_share_by_folder()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenDokumente(phone);
+
+        Assert.True(Named(phone, "LinkField").IsEffectivelyVisible);
+        Assert.False(Named(phone, "RemoveButton").IsEffectivelyVisible);
+        phone.Capture("25-dokumente-quelle.png");
+
+        phone.Documents.Current = new ShareIndex(
+            DemoShare,
+            new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+            [
+                DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28),
+                DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15),
+                DemoDocument("Gefahrstoffe/Ölspur.pdf", 90_112, 2),
+            ]);
+        vm.LinkInput = DemoShare;
+        vm.ApplyLinkCommand.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.True(vm.IsDokumenteSelected);
+        var texts = VisibleTexts(phone.Window);
+        Assert.Contains("Alarmplan Musterstadt.pdf", texts);
+        Assert.Contains("Atemschutz", texts);
+        Assert.Contains("Gefahrstoffe", texts);
+        phone.Capture("26-dokumente-themen.png");
+
+        var folder = Assert.Single(vm.Folders, f => f.Name == "Atemschutz");
+        vm.OpenFolderCommand.Execute(folder);
+        PhoneRender.Settle();
+        Assert.Contains("Atemschutzüberwachung.pdf", VisibleTexts(phone.Window));
+        Assert.True(Named(phone, "UpButton").IsEffectivelyVisible);
+        phone.Capture("27-dokumente-ordner.png");
+    }
+
+    [AvaloniaFact]
+    public void Every_dokumente_control_is_glove_sized()
+    {
+        var phone = new PhoneRender();
+        phone.Documents.Current = new ShareIndex(
+            DemoShare,
+            new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+            [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)]);
+        _ = OpenDokumente(phone);
+
+        foreach (var name in new[] { "DokumenteTab", "QuelleTab", "RefreshButton" })
+        {
+            var control = Named(phone, name);
+            Assert.True(control.Bounds.Height >= 48, $"{name} is {control.Bounds.Height} high");
+        }
+
+        foreach (var button in Named(phone, "DokumenteScroller").GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible))
+        {
+            Assert.True(button.Bounds.Height >= 48, $"A Dokumente row is {button.Bounds.Height} high");
+        }
     }
 }

@@ -49,6 +49,22 @@
           "FwAssist.Ui": "[1.0.0, )"
         }
       },
+      "fwassist.helpers.dokumente": {
+        "type": "Project",
+        "dependencies": {
+          "CommunityToolkit.Mvvm": "[8.4.2, )",
+          "FwAssist.AppLogic": "[1.0.0, )",
+          "FwAssist.Core": "[1.0.0, )"
+        }
+      },
+      "fwassist.helpers.dokumente.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Avalonia": "[12.2.1, )",
+          "FwAssist.Helpers.Dokumente": "[1.0.0, )",
+          "FwAssist.Ui": "[1.0.0, )"
+        }
+      },
       "fwassist.helpers.funkalphabet": {
         "type": "Project",
         "dependencies": {
