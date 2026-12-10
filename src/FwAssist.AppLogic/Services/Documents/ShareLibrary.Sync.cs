@@ -13,6 +13,7 @@ public sealed partial class ShareLibrary
     private const string IndexName = "index.json";
     private const string TempSuffix = ".tmp";
     private const string TooBig = "Die Freigabe ist zu groß für das Telefon.";
+    private const string TooBigTogether = "Zusammen mit den anderen Wehren ist das zu viel für das Telefon (höchstens 1 GB).";
     internal const string DiskError = "Die Dokumente konnten nicht auf dem Telefon gespeichert werden.";
 
     private ShareIndex? _current;
@@ -142,9 +143,9 @@ public sealed partial class ShareLibrary
         }
 
         var maxTotal = TotalBudget ?? _maxTotalBytes;
-        if (wanted.Sum(e => e.Size) > maxTotal)
+        if (wanted.Sum(e => e.Size) is var size && size > maxTotal)
         {
-            throw new ShareException(TooBig);
+            throw TooLargeFor(size);
         }
 
         Directory.CreateDirectory(_root);
@@ -209,7 +210,7 @@ public sealed partial class ShareLibrary
                 received += bytes;
                 if (received > maxTotal)
                 {
-                    throw new ShareException(TooBig);
+                    throw TooLargeFor(received);
                 }
 
                 if (complete)
@@ -263,6 +264,10 @@ public sealed partial class ShareLibrary
             }
         }
     }
+
+    // Over the budget the shelf gave: the other Wehren are to blame when this share alone would fit.
+    private ShareException TooLargeFor(long bytes) =>
+        new(TotalBudget is { } budget && budget < _maxTotalBytes && bytes <= _maxTotalBytes ? TooBigTogether : TooBig);
 
     private bool IsUpToDate(SharedDocument existing, ShareEntry entry, string local) =>
         entry.ETag.Length > 0 &&

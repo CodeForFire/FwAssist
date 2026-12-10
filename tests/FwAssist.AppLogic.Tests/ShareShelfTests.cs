@@ -344,9 +344,40 @@ public sealed class ShareShelfTests : IDisposable
 
         var e = await Assert.ThrowsAsync<ShareException>(() => shelf.AddAsync(Link("TokenBeta00002")));
 
-        Assert.Equal("Die Freigabe ist zu groß für das Telefon.", e.Message);
+        Assert.Equal("Zusammen mit den anderen Wehren ist das zu viel für das Telefon (höchstens 1 GB).", e.Message);
         Assert.Equal("Alpha", Assert.Single(shelf.Wehren).Index.Name);
         Assert.Single(Directory.GetDirectories(_root));
+    }
+
+    [Fact]
+    public async Task A_wehr_too_large_on_its_own_blames_the_share_not_the_others()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "12345"));
+        Share("TokenBeta00002", "Beta", ("Liste.pdf", "b", "123456789"));
+        var shelf = new ShareShelf(_http, _root, _time, maxFileBytes: 100, maxTotalBytes: 8);
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => shelf.AddAsync(Link("TokenBeta00002")));
+
+        Assert.Equal("Die Freigabe ist zu groß für das Telefon.", e.Message);
+    }
+
+    [Fact]
+    public async Task An_update_that_outgrows_what_the_others_leave_names_the_shared_cap_and_keeps_the_copy()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "12345"));
+        Share("TokenBeta00002", "Beta", ("Liste.pdf", "b", "12"));
+        var shelf = new ShareShelf(_http, _root, _time, maxFileBytes: 100, maxTotalBytes: 8);
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        await shelf.AddAsync(Link("TokenBeta00002"));
+        _shares["TokenBeta00002"].Files["Neu.pdf"] = ("n", "12");
+
+        var report = await shelf.SyncAllAsync();
+
+        var failure = Assert.Single(report.Failed);
+        Assert.Equal("Beta", failure.Name);
+        Assert.Equal("Zusammen mit den anderen Wehren ist das zu viel für das Telefon (höchstens 1 GB).", failure.Message);
+        Assert.Single(shelf.Wehren.Single(w => w.Index.Name == "Beta").Index.Documents);
     }
 
     [Fact]
