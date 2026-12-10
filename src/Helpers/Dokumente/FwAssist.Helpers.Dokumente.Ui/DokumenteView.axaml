@@ -36,7 +36,7 @@
           </Grid>
         </Button>
         <TextBlock x:Name="EmptyHint" Classes="secondary" TextWrapping="Wrap"
-                   Text="Noch keine Dokumente. Unter QUELLE den Link der Wehr eintragen."
+                   Text="Noch keine Dokumente. Unter QUELLE den Link deiner Wehr eintragen."
                    IsVisible="{Binding !HasShare}" />
         <ItemsControl x:Name="DocumentRows" ItemsSource="{Binding Documents}">
           <ItemsControl.ItemTemplate>
@@ -84,9 +84,9 @@
     <!-- QUELLE: the share link, and what is kept of it. The link holds a secret, so only the host is shown. -->
     <ScrollViewer x:Name="QuelleScroller" Grid.Row="1" IsVisible="{Binding IsQuelleSelected}">
       <StackPanel Spacing="12">
-        <TextBlock Classes="overline label" Text="LINK DER FREIGABE" />
+        <TextBlock Classes="overline label" Text="LINK DEINER WEHR" />
         <TextBox x:Name="LinkField" PlaceholderText="https://…/s/…" Text="{Binding LinkInput}"
-                 AutomationProperties.Name="Link der Freigabe" />
+                 AutomationProperties.Name="Link deiner Wehr" />
         <Button x:Name="ApplyLink" Classes="signal" HorizontalAlignment="Stretch" Content="LINK ÜBERNEHMEN"
                 Command="{Binding ApplyLinkCommand}" />
 
@@ -94,7 +94,7 @@
                 IsVisible="{Binding ConfirmingReplace}">
           <StackPanel Spacing="8">
             <TextBlock TextWrapping="Wrap"
-                       Text="Ein anderer Link: Die Dokumente der bisherigen Freigabe werden ersetzt." />
+                       Text="Ein anderer Link: Die bisherigen Dokumente werden ersetzt." />
             <Grid ColumnDefinitions="*,12,*">
               <Button Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch" Content="ERSETZEN"
                       Command="{Binding ConfirmReplaceCommand}" />

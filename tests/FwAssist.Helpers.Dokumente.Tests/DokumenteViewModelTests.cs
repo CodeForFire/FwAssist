@@ -51,13 +51,13 @@ public class DokumenteViewModelTests
 
         await vm.ApplyLinkCommand.ExecuteAsync(null);
 
-        Assert.Equal("Kein Nextcloud-Freigabelink.", vm.Status);
+        Assert.Equal("Kein Dokumenten-Link einer Wehr.", vm.Status);
         Assert.True(vm.IsError);
         Assert.True(vm.HasError);
         Assert.False(vm.HasNotice);
         Assert.Null(_settings.Get("dokumente.link"));
         Assert.Empty(_library.Synced);
-        Assert.Contains("Kein Nextcloud-Freigabelink.", _reader.Said);
+        Assert.Contains("Kein Dokumenten-Link einer Wehr.", _reader.Said);
     }
 
     [Fact]

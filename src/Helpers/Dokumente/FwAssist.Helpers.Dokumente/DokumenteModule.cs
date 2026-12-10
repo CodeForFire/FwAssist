@@ -12,7 +12,7 @@ public sealed class DokumenteModule : IHelperModule
 
     public string Title => "Dokumente";
 
-    public string Summary => "Unterlagen der eigenen Wehr aus deren Nextcloud – auch ohne Netz.";
+    public string Summary => "Unterlagen deiner Wehr – auch ohne Netz.";
 
     public HelperCategory Category => HelperCategory.Allgemein;
 

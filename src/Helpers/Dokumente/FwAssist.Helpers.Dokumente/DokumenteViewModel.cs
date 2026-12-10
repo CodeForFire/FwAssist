@@ -227,7 +227,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
     {
         if (!NextcloudShareLink.TryParse(LinkInput, out var link))
         {
-            Say("Kein Nextcloud-Freigabelink.", isError: true);
+            Say("Kein Dokumenten-Link einer Wehr.", isError: true);
             return;
         }
 
