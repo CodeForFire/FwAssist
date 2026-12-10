@@ -1,12 +1,20 @@
 name: Count and Compare Lines of Code
 
+# release.yml publishes its releases with GITHUB_TOKEN, and GitHub starts no workflow from an
+# event that token caused, so it calls this one through workflow_call. The release trigger
+# covers a release published by hand.
 on:
   release:
     types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: The release tag to report on.
+        required: true
+        type: string
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: release-loc-${{ github.repository }}
@@ -15,9 +23,11 @@ concurrency:
 jobs:
   count-lines:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload the reports to the release
     steps:
       - name: Checkout full history
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -30,8 +40,9 @@ jobs:
       - name: Analyze all published stable releases
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT_NAME: ${{ github.event_name }}
-          EVENT_TAG: ${{ github.event.release.tag_name }}
+          # Called from release.yml, the event is that workflow's tag push; the tag comes as input.
+          EVENT_NAME: ${{ inputs.tag && 'release' || github.event_name }}
+          EVENT_TAG: ${{ inputs.tag || github.event.release.tag_name }}
         shell: bash
         run: |
           python3 - <<'PY'
