@@ -44,10 +44,16 @@
               <Button Classes="entry" Margin="0,0,0,8"
                       Command="{Binding $parent[ItemsControl].((vm:DokumenteViewModel)DataContext).OpenWehrCommand}"
                       CommandParameter="{Binding}">
-                <StackPanel Spacing="2">
-                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Left" />
-                  <TextBlock Classes="secondary" Text="{Binding FileCountText}" TextWrapping="Wrap" TextAlignment="Left" />
-                </StackPanel>
+                <Grid ColumnDefinitions="Auto,12,*">
+                  <PathIcon Grid.Column="0" Width="24" Height="24" VerticalAlignment="Top"
+                            AutomationProperties.Name="Ordner"
+                            Foreground="{DynamicResource TextSecondaryBrush}"
+                            Data="F0 M2,4 H9 L11,6 H22 V20 H2 Z M4,8 V18 H20 V8 Z" />
+                  <StackPanel Grid.Column="2" Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Left" />
+                    <TextBlock Classes="secondary" Text="{Binding FileCountText}" TextWrapping="Wrap" TextAlignment="Left" />
+                  </StackPanel>
+                </Grid>
               </Button>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
@@ -124,6 +130,7 @@
                       </Grid>
                     </StackPanel>
                   </Border>
+                <Border Height="1" Margin="0,4,0,0" Background="{DynamicResource BorderStrongBrush}" />
                 </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

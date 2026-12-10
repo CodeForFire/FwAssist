@@ -414,11 +414,11 @@ memory. The rules below are the ones this app has learned the hard way.
 request through the `INTERNET` permission. The Hydrantenkarte's Kartenpakete are
 checked by `RegionPackLibrary` (https only, size caps, SHA-256, fixed file
 names). The Dokumente helper's Nextcloud share comes from any Wehr's own server
-and is checked by `NextcloudShareLink`, `DavMultistatus` and `ShareLibrary`:
+and is checked by `NextcloudShareLink`, `DavMultistatus`, `ShareLibrary` and `ShareShelf`:
 https only, no redirects followed, caps on every listing, file, file and folder
 count and the total, every href decoded and confined to the share (a listing
 with a rejected entry fails the sync and keeps the old copy), local names hashed
-from token, path and ETag. The copy lives in `documents/`, which is excluded
+from token, path and ETag. The copy lives in `documents/`, one folder per Wehr (at most five), which is excluded
 from Android's backup, and the `FileProvider` that hands a file to the viewer
 serves that folder alone. The other permission, location, feeds the Richtungspfeil while it is on
 screen and the Mein Standort button until it has one fix; the position is

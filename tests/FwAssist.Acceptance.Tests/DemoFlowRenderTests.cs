@@ -1935,6 +1935,44 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
+    public void Several_wehren_are_listed_side_by_side_and_each_can_be_removed()
+    {
+        var phone = new PhoneRender();
+        phone.Documents.Put(new ShelfWehr("muster", new ShareIndex(
+            DemoShare,
+            "FF Musterstadt",
+            new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+            [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)])));
+        phone.Documents.Put(new ShelfWehr("beispiel", new ShareIndex(
+            "https://cloud.example.org/s/AbCdEfGhIjKlMnO",
+            "FF Beispieldorf",
+            new DateTimeOffset(2026, 12, 2, 18, 5, 0, TimeSpan.Zero),
+            [DemoDocument("Gefahrstoffe/Ölspur.pdf", 90_112, 2)])));
+        var vm = OpenDokumente(phone);
+
+        var texts = VisibleTexts(phone.Window);
+        Assert.Contains("FF Musterstadt", texts);
+        Assert.Contains("FF Beispieldorf", texts);
+        foreach (var button in Named(phone, "WehrRows").GetVisualDescendants().OfType<Button>())
+        {
+            Assert.True(button.Bounds.Height >= 48, $"A Wehr row is {button.Bounds.Height} high");
+        }
+
+        phone.Capture("29-dokumente-wehren.png");
+
+        ((RadioButton)Named(phone, "QuelleTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        Assert.True(vm.IsQuelleSelected);
+        var removeButtons = phone.Window.GetVisualDescendants().OfType<Button>().Where(b => Equals(b.Content, "ENTFERNEN")).ToList();
+        Assert.Equal(2, removeButtons.Count);
+        Assert.All(removeButtons, b => Assert.True(b.Bounds.Height >= 48, $"ENTFERNEN is {b.Bounds.Height} high"));
+        Assert.Contains("Server: cloud.example.org", VisibleTexts(phone.Window));
+        Assert.True(Named(phone, "AddWehr").Bounds.Height >= 48);
+        phone.Capture("30-dokumente-quelle-wehren.png");
+    }
+
+    [AvaloniaFact]
     public void Every_dokumente_control_is_glove_sized()
     {
         var phone = new PhoneRender();

@@ -33,8 +33,15 @@ internal sealed class FakeShareShelf : IShareShelf
     public Func<IProgress<ShelfProgress>?, CancellationToken, Task<ShelfSyncReport>> NextSyncAll { get; set; } =
         (_, _) => Task.FromResult(new ShelfSyncReport(0, 0, [], []));
 
-    /// <summary>Thrown by <see cref="Remove"/> after the Wehr was unlisted, as the real shelf does; null throws nothing.</summary>
-    public ShareException? RemoveFailure { get; set; }
+    /// <summary>
+    /// Thrown by <see cref="Remove"/>; null throws nothing. The real shelf fails in two ways, chosen by
+    /// <see cref="RemoveFailureKeepsWehr"/>: deleting the folder fails after the Wehr was unlisted, or
+    /// removing the index fails before it was, and the Wehr stays listed. Both raise <see cref="Changed"/>.
+    /// </summary>
+    public Exception? RemoveFailure { get; set; }
+
+    /// <summary>True: <see cref="RemoveFailure"/> leaves the Wehr listed; false (default): the Wehr is already unlisted.</summary>
+    public bool RemoveFailureKeepsWehr { get; set; }
 
     public IReadOnlyList<NextcloudShareLink> Added => _added;
 
@@ -80,13 +87,18 @@ internal sealed class FakeShareShelf : IShareShelf
 
     public void Remove(string id)
     {
-        // As the real shelf: the index goes first, so a failure still leaves the Wehr unlisted.
         _removed.Add(id);
+        if (RemoveFailure is { } failure && RemoveFailureKeepsWehr)
+        {
+            RaiseChanged();
+            throw failure;
+        }
+
         _wehren.RemoveAll(w => w.Id == id);
         RaiseChanged();
-        if (RemoveFailure is { } failure)
+        if (RemoveFailure is { } late)
         {
-            throw failure;
+            throw late;
         }
     }
 

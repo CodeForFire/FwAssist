@@ -546,6 +546,40 @@ public class DokumenteViewModelTests
     }
 
     [Fact]
+    public void Remove_that_fails_before_unlisting_keeps_the_wehr_and_closes_the_confirm()
+    {
+        var vm = WithShare(Doc("Hinweis.pdf"));
+        _shelf.RemoveFailure = new ShareException("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.");
+        _shelf.RemoveFailureKeepsWehr = true;
+        var row = vm.Sources[0];
+        vm.RemoveCommand.Execute(row);
+
+        vm.ConfirmRemoveCommand.Execute(row);
+
+        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", vm.Status);
+        Assert.True(vm.IsError);
+        Assert.True(vm.HasWehr);
+        Assert.Single(vm.Sources);
+        Assert.False(vm.Sources[0].IsConfirming);
+    }
+
+    [Fact]
+    public void An_unexpected_failure_while_removing_is_an_error_not_a_crash()
+    {
+        var vm = WithShare(Doc("Hinweis.pdf"));
+        _shelf.RemoveFailure = new InvalidOperationException("boom");
+        _shelf.RemoveFailureKeepsWehr = true;
+        var row = vm.Sources[0];
+        vm.RemoveCommand.Execute(row);
+
+        vm.ConfirmRemoveCommand.Execute(row);
+
+        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", vm.Status);
+        Assert.True(vm.IsError);
+        Assert.False(vm.Sources[0].IsConfirming);
+    }
+
+    [Fact]
     public async Task An_unexpected_failure_while_adding_is_an_error_not_a_crash()
     {
         var vm = Create();

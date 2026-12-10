@@ -18,6 +18,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
 {
     private const string SeiteKey = DokumenteModule.HelperId + ".seite";
     private const long Megabyte = 1024 * 1024;
+    private const string DiskError = "Die Dokumente konnten nicht auf dem Telefon gespeichert werden.";
 
     private readonly IShareShelf _shelf;
     private readonly IDocumentViewer _viewer;
@@ -289,7 +290,8 @@ public sealed partial class DokumenteViewModel : ObservableObject
         }
     }
 
-    /// <summary>The second tap: deletes that Wehr's copy. A failure keeps the Wehr.</summary>
+    /// <summary>The second tap: deletes that Wehr's copy. A failure is shown; the Wehr stays listed only if it was not yet unlisted.</summary>
+    [SuppressMessage("Design", "CA1031", Justification = "The last-resort catch surfaces as Status, shown on the screen and announced.")]
     [RelayCommand(CanExecute = nameof(CanChange))]
     private void ConfirmRemove(WehrSourceRow? row)
     {
@@ -308,6 +310,11 @@ public sealed partial class DokumenteViewModel : ObservableObject
         catch (ShareException e)
         {
             error = e.Message;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // Whatever else the shelf throws, the command ends in a status, never in a crash.
+            error = DiskError;
         }
 
         if (!HasWehr)
@@ -380,7 +387,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         catch (Exception e) when (e is not OperationCanceledException)
         {
             // Whatever else the shelf throws, the command ends in a status, never in a crash.
-            Say("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", isError: true);
+            Say(DiskError, isError: true);
         }
         finally
         {
