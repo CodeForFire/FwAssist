@@ -49,6 +49,9 @@ public static class ThirdPartyLicences
         Xamarin("Kotlin Coroutines und Serialization", ["Xamarin.KotlinX.*"], "KotlinX-THIRD-PARTY-NOTICES.txt"),
         Xamarin("JSpecify", ["Xamarin.JSpecify"], "JSpecify-THIRD-PARTY-NOTICES.txt"),
         Xamarin("JetBrains Annotations", ["Xamarin.Jetbrains.Annotations"], "Jetbrains.Annotations-THIRD-PARTY-NOTICES.txt"),
+        Xamarin("Dagger", ["Xamarin.Google.Dagger"], "Dagger-THIRD-PARTY-NOTICES.txt"),
+        Xamarin("AutoValue Annotations", ["Xamarin.Google.AutoValue.Annotations"], "AutoValue-THIRD-PARTY-NOTICES.txt"),
+        Xamarin("Jakarta Inject und javax.inject", ["Xamarin.Jakarta.Inject.InjectApi", "Xamarin.JavaX.Inject"], "Inject-THIRD-PARTY-NOTICES.txt"),
 
         // The runtime comes from the Android workload's packs, not from a package in the restore graph.
         new(".NET-Laufzeit", MitAndNotices, [], [DotNetLicence, new("THIRD-PARTY-NOTICES.TXT", "DotNet-THIRD-PARTY-NOTICES.TXT")]),

@@ -17,6 +17,9 @@ its origin; git normalises the line endings to LF. Do not edit them: replace the
 | `KotlinX-THIRD-PARTY-NOTICES.txt` | NuGet packages `Xamarin.KotlinX.*` |
 | `JSpecify-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.JSpecify` |
 | `Jetbrains.Annotations-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.Jetbrains.Annotations` |
+| `Dagger-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.Google.Dagger` (through CameraX's `Camera.Camera2`) |
+| `AutoValue-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.Google.AutoValue.Annotations` (through CameraX) |
+| `Inject-THIRD-PARTY-NOTICES.txt` | NuGet packages `Xamarin.Jakarta.Inject.InjectApi` and `Xamarin.JavaX.Inject` (identical; through Dagger) |
 | `DotNet-LICENSE.TXT` | workload packs `Microsoft.NETCore.App.Runtime.Mono.android-*` and `Microsoft.Android.Runtime.*` (identical) |
 | `DotNet-THIRD-PARTY-NOTICES.TXT` | workload pack `Microsoft.NETCore.App.Runtime.Mono.android-*` |
 | `DotNetAndroid-THIRD-PARTY-NOTICES.TXT` | workload pack `Microsoft.Android.Runtime.*` |
