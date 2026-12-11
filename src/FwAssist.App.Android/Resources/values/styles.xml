@@ -9,4 +9,10 @@
     <item name="android:windowBackground">@color/app_background</item>
     <item name="android:windowSplashScreenBackground">@color/app_background</item>
   </style>
+  <!-- ScanActivity's: dark whatever the phone's setting, black behind the camera picture. -->
+  <style name="ScanTheme" parent="Theme.AppCompat.NoActionBar">
+    <item name="windowNoTitle">true</item>
+    <item name="windowActionBar">false</item>
+    <item name="android:windowBackground">@android:color/black</item>
+  </style>
 </resources>

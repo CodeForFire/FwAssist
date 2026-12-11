@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The square ScanActivity asks to hold the code in. Only a guide: the whole picture is read. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <stroke android:width="3dp" android:color="@color/scan_text" />
+    <corners android:radius="12dp" />
+</shape>

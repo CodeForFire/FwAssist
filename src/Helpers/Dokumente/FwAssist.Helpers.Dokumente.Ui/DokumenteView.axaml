@@ -137,12 +137,18 @@
           </ItemsControl>
         </StackPanel>
 
-        <!-- At the cap the field and HINZUFÜGEN give way to a hint that says how to make room. -->
+        <!-- At the cap the field and HINZUFÜGEN give way to a hint that says how to make room.
+             QR-CODE SCANNEN comes first and is the primary; typing the link is the fallback, so
+             HINZUFÜGEN is the primary only where there is no scanner. -->
         <StackPanel x:Name="AddForm" Spacing="12" IsVisible="{Binding CanAddMore}">
+          <Button x:Name="ScanButton" Classes="signal" HorizontalAlignment="Stretch" Content="QR-CODE SCANNEN"
+                  Command="{Binding ScanCommand}" IsVisible="{Binding CanScan}" />
+          <TextBlock x:Name="ScanUnavailableHint" Classes="secondary" TextWrapping="Wrap"
+                     Text="{Binding ScanUnavailableText}" IsVisible="{Binding ShowScanUnavailable}" />
           <TextBlock x:Name="LinkLabelText" Classes="overline label" Text="{Binding LinkLabel}" />
           <TextBox x:Name="LinkField" PlaceholderText="https://…/s/…" Text="{Binding LinkInput}"
                    AutomationProperties.Name="Link einer Wehr" />
-          <Button x:Name="AddWehr" Classes="signal" HorizontalAlignment="Stretch" Content="HINZUFÜGEN"
+          <Button x:Name="AddWehr" Classes.signal="{Binding !CanScan}" HorizontalAlignment="Stretch" Content="HINZUFÜGEN"
                   Command="{Binding AddWehrCommand}" />
         </StackPanel>
         <TextBlock x:Name="CapHint" Classes="secondary" TextWrapping="Wrap"
@@ -186,6 +192,18 @@
           <MultiBinding Converter="{x:Static BoolConverters.And}">
             <Binding Path="IsDokumenteSelected" />
             <Binding Path="!IsSyncing" />
+            <Binding Path="HasWehr" />
+          </MultiBinding>
+        </Button.IsVisible>
+      </Button>
+      <!-- With no Wehr there is nothing to update: the primary at the bottom is the way to the first. -->
+      <Button x:Name="EmptyScanButton" Classes="signal" HorizontalAlignment="Stretch" Content="QR-CODE SCANNEN"
+              Command="{Binding ScanCommand}">
+        <Button.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="IsDokumenteSelected" />
+            <Binding Path="!HasWehr" />
+            <Binding Path="CanScan" />
           </MultiBinding>
         </Button.IsVisible>
       </Button>
