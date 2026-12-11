@@ -16,6 +16,8 @@ internal static class DavMultistatus
 
     private const long MaxCharacters = 16 * 1024 * 1024;
 
+    private const string Unreadable = "Die Antwort des Servers ist unlesbar.";
+
     private static readonly XNamespace Dav = "DAV:";
 
     /// <summary>
@@ -47,13 +49,20 @@ internal static class DavMultistatus
         }
         catch (XmlException exception)
         {
-            throw new ShareException("Die Antwort des Servers ist unlesbar.", exception);
+            throw new ShareException(Unreadable, exception);
+        }
+
+        // Only a multistatus is a listing; any other XML, a maintenance page say, would read as an
+        // empty share and delete the copy.
+        if (document.Root?.Name != Dav + "multistatus")
+        {
+            throw new ShareException(Unreadable);
         }
 
         var entries = new List<ShareEntry>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         rejected = 0;
-        foreach (var entry in document.Descendants(Dav + "response").Select(r => ReadResponse(r, davRoot)))
+        foreach (var entry in document.Root.Elements(Dav + "response").Select(r => ReadResponse(r, davRoot)))
         {
             if (entry is null || !seen.Add(entry.Path))
             {
@@ -72,6 +81,13 @@ internal static class DavMultistatus
     {
         var href = response.Element(Dav + "href")?.Value.Trim();
         if (string.IsNullOrEmpty(href) || !TryRelativePath(href, davRoot, out var path))
+        {
+            return null;
+        }
+
+        // A status of the response itself says the resource could not be listed at all (RFC 4918,
+        // 14.24); a failed propstat only loses that property.
+        if (response.Element(Dav + "status") is { } status && !IsSuccessStatus(status.Value))
         {
             return null;
         }
@@ -109,14 +125,11 @@ internal static class DavMultistatus
         return new ShareEntry(path, name, isFolder, isFolder ? 0 : size, modified, etag);
     }
 
-    private static bool IsSuccessful(XElement propstat)
-    {
-        var status = propstat.Element(Dav + "status")?.Value;
-        if (status is null)
-        {
-            return true;
-        }
+    private static bool IsSuccessful(XElement propstat) =>
+        propstat.Element(Dav + "status")?.Value is not { } status || IsSuccessStatus(status);
 
+    private static bool IsSuccessStatus(string status)
+    {
         // "HTTP/1.1 200 OK": the second token is the code.
         var parts = status.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return parts.Length >= 2

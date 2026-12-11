@@ -221,6 +221,63 @@ public sealed class DavMultistatusTests
         Assert.Equal("a.pdf", Assert.Single(entries).Path);
     }
 
+    [Theory]
+    [InlineData("""<html xmlns="http://www.w3.org/1999/xhtml"><body>Wartung</body></html>""")]
+    [InlineData("""<d:error xmlns:d="DAV:"><d:response><d:href>/public.php/dav/files/TOKEN/a.pdf</d:href></d:response></d:error>""")]
+    public void Xml_that_is_not_a_multistatus_is_a_share_exception(string text)
+    {
+        using var xml = Xml(text);
+
+        var e = Assert.Throws<ShareException>(() => DavMultistatus.Parse(xml, Root, out _));
+
+        Assert.Equal("Die Antwort des Servers ist unlesbar.", e.Message);
+    }
+
+    [Fact]
+    public void Response_nested_below_another_element_is_not_read()
+    {
+        using var xml = Xml(Wrap($"<d:prop>{FileResponse("/public.php/dav/files/TOKEN/a.pdf")}</d:prop>{FileResponse("/public.php/dav/files/TOKEN/b.pdf")}"));
+
+        var entry = Assert.Single(DavMultistatus.Parse(xml, Root, out var rejected));
+
+        Assert.Equal("b.pdf", entry.Path);
+        Assert.Equal(0, rejected);
+    }
+
+    [Theory]
+    [InlineData("HTTP/1.1 403 Forbidden")]
+    [InlineData("HTTP/1.1 404 Not Found")]
+    [InlineData("HTTP/1.1 199 Odd")]
+    [InlineData("HTTP/1.1 300 Multiple Choices")]
+    [InlineData("garbage")]
+    public void Response_with_a_failed_status_of_its_own_is_rejected(string status)
+    {
+        using var xml = Xml(Wrap($"""
+            <d:response><d:href>/public.php/dav/files/TOKEN/</d:href><d:status>{status}</d:status></d:response>
+            {FileResponse("/public.php/dav/files/TOKEN/a.pdf")}
+            """));
+
+        var entry = Assert.Single(DavMultistatus.Parse(xml, Root, out var rejected));
+
+        Assert.Equal("a.pdf", entry.Path);
+        Assert.Equal(1, rejected);
+    }
+
+    [Theory]
+    [InlineData("HTTP/1.1 200 OK")]
+    [InlineData("HTTP/1.1 299 Fine")]
+    public void Response_with_a_successful_status_of_its_own_is_read(string status)
+    {
+        using var xml = Xml(Wrap($"""
+            <d:response><d:href>/public.php/dav/files/TOKEN/a.pdf</d:href><d:status>{status}</d:status></d:response>
+            """));
+
+        var entry = Assert.Single(DavMultistatus.Parse(xml, Root, out var rejected));
+
+        Assert.Equal("a.pdf", entry.Path);
+        Assert.Equal(0, rejected);
+    }
+
     [Fact]
     public void Properties_of_a_failed_propstat_are_ignored()
     {

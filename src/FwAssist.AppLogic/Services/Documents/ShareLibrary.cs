@@ -243,7 +243,10 @@ public sealed partial class ShareLibrary
 
         buffer.Position = 0;
         var entries = DavMultistatus.Parse(buffer, folderRoot, out var rejected);
-        if (rejected > 0)
+
+        // The listed folder names itself, even when empty. Without it the answer says nothing about
+        // the folder, and taking it as empty would delete every document of it.
+        if (rejected > 0 || !entries.Any(e => e.Path.Length == 0 && e.IsFolder))
         {
             throw new ShareException(Invalid);
         }

@@ -204,7 +204,7 @@ public sealed class ShareLibraryTests : IDisposable
     [Fact]
     public async Task More_than_a_thousand_files_is_refused()
     {
-        _handler.Respond(_ => Multistatus(Enumerable.Range(0, 1001).Select(i => DavFile($"{NewPrefix}f{i}.pdf")).ToArray()));
+        _handler.Respond(_ => Multistatus([Folder(NewPrefix), .. Enumerable.Range(0, 1001).Select(i => DavFile($"{NewPrefix}f{i}.pdf"))]));
 
         var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
 
@@ -214,7 +214,7 @@ public sealed class ShareLibraryTests : IDisposable
     [Fact]
     public async Task Exactly_a_thousand_files_is_accepted()
     {
-        _handler.Respond(_ => Multistatus(Enumerable.Range(0, 1000).Select(i => DavFile($"{NewPrefix}f{i}.pdf")).ToArray()));
+        _handler.Respond(_ => Multistatus([Folder(NewPrefix), .. Enumerable.Range(0, 1000).Select(i => DavFile($"{NewPrefix}f{i}.pdf"))]));
 
         var files = await Library().ListAsync(Link(), CancellationToken.None);
 
@@ -225,8 +225,8 @@ public sealed class ShareLibraryTests : IDisposable
     public async Task More_than_two_hundred_folders_is_refused()
     {
         _handler.Respond(r => r.RequestUri!.AbsolutePath == NewPrefix
-            ? Multistatus(Enumerable.Range(0, 201).Select(i => Folder($"{NewPrefix}d{i}/")).ToArray())
-            : Multistatus());
+            ? Multistatus([Folder(NewPrefix), .. Enumerable.Range(0, 201).Select(i => Folder($"{NewPrefix}d{i}/"))])
+            : Multistatus(Folder(r.RequestUri.AbsolutePath)));
 
         var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
 
@@ -399,6 +399,41 @@ public sealed class ShareLibraryTests : IDisposable
         Assert.Equal(1, report.Removed);
         Assert.False(System.IO.File.Exists(gone));
         Assert.Equal("Plan.pdf", Assert.Single(library.Current.Documents).Name);
+    }
+
+    // The share's folder lists itself, even when it is empty; an answer that does not describe it
+    // is not a listing, and committing it would delete every document.
+    [Theory]
+    [InlineData("<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\"></d:multistatus>")]
+    [InlineData("<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\"><d:response><d:href>/public.php/dav/files/AbCdEf123456789/</d:href><d:propstat><d:prop><d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>")]
+    [InlineData("<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\"><d:response><d:href>/public.php/dav/files/AbCdEf123456789/</d:href><d:status>HTTP/1.1 403 Forbidden</d:status></d:response></d:multistatus>")]
+    [InlineData("<html xmlns=\"http://www.w3.org/1999/xhtml\"><body>Wartung</body></html>")]
+    public async Task Answer_that_does_not_list_the_folder_keeps_the_old_documents(string answer)
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        var before = library.Current;
+        var filesBefore = RootFiles();
+        _handler.Respond(_ => new HttpResponseMessage((HttpStatusCode)207) { Content = new StringContent(answer, Encoding.UTF8, "application/xml") });
+
+        await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
+
+        AssertSameIndex(before, library.Current);
+        AssertSameIndex(before, Library().Current);
+        Assert.Equal(filesBefore, RootFiles());
+    }
+
+    [Fact]
+    public async Task Empty_share_that_lists_itself_is_an_empty_copy()
+    {
+        Serve();
+
+        var report = await Library().SyncAsync(Link());
+
+        Assert.Equal(0, report.Downloaded);
+        Assert.Empty(Assert.IsType<ShareIndex>(Library().Current).Documents);
     }
 
     [Fact]
