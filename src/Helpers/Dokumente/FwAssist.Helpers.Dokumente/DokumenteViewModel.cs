@@ -27,6 +27,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
     // Set once the scanner said it cannot run here; kept for the process, like the shelf's view model.
     private bool _scanUnavailable;
+    private string _scanUnavailableText = string.Empty;
 
     // The scanner is showing; a second tap must not open another.
     private bool _isScanning;
@@ -251,7 +252,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         }
     }
 
-    private bool CanSync => !IsSyncing && HasWehr;
+    private bool CanSync => !IsSyncing && !_isScanning && HasWehr;
 
     /// <summary>Updates every Wehr; one that fails keeps its copy and is named in the status.</summary>
     [RelayCommand(CanExecute = nameof(CanSync))]
@@ -268,7 +269,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
     [RelayCommand]
     private void CancelSync() => _syncCancel?.Cancel();
 
-    private bool CanAdd => !IsSyncing;
+    private bool CanAdd => !IsSyncing && !_isScanning;
 
     /// <summary>A scanner was supplied, it has not said it cannot run here, and another Wehr fits.</summary>
     public bool CanScan => _qrScanner is not null && !_scanUnavailable && CanAddMore;
@@ -276,8 +277,8 @@ public sealed partial class DokumenteViewModel : ObservableObject
     /// <summary>A scanner was supplied but cannot run here: the hint takes the button's place.</summary>
     public bool ShowScanUnavailable => _qrScanner is not null && _scanUnavailable && CanAddMore;
 
-    /// <summary>Why there is no scan button, and what to do instead.</summary>
-    public static string ScanUnavailableText => "Der QR-Scanner braucht die Google-Play-Dienste. Den Link bitte von Hand eintragen.";
+    /// <summary>Why there is no scan button, and what to do instead: the scanner's own German message.</summary>
+    public string ScanUnavailableText => _scanUnavailableText;
 
     private bool CanScanNow => CanScan && !IsSyncing && !_isScanning;
 
@@ -288,7 +289,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
     {
         string? text;
         _isScanning = true;
-        ScanCommand.NotifyCanExecuteChanged();
+        NotifyScanningChanged();
         try
         {
             text = await _qrScanner!.ScanAsync();
@@ -297,11 +298,19 @@ public sealed partial class DokumenteViewModel : ObservableObject
         {
             text = null;
         }
-        catch (QrScannerUnavailableException)
+        catch (QrScannerUnavailableException ex) when (ex.PermissionRefused)
+        {
+            // The member may change their mind: the button stays, and the message is a status.
+            Say(ex.Message, isError: true);
+            text = null;
+        }
+        catch (QrScannerUnavailableException ex)
         {
             _scanUnavailable = true;
+            _scanUnavailableText = ex.Message;
             OnPropertyChanged(nameof(CanScan));
             OnPropertyChanged(nameof(ShowScanUnavailable));
+            OnPropertyChanged(nameof(ScanUnavailableText));
             text = null;
         }
         catch (Exception)
@@ -313,13 +322,21 @@ public sealed partial class DokumenteViewModel : ObservableObject
         finally
         {
             _isScanning = false;
-            ScanCommand.NotifyCanExecuteChanged();
+            NotifyScanningChanged();
         }
 
         if (text is not null)
         {
             await AddFrom(text);
         }
+    }
+
+    // An update or a typed add must not start while the scanner is open.
+    private void NotifyScanningChanged()
+    {
+        ScanCommand.NotifyCanExecuteChanged();
+        SyncCommand.NotifyCanExecuteChanged();
+        AddWehrCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Takes the link from the field and adds that Wehr; the shelf refuses one already there and a sixth.</summary>

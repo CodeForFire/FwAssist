@@ -13,6 +13,7 @@ public static class ThirdPartyLicences
 
     private const string Mit = "MIT License";
     private const string MitAndNotices = "MIT License, enthaltene Bibliotheken unter ihren eigenen Lizenzen";
+    private const string Apache = "Apache License 2.0";
     private const string ApacheAndMit = "Apache License 2.0, die Bindungen von Microsoft unter der MIT License";
 
     private static readonly LicenceDocument XamarinLicence = new("LICENSE.md", "Xamarin-LICENSE.md", "LICENSE.md");
@@ -37,6 +38,7 @@ public static class ThirdPartyLicences
             Mit,
             ["CommunityToolkit.Mvvm"],
             [new("License.md", "CommunityToolkit.Mvvm-License.md", "License.md"), new("ThirdPartyNotices.txt", "CommunityToolkit.Mvvm-ThirdPartyNotices.txt", "ThirdPartyNotices.txt")]),
+        new("ZXing.Net", Apache, ["ZXing.Net"], [new("COPYING", "ZXing.Net-LICENSE.txt")]),
         new(
             "SkiaSharp und HarfBuzzSharp, mit Skia, HarfBuzz und weiteren Bibliotheken",
             MitAndNotices,
