@@ -12,7 +12,8 @@ its origin; git normalises the line endings to LF. Do not edit them: replace the
 | `SkiaSharp-LICENSE.txt` | NuGet packages `SkiaSharp`, `HarfBuzzSharp` and their `NativeAssets` (identical) |
 | `SkiaSharp-THIRD-PARTY-NOTICES.txt` | NuGet packages `SkiaSharp.NativeAssets.Android` and `HarfBuzzSharp.NativeAssets.Android` (identical) |
 | `Xamarin-LICENSE.md` | every `Xamarin.*` NuGet package (identical) |
-| `AndroidX-THIRD-PARTY-NOTICES.txt` | NuGet packages `Xamarin.AndroidX.*` and `Xamarin.Google.Guava.ListenableFuture` |
+| `AndroidX-THIRD-PARTY-NOTICES.txt` | NuGet packages `Xamarin.AndroidX.*` (except `Camera.Core`) and `Xamarin.Google.Guava.ListenableFuture` |
+| `CameraX.Core-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.AndroidX.Camera.Core`: the AndroidX notices plus a BSD-3-Clause section, whose two quotation marks are U+FFFD in the package's own file and are kept that way |
 | `Kotlin.StdLib-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.Kotlin.StdLib` |
 | `KotlinX-THIRD-PARTY-NOTICES.txt` | NuGet packages `Xamarin.KotlinX.*` |
 | `JSpecify-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.JSpecify` |

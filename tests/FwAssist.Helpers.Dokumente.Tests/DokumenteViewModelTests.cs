@@ -971,6 +971,78 @@ public class DokumenteViewModelTests
     }
 
     [Fact]
+    public async Task While_the_scanner_is_open_nothing_else_can_start_and_afterwards_everything_can()
+    {
+        _shelf.Put(Wehr("a", "FF Musterstadt", null, Doc("Plan.pdf")));
+        var scanner = new FakeQrScanner { Open = new TaskCompletionSource<string?>() };
+        var vm = CreateScanning(scanner);
+        var changed = new List<string>();
+        vm.ScanCommand.CanExecuteChanged += (_, _) => changed.Add("scan");
+        vm.SyncCommand.CanExecuteChanged += (_, _) => changed.Add("sync");
+        vm.AddWehrCommand.CanExecuteChanged += (_, _) => changed.Add("add");
+
+        var scan = vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Contains("sync", changed);
+        Assert.Contains("add", changed);
+        Assert.Contains("scan", changed);
+        Assert.False(vm.SyncCommand.CanExecute(null));
+        Assert.False(vm.AddWehrCommand.CanExecute(null));
+
+        changed.Clear();
+        scanner.Open.SetResult(null);
+        await scan;
+
+        Assert.Contains("sync", changed);
+        Assert.Contains("add", changed);
+        Assert.Contains("scan", changed);
+        Assert.True(vm.SyncCommand.CanExecute(null));
+        Assert.True(vm.AddWehrCommand.CanExecute(null));
+        Assert.True(vm.ScanCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task An_unavailable_scanner_tells_the_view_about_the_button_the_hint_and_its_text()
+    {
+        const string why = "Der QR-Scanner kann die Kamera nicht öffnen. Den Link bitte von Hand eintragen.";
+        var vm = CreateScanning(new FakeQrScanner { Failure = new QrScannerUnavailableException(why) });
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Contains(nameof(DokumenteViewModel.CanScan), changed);
+        Assert.Contains(nameof(DokumenteViewModel.ShowScanUnavailable), changed);
+        Assert.Contains(nameof(DokumenteViewModel.ScanUnavailableText), changed);
+        Assert.Contains(why, _reader.SaidAtOnce);
+    }
+
+    [Fact]
+    public void The_fifth_wehr_takes_the_scan_button_away_and_tells_the_view()
+    {
+        for (var i = 1; i <= 4; i++)
+        {
+            _shelf.Put(Wehr("w" + i, "FF Wehr " + i));
+        }
+
+        var vm = CreateScanning(new FakeQrScanner());
+        Assert.True(vm.CanScan);
+        Assert.True(vm.ScanCommand.CanExecute(null));
+        var changed = new List<string?>();
+        var commandChanged = 0;
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        vm.ScanCommand.CanExecuteChanged += (_, _) => commandChanged++;
+
+        _shelf.Put(Wehr("w5", "FF Wehr 5"));
+
+        Assert.False(vm.CanScan);
+        Assert.False(vm.ScanCommand.CanExecute(null));
+        Assert.Contains(nameof(DokumenteViewModel.CanScan), changed);
+        Assert.Contains(nameof(DokumenteViewModel.ShowScanUnavailable), changed);
+        Assert.True(commandChanged > 0);
+    }
+
+    [Fact]
     public async Task Failing_scanner_is_an_error_not_a_crash()
     {
         var vm = CreateScanning(new FakeQrScanner { Failure = new InvalidOperationException("boom") });

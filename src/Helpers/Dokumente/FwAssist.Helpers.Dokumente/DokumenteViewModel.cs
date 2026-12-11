@@ -343,10 +343,10 @@ public sealed partial class DokumenteViewModel : ObservableObject
         }
     }
 
-    // An update or a typed add must not start while the scanner is open.
+    // An update or a typed add must not start while the scanner is open. ScanCommand needs no call
+    // here: as an AsyncRelayCommand it already says so itself when it starts and when it ends.
     private void NotifyScanningChanged()
     {
-        ScanCommand.NotifyCanExecuteChanged();
         SyncCommand.NotifyCanExecuteChanged();
         AddWehrCommand.NotifyCanExecuteChanged();
     }
