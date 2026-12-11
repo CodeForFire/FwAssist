@@ -1,1 +1,0 @@
-Hydrantenkarte: the banner leads to the Kartenpakete or to Android's settings when a Kartenpaket, the Standort permission or location itself is missing, the Richtungspfeil warns when only the approximate Standort is granted, the card and the list of the nearest scroll and no longer open together, and a hydrant on the map is a 48 dp target (#129).

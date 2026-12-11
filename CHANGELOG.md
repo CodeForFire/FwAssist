@@ -16,6 +16,40 @@ cut — see [CONTRIBUTING.md](CONTRIBUTING.md). For the commits themselves, see 
 
 <!-- towncrier release notes start -->
 
+## [0.4.0] - 2026-12-11
+
+A release for the phone in a gloved hand, outdoors and under stress. The app has a light theme, follows Android's font size and "Animationen entfernen", gives TalkBack what changes on screen, keeps to a column on a tablet, and never lets the soft keyboard cover the field being typed into. A running Stoppuhr survives Android killing the app and keeps the screen on, its Vorgabe is locked until the time is back at 00:00, and it calls the Zeitansagen in seconds. Destructive actions ask first or offer RÜCKGÄNGIG. The Hydrantenkarte opens on the phone's own position when no Einsatzstelle is set and says what is missing when a Kartenpaket or the Standort is. Strahlenschutz trades its ABSTAND and ABSPERRUNG Rechner for two reference tabs after FwDV 500.
+
+### Added
+
+- [#154](https://github.com/CodeForFire/FwAssist/pull/154) - TalkBack now reads out results, input errors, status messages and the Stoppuhr's Zeitmarken as they change, reads a page before the buttons under it, and reads a tile on the overview together with its summary (#129).
+- [#168](https://github.com/CodeForFire/FwAssist/pull/168) - The app has a light theme: DARSTELLUNG in Einstellungen offers SYSTEM, HELL and DUNKEL, and SYSTEM, the default, follows the phone's light or dark setting (#167).
+- [#183](https://github.com/CodeForFire/FwAssist/pull/183) - Without an Einsatzstelle, the Hydrantenkarte now opens on the phone's own position once the location permission is granted, without asking for it or saying anything when no position comes (#180).
+
+### Changed
+
+- [#149](https://github.com/CodeForFire/FwAssist/pull/149) - The Kennzeichnungen search now looks only in the chosen tab: the Gefahrnummer is read on WARNTAFEL, ADR Tabelle A is searched on UN-NUMMER, and the group note stays visible during a search (#148).
+- [#150](https://github.com/CodeForFire/FwAssist/pull/150) - Strahlenschutz replaces the ABSTAND and ABSPERRUNG Rechner with two reference tabs, EINSATZ and STRAHLUNG, after FwDV 500 (2022) and the Bundesamt für Strahlenschutz, and lists the Versandstück-Kategorien below the TKZ-Rechner (#113).
+- [#153](https://github.com/CodeForFire/FwAssist/pull/153) - The text now follows the font size set for the whole phone in Android, on top of SCHRIFTGRÖSSE, and a button grows with its label instead of cutting it off (#129).
+- [#155](https://github.com/CodeForFire/FwAssist/pull/155) - Einstellungen: arrows move a helper up and down in REIHENFOLGE IN DER ÜBERSICHT without dragging, a tap anywhere on a row switches its launcher icon, a failed Kartenpaket action is framed with a warning sign, and LISTE LADEN shows that it is loading (#129).
+- [#156](https://github.com/CodeForFire/FwAssist/pull/156) - Hydrantenkarte: the banner leads to the Kartenpakete or to Android's settings when a Kartenpaket, the Standort permission or location itself is missing, the Richtungspfeil warns when only the approximate Standort is granted, the card and the list of the nearest scroll and no longer open together, and a hydrant on the map is a 48 dp target (#129).
+- [#157](https://github.com/CodeForFire/FwAssist/pull/157) - A running Stoppuhr is still running, and a stopped time still shown, after Android killed the app, and the screen stays on while the Richtungspfeil is open or the Stoppuhr runs (#129).
+- [#158](https://github.com/CodeForFire/FwAssist/pull/158) - ESt LÖSCHEN asks WIRKLICH LÖSCHEN or BEHALTEN before the Einsatzstelle is gone, and ZURÜCKSETZEN in Sandsack, Schaummittel, Strahlenschutz, the Stoppuhr and the helper order offers RÜCKGÄNGIG (#129).
+- [#159](https://github.com/CodeForFire/FwAssist/pull/159) - Field labels and section titles are set at 12 instead of 11, a field's error at 13 and the map's attribution at 11, and no text shrinks below 11 at SCHRIFTGRÖSSE KLEIN (#129).
+- [#163](https://github.com/CodeForFire/FwAssist/pull/163) - On a tablet or a phone held sideways every page keeps to a 640 dp column in the middle instead of stretching across the screen; the Hydrantenkarte still uses all of it (#129).
+- [#164](https://github.com/CodeForFire/FwAssist/pull/164) - The drawings in RTH-Landeplatz and Dekon-Platz grow with SCHRIFTGRÖSSE and Android's font size, and scroll sideways once they are wider than the page (#129).
+- [#165](https://github.com/CodeForFire/FwAssist/pull/165) - With Android's "Animationen entfernen" switched on, buttons, fields, switches and scroll bars no longer fade or slide (#129).
+- [#177](https://github.com/CodeForFire/FwAssist/pull/177) - The Stoppuhr shows the Zeitansagen of a Leistungsprüfung in seconds, as they are called out: `60 s – Zeitansage` instead of `01:00 – Zeitansage` (#174).
+
+### Fixed
+
+- [#151](https://github.com/CodeForFire/FwAssist/pull/151) - Field and button borders, placeholder text and the label of the red primary buttons now have enough contrast to be read in daylight (#129).
+- [#161](https://github.com/CodeForFire/FwAssist/pull/161) - The overview stays where it was scrolled to when a helper, the Einstellungen or the Info page is closed (#152).
+- [#162](https://github.com/CodeForFire/FwAssist/pull/162) - The soft keyboard no longer covers the field being typed into or the end of the page, and the app starts on its own dark background instead of a grey splash (#129).
+- [#176](https://github.com/CodeForFire/FwAssist/pull/176) - The page fills the screen again when the app returns after Home was pressed with the soft keyboard open (#175).
+- [#184](https://github.com/CodeForFire/FwAssist/pull/184) - The Stoppuhr's Vorgabe and own times can only be changed at 00:00, after STOPP and ZURÜCKSETZEN, and the page says so, so a stray tap can no longer change which marks ring during a run (#179).
+
+
 ## [0.3.0] - 2026-11-30
 
 Three new helpers and a Hydrantenkarte that reads better at the Einsatzstelle. Kennzeichnungen reads Warntafeln, Gefahrzettel, GHS-Piktogramme, Rohrleitungen, Gasflaschen and UN-Nummern offline; Strahlenschutz and Sandsack give Richtwerte and show how they are calculated; the Stoppuhr knows the Zeitansagen and Höchstzeit of the Bavarian Leistungsprüfung. The Hydrantenkarte colours every water point by its source, marks the chosen one with a blue Hydrantenschild and has a compass. The Übersicht groups the helpers, helpers with several pages share tabs under the title bar, the text size can be chosen, and the about page carries every licence text. The Android package is now `de.codeforfire.fwassist`: an install of 0.3.0-alpha.2 or older is a different app and has to be uninstalled once.
@@ -125,7 +159,8 @@ The first full release of FwAssist: one Android app with a Stoppuhr, a Buchstabi
 - [#11](https://github.com/CodeForFire/helfer/pull/11) - The Funkalphabet keeps the chosen spelling table when Android kills the app in the background (#10).
 
 
-[Unreleased]: https://github.com/CodeForFire/FwAssist/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/CodeForFire/FwAssist/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/CodeForFire/FwAssist/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/CodeForFire/FwAssist/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/CodeForFire/FwAssist/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/CodeForFire/FwAssist/compare/v0.1.0...v0.2.0

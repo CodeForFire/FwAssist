@@ -1,1 +1,0 @@
-TalkBack now reads out results, input errors, status messages and the Stoppuhr's Zeitmarken as they change, reads a page before the buttons under it, and reads a tile on the overview together with its summary (#129).
