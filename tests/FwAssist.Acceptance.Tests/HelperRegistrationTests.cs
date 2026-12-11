@@ -84,7 +84,7 @@ public class HelperRegistrationTests
     [AvaloniaFact]
     public void Every_helper_page_has_a_registered_view()
     {
-        var services = new HelperServices(new FakeTimeProvider(), new ManualTicker());
+        var services = new HelperServices(new FakeTimeProvider(), new ManualTicker(), Documents: new FakeShareShelf(), DocumentViewer: new FakeDocumentViewer());
 
         foreach (var module in CompositionRoot.Modules)
         {

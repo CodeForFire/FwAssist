@@ -5,6 +5,7 @@ using Avalonia.Android;
 using FwAssist.App.Android.Services;
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
+using FwAssist.AppLogic.Services.Documents;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
@@ -19,8 +20,17 @@ namespace FwAssist.App.Android;
 [Register("de/codeforfire/fwassist/MainActivity")]
 public class MainActivity : AvaloniaMainActivity
 {
-    // One client for the app's life, as HttpClient is meant to be used: only the Kartenpakete use it.
+    // One client for the app's life, as HttpClient is meant to be used, for the Kartenpakete.
     private static readonly HttpClient Http = new();
+
+    // The Dokumente come from a server the app does not know, so they get their own client that
+    // follows no redirect: a 3xx reaches ShareLibrary as a status and ends the sync. It is .NET's
+    // own SocketsHttpHandler, because Android's handler (HttpURLConnection) refuses WebDAV's
+    // PROPFIND; its TLS is validated through Android's trust store, https is enforced by
+    // NextcloudShareLink rather than by the cleartext flag, and Android's system proxy is not used.
+    // A server that never answers the connection gives up after 20 s; ShareLibrary's own idle
+    // timeout catches one that connects and then stalls.
+    private static readonly HttpClient DocumentsHttp = new(new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(20) });
 
     // Per process, not per Activity: Android recreates the Activity for a configuration change it
     // does not handle (locale, font scale, split screen), and a running Stoppuhr must survive that.
@@ -63,7 +73,9 @@ public class MainActivity : AvaloniaMainActivity
                 new AndroidHelperSettings(context, AndroidHelperSettings.DeviceOnly),
                 _screenReader,
                 new AndroidSystemSettings(context),
-                Awake: _awake),
+                Awake: _awake,
+                Documents: new ShareShelf(DocumentsHttp, Path.Join(files, "documents"), time),
+                DocumentViewer: new AndroidDocumentViewer(context)),
             new AndroidLauncherIcons(context),
             new AndroidExternalLinks(context),
             AppVersionText.Of(typeof(MainActivity).Assembly));
