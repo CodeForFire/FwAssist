@@ -44,6 +44,9 @@ public static class ThirdPartyLicences
             MitAndNotices,
             ["SkiaSharp", "SkiaSharp.*", "HarfBuzzSharp", "HarfBuzzSharp.*"],
             [SkiaSharpLicence, new("THIRD-PARTY-NOTICES.txt", "SkiaSharp-THIRD-PARTY-NOTICES.txt", "THIRD-PARTY-NOTICES.txt")]),
+
+        // Before the AndroidX entry, whose prefix also covers it: CameraX Core's notices add a BSD-3-Clause section.
+        Xamarin("CameraX Core", ["Xamarin.AndroidX.Camera.Core"], "CameraX.Core-THIRD-PARTY-NOTICES.txt"),
         Xamarin("AndroidX und Guava ListenableFuture", ["Xamarin.AndroidX.*", "Xamarin.Google.Guava.ListenableFuture"], "AndroidX-THIRD-PARTY-NOTICES.txt"),
         Xamarin("Kotlin Standard Library", ["Xamarin.Kotlin.StdLib"], "Kotlin.StdLib-THIRD-PARTY-NOTICES.txt"),
         Xamarin("Kotlin Coroutines und Serialization", ["Xamarin.KotlinX.*"], "KotlinX-THIRD-PARTY-NOTICES.txt"),
