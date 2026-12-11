@@ -247,6 +247,46 @@ public class DemoFlowRenderTests
         phone.Capture("24-stoppuhr-leistungspruefung.png");
     }
 
+    // A mis-tap with gloves while it ran changed the marks being followed (#179).
+    [AvaloniaFact]
+    public void The_vorgabe_is_locked_until_the_stoppuhr_is_back_at_zero()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(StoppuhrModule.HelperId);
+        var vm = Assert.IsType<StoppuhrViewModel>(phone.Shell.Current);
+        vm.Vorgaben.Single(o => o.Id == EigeneZeiten.Id).IsSelected = true;
+        vm.Hoechstzeit = "3:00";
+        vm.Marken = "1:30 Wasser am Verteiler";
+        vm.StartStopCommand.Execute(null);
+        phone.Time.Advance(TimeSpan.FromSeconds(42));
+        phone.Ticker.Tick();
+        PhoneRender.Settle();
+        phone.Capture("stoppuhr-vorgabe-gesperrt.png");
+
+        var options = phone.Window.GetVisualDescendants().OfType<RadioButton>().Where(b => b.GroupName == "Vorgabe").ToList();
+        Assert.Equal(vm.Vorgaben.Count, options.Count);
+        Assert.True(options.Single(b => Equals(b.Content, "EIGENE")).IsChecked);
+        AssertLocked(true, "while running");
+
+        vm.StartStopCommand.Execute(null);
+        PhoneRender.Settle();
+        AssertLocked(true, "after STOPP");
+
+        vm.ResetCommand.Execute(null);
+        PhoneRender.Settle();
+        AssertLocked(false, "after ZURÜCKSETZEN");
+
+        void AssertLocked(bool locked, string when)
+        {
+            Assert.All(options, b => Assert.True(b.IsEffectivelyEnabled != locked, $"{b.Content} {when}"));
+            Assert.Equal(locked, ((TextBox)Named(phone, "Hoechstzeit")).IsReadOnly);
+            Assert.Equal(locked, ((TextBox)Named(phone, "Zeitmarken")).IsReadOnly);
+            var hint = (TextBlock)Named(phone, "VorgabeGesperrt");
+            Assert.Equal(locked, hint.IsEffectivelyVisible);
+            Assert.Equal(StoppuhrViewModel.GesperrtText, hint.Text);
+        }
+    }
+
     // A mark passed while the screen was off rang only when it woke (#129).
     [AvaloniaFact]
     public void A_running_stoppuhr_holds_the_screen_and_a_time_from_the_phone_s_clock_says_so()
