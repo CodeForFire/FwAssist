@@ -288,12 +288,17 @@ public sealed partial class DokumenteViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanScanNow))]
     private async Task Scan()
     {
+        if (_qrScanner is not { } scanner)
+        {
+            return;
+        }
+
         string? text;
         _isScanning = true;
         NotifyScanningChanged();
         try
         {
-            text = await _qrScanner!.ScanAsync();
+            text = await scanner.ScanAsync();
         }
         catch (OperationCanceledException)
         {
@@ -312,6 +317,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
             OnPropertyChanged(nameof(CanScan));
             OnPropertyChanged(nameof(ShowScanUnavailable));
             OnPropertyChanged(nameof(ScanUnavailableText));
+            Say(ex.Message, isError: true);
             text = null;
         }
         catch (Exception)

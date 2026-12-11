@@ -22,11 +22,11 @@ public sealed class QrScannerUnavailableException : Exception
         PermissionRefused = permissionRefused;
     }
 
-    /// <summary>True when the camera permission was refused rather than the camera being unusable.</summary>
-    public bool PermissionRefused { get; }
-
     public QrScannerUnavailableException(string message, Exception innerException)
         : base(message, innerException)
     {
     }
+
+    /// <summary>True when the camera permission was refused rather than the camera being unusable.</summary>
+    public bool PermissionRefused { get; }
 }

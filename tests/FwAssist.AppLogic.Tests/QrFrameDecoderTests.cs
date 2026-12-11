@@ -100,6 +100,14 @@ public class QrFrameDecoderTests
         Assert.Throws<ArgumentException>(() => QrFrameDecoder.TryDecode(pixels, 100, 100, 99, out _));
     }
 
+    [Fact]
+    public void A_frame_too_large_to_hold_is_refused()
+    {
+        var pixels = new byte[16];
+
+        Assert.Throws<ArgumentException>(() => QrFrameDecoder.TryDecode(pixels, 1, 1_500_000_000, 100_000, out _));
+    }
+
     private static (byte[] Pixels, int Width, int Height) Frame(string content, int size)
     {
         var writer = new QRCodeWriter();

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 
 using ZXing;
@@ -39,11 +40,17 @@ public static class QrFrameDecoder
         }
 
         // ZXing takes a full-stride array; the last row of a camera plane may stop short of the stride.
-        var plane = new byte[checked(rowStride * height)];
-        luminance[..(int)needed].CopyTo(plane);
+        // It never checks the array's length, so a rented one, longer than needed, is fine.
+        var planeSize = (long)rowStride * height;
+        if (planeSize > Array.MaxLength)
+        {
+            throw new ArgumentException("The frame is too large.", nameof(height));
+        }
 
+        var plane = ArrayPool<byte>.Shared.Rent((int)planeSize);
         try
         {
+            luminance[..(int)needed].CopyTo(plane);
             var source = new PlanarYUVLuminanceSource(plane, rowStride, height, 0, 0, width, height, false);
             var bitmap = new BinaryBitmap(new HybridBinarizer(source));
             var result = new QRCodeReader().decode(bitmap, Hints);
@@ -58,6 +65,10 @@ public static class QrFrameDecoder
         catch (Exception)
         {
             return false;
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(plane);
         }
     }
 }
