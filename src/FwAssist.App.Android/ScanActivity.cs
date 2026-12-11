@@ -30,8 +30,26 @@ public sealed class ScanActivity : AppCompatActivity
     /// <summary>The intent extra that carries the code's text with <see cref="Result.Ok"/>.</summary>
     public const string ExtraText = "de.codeforfire.fwassist.scan.TEXT";
 
-    /// <summary>The result when no camera can be opened: none on the device, or binding it failed.</summary>
+    /// <summary>The result when the device has no camera at all: scanning cannot work here.</summary>
     public const Result ResultNoCamera = Result.FirstUser;
+
+    /// <summary>
+    /// The result when the camera is there but would not open this time: held by another app, too many
+    /// open, switched off by a policy, or failed. The next try may work.
+    /// </summary>
+    public const Result ResultCameraFailed = Result.FirstUser + 1;
+
+    // The camera errors that end this try; CameraX recovers from the others by itself.
+    private static readonly int[] FailingErrors =
+    [
+        CameraState.ErrorCameraInUse,
+        CameraState.ErrorMaxCamerasInUse,
+        CameraState.ErrorCameraDisabled,
+        CameraState.ErrorCameraFatalError,
+        CameraState.ErrorDoNotDisturbModeEnabled,
+        CameraState.ErrorStreamConfig,
+        CameraState.ErrorCameraRemoved,
+    ];
 
     // Big enough to read a laminated code at arm's length, small enough to decode several times a second.
     private static readonly Size AnalysisSize = new(1280, 720);
@@ -40,6 +58,8 @@ public sealed class ScanActivity : AppCompatActivity
     private IExecutorService? _analysis;
     private IExecutor? _main;
     private ProcessCameraProvider? _provider;
+    private Preview? _previewUseCase;
+    private ImageAnalysis? _analysisUseCase;
     private TexturePreview? _preview;
 
     public ScanActivity()
@@ -65,15 +85,11 @@ public sealed class ScanActivity : AppCompatActivity
         FindViewById(Resource.Id.scan_back)?.SetOnClickListener(new Click(Finish));
         FindViewById(Resource.Id.scan_cancel)?.SetOnClickListener(new Click(Finish));
 
-        if (FindViewById<TextureView>(Resource.Id.scan_preview) is not { } texture)
+        if (FindViewById<TextureView>(Resource.Id.scan_preview) is not { } texture
+            || ContextCompat.GetMainExecutor(this) is not { } main
+            || ProcessCameraProvider.GetInstance(this) is not { } future)
         {
-            FinishNoCamera();
-            return;
-        }
-
-        if (ContextCompat.GetMainExecutor(this) is not { } main || ProcessCameraProvider.GetInstance(this) is not { } future)
-        {
-            FinishNoCamera();
+            FinishWith(ResultCameraFailed);
             return;
         }
 
@@ -85,8 +101,18 @@ public sealed class ScanActivity : AppCompatActivity
 
     protected override void OnDestroy()
     {
-        // The lifecycle unbinds the use cases on its own; this also stops a frame still queued.
-        _provider?.UnbindAll();
+        // The lifecycle already detached the camera at ON_STOP. Unbind only this screen's own use cases:
+        // UnbindAll would also take the camera from a scanner opened right after this one. Shutdown is
+        // what drops a frame still queued for the analyzer.
+        if (_provider is { } provider && _previewUseCase is { } preview && _analysisUseCase is { } analysis)
+        {
+            provider.Unbind(preview, analysis);
+        }
+
+        _previewUseCase?.Dispose();
+        _previewUseCase = null;
+        _analysisUseCase?.Dispose();
+        _analysisUseCase = null;
         _analysis?.Shutdown();
         _analysis?.Dispose();
         _analysis = null;
@@ -97,7 +123,7 @@ public sealed class ScanActivity : AppCompatActivity
     private void Found(string text) =>
         RunOnUiThread(() =>
         {
-            if (IsFinishing)
+            if (IsFinishing || IsDestroyed)
             {
                 return;
             }
@@ -108,13 +134,28 @@ public sealed class ScanActivity : AppCompatActivity
             Finish();
         });
 
-    private void FinishNoCamera()
+    private void FinishWith(Result result)
     {
-        SetResult(ResultNoCamera);
+        if (IsFinishing || IsDestroyed)
+        {
+            return;
+        }
+
+        SetResult(result);
         Finish();
     }
 
-    [SuppressMessage("Design", "CA1031", Justification = "A camera that is missing, busy or refuses the use cases ends the screen with ResultNoCamera, which the Dokumente helper shows as its German message.")]
+    // The camera's state while it runs: an error that ends this try closes the screen with its result
+    // instead of leaving a black picture, such as a camera another app holds.
+    private void OnCameraState(CameraState? state)
+    {
+        if (state?.Error is { } error && FailingErrors.Contains(error.Code))
+        {
+            FinishWith(ResultCameraFailed);
+        }
+    }
+
+    [SuppressMessage("Design", "CA1031", Justification = "A camera that is busy or refuses the use cases ends the screen with ResultCameraFailed, which the Dokumente helper shows as its German message and lets the member try again.")]
     private void Bind(Google.Common.Util.Concurrent.IListenableFuture future)
     {
         if (IsFinishing || IsDestroyed || _preview is not { } preview || _analysis is not { } analysis || _main is not { } main)
@@ -124,10 +165,15 @@ public sealed class ScanActivity : AppCompatActivity
 
         try
         {
-            var provider = future.Get().JavaCast<ProcessCameraProvider>();
-            if (provider is null || Camera(provider) is not { } camera)
+            if (future.Get().JavaCast<ProcessCameraProvider>() is not { } provider)
             {
-                FinishNoCamera();
+                FinishWith(ResultCameraFailed);
+                return;
+            }
+
+            if (Camera(provider) is not { } camera)
+            {
+                FinishWith(ResultNoCamera);
                 return;
             }
 
@@ -136,28 +182,30 @@ public sealed class ScanActivity : AppCompatActivity
             using var previewBuilder = new Preview.Builder();
             using var analysisBuilder = new ImageAnalysis.Builder();
             using var resolution = resolutionBuilder.SetResolutionStrategy(strategy)?.Build();
-            using var previewUseCase = previewBuilder.Build();
-            using var analysisUseCase = analysisBuilder
+            var previewUseCase = previewBuilder.Build();
+            var analysisUseCase = analysisBuilder
                 .SetBackpressureStrategy(ImageAnalysis.StrategyKeepOnlyLatest)?
                 .SetOutputImageFormat(ImageAnalysis.OutputImageFormatYuv420888)?
                 .SetResolutionSelector(resolution)?
                 .Build();
+            _previewUseCase = previewUseCase;
+            _analysisUseCase = analysisUseCase;
             if (resolution is null || previewUseCase is null || analysisUseCase is null)
             {
-                FinishNoCamera();
+                FinishWith(ResultCameraFailed);
                 return;
             }
 
             previewUseCase.SetSurfaceProvider(main, preview);
             analysisUseCase.SetAnalyzer(analysis, _analyzer);
 
-            provider.UnbindAll();
-            provider.BindToLifecycle(this, camera, previewUseCase, analysisUseCase);
             _provider = provider;
+            using var bound = provider.BindToLifecycle(this, camera, previewUseCase, analysisUseCase);
+            bound?.CameraInfo?.CameraState?.Observe(this, new StateObserver(OnCameraState));
         }
         catch (Exception)
         {
-            FinishNoCamera();
+            FinishWith(ResultCameraFailed);
         }
     }
 
@@ -190,6 +238,7 @@ public sealed class ScanActivity : AppCompatActivity
                 return;
             }
 
+            // Close hands the frame back to CameraX; the using only frees this side's JNI reference.
             using (image)
             {
                 try
@@ -330,7 +379,9 @@ public sealed class ScanActivity : AppCompatActivity
             {
                 _surfaceInUse = false;
                 surface.Release();
-                if (!_view.IsAvailable)
+
+                // The view has let go of this texture (OnSurfaceTextureDestroyed said not to release it yet).
+                if (_view.SurfaceTexture is not { } current || !current.Equals(texture))
                 {
                     texture.Release();
                 }
@@ -382,6 +433,8 @@ public sealed class ScanActivity : AppCompatActivity
     {
         private readonly int _topPadding = top.PaddingTop;
         private readonly int _bottomPadding = bottom.PaddingBottom;
+        private readonly (int Left, int Right) _topSides = (top.PaddingLeft, top.PaddingRight);
+        private readonly (int Left, int Right) _bottomSides = (bottom.PaddingLeft, bottom.PaddingRight);
 
         public WindowInsetsCompat? OnApplyWindowInsets(View? v, WindowInsetsCompat? insets)
         {
@@ -392,12 +445,17 @@ public sealed class ScanActivity : AppCompatActivity
 
             using (bars)
             {
-                top.SetPadding(top.PaddingLeft, _topPadding + bars.Top, top.PaddingRight, top.PaddingBottom);
-                bottom.SetPadding(bottom.PaddingLeft, bottom.PaddingTop, bottom.PaddingRight, _bottomPadding + bars.Bottom);
+                top.SetPadding(_topSides.Left + bars.Left, _topPadding + bars.Top, _topSides.Right + bars.Right, top.PaddingBottom);
+                bottom.SetPadding(_bottomSides.Left + bars.Left, bottom.PaddingTop, _bottomSides.Right + bars.Right, _bottomPadding + bars.Bottom);
             }
 
             return insets;
         }
+    }
+
+    private sealed class StateObserver(Action<CameraState?> changed) : Java.Lang.Object, AndroidX.Lifecycle.IObserver
+    {
+        public void OnChanged(Java.Lang.Object? value) => changed(value?.JavaCast<CameraState>());
     }
 
     private sealed class Click(Action action) : Java.Lang.Object, View.IOnClickListener

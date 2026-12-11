@@ -15,11 +15,14 @@ public sealed class QrScannerUnavailableException : Exception
     {
     }
 
-    /// <summary>The member refused the camera permission; they may agree on the next try, so the button stays.</summary>
-    public QrScannerUnavailableException(string message, bool permissionRefused)
+    /// <summary>
+    /// This scan could not run, but the next one may: the member refused the camera permission and may
+    /// agree next time, or the camera was busy. The button stays.
+    /// </summary>
+    public QrScannerUnavailableException(string message, bool canRetry)
         : base(message)
     {
-        PermissionRefused = permissionRefused;
+        CanRetry = canRetry;
     }
 
     public QrScannerUnavailableException(string message, Exception innerException)
@@ -27,6 +30,9 @@ public sealed class QrScannerUnavailableException : Exception
     {
     }
 
-    /// <summary>True when the camera permission was refused rather than the camera being unusable.</summary>
-    public bool PermissionRefused { get; }
+    /// <summary>
+    /// True when another try may work (the permission refused, the camera busy); false when this device
+    /// cannot scan at all, such as one without a camera.
+    /// </summary>
+    public bool CanRetry { get; }
 }
