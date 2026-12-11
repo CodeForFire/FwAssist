@@ -68,7 +68,7 @@ public static class QrFrameDecoder
         }
         finally
         {
-            ArrayPool<byte>.Shared.Return(plane);
+            ArrayPool<byte>.Shared.Return(plane, clearArray: true);
         }
     }
 }

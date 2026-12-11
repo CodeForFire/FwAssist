@@ -24,6 +24,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
     private readonly IHelperSettings _settings;
     private readonly TimeProvider _time;
     private readonly IQrScanner? _qrScanner;
+    private readonly IScreenReader? _screenReader;
 
     // Set once the scanner said it cannot run here; kept for the process, like the shelf's view model.
     private bool _scanUnavailable;
@@ -53,6 +54,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         _settings = settings;
         _time = time;
         _qrScanner = qrScanner;
+        _screenReader = screenReader;
 
         var open = Enum.TryParse<DokumenteSeite>(settings.Get(SeiteKey), out var seite) && Enum.IsDefined(seite) ? seite : DokumenteSeite.Dokumente;
         _seite = shelf.Wehren.Count == 0 ? DokumenteSeite.Quelle : open;
@@ -317,7 +319,10 @@ public sealed partial class DokumenteViewModel : ObservableObject
             OnPropertyChanged(nameof(CanScan));
             OnPropertyChanged(nameof(ShowScanUnavailable));
             OnPropertyChanged(nameof(ScanUnavailableText));
-            Say(ex.Message, isError: true);
+
+            // The hint under the button shows the text; Status would repeat it on the same page, so the
+            // screen reader is told directly.
+            _screenReader?.Announce(ex.Message, atOnce: true);
             text = null;
         }
         catch (Exception)

@@ -911,8 +911,7 @@ public class DokumenteViewModelTests
         Assert.False(vm.CanScan);
         Assert.True(vm.ShowScanUnavailable);
         Assert.Equal(why, vm.ScanUnavailableText);
-        Assert.Equal(why, vm.Status);
-        Assert.True(vm.IsError);
+        Assert.NotEqual(why, vm.Status);
         Assert.Contains(why, _reader.Said);
         vm.LinkInput = LinkA;
         await vm.AddWehrCommand.ExecuteAsync(null);
