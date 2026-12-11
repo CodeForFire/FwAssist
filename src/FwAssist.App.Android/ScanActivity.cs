@@ -70,7 +70,9 @@ public sealed class ScanActivity : AppCompatActivity
     protected override void OnCreate(global::Android.OS.Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        EdgeToEdge.Enable(this);
+
+        // The bars are always dark: force light icons, or a phone in light mode draws them dark on dark.
+        EdgeToEdge.Enable(this, SystemBarStyle.Dark((int)Color.Transparent), SystemBarStyle.Dark((int)Color.Transparent));
         SetContentView(Resource.Layout.scan);
         SetResult(Result.Canceled);
 
@@ -102,8 +104,9 @@ public sealed class ScanActivity : AppCompatActivity
     protected override void OnDestroy()
     {
         // The lifecycle already detached the camera at ON_STOP. Unbind only this screen's own use cases:
-        // UnbindAll would also take the camera from a scanner opened right after this one. Shutdown is
-        // what drops a frame still queued for the analyzer.
+        // UnbindAll would also take the camera from a scanner opened right after this one. Shutdown
+        // still runs a frame already queued for the analyzer; Found's IsFinishing/IsDestroyed guard is
+        // what makes such a late frame harmless.
         if (_provider is { } provider && _previewUseCase is { } preview && _analysisUseCase is { } analysis)
         {
             provider.Unbind(preview, analysis);
