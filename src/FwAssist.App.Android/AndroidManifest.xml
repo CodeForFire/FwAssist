@@ -29,6 +29,12 @@
          dialog, and it reads or sends nothing. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- The Dokumente helper's QR-CODE SCANNEN, which reads the code of a Wehr in its own scanner
+         screen (ScanActivity). Asked for only when the button is first tapped, used only while that
+         screen is open, and the frames never leave memory: nothing is stored or sent, only the text
+         of the code is handed back. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
     <!-- None is required: without GPS the network position serves, without a compass the arrow
          gives the Himmelsrichtung instead, and without any location only the Richtungspfeil is
          missing. The location permissions imply android.hardware.location and its .gps, so both are
@@ -37,6 +43,13 @@
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+    <!-- Without a camera the link is typed in by hand. CAMERA implies a back camera with autofocus,
+         so both are declared not required too; camera.any lets a tablet with only a front camera in. -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <!-- ScanActivity's portrait lock would make Google Play require a portrait screen as well. -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
     <!-- Android's Auto Backup copies the app's data into the user's Google account. The two rule
          files keep the Einsatzstelle (helper-settings-device), the Kartenpakete (files/maps) and
          the Dokumente (files/documents) out of it: the first is Einsatz data, the others large
@@ -59,6 +72,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The QR scanner of the Dokumente helper: a plain Android screen with CameraX, started by
+             MainActivity for a result. Not exported, so no other app can start it or read its result.
+             Held in portrait, so turning the phone while aiming does not restart the camera; a dark
+             theme of its own, whatever DARSTELLUNG says, because it frames a camera picture. -->
+        <activity android:name="de.codeforfire.fwassist.ScanActivity"
+                  android:exported="false"
+                  android:screenOrientation="portrait"
+                  android:theme="@style/ScanTheme" />
 
         <!-- One alias per helper: its own icon on the home screen, opening that helper directly.
              The name is de.codeforfire.fwassist.launcher.<IHelperModule.Id>; MainActivity reads the

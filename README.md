@@ -67,7 +67,7 @@ erreichbar.
 ## Datenschutz
 
 Kein Konto, keine Anmeldung, kein eigener Server der App. Keine Telemetrie,
-keine Werbung. Die App fordert zwei Berechtigungen an:
+keine Werbung. Die App nutzt vier Berechtigungen:
 
 - **Internetzugriff**, nur wenn unter **Einstellungen** Kartenpakete für die
   Hydrantenkarte geladen werden oder der Helfer **Dokumente** die
@@ -80,6 +80,12 @@ keine Werbung. Die App fordert zwei Berechtigungen an:
   ist oder die Karte den Standort sucht. Ist er freigegeben, sucht ihn die Karte
   auch beim Öffnen, solange keine Einsatzstelle gesetzt ist. Der Standort wird
   weder gespeichert noch gesendet.
+- **Kamera**, erst wenn im Helfer **Dokumente** zum ersten Mal
+  **QR-CODE SCANNEN** getippt wird, und nur, solange der Scanner offen ist. Sie
+  liest nur den QR-Code eurer Wehr; die Bilder bleiben im Speicher und werden
+  weder gespeichert noch gesendet.
+- **Vibrieren**, nur um die Ankunft am Hydranten zu melden, zusammen mit einem
+  kurzen Ton.
 
 ## Installation
 
