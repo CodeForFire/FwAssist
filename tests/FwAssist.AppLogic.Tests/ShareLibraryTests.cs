@@ -46,8 +46,8 @@ public sealed class ShareLibraryTests : IDisposable
             Assert.Equal("PROPFIND", r.Method.Method);
             Assert.Equal("1", Assert.Single(r.Headers.GetValues("Depth")));
             Assert.Null(r.Headers.Authorization);
-            seen.Add(r.RequestUri!.AbsolutePath);
-            return r.RequestUri.AbsolutePath switch
+            seen.Add(RequestPath(r));
+            return RequestPath(r) switch
             {
                 NewPrefix => Multistatus(Folder(NewPrefix), Folder(NewPrefix + "Atemschutz/"), DavFile(NewPrefix + "Readme.pdf")),
                 NewPrefix + "Atemschutz/" => Multistatus(Folder(NewPrefix + "Atemschutz/"), DavFile(NewPrefix + "Atemschutz/Plan.pdf")),
@@ -67,7 +67,7 @@ public sealed class ShareLibraryTests : IDisposable
         var expected = Convert.ToBase64String(Encoding.UTF8.GetBytes("AbCdEf123456789:"));
         _handler.Respond(r =>
         {
-            if (r.RequestUri!.AbsolutePath == NewPrefix)
+            if (RequestPath(r) == NewPrefix)
             {
                 return new HttpResponseMessage(HttpStatusCode.NotFound);
             }
@@ -164,8 +164,8 @@ public sealed class ShareLibraryTests : IDisposable
         var requested = new List<string>();
         _handler.Respond(r =>
         {
-            requested.Add(r.RequestUri!.AbsolutePath);
-            var here = r.RequestUri.AbsolutePath;
+            requested.Add(RequestPath(r));
+            var here = RequestPath(r);
             return Multistatus(Folder(here), DavFile(here + "f.pdf"), Folder(here + "d/"));
         });
 
@@ -180,9 +180,9 @@ public sealed class ShareLibraryTests : IDisposable
     [Fact]
     public async Task Exactly_the_folder_cap_is_listed()
     {
-        _handler.Respond(r => r.RequestUri!.AbsolutePath == NewPrefix
+        _handler.Respond(r => RequestPath(r) == NewPrefix
             ? Multistatus(new[] { Folder(NewPrefix) }.Concat(Enumerable.Range(0, ShareLibrary.MaxFolders).Select(i => Folder($"{NewPrefix}d{i}/"))).ToArray())
-            : Multistatus(Folder(r.RequestUri.AbsolutePath)));
+            : Multistatus(Folder(RequestPath(r))));
 
         var files = await Library().ListAsync(Link(), CancellationToken.None);
 
@@ -192,9 +192,9 @@ public sealed class ShareLibraryTests : IDisposable
     [Fact]
     public async Task One_folder_over_the_cap_is_refused()
     {
-        _handler.Respond(r => r.RequestUri!.AbsolutePath == NewPrefix
+        _handler.Respond(r => RequestPath(r) == NewPrefix
             ? Multistatus(new[] { Folder(NewPrefix) }.Concat(Enumerable.Range(0, ShareLibrary.MaxFolders + 1).Select(i => Folder($"{NewPrefix}d{i}/"))).ToArray())
-            : Multistatus(Folder(r.RequestUri.AbsolutePath)));
+            : Multistatus(Folder(RequestPath(r))));
 
         var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
 
@@ -224,9 +224,9 @@ public sealed class ShareLibraryTests : IDisposable
     [Fact]
     public async Task More_than_two_hundred_folders_is_refused()
     {
-        _handler.Respond(r => r.RequestUri!.AbsolutePath == NewPrefix
+        _handler.Respond(r => RequestPath(r) == NewPrefix
             ? Multistatus([Folder(NewPrefix), .. Enumerable.Range(0, 201).Select(i => Folder($"{NewPrefix}d{i}/"))])
-            : Multistatus(Folder(r.RequestUri.AbsolutePath)));
+            : Multistatus(Folder(RequestPath(r))));
 
         var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
 
@@ -261,7 +261,7 @@ public sealed class ShareLibraryTests : IDisposable
     [Fact]
     public async Task Missing_subfolder_mid_walk_reports_not_found()
     {
-        _handler.Respond(r => r.RequestUri!.AbsolutePath == NewPrefix
+        _handler.Respond(r => RequestPath(r) == NewPrefix
             ? Multistatus(Folder(NewPrefix), Folder(NewPrefix + "Gone/"))
             : new HttpResponseMessage(HttpStatusCode.NotFound));
 
@@ -290,7 +290,7 @@ public sealed class ShareLibraryTests : IDisposable
     {
         _handler.Respond(r =>
         {
-            var path = r.RequestUri!.AbsolutePath;
+            var path = RequestPath(r);
             var token = path["/public.php/dav/files/".Length..].Split('/')[0];
             var files = _shares[token];
             var prefix = $"/public.php/dav/files/{token}/";
@@ -380,7 +380,7 @@ public sealed class ShareLibraryTests : IDisposable
 
         Assert.Equal(1, report.Downloaded);
         Assert.Equal(0, report.Removed);
-        Assert.Equal("plan 2", await System.IO.File.ReadAllTextAsync(library.PathOf(library.Current!.Documents.Single())));
+        Assert.Equal("plan 2", await System.IO.File.ReadAllTextAsync(library.PathOf(Assert.IsType<ShareIndex>(library.Current).Documents.Single())));
     }
 
     [Fact]
@@ -391,7 +391,7 @@ public sealed class ShareLibraryTests : IDisposable
         Serve();
         var library = Library();
         await library.SyncAsync(Link());
-        var gone = library.PathOf(library.Current!.Documents.Single(d => d.Name == "Liste.pdf"));
+        var gone = library.PathOf(Assert.IsType<ShareIndex>(library.Current).Documents.Single(d => d.Name == "Liste.pdf"));
         ShareA.Remove("Liste.pdf");
 
         var report = await library.SyncAsync(Link());
@@ -456,7 +456,7 @@ public sealed class ShareLibraryTests : IDisposable
         AssertSameIndex(before, library.Current);
         AssertSameIndex(before, Library().Current);
         Assert.Equal(filesBefore, RootFiles());
-        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(library.PathOf(before!.Documents.Single(d => d.Name == "Plan.pdf"))));
+        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(library.PathOf(Assert.IsType<ShareIndex>(before).Documents.Single(d => d.Name == "Plan.pdf"))));
     }
 
     [Fact]
@@ -520,14 +520,14 @@ public sealed class ShareLibraryTests : IDisposable
 
         AssertSameIndex(before, library.Current);
         Assert.Equal(filesBefore, RootFiles());
-        Assert.Equal("plan A", await System.IO.File.ReadAllTextAsync(library.PathOf(before!.Documents.Single())));
+        Assert.Equal("plan A", await System.IO.File.ReadAllTextAsync(library.PathOf(Assert.IsType<ShareIndex>(before).Documents.Single())));
 
         _failing.Clear();
         _gets.Clear();
         await library.SyncAsync(LinkB());
 
         Assert.Equal(2, _gets.Count);
-        Assert.Equal(LinkB().Text, library.Current!.Link);
+        Assert.Equal(LinkB().Text, Assert.IsType<ShareIndex>(library.Current).Link);
         Assert.Equal(2, library.Current.Documents.Count);
         Assert.Equal(3, RootFiles().Length);
         Assert.Equal("plan B", await System.IO.File.ReadAllTextAsync(library.PathOf(library.Current.Documents.Single(d => d.Name == "Plan.pdf"))));
@@ -550,7 +550,7 @@ public sealed class ShareLibraryTests : IDisposable
 
         Assert.Equal(1, report.Downloaded);
         Assert.Equal("Gross.pdf", Assert.Single(report.Skipped));
-        Assert.Equal("Plan.pdf", Assert.Single(library.Current!.Documents).Name);
+        Assert.Equal("Plan.pdf", Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents).Name);
         Assert.Equal(2, RootFiles().Length);
     }
 
@@ -628,7 +628,7 @@ public sealed class ShareLibraryTests : IDisposable
 
         await library.SyncAsync(Link());
 
-        var local = library.Current!.Documents.ToDictionary(d => d.Name, d => d.LocalFile);
+        var local = Assert.IsType<ShareIndex>(library.Current).Documents.ToDictionary(d => d.Name, d => d.LocalFile);
         Assert.Matches("^[0-9a-f]{64}$", local["Plan.p d f"]);
         Assert.Matches("^[0-9a-f]{64}$", local["x.verylongext"]);
         Assert.Matches("^[0-9a-f]{64}\\.pdf$", local["PLAN.PDF"]);
@@ -748,7 +748,7 @@ public sealed class ShareLibraryTests : IDisposable
 
         await library.SyncAsync(Link());
 
-        Assert.Equal(DateTimeOffset.MinValue, library.Current!.Documents.Single().Modified);
+        Assert.Equal(DateTimeOffset.MinValue, Assert.IsType<ShareIndex>(library.Current).Documents.Single().Modified);
     }
 
     [Fact]
@@ -810,7 +810,7 @@ public sealed class ShareLibraryTests : IDisposable
         AssertSameIndex(before, library.Current);
         var reopened = Library();
         AssertSameIndex(before, reopened.Current);
-        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(reopened.PathOf(Assert.Single(reopened.Current!.Documents))));
+        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(reopened.PathOf(Assert.Single(Assert.IsType<ShareIndex>(reopened.Current).Documents))));
     }
 
     [Fact]
@@ -829,7 +829,7 @@ public sealed class ShareLibraryTests : IDisposable
 
         var reopened = Library();
         AssertSameIndex(before, reopened.Current);
-        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(reopened.PathOf(Assert.Single(reopened.Current!.Documents))));
+        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(reopened.PathOf(Assert.Single(Assert.IsType<ShareIndex>(reopened.Current).Documents))));
     }
 
     [Fact]
@@ -865,7 +865,7 @@ public sealed class ShareLibraryTests : IDisposable
     [Fact]
     public async Task Sabre_style_lower_case_escapes_in_a_folder_stay_inside_the_share()
     {
-        _handler.Respond(r => Uri.UnescapeDataString(r.RequestUri!.AbsolutePath) switch
+        _handler.Respond(r => Uri.UnescapeDataString(RequestPath(r)) switch
         {
             NewPrefix => Multistatus(Folder(NewPrefix), Folder(NewPrefix + "Objektpl%c3%a4ne/")),
             NewPrefix + "Objektpläne/" => Multistatus(Folder(NewPrefix + "Objektpl%c3%a4ne/"), DavFile(NewPrefix + "Objektpl%c3%a4ne/Schule%20Nord.pdf")),
@@ -880,7 +880,7 @@ public sealed class ShareLibraryTests : IDisposable
     [Fact]
     public async Task Folder_with_literal_parentheses_stays_inside_the_share()
     {
-        _handler.Respond(r => Uri.UnescapeDataString(r.RequestUri!.AbsolutePath) switch
+        _handler.Respond(r => Uri.UnescapeDataString(RequestPath(r)) switch
         {
             NewPrefix => Multistatus(Folder(NewPrefix), Folder(NewPrefix + "Plan%20(alt)/")),
             NewPrefix + "Plan (alt)/" => Multistatus(Folder(NewPrefix + "Plan%20(alt)/"), DavFile(NewPrefix + "Plan%20(alt)/Lage+Karte.pdf")),
@@ -896,7 +896,7 @@ public sealed class ShareLibraryTests : IDisposable
     public async Task Share_opened_at_a_folder_with_an_umlaut_lists_its_files()
     {
         Assert.True(NextcloudShareLink.TryParse($"{Host}/s/AbCdEf123456789?path=/Objektpläne", out var link));
-        _handler.Respond(r => Uri.UnescapeDataString(r.RequestUri!.AbsolutePath) == NewPrefix + "Objektpläne/"
+        _handler.Respond(r => Uri.UnescapeDataString(RequestPath(r)) == NewPrefix + "Objektpläne/"
             ? Multistatus(Folder(NewPrefix + "Objektpl%c3%a4ne/"), DavFile(NewPrefix + "Objektpl%c3%a4ne/Plan.pdf"))
             : new HttpResponseMessage(HttpStatusCode.NotFound));
 
@@ -939,7 +939,7 @@ public sealed class ShareLibraryTests : IDisposable
         Assert.Empty(_gets);
         Assert.Equal(0, report.Downloaded);
         Assert.Equal(0, report.Removed);
-        Assert.Equal(other.Text, library.Current!.Link);
+        Assert.Equal(other.Text, Assert.IsType<ShareIndex>(library.Current).Link);
         Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(library.PathOf(Assert.Single(library.Current.Documents))));
     }
 
@@ -950,7 +950,7 @@ public sealed class ShareLibraryTests : IDisposable
         Serve();
         var library = Library();
         await library.SyncAsync(Link());
-        var local = Assert.Single(library.Current!.Documents).LocalFile;
+        var local = Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents).LocalFile;
         ShareA["Plan.pdf"] = Text("a", "plan 2");
 
         var report = await library.SyncAsync(Link());
@@ -968,16 +968,16 @@ public sealed class ShareLibraryTests : IDisposable
         Serve();
         var library = Library();
         await library.SyncAsync(Link());
-        var old = library.Current!.Documents.Single(d => d.Name == "Plan.pdf");
+        var old = Assert.IsType<ShareIndex>(library.Current).Documents.Single(d => d.Name == "Plan.pdf");
         ShareA["Plan.pdf"] = new("a2", () => new StringContent("plan, now longer"), 6);
 
         var report = await library.SyncAsync(Link());
 
         Assert.Equal("Plan.pdf", Assert.Single(report.Skipped));
         Assert.Equal(0, report.Removed);
-        Assert.Equal(old, library.Current!.Documents.Single(d => d.Name == "Plan.pdf"));
+        Assert.Equal(old, Assert.IsType<ShareIndex>(library.Current).Documents.Single(d => d.Name == "Plan.pdf"));
         Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(library.PathOf(old)));
-        Assert.Equal(2, Library().Current!.Documents.Count);
+        Assert.Equal(2, Assert.IsType<ShareIndex>(Library().Current).Documents.Count);
     }
 
     [Fact]
@@ -987,7 +987,7 @@ public sealed class ShareLibraryTests : IDisposable
         Serve();
         var library = new ShareLibrary(_http, _root, _time, 100, 1000);
         await library.SyncAsync(Link());
-        var old = Assert.Single(library.Current!.Documents);
+        var old = Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents);
         ShareA["Plan.pdf"] = new("a2", () => new StringContent("x"), 101);
 
         var report = await library.SyncAsync(Link());
@@ -1000,7 +1000,7 @@ public sealed class ShareLibraryTests : IDisposable
     [Fact]
     public async Task Legacy_401_after_a_404_reports_not_found()
     {
-        _handler.Respond(r => r.RequestUri!.AbsolutePath == NewPrefix
+        _handler.Respond(r => RequestPath(r) == NewPrefix
             ? new HttpResponseMessage(HttpStatusCode.NotFound)
             : new HttpResponseMessage(HttpStatusCode.Unauthorized));
 

@@ -48,7 +48,7 @@ public sealed class ShareShelfTests : IDisposable
 
     private HttpResponseMessage Serve(HttpRequestMessage r)
     {
-        var path = r.RequestUri!.AbsolutePath;
+        var path = RequestPath(r);
         if (!path.StartsWith("/public.php/dav/files/", StringComparison.Ordinal))
         {
             return new HttpResponseMessage(HttpStatusCode.NotFound); // the legacy endpoint: no share here has one
@@ -548,7 +548,7 @@ public sealed class ShareShelfTests : IDisposable
         _shares["TokenAlpha0001"].Files["Plan.pdf"] = ("a2", "plan");
         _shares["TokenBeta00002"].Files["Neu.pdf"] = ("n", "neu");
         var stall = new StallingStream(Encoding.UTF8.GetBytes("pl"));
-        _handler.Respond(r => r.Method == HttpMethod.Get && r.RequestUri!.AbsolutePath.Contains("TokenAlpha0001", StringComparison.Ordinal)
+        _handler.Respond(r => r.Method == HttpMethod.Get && RequestPath(r).Contains("TokenAlpha0001", StringComparison.Ordinal)
             ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(stall) }
             : Serve(r));
 

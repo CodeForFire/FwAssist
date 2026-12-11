@@ -12,6 +12,9 @@ internal static class DavFixtures
     public static string DavFile(string href) =>
         $"<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:getcontentlength>5</d:getcontentlength><d:getetag>\"e\"</d:getetag><d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>";
 
+    /// <summary>The path a request asks for; a request without an address fails the test.</summary>
+    public static string RequestPath(HttpRequestMessage request) => Assert.IsType<Uri>(request.RequestUri).AbsolutePath;
+
     public static HttpResponseMessage Multistatus(params string[] responses) =>
         new((HttpStatusCode)207) { Content = new StringContent($"<?xml version=\"1.0\"?><d:multistatus xmlns:d=\"DAV:\">{string.Concat(responses)}</d:multistatus>", Encoding.UTF8, "application/xml") };
 
