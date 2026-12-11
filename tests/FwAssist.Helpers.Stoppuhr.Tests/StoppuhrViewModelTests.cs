@@ -261,23 +261,109 @@ public class StoppuhrViewModelTests
     }
 
     [Fact]
-    public void Choosing_a_vorgabe_mid_run_rings_for_nothing_already_behind()
+    public void A_vorgabe_chosen_after_zuruecksetzen_rings_for_nothing_behind_the_time_brought_back()
     {
         var vm = Marked();
         vm.StartStopCommand.Execute(null);
         RunFor(TimeSpan.FromSeconds(200));
-
+        vm.StartStopCommand.Execute(null);
+        vm.ResetCommand.Execute(null);
         Choose(vm, "lp-brand-1");
+
+        vm.UndoResetCommand.Execute(null);
 
         Assert.Equal(0, _signal.Played);
         Assert.Equal("180 s – Zeitansage", vm.Marke);
         Assert.True(vm.IsUeberschritten);
+    }
 
-        Choose(vm, "lp-brand-3");
-        Assert.False(vm.IsUeberschritten);
-        RunFor(TimeSpan.FromSeconds(40));
+    // A mis-tap with gloves while it ran changed what rings and when (#179).
+    [Fact]
+    public void Choosing_another_vorgabe_while_running_keeps_the_one_it_started_with_and_its_marks()
+    {
+        var vm = Marked();
+        Choose(vm, "lp-brand-1");
+        vm.StartStopCommand.Execute(null);
+        RunFor(TimeSpan.FromSeconds(30));
+
+        Choose(vm, "lp-thl-b");
+        Choose(vm, "ohne");
+
+        Assert.Equal("lp-brand-1", Assert.Single(vm.Vorgaben, o => o.IsSelected).Id);
+        Assert.Equal(Leistungspruefung.Vorgaben[0].Title, vm.VorgabeTitle);
+        Assert.Equal("Höchstzeit 03:10 · Zeitmarken 60 s, 120 s, 180 s", vm.VorgabeTimes);
+        Assert.Equal("lp-brand-1", _settings.Get("stoppuhr.vorgabe"));
+        RunFor(TimeSpan.FromSeconds(30));
         Assert.Equal(1, _signal.Played);
-        Assert.Equal("240 s – Zeitansage", vm.Marke);
+        Assert.Equal("60 s – Zeitansage", vm.Marke);
+    }
+
+    [Fact]
+    public void The_own_times_cannot_be_changed_while_running()
+    {
+        var vm = Marked();
+        Choose(vm, "eigene");
+        vm.Hoechstzeit = "2:00";
+        vm.Marken = "0:30 Wasser";
+        vm.StartStopCommand.Execute(null);
+
+        vm.Hoechstzeit = "1:00";
+        vm.Marken = "0:10 Los";
+
+        Assert.Equal("2:00", vm.Hoechstzeit);
+        Assert.Equal("0:30 Wasser", vm.Marken);
+        Assert.Equal("2:00", _settings.Get("stoppuhr.hoechstzeit"));
+        Assert.Equal("0:30 Wasser", _settings.Get("stoppuhr.zeitmarken"));
+        RunFor(TimeSpan.FromSeconds(20));
+        Assert.Equal(0, _signal.Played);
+        RunFor(TimeSpan.FromSeconds(10));
+        Assert.Equal("00:30 – Wasser", vm.Marke);
+    }
+
+    [Fact]
+    public void A_stopped_time_still_locks_the_vorgabe_until_zuruecksetzen()
+    {
+        var vm = Marked();
+        Choose(vm, "lp-brand-1");
+        vm.StartStopCommand.Execute(null);
+        RunFor(TimeSpan.FromSeconds(30));
+        vm.StartStopCommand.Execute(null);
+
+        Choose(vm, "lp-thl-b");
+        Assert.Equal("lp-brand-1", Assert.Single(vm.Vorgaben, o => o.IsSelected).Id);
+        Choose(vm, "eigene");
+        Assert.False(vm.IsEigene);
+
+        vm.ResetCommand.Execute(null);
+        Choose(vm, "lp-thl-b");
+
+        Assert.Equal("lp-thl-b", Assert.Single(vm.Vorgaben, o => o.IsSelected).Id);
+        Assert.Equal("lp-thl-b", _settings.Get("stoppuhr.vorgabe"));
+    }
+
+    [Fact]
+    public void The_vorgabe_can_be_changed_only_at_zero()
+    {
+        var vm = Marked();
+        var changes = new List<string?>();
+        vm.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+        Assert.True(vm.CanChangeVorgabe);
+
+        vm.StartStopCommand.Execute(null);
+        Assert.False(vm.CanChangeVorgabe);
+        Assert.Contains(nameof(StoppuhrViewModel.CanChangeVorgabe), changes);
+
+        RunFor(TimeSpan.FromSeconds(5));
+        vm.StartStopCommand.Execute(null);
+        Assert.False(vm.CanChangeVorgabe);
+
+        changes.Clear();
+        vm.ResetCommand.Execute(null);
+        Assert.True(vm.CanChangeVorgabe);
+        Assert.Contains(nameof(StoppuhrViewModel.CanChangeVorgabe), changes);
+
+        vm.UndoResetCommand.Execute(null);
+        Assert.False(vm.CanChangeVorgabe);
     }
 
     [Fact]
@@ -486,6 +572,21 @@ public class StoppuhrViewModelTests
 
         Assert.Equal("01:10", back.Display);
         Assert.Equal(0, _ticker.SubscriberCount);
+    }
+
+    [Fact]
+    public void A_kept_run_comes_back_with_its_vorgabe_locked()
+    {
+        var vm = Killed();
+        vm.StartStopCommand.Execute(null);
+        _time.Advance(TimeSpan.FromSeconds(20));
+        vm.StartStopCommand.Execute(null);
+
+        var back = Kept();
+
+        Assert.False(back.CanChangeVorgabe);
+        Choose(back, "lp-brand-2");
+        Assert.Equal("ohne", Assert.Single(back.Vorgaben, o => o.IsSelected).Id);
     }
 
     [Fact]
