@@ -1,4 +1,3 @@
-using System.Globalization;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.Core;
 
@@ -17,10 +16,10 @@ public sealed record HydrantRow(WaterPoint Point, int Metres)
 
     /// <summary>
     /// "Überflurhydrant · DN 150": the Bauart, or what else OSM says it is, and the Nennweite when
-    /// OSM has one. A DN is a designation, not a quantity, so it has no thousands separator.
+    /// OSM has one, written as the map marker writes it (<see cref="WaterPointMarking"/>).
     /// </summary>
     public string Title => Point.NominalDiameter is { } dn
-        ? $"{Point.Title} · DN {dn.ToString(CultureInfo.InvariantCulture)}"
+        ? $"{Point.Title} · DN {Formatting.UngroupedNumber(dn)}"
         : Point.Title;
 
     /// <summary>"120 m Luftlinie · mind. 6 B-Schläuche".</summary>
