@@ -43,6 +43,7 @@ public class MainActivity : AvaloniaMainActivity
     private static AndroidAttentionSignal? _signal;
     private static AndroidScreenReader? _screenReader;
     private static AndroidScreenAwake? _awake;
+    private static AndroidQrScanner? _qrScanner;
 
     protected override void OnCreate(global::Android.OS.Bundle? savedInstanceState)
     {
@@ -59,6 +60,8 @@ public class MainActivity : AvaloniaMainActivity
         _screenReader.Activity = this;
         _awake ??= new AndroidScreenAwake();
         _awake.Activity = this;
+        _qrScanner ??= new AndroidQrScanner();
+        _qrScanner.Activity = this;
         _location.Activity = this;
         _compass.Activity = this;
         _shell ??= CompositionRoot.CreateShell(
@@ -75,7 +78,8 @@ public class MainActivity : AvaloniaMainActivity
                 new AndroidSystemSettings(context),
                 Awake: _awake,
                 Documents: new ShareShelf(DocumentsHttp, Path.Join(files, "documents"), time),
-                DocumentViewer: new AndroidDocumentViewer(context)),
+                DocumentViewer: new AndroidDocumentViewer(context),
+                QrScanner: _qrScanner),
             new AndroidLauncherIcons(context),
             new AndroidExternalLinks(context),
             AppVersionText.Of(typeof(MainActivity).Assembly));
@@ -124,6 +128,15 @@ public class MainActivity : AvaloniaMainActivity
     {
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
         _location?.OnPermissionResult(requestCode, grantResults);
+        _qrScanner?.OnPermissionResult(requestCode, grantResults);
+    }
+
+    // The QR scanner's answer. After the process was killed while it was open, the scanner here is a
+    // new one that waits for nothing, and the answer is dropped.
+    protected override void OnActivityResult(int requestCode, [GeneratedEnum] Result resultCode, Intent? data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        _qrScanner?.OnActivityResult(requestCode, resultCode, data);
     }
 
     // An icon tapped while the app is already running (singleTask). Returning from the recent-apps

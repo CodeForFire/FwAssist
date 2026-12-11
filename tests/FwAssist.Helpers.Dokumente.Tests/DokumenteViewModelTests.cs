@@ -17,6 +17,8 @@ public class DokumenteViewModelTests
 
     private DokumenteViewModel Create() => new(_shelf, _viewer, _settings, _reader, new UtcTime());
 
+    private DokumenteViewModel CreateScanning(FakeQrScanner scanner) => new(_shelf, _viewer, _settings, _reader, new UtcTime(), scanner);
+
     private static SharedDocument Doc(string path, long size = 1000, DateTimeOffset? modified = null) =>
         new(path, path[(path.LastIndexOf('/') + 1)..], size, modified ?? new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), "etag", "h" + path.GetHashCode(StringComparison.Ordinal));
 
@@ -840,5 +842,293 @@ public class DokumenteViewModelTests
     private sealed class UtcTime(TimeZoneInfo? zone = null) : TimeProvider
     {
         public override TimeZoneInfo LocalTimeZone => zone ?? TimeZoneInfo.Utc;
+    }
+
+    [Fact]
+    public async Task Scanned_link_adds_a_wehr_like_a_typed_one()
+    {
+        var scanner = new FakeQrScanner { Result = "  " + LinkA + " " };
+        var vm = CreateScanning(scanner);
+        vm.LinkInput = "halb getippt";
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Single(_shelf.Added);
+        Assert.Equal("cloud.example.de hinzugefügt.", vm.Status);
+        Assert.False(vm.IsError);
+        Assert.True(vm.IsDokumenteSelected);
+        Assert.Null(vm.LinkInput);
+    }
+
+    [Fact]
+    public async Task Backing_out_of_the_scanner_changes_nothing()
+    {
+        var vm = CreateScanning(new FakeQrScanner { Result = null });
+        vm.LinkInput = "halb getippt";
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Empty(_shelf.Added);
+        Assert.Null(vm.Status);
+        Assert.Equal("halb getippt", vm.LinkInput);
+        Assert.True(vm.CanScan);
+    }
+
+    [Fact]
+    public async Task Scanned_text_that_is_no_share_link_is_an_error()
+    {
+        var vm = CreateScanning(new FakeQrScanner { Result = "http://example.de/nope" });
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal("Kein Dokumenten-Link einer Wehr.", vm.Status);
+        Assert.True(vm.IsError);
+        Assert.Empty(_shelf.Added);
+    }
+
+    [Fact]
+    public async Task Scanning_a_wehr_already_there_shows_the_shelf_message()
+    {
+        _shelf.NextAdd = (_, _, _) => throw new ShareException("Diese Wehr ist schon auf dem Telefon.");
+        var vm = CreateScanning(new FakeQrScanner { Result = LinkA });
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal("Diese Wehr ist schon auf dem Telefon.", vm.Status);
+        Assert.True(vm.IsError);
+    }
+
+    [Fact]
+    public async Task Unavailable_scanner_hides_the_button_and_says_why()
+    {
+        const string why = "Der QR-Scanner kann die Kamera nicht öffnen. Den Link bitte von Hand eintragen.";
+        var vm = CreateScanning(new FakeQrScanner { Failure = new QrScannerUnavailableException(why) });
+        Assert.True(vm.CanScan);
+        Assert.False(vm.ShowScanUnavailable);
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.False(vm.CanScan);
+        Assert.True(vm.ShowScanUnavailable);
+        Assert.Equal(why, vm.ScanUnavailableText);
+        Assert.NotEqual(why, vm.Status);
+        Assert.Contains(why, _reader.Said);
+        vm.LinkInput = LinkA;
+        await vm.AddWehrCommand.ExecuteAsync(null);
+        Assert.Single(_shelf.Added);
+    }
+
+    [Fact]
+    public async Task Refused_camera_permission_says_so_and_keeps_the_field()
+    {
+        const string refused = "Ohne Kamera-Freigabe kein Scannen. Den Link bitte von Hand eintragen.";
+        var vm = CreateScanning(new FakeQrScanner { Failure = new QrScannerUnavailableException(refused, canRetry: true) });
+        vm.LinkInput = "halb getippt";
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal(refused, vm.Status);
+        Assert.True(vm.IsError);
+        Assert.Contains(refused, _reader.Said);
+        Assert.Equal("halb getippt", vm.LinkInput);
+        Assert.Empty(_shelf.Added);
+    }
+
+    [Fact]
+    public async Task Scanning_is_offered_again_after_a_refusal()
+    {
+        var scanner = new FakeQrScanner { Failure = new QrScannerUnavailableException("Ohne Kamera-Freigabe kein Scannen. Den Link bitte von Hand eintragen.", canRetry: true) };
+        var vm = CreateScanning(scanner);
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.True(vm.CanScan);
+        Assert.False(vm.ShowScanUnavailable);
+        Assert.True(vm.ScanCommand.CanExecute(null));
+
+        scanner.Failure = null;
+        scanner.Result = LinkA;
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Single(_shelf.Added);
+        Assert.False(vm.IsError);
+    }
+
+    [Fact]
+    public async Task A_camera_that_could_not_open_this_time_keeps_the_scanner_offered()
+    {
+        const string why = "Der QR-Scanner kann die Kamera nicht öffnen. Den Link bitte von Hand eintragen.";
+        var vm = CreateScanning(new FakeQrScanner { Failure = new QrScannerUnavailableException(why, canRetry: true) });
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.True(vm.CanScan);
+        Assert.False(vm.ShowScanUnavailable);
+        Assert.True(vm.ScanCommand.CanExecute(null));
+        Assert.Equal(why, vm.Status);
+        Assert.True(vm.IsError);
+        Assert.Contains(why, _reader.Said);
+    }
+
+    [Fact]
+    public async Task While_the_scanner_is_open_nothing_else_can_start_and_afterwards_everything_can()
+    {
+        _shelf.Put(Wehr("a", "FF Musterstadt", null, Doc("Plan.pdf")));
+        var scanner = new FakeQrScanner { Open = new TaskCompletionSource<string?>() };
+        var vm = CreateScanning(scanner);
+        var changed = new List<string>();
+        vm.ScanCommand.CanExecuteChanged += (_, _) => changed.Add("scan");
+        vm.SyncCommand.CanExecuteChanged += (_, _) => changed.Add("sync");
+        vm.AddWehrCommand.CanExecuteChanged += (_, _) => changed.Add("add");
+
+        var scan = vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Contains("sync", changed);
+        Assert.Contains("add", changed);
+        Assert.Contains("scan", changed);
+        Assert.False(vm.SyncCommand.CanExecute(null));
+        Assert.False(vm.AddWehrCommand.CanExecute(null));
+
+        changed.Clear();
+        scanner.Open.SetResult(null);
+        await scan;
+
+        Assert.Contains("sync", changed);
+        Assert.Contains("add", changed);
+        Assert.Contains("scan", changed);
+        Assert.True(vm.SyncCommand.CanExecute(null));
+        Assert.True(vm.AddWehrCommand.CanExecute(null));
+        Assert.True(vm.ScanCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task An_unavailable_scanner_tells_the_view_about_the_button_the_hint_and_its_text()
+    {
+        const string why = "Der QR-Scanner kann die Kamera nicht öffnen. Den Link bitte von Hand eintragen.";
+        var vm = CreateScanning(new FakeQrScanner { Failure = new QrScannerUnavailableException(why) });
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Contains(nameof(DokumenteViewModel.CanScan), changed);
+        Assert.Contains(nameof(DokumenteViewModel.ShowScanUnavailable), changed);
+        Assert.Contains(nameof(DokumenteViewModel.ScanUnavailableText), changed);
+        Assert.Contains(why, _reader.SaidAtOnce);
+    }
+
+    [Fact]
+    public void The_fifth_wehr_takes_the_scan_button_away_and_tells_the_view()
+    {
+        for (var i = 1; i <= 4; i++)
+        {
+            _shelf.Put(Wehr("w" + i, "FF Wehr " + i));
+        }
+
+        var vm = CreateScanning(new FakeQrScanner());
+        Assert.True(vm.CanScan);
+        Assert.True(vm.ScanCommand.CanExecute(null));
+        var changed = new List<string?>();
+        var commandChanged = 0;
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        vm.ScanCommand.CanExecuteChanged += (_, _) => commandChanged++;
+
+        _shelf.Put(Wehr("w5", "FF Wehr 5"));
+
+        Assert.False(vm.CanScan);
+        Assert.False(vm.ScanCommand.CanExecute(null));
+        Assert.Contains(nameof(DokumenteViewModel.CanScan), changed);
+        Assert.Contains(nameof(DokumenteViewModel.ShowScanUnavailable), changed);
+        Assert.True(commandChanged > 0);
+    }
+
+    [Fact]
+    public async Task Failing_scanner_is_an_error_not_a_crash()
+    {
+        var vm = CreateScanning(new FakeQrScanner { Failure = new InvalidOperationException("boom") });
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal("QR-Code konnte nicht gelesen werden.", vm.Status);
+        Assert.True(vm.IsError);
+        Assert.True(vm.CanScan);
+        Assert.Contains("QR-Code konnte nicht gelesen werden.", _reader.Said);
+    }
+
+    [Fact]
+    public void Without_a_scanner_nothing_is_offered()
+    {
+        var vm = Create();
+
+        Assert.False(vm.CanScan);
+        Assert.False(vm.ShowScanUnavailable);
+        Assert.False(vm.ScanCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void At_five_wehren_scanning_is_not_offered()
+    {
+        for (var i = 1; i <= 5; i++)
+        {
+            _shelf.Put(Wehr("w" + i, "FF " + i));
+        }
+
+        var vm = CreateScanning(new FakeQrScanner { Result = LinkB });
+
+        Assert.False(vm.CanScan);
+        Assert.False(vm.ScanCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Scanning_is_disabled_while_an_update_runs()
+    {
+        _shelf.Put(Wehr("w1", "FF 1"));
+        var vm = CreateScanning(new FakeQrScanner { Result = LinkB });
+        var gate = new TaskCompletionSource<ShelfSyncReport>();
+        _shelf.NextSyncAll = (_, _) => gate.Task;
+
+        var run = vm.SyncCommand.ExecuteAsync(null);
+        Assert.False(vm.ScanCommand.CanExecute(null));
+        gate.SetResult(new ShelfSyncReport(0, 0, [], []));
+        await run;
+        Assert.True(vm.ScanCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Update_cannot_start_while_scanning()
+    {
+        _shelf.Put(Wehr("w1", "FF 1"));
+        var scanner = new GatedScanner();
+        var vm = new DokumenteViewModel(_shelf, _viewer, _settings, _reader, new UtcTime(), scanner);
+
+        var scan = vm.ScanCommand.ExecuteAsync(null);
+        Assert.False(vm.SyncCommand.CanExecute(null));
+        Assert.False(vm.AddWehrCommand.CanExecute(null));
+        Assert.False(vm.ScanCommand.CanExecute(null));
+
+        scanner.Complete(null);
+        await scan;
+        Assert.True(vm.SyncCommand.CanExecute(null));
+        Assert.True(vm.AddWehrCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Scanned_text_over_the_link_cap_is_no_share_link()
+    {
+        var vm = CreateScanning(new FakeQrScanner { Result = LinkA + "?path=" + new string('a', NextcloudShareLink.MaxLinkLength) });
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal("Kein Dokumenten-Link einer Wehr.", vm.Status);
+        Assert.Empty(_shelf.Added);
+    }
+
+    private sealed class GatedScanner : IQrScanner
+    {
+        private readonly TaskCompletionSource<string?> _gate = new();
+
+        public Task<string?> ScanAsync(CancellationToken cancellationToken = default) => _gate.Task;
+
+        public void Complete(string? text) => _gate.SetResult(text);
     }
 }

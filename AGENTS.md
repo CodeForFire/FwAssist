@@ -422,18 +422,24 @@ from token, path and ETag. The copy lives in `documents/`, one folder per Wehr (
 from Android's backup, and the `FileProvider` that hands a file to the viewer
 serves that folder alone. The Dokumente use .NET's `SocketsHttpHandler` (Android's handler refuses
 PROPFIND): TLS is validated through Android's trust store, https is enforced by
-`NextcloudShareLink`, not by the cleartext flag, and Android's system proxy is not used. The other permission, location, feeds the Richtungspfeil while it is on
+`NextcloudShareLink`, not by the cleartext flag, and Android's system proxy is not used. The location permission feeds the Richtungspfeil while it is on
 screen, and the Mein Standort button and the opening of the map without an
 Einsatzstelle (only once the permission is granted) until they have one fix; the position is
-personal data and is never stored or sent. Beyond that the app reads no file and receives no intent
-except its own launcher icons. A helper that imports a file, shares data or
+personal data and is never stored or sent. The camera feeds only the Dokumente helper's QR scanner
+(`ScanActivity`, not exported) while it is open: its frames stay in memory and are never written,
+logged or sent, and the decoded text is hostile input, capped at 2048 characters by
+`QrFrameDecoder` and parsed by `NextcloudShareLink` exactly like a typed link. Beyond that the app
+reads no file and receives no intent except its own launcher icons and the scanner's result. A helper that imports a file, shares data or
 talks to the network brings the rules below with it. Treat any such input as
 hostile. Data a helper records about people at an Einsatz is personal data, so
 confidentiality is a requirement, not a nice-to-have.
 
 - **Permissions.** Every `<uses-permission>` in the manifest needs a reason in
   the PR and a line in the Play listing's data-safety answers. What the listing
-  says about the two permissions, Internet and Standort, is a promise.
+  says about the four permissions, Internet, Standort, Kamera and Vibrieren, is a
+  promise. A library that brings a permission of its own is refused or replaced,
+  as CameraX's `Camera.View` was for `ACCESS_NETWORK_STATE`; compare
+  `aapt2 dump permissions` of the APK with `main`'s.
 - **SQL.**
   - Values are always bound as `$name` parameters.
   - An identifier may be interpolated only from a compile-time schema

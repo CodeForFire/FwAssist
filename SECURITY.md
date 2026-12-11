@@ -31,7 +31,9 @@ address the issue before any public disclosure.
 
 ## Scope notes
 
-- **The app declares two Android permissions.** `ACCESS_FINE_LOCATION` (with
+- **The app declares four Android permissions**: location, `INTERNET`, `CAMERA`
+  and `VIBRATE`, which only signals the arrival at a hydrant and reads nothing.
+  `ACCESS_FINE_LOCATION` (with
   `ACCESS_COARSE_LOCATION`) is asked for only when the Hydrantenkarte's
   Richtungspfeil or its Mein Standort button is first used. The position is
   used only while the arrow is on screen or the map waits for one fix, and only
@@ -54,6 +56,15 @@ address the issue before any public disclosure.
     names hashed from token, path and ETag, never under a name from the server.
 
   A way past any of those checks is in scope.
+- **`CAMERA`** is asked for only when the Dokumente helper's QR-CODE SCANNEN is
+  first tapped, and used only while the app's own scanner screen (`ScanActivity`,
+  not exported) is open. Its frames are decoded in memory and never written,
+  logged or sent. The decoded text is hostile input: it is capped at 2048
+  characters and goes through `NextcloudShareLink` exactly like a typed link, so a
+  QR code that is not a share link adds nothing, and one that is starts at most
+  the capped, https-only download above. A way to make the app keep or pass on a
+  camera frame, or to start the scanner or read its result from another app, is
+  in scope.
 - **A FileProvider hands a synced document to the viewer app the user picks.** It
   is not exported, grants read access to one file per tap, and serves only the
   Dokumente folder (`documents/`), which Android's backup excludes. A way to make

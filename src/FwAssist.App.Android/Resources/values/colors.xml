@@ -8,4 +8,9 @@
        splash screen. values-night holds the dark one. Android chooses between them by the phone's
        setting: it cannot know DARSTELLUNG in Einstellungen before the app runs (#167). -->
   <color name="app_background">#F1F3F6</color>
+  <!-- The QR scanner screen (ScanActivity), which is dark on every phone because it frames a camera
+       picture: its bars are AppBgColor of Theme/Palette.Dark.axaml at 90 %, its text and frame
+       white. values-night does not repeat them. -->
+  <color name="scan_bar">#E60B0E13</color>
+  <color name="scan_text">#FFFFFF</color>
 </resources>

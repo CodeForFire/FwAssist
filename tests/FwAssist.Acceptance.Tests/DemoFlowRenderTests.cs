@@ -11,6 +11,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Licences;
+using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Documents;
 using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
@@ -1914,6 +1915,76 @@ public class DemoFlowRenderTests
         Assert.Contains("Atemschutzüberwachung.pdf", VisibleTexts(phone.Window));
         Assert.True(Named(phone, "UpButton").IsEffectivelyVisible);
         phone.Capture("27-dokumente-ordner.png");
+    }
+
+    [AvaloniaFact]
+    public void The_dokumente_quelle_offers_the_qr_scanner_first_and_adds_the_scanned_wehr()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenDokumente(phone);
+        ((RadioButton)Named(phone, "QuelleTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        var scan = (Button)Named(phone, "ScanButton");
+        var add = (Button)Named(phone, "AddWehr");
+        Assert.True(scan.IsEffectivelyVisible);
+        Assert.True(scan.Bounds.Height >= 48, $"QR-CODE SCANNEN is {scan.Bounds.Height} high");
+        Assert.True(scan.Bounds.Bottom <= Named(phone, "LinkField").Bounds.Top + 1, "QR-CODE SCANNEN is not above the link field");
+        Assert.Contains("signal", scan.Classes);
+        Assert.DoesNotContain("signal", add.Classes);
+        phone.Capture("31-dokumente-scannen.png");
+
+        phone.Documents.NextAdd = (link, _, _) =>
+        {
+            phone.Documents.Put(new ShelfWehr("muster", new ShareIndex(
+                link.Text,
+                "FF Musterstadt",
+                new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+                [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28)])));
+            return Task.FromResult(new SyncReport(1, 0, []));
+        };
+        phone.QrScanner.Result = DemoShare;
+        scan.Command?.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.Equal(1, phone.QrScanner.Calls);
+        Assert.True(vm.IsDokumenteSelected);
+        Assert.Contains("Alarmplan Musterstadt.pdf", VisibleTexts(phone.Window));
+    }
+
+    [AvaloniaFact]
+    public void The_empty_dokumente_page_offers_the_qr_scanner_at_the_bottom_instead_of_aktualisieren()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenDokumente(phone);
+        ((RadioButton)Named(phone, "DokumenteTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        Assert.True(vm.IsDokumenteSelected);
+        Assert.True(Named(phone, "EmptyHint").IsEffectivelyVisible);
+        Assert.False(Named(phone, "RefreshButton").IsEffectivelyVisible);
+        var scan = (Button)Named(phone, "EmptyScanButton");
+        Assert.True(scan.IsEffectivelyVisible);
+        Assert.True(scan.Bounds.Height >= 48, $"QR-CODE SCANNEN is {scan.Bounds.Height} high");
+        phone.Capture("32-dokumente-leer.png");
+    }
+
+    [AvaloniaFact]
+    public void A_scanner_that_cannot_run_gives_way_to_its_reason_and_hinzufuegen_becomes_the_primary()
+    {
+        var phone = new PhoneRender();
+        phone.QrScanner.Failure = new QrScannerUnavailableException("Der QR-Scanner kann die Kamera nicht öffnen. Den Link bitte von Hand eintragen.");
+        var vm = OpenDokumente(phone);
+        ((RadioButton)Named(phone, "QuelleTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        ((Button)Named(phone, "ScanButton")).Command?.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.False(vm.CanScan);
+        Assert.False(Named(phone, "ScanButton").IsEffectivelyVisible);
+        Assert.True(Named(phone, "ScanUnavailableHint").IsEffectivelyVisible);
+        Assert.Contains("signal", ((Button)Named(phone, "AddWehr")).Classes);
     }
 
     [AvaloniaFact]

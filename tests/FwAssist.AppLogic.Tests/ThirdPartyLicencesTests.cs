@@ -113,6 +113,8 @@ public class ThirdPartyLicencesTests
     [InlineData("Avalonia", "Avalonia")]
     [InlineData("Avalonia.Android", "Avalonia")]
     [InlineData("Xamarin.AndroidX.Core", "AndroidX und Guava ListenableFuture")]
+    [InlineData("Xamarin.AndroidX.Camera.Core", "CameraX Core")]
+    [InlineData("Xamarin.AndroidX.Camera.Camera2", "AndroidX und Guava ListenableFuture")]
     [InlineData("Xamarin.Google.Guava.ListenableFuture", "AndroidX und Guava ListenableFuture")]
     [InlineData("Xamarin.KotlinX.Coroutines.Core", "Kotlin Coroutines und Serialization")]
     [InlineData("SkiaSharp.NativeAssets.Android", "SkiaSharp und HarfBuzzSharp, mit Skia, HarfBuzz und weiteren Bibliotheken")]
