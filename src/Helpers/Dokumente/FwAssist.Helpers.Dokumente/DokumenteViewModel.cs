@@ -18,6 +18,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
 {
     private const string SeiteKey = DokumenteModule.HelperId + ".seite";
     private const long Megabyte = 1024 * 1024;
+    private const int MaxSkippedNames = 3;
 
     private readonly IShareShelf _shelf;
     private readonly IDocumentViewer _viewer;
@@ -425,9 +426,16 @@ public sealed partial class DokumenteViewModel : ObservableObject
             text = $"{Files(report.Removed)} entfernt.";
         }
 
-        return report.Skipped.Count > 0
-            ? $"{text} Übersprungen: {string.Join(", ", report.Skipped.Select(LastSegment))}."
-            : text;
+        return report.Skipped.Count > 0 ? $"{text} Übersprungen: {SkippedNames(report.Skipped)}." : text;
+    }
+
+    // A share may skip hundreds of files; three names say what kind, the count says how many.
+    private static string SkippedNames(IReadOnlyList<string> skipped)
+    {
+        var names = string.Join(", ", skipped.Take(MaxSkippedNames).Select(LastSegment));
+        return skipped.Count > MaxSkippedNames
+            ? $"{names} und {Formatting.Number(skipped.Count - MaxSkippedNames)} weitere"
+            : names;
     }
 
     private static string Files(int count) => count == 1 ? "1 Datei" : $"{Formatting.Number(count)} Dateien";

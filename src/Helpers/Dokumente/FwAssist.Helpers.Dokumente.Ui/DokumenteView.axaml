@@ -154,17 +154,24 @@
          AKTUALISIEREN. A failure is framed and carries a warning sign, so it differs from a notice by
          more than a colour. -->
     <StackPanel x:Name="Bar" Grid.Row="2" Spacing="8" Margin="0,12,0,0">
-      <TextBlock x:Name="StatusNotice" Classes="secondary" TextWrapping="Wrap" Text="{Binding Status}"
-                 IsVisible="{Binding HasNotice}" />
-      <Border x:Name="StatusError" BorderBrush="{DynamicResource SignalBrush}" BorderThickness="1"
-              CornerRadius="{StaticResource RadiusSm}" Padding="12" IsVisible="{Binding HasError}">
-        <Grid ColumnDefinitions="Auto,*">
-          <PathIcon Grid.Column="0" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top"
-                    Foreground="{DynamicResource SignalBrush}"
-                    Data="M12,2.5 L22.5,21 H1.5 Z M11,9 V15 H13 V9 Z M11,16.5 V18.5 H13 V16.5 Z" />
-          <TextBlock x:Name="StatusErrorText" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Status}" />
-        </Grid>
-      </Border>
+      <!-- The status can name many skipped files or five failed Wehren; it scrolls in a box of
+           its own, so the list keeps its room and AKTUALISIEREN stays on screen at any font size. -->
+      <ScrollViewer x:Name="StatusScroller" MaxHeight="160" HorizontalScrollBarVisibility="Disabled"
+                    IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="8">
+          <TextBlock x:Name="StatusNotice" Classes="secondary" TextWrapping="Wrap" Text="{Binding Status}"
+                     IsVisible="{Binding HasNotice}" />
+          <Border x:Name="StatusError" BorderBrush="{DynamicResource SignalBrush}" BorderThickness="1"
+                  CornerRadius="{StaticResource RadiusSm}" Padding="12" IsVisible="{Binding HasError}">
+            <Grid ColumnDefinitions="Auto,*">
+              <PathIcon Grid.Column="0" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top"
+                        Foreground="{DynamicResource SignalBrush}"
+                        Data="M12,2.5 L22.5,21 H1.5 Z M11,9 V15 H13 V9 Z M11,16.5 V18.5 H13 V16.5 Z" />
+              <TextBlock x:Name="StatusErrorText" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Status}" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
       <TextBlock x:Name="StandLine" Classes="secondary" TextWrapping="Wrap" Text="{Binding StandText}">
         <TextBlock.IsVisible>
           <MultiBinding Converter="{x:Static BoolConverters.And}">

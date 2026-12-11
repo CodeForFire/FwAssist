@@ -229,6 +229,28 @@ public class DokumenteViewModelTests
     }
 
     [Fact]
+    public async Task Three_skipped_files_are_all_named()
+    {
+        var vm = WithShare();
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(1, 0, ["a.mp4", "b.mp4", "c.mp4"], []));
+
+        await vm.SyncCommand.ExecuteAsync(null);
+
+        Assert.Equal("1 Datei geladen. Übersprungen: a.mp4, b.mp4, c.mp4.", vm.Status);
+    }
+
+    [Fact]
+    public async Task More_than_three_skipped_files_name_three_and_count_the_rest()
+    {
+        var vm = WithShare();
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(1, 0, [.. Enumerable.Range(1, 1000).Select(i => $"Videos/v{i}.mp4")], []));
+
+        await vm.SyncCommand.ExecuteAsync(null);
+
+        Assert.Equal("1 Datei geladen. Übersprungen: v1.mp4, v2.mp4, v3.mp4 und 997 weitere.", vm.Status);
+    }
+
+    [Fact]
     public async Task Progress_names_the_wehr_while_updating_and_is_cleared_after()
     {
         var vm = WithShare();

@@ -1998,6 +1998,38 @@ public class DemoFlowRenderTests
         Assert.Contains("Höchstens 5 Wehren. Zum Wechseln eine entfernen.", VisibleTexts(phone.Window));
     }
 
+    // Five Wehren failing at once, each with a long name and message, at double font size: the status
+    // scrolls in a bounded box, so the list keeps its room and AKTUALISIEREN stays on screen.
+    [AvaloniaFact]
+    public void A_long_status_leaves_the_list_and_aktualisieren_on_screen()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.SystemScale = 2.0;
+        phone.Documents.Put(new ShelfWehr("muster", new ShareIndex(
+            DemoShare,
+            "FF Musterstadt",
+            new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+            [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28)])));
+        var vm = OpenDokumente(phone);
+        var failed = Enumerable.Range(1, 5)
+            .Select(i => new ShelfFailure(
+                $"Freiwillige Feuerwehr Musterstadt-Nord Löschzug {i}",
+                "Keine Verbindung zum Server. Internetverbindung prüfen. Die vorhandenen Dokumente bleiben erhalten."))
+            .ToList();
+        phone.Documents.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(0, 0, [], failed));
+
+        vm.SyncCommand.Execute(null);
+        PhoneRender.SettleUntil(() => !vm.IsSyncing);
+        PhoneRender.Settle();
+
+        Assert.True(vm.IsError);
+        var refresh = Named(phone, "RefreshButton");
+        var bottom = refresh.TranslatePoint(new Point(0, refresh.Bounds.Height), phone.Window);
+        Assert.NotNull(bottom);
+        Assert.True(bottom.Value.Y <= phone.Window.Bounds.Height, $"AKTUALISIEREN ends at {bottom.Value.Y}, below the screen ({phone.Window.Bounds.Height})");
+        Assert.True(Named(phone, "DokumenteScroller").Bounds.Height >= 96, $"The list keeps {Named(phone, "DokumenteScroller").Bounds.Height}");
+    }
+
     [AvaloniaFact]
     public void Every_dokumente_control_is_glove_sized()
     {
