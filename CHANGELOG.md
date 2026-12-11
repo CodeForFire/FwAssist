@@ -18,11 +18,11 @@ cut — see [CONTRIBUTING.md](CONTRIBUTING.md). For the commits themselves, see 
 
 ## [0.4.1] - 2026-12-11
 
-The Hydrantenkarte's list of the nearest hydrants says what each one is: its Bauart and Nennweite stand above the distance, and the B-Schläuche count reads as the minimum it is, because it is worked out from the Luftlinie.
+The Hydrantenkarte's list of the nearest hydrants says what each one is: its Bauart and Nennweite, where OpenStreetMap has them, stand above the distance, and the B-Schläuche count reads as the minimum it is, because it is worked out from the Luftlinie.
 
 ### Changed
 
-- [#189](https://github.com/CodeForFire/FwAssist/pull/189) - Hydrantenkarte: each hydrant in the list of the nearest now shows its Bauart and Nennweite (DN), and its B-Schläuche count reads "mind.", because it is worked out from the Luftlinie and the hose follows the street (#188).
+- [#189](https://github.com/CodeForFire/FwAssist/pull/189) - Hydrantenkarte: each hydrant in the list of the nearest now shows its Bauart and Nennweite (DN) where OpenStreetMap has them, and its B-Schläuche count reads "mind.", because it is worked out from the Luftlinie and the hose follows the street (#188).
 
 
 ## [0.4.0] - 2026-12-11
