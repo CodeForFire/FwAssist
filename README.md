@@ -29,7 +29,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 | Helfer | Was er tut |
 |---|---|
 | **Schaummittel** | Rechnet in beide Richtungen: wie viel Schaum der Vorrat ergibt und wie viel Wasser und Schaummittel ein Raum braucht. |
-| **Hydrantenkarte** | Hydranten rund um die Einsatzstelle auf einer Offline-Karte aus OpenStreetMap: die nächsten mit Entfernung (Luftlinie) und Zahl der B-Schläuche, und ein Richtungspfeil vom eigenen Standort zum gewählten Hydranten. Kartenpakete gibt es bisher für Landkreise in Bayern. |
+| **Hydrantenkarte** | Hydranten rund um die Einsatzstelle auf einer Offline-Karte aus OpenStreetMap: die nächsten mit Bauart, Nennweite, Entfernung (Luftlinie) und Mindestzahl der B-Schläuche, und ein Richtungspfeil vom eigenen Standort zum gewählten Hydranten. Kartenpakete gibt es bisher für Landkreise in Bayern. |
 
 ### THL
 
