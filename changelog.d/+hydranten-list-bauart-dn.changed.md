@@ -1,1 +1,0 @@
-Hydrantenkarte: each hydrant in the list of the nearest now shows its Bauart and Nennweite (DN), and its B-Schläuche count reads "mind.", because it is worked out from the Luftlinie and the hose follows the street (#188).

@@ -16,6 +16,15 @@ cut — see [CONTRIBUTING.md](CONTRIBUTING.md). For the commits themselves, see 
 
 <!-- towncrier release notes start -->
 
+## [0.4.1] - 2026-12-11
+
+The Hydrantenkarte's list of the nearest hydrants says what each one is: its Bauart and Nennweite stand above the distance, and the B-Schläuche count reads as the minimum it is, because it is worked out from the Luftlinie.
+
+### Changed
+
+- [#189](https://github.com/CodeForFire/FwAssist/pull/189) - Hydrantenkarte: each hydrant in the list of the nearest now shows its Bauart and Nennweite (DN), and its B-Schläuche count reads "mind.", because it is worked out from the Luftlinie and the hose follows the street (#188).
+
+
 ## [0.4.0] - 2026-12-11
 
 A release for the phone in a gloved hand, outdoors and under stress. The app has a light theme, follows Android's font size and "Animationen entfernen", gives TalkBack what changes on screen, keeps to a column on a tablet, and never lets the soft keyboard cover the field being typed into. A running Stoppuhr survives Android killing the app and keeps the screen on, its Vorgabe is locked until the time is back at 00:00, and it calls the Zeitansagen in seconds. Destructive actions ask first or offer RÜCKGÄNGIG. The Hydrantenkarte opens on the phone's own position when no Einsatzstelle is set and says what is missing when a Kartenpaket or the Standort is. Strahlenschutz trades its ABSTAND and ABSPERRUNG Rechner for two reference tabs after FwDV 500.
@@ -159,7 +168,8 @@ The first full release of FwAssist: one Android app with a Stoppuhr, a Buchstabi
 - [#11](https://github.com/CodeForFire/helfer/pull/11) - The Funkalphabet keeps the chosen spelling table when Android kills the app in the background (#10).
 
 
-[Unreleased]: https://github.com/CodeForFire/FwAssist/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/CodeForFire/FwAssist/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/CodeForFire/FwAssist/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/CodeForFire/FwAssist/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/CodeForFire/FwAssist/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/CodeForFire/FwAssist/compare/v0.2.0...v0.2.1
