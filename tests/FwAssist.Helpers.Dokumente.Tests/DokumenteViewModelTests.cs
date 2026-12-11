@@ -923,7 +923,7 @@ public class DokumenteViewModelTests
     public async Task Refused_camera_permission_says_so_and_keeps_the_field()
     {
         const string refused = "Ohne Kamera-Freigabe kein Scannen. Den Link bitte von Hand eintragen.";
-        var vm = CreateScanning(new FakeQrScanner { Failure = new QrScannerUnavailableException(refused, permissionRefused: true) });
+        var vm = CreateScanning(new FakeQrScanner { Failure = new QrScannerUnavailableException(refused, canRetry: true) });
         vm.LinkInput = "halb getippt";
 
         await vm.ScanCommand.ExecuteAsync(null);
@@ -938,7 +938,7 @@ public class DokumenteViewModelTests
     [Fact]
     public async Task Scanning_is_offered_again_after_a_refusal()
     {
-        var scanner = new FakeQrScanner { Failure = new QrScannerUnavailableException("Ohne Kamera-Freigabe kein Scannen. Den Link bitte von Hand eintragen.", permissionRefused: true) };
+        var scanner = new FakeQrScanner { Failure = new QrScannerUnavailableException("Ohne Kamera-Freigabe kein Scannen. Den Link bitte von Hand eintragen.", canRetry: true) };
         var vm = CreateScanning(scanner);
 
         await vm.ScanCommand.ExecuteAsync(null);
@@ -953,6 +953,22 @@ public class DokumenteViewModelTests
 
         Assert.Single(_shelf.Added);
         Assert.False(vm.IsError);
+    }
+
+    [Fact]
+    public async Task A_camera_that_could_not_open_this_time_keeps_the_scanner_offered()
+    {
+        const string why = "Der QR-Scanner kann die Kamera nicht öffnen. Den Link bitte von Hand eintragen.";
+        var vm = CreateScanning(new FakeQrScanner { Failure = new QrScannerUnavailableException(why, canRetry: true) });
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.True(vm.CanScan);
+        Assert.False(vm.ShowScanUnavailable);
+        Assert.True(vm.ScanCommand.CanExecute(null));
+        Assert.Equal(why, vm.Status);
+        Assert.True(vm.IsError);
+        Assert.Contains(why, _reader.Said);
     }
 
     [Fact]

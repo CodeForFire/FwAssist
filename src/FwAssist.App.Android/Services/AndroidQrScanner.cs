@@ -39,7 +39,7 @@ internal sealed class AndroidQrScanner : IQrScanner
 
         if (activity.PackageManager?.HasSystemFeature(PackageManager.FeatureCameraAny) is not true)
         {
-            throw new QrScannerUnavailableException(NoCamera);
+            throw new QrScannerUnavailableException(NoCamera, canRetry: false);
         }
 
         if (ContextCompat.CheckSelfPermission(activity, Manifest.Permission.Camera) != Permission.Granted)
@@ -69,7 +69,7 @@ internal sealed class AndroidQrScanner : IQrScanner
                     // The dialog was dismissed without an answer: backed out, not refused.
                     return null;
                 case false:
-                    throw new QrScannerUnavailableException(Refused, permissionRefused: true);
+                    throw new QrScannerUnavailableException(Refused, canRetry: true);
             }
 
             // The activity may have been recreated while the dialog was open.
@@ -141,7 +141,14 @@ internal sealed class AndroidQrScanner : IQrScanner
 
         if (resultCode == ScanActivity.ResultNoCamera)
         {
-            pending.TrySetException(new QrScannerUnavailableException(NoCamera));
+            pending.TrySetException(new QrScannerUnavailableException(NoCamera, canRetry: false));
+            return;
+        }
+
+        // The camera is there but would not open this time, typically held by another app.
+        if (resultCode == ScanActivity.ResultCameraFailed)
+        {
+            pending.TrySetException(new QrScannerUnavailableException(NoCamera, canRetry: true));
             return;
         }
 

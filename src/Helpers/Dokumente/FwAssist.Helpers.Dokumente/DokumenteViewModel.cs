@@ -303,9 +303,10 @@ public sealed partial class DokumenteViewModel : ObservableObject
         {
             text = null;
         }
-        catch (QrScannerUnavailableException ex) when (ex.PermissionRefused)
+        catch (QrScannerUnavailableException ex) when (ex.CanRetry)
         {
-            // The member may change their mind: the button stays, and the message is a status.
+            // The member may change their mind, or the camera be free next time: the button stays, and
+            // the message is a status.
             Say(ex.Message, isError: true);
             text = null;
         }
