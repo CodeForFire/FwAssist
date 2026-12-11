@@ -911,7 +911,9 @@ public class DokumenteViewModelTests
         Assert.False(vm.CanScan);
         Assert.True(vm.ShowScanUnavailable);
         Assert.Equal(why, vm.ScanUnavailableText);
-        Assert.Null(vm.Status);
+        Assert.Equal(why, vm.Status);
+        Assert.True(vm.IsError);
+        Assert.Contains(why, _reader.Said);
         vm.LinkInput = LinkA;
         await vm.AddWehrCommand.ExecuteAsync(null);
         Assert.Single(_shelf.Added);
@@ -1026,7 +1028,7 @@ public class DokumenteViewModelTests
     [Fact]
     public async Task Scanned_text_over_the_link_cap_is_no_share_link()
     {
-        var vm = CreateScanning(new FakeQrScanner { Result = LinkA + new string('a', NextcloudShareLink.MaxLinkLength) });
+        var vm = CreateScanning(new FakeQrScanner { Result = LinkA + "?path=" + new string('a', NextcloudShareLink.MaxLinkLength) });
 
         await vm.ScanCommand.ExecuteAsync(null);
 
