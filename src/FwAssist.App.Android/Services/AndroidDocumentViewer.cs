@@ -28,6 +28,7 @@ internal sealed class AndroidDocumentViewer : IDocumentViewer
         try
         {
             using var file = new Java.IO.File(localPath);
+
             // The file on disk has a hashed name; the viewer shows the document's own name instead.
             using var uri = FileProvider.GetUriForFile(_context, Authority, file, displayName)
                 ?? throw new Java.Lang.IllegalArgumentException("The FileProvider gave no URI.");
