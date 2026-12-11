@@ -1368,7 +1368,7 @@ public class DemoFlowRenderTests
         Assert.Equal(1, Named(phone, "EinsatzstellePin").GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "ESt"));
         var rows = VisibleTexts(Named(phone, "NearestRows"));
         Assert.Equal(
-            ["Unterflurhydrant", "56 m Luftlinie · 3 B-Schläuche", "Überflurhydrant", "93 m Luftlinie · 5 B-Schläuche", "Unterflurhydrant", "167 m Luftlinie · 9 B-Schläuche"],
+            ["Unterflurhydrant · DN 100", "56 m Luftlinie · mind. 3 B-Schläuche", "Überflurhydrant · DN 150", "93 m Luftlinie · mind. 5 B-Schläuche", "Unterflurhydrant · DN 80", "167 m Luftlinie · mind. 9 B-Schläuche"],
             rows);
 
         phone.Capture("12-hydrantenkarte-naechste.png");

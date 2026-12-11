@@ -143,8 +143,8 @@ public class HydrantenkarteViewModelTests
         Assert.Equal(HydrantenkarteViewModel.NearestCount, vm.Nearest.Count);
         Assert.Equal([22, 56, 111, 222, 334], vm.Nearest.Select(r => r.Metres));
         Assert.Equal([2, 3, 6, 12, 17], vm.Nearest.Select(r => r.BSchlaeuche));
-        Assert.Equal("Überflurhydrant", vm.Nearest[2].Bauart);
-        Assert.Equal("111 m Luftlinie · 6 B-Schläuche", vm.Nearest[2].Text);
+        Assert.Equal("Überflurhydrant", vm.Nearest[2].Title);
+        Assert.Equal("111 m Luftlinie · mind. 6 B-Schläuche", vm.Nearest[2].Text);
     }
 
     [Fact]
@@ -152,7 +152,21 @@ public class HydrantenkarteViewModelTests
     {
         var row = new HydrantRow(North(1), 11);
 
-        Assert.Equal("11 m Luftlinie · 1 B-Schlauch", row.Text);
+        Assert.Equal("11 m Luftlinie · mind. 1 B-Schlauch", row.Text);
+    }
+
+    [Theory]
+    [InlineData("Überflur", 150, "Überflurhydrant · DN 150")]
+    [InlineData("Unterflur", 80, "Unterflurhydrant · DN 80")]
+    [InlineData("Unterflur", null, "Unterflurhydrant")]
+    [InlineData("unknown", 100, "Hydrant · DN 100")]
+    [InlineData("unknown", null, "Hydrant")]
+    [InlineData("Unterflur", 1000, "Unterflurhydrant · DN 1000")]
+    public void A_row_is_headed_with_the_bauart_and_the_dn_and_leaves_out_what_osm_does_not_know(string type, int? dn, string title)
+    {
+        var row = new HydrantRow(North(1, type) with { NominalDiameter = dn }, 11);
+
+        Assert.Equal(title, row.Title);
     }
 
     [Fact]
