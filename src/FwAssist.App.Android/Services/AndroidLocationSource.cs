@@ -145,21 +145,7 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
     public void OnLocationChanged(Location location)
     {
         ArgumentNullException.ThrowIfNull(location);
-        if (GeoPoint.TryCreate(location.Latitude, location.Longitude) is not { } position)
-        {
-            return;
-        }
-
-        var accuracy = location.HasAccuracy ? location.Accuracy : 50.0;
-        var now = _time.GetUtcNow();
-        if (Last is { } last && accuracy > last.AccuracyMetres && now - last.Time < KeepBetterFor)
-        {
-            return;
-        }
-
-        var fix = new GeoFix(position, accuracy, now);
-        Last = fix;
-        FixChanged?.Invoke(this, new GeoFixEventArgs(fix));
+        Deliver(location, TimeSpan.Zero);
     }
 
     public void OnProviderDisabled(string provider)
@@ -183,6 +169,26 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
 
     private bool HasFine() => _context.CheckSelfPermission(Manifest.Permission.AccessFineLocation) == Permission.Granted;
 
+    // Hands a fix on; one taken age ago counts as less accurate by the way walked since.
+    private void Deliver(Location location, TimeSpan age)
+    {
+        if (GeoPoint.TryCreate(location.Latitude, location.Longitude) is not { } position)
+        {
+            return;
+        }
+
+        var accuracy = GeoFix.AccuracyAfter(location.HasAccuracy ? location.Accuracy : 50.0, age);
+        var now = _time.GetUtcNow();
+        if (Last is { } last && accuracy > last.AccuracyMetres && now - last.Time < KeepBetterFor)
+        {
+            return;
+        }
+
+        var fix = new GeoFix(position, accuracy, now);
+        Last = fix;
+        FixChanged?.Invoke(this, new GeoFixEventArgs(fix));
+    }
+
     // Before Android 12 the GPS provider throws for an app that holds only the approximate
     // permission; from 12 on it hands out blurred fixes instead.
     private List<string> EnabledProviders(LocationManager manager) =>
@@ -198,10 +204,17 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
         foreach (var provider in EnabledProviders(manager))
         {
             manager.RequestLocationUpdates(provider, Interval, 0f, this);
-            if (manager.GetLastKnownLocation(provider) is { } known
-                && Java.Lang.JavaSystem.CurrentTimeMillis() - known.Time < FreshEnough)
+            if (manager.GetLastKnownLocation(provider) is not { } known)
             {
-                OnLocationChanged(known);
+                continue;
+            }
+
+            var age = Java.Lang.JavaSystem.CurrentTimeMillis() - known.Time;
+            if (age < FreshEnough)
+            {
+                // The phone may have been carried out of the building since: the circle says so,
+                // and MEIN STANDORT waits for a fix taken now.
+                Deliver(known, TimeSpan.FromMilliseconds(age));
             }
         }
     }

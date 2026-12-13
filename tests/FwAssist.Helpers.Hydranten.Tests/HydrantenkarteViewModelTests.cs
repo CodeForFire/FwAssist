@@ -754,12 +754,15 @@ public class HydrantenkarteViewModelTests
         Assert.Equal(2, awake.Releases);
     }
 
-    private async Task<(HydrantenkarteViewModel Vm, FakeLocationSource Location)> OpenWithLocation(params WaterPoint[] points)
+    private Task<(HydrantenkarteViewModel Vm, FakeLocationSource Location)> OpenWithLocation(params WaterPoint[] points) =>
+        OpenWithLocation(new FakeTimeProvider(), points);
+
+    private async Task<(HydrantenkarteViewModel Vm, FakeLocationSource Location)> OpenWithLocation(FakeTimeProvider clock, params WaterPoint[] points)
     {
         _library.Preinstall(Ffb);
         _library.WaterPoints["ffb"] = points;
         var location = new FakeLocationSource();
-        var vm = new HydrantenkarteViewModel(_library, _settings, location, new FakeCompass(), new FakeTimeProvider());
+        var vm = new HydrantenkarteViewModel(_library, _settings, location, new FakeCompass(), clock);
         await vm.Loading;
         return (vm, location);
     }
@@ -800,6 +803,137 @@ public class HydrantenkarteViewModelTests
 
         Assert.Equal(Marktplatz, vm.Map.Center);
         Assert.Equal(new GeoPoint(48.20, 11.30), vm.Standort);
+    }
+
+    [Fact]
+    public async Task A_coarse_first_fix_is_refined_until_one_is_accurate_enough()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        var coarse = new GeoPoint(48.20, 11.30);
+        var exact = new GeoPoint(48.2001, 11.3002);
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        location.Move(coarse, DateTimeOffset.UnixEpoch, accuracy: 40);
+
+        Assert.Equal(coarse, vm.Standort);
+        Assert.Equal(coarse, vm.Map.Center);
+        Assert.True(vm.IsLocating);
+        Assert.True(location.IsRunning);
+        Assert.Equal(HydrantenkarteViewModel.StandortVerfeinertText(40), vm.Status);
+
+        location.Move(exact, DateTimeOffset.UnixEpoch, accuracy: 6);
+
+        Assert.Equal(exact, vm.Standort);
+        Assert.Equal(6, vm.StandortGenauigkeit);
+        Assert.Equal(coarse, vm.Map.Center);
+        Assert.False(vm.IsLocating);
+        Assert.False(location.IsRunning);
+        Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
+    }
+
+    [Fact]
+    public async Task A_worse_fix_while_refining_does_not_replace_a_better_one()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        var better = new GeoPoint(48.20, 11.30);
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+        location.Move(better, DateTimeOffset.UnixEpoch, accuracy: 25);
+
+        location.Move(new GeoPoint(48.21, 11.31), DateTimeOffset.UnixEpoch, accuracy: 60);
+
+        Assert.Equal(better, vm.Standort);
+        Assert.Equal(25, vm.StandortGenauigkeit);
+    }
+
+    [Fact]
+    public async Task Without_an_accurate_fix_the_search_ends_after_its_time_with_the_best_one_and_says_so()
+    {
+        var clock = new FakeTimeProvider();
+        var (vm, location) = await OpenWithLocation(clock, North(2));
+        var best = new GeoPoint(48.20, 11.30);
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+        location.Move(best, DateTimeOffset.UnixEpoch, accuracy: 30);
+
+        clock.Advance(HydrantenkarteViewModel.SuchdauerMax);
+        location.Move(new GeoPoint(48.21, 11.31), DateTimeOffset.UnixEpoch, accuracy: 45);
+
+        Assert.Equal(best, vm.Standort);
+        Assert.False(vm.IsLocating);
+        Assert.False(location.IsRunning);
+        Assert.Equal(HydrantenkarteViewModel.StandortUngenauText(30), vm.Status);
+    }
+
+    [Fact]
+    public async Task Mein_standort_while_refining_brings_the_map_back_to_the_dot()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        var coarse = new GeoPoint(48.20, 11.30);
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+        location.Move(coarse, DateTimeOffset.UnixEpoch, accuracy: 40);
+        vm.Map.ChangeViewCommand.Execute(new MapViewChange(Marktplatz, 14));
+
+        Assert.True(vm.StandortZeigenCommand.CanExecute(null));
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        Assert.Equal(coarse, vm.Map.Center);
+        Assert.True(vm.Map.Zoom >= HydrantenkarteViewModel.CloseZoom);
+        Assert.True(vm.IsLocating);
+        Assert.Equal(1, location.Starts);
+    }
+
+    [Fact]
+    public async Task A_newer_fix_as_accurate_as_the_best_moves_the_dot()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        var later = new GeoPoint(48.2002, 11.3001);
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+        location.Move(new GeoPoint(48.20, 11.30), DateTimeOffset.UnixEpoch, accuracy: 30);
+
+        location.Move(later, DateTimeOffset.UnixEpoch, accuracy: 30);
+
+        Assert.Equal(later, vm.Standort);
+    }
+
+    [Fact]
+    public async Task A_fix_exactly_as_accurate_as_needed_ends_the_search()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        location.Move(new GeoPoint(48.20, 11.30), DateTimeOffset.UnixEpoch, accuracy: HydrantenkarteViewModel.GenauGenugMetres);
+
+        Assert.False(vm.IsLocating);
+        Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
+    }
+
+    [Fact]
+    public async Task The_accuracy_circle_has_the_fixs_radius_at_the_maps_scale()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+        location.Move(new GeoPoint(48.20, 11.30), DateTimeOffset.UnixEpoch, accuracy: 40);
+        vm.Map.ChangeViewCommand.Execute(new MapViewChange(vm.Map.Center, 18));
+
+        var kreis = Assert.Single(vm.StandortKreise);
+        var expected = 2 * 40 / WebMercator.MetresPerPixel(48.20, 18);
+        Assert.True(Math.Abs(kreis.Durchmesser - expected) <= 0.01);
+
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        vm.Map.ChangeViewCommand.Execute(new MapViewChange(vm.Map.Center, 19));
+        Assert.Contains(nameof(HydrantenkarteViewModel.StandortKreise), changed);
+        Assert.True(Math.Abs(Assert.Single(vm.StandortKreise).Durchmesser - (2 * expected)) <= 0.01);
+    }
+
+    [Fact]
+    public async Task An_accuracy_circle_no_bigger_than_the_dot_is_not_drawn()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+        location.Move(new GeoPoint(48.20, 11.30), DateTimeOffset.UnixEpoch, accuracy: 5);
+        vm.Map.ChangeViewCommand.Execute(new MapViewChange(vm.Map.Center, 14));
+
+        Assert.Empty(vm.StandortKreise);
     }
 
     [Theory]
