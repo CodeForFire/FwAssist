@@ -124,15 +124,7 @@ public static class VectorTileRenderer
 
         if (Layer("landuse") is { } landuse)
         {
-            var project = Projection(landuse.Extent, levels, subX, subY);
-            var styled = landuse.Features
-                .Where(f => f.Type == VectorGeometryType.Polygon)
-                .GroupBy(f => f.Get("kind") ?? string.Empty, StringComparer.Ordinal)
-                .Where(g => style.Landuse.ContainsKey(g.Key));
-            foreach (var group in styled)
-            {
-                context.DrawGeometry(style.Landuse[group.Key], null, Polygons(group, project));
-            }
+            DrawLanduse(context, landuse, zoom, Projection(landuse.Extent, levels, subX, subY), style);
         }
 
         if (Layer("water") is { } water)
@@ -205,6 +197,50 @@ public static class VectorTileRenderer
         }
 
         return labels;
+    }
+
+    // Largest first, as OSM Carto orders by way_area: a parking lot or a Feuerwehr's yard lies
+    // inside the meadow or residential area around it, and has to be drawn over it whichever comes
+    // first in the tile. Neighbours of one kind in that order share one geometry.
+    private static void DrawLanduse(DrawingContext context, VectorLayer landuse, int zoom, Func<(int X, int Y), Point> project, MapStyle style)
+    {
+        var ordered = landuse.Features
+            .Where(f => f.Type == VectorGeometryType.Polygon && style.Landuse.ContainsKey(f.Get("kind") ?? string.Empty))
+            .OrderByDescending(Area)
+            .ToList();
+        var parkingEdge = zoom >= 16 ? new ImmutablePen(style.ParkingOutline, 1) : null;
+        var start = 0;
+        while (start < ordered.Count)
+        {
+            var kind = ordered[start].Get("kind") ?? string.Empty;
+            var end = start + 1;
+            while (end < ordered.Count && string.Equals(ordered[end].Get("kind"), kind, StringComparison.Ordinal))
+            {
+                end++;
+            }
+
+            var pen = string.Equals(kind, "parking", StringComparison.Ordinal) ? parkingEdge : null;
+            context.DrawGeometry(style.Landuse[kind], pen, Polygons(ordered.GetRange(start, end - start), project));
+            start = end;
+        }
+    }
+
+    // The area a polygon covers, in tile units squared: its rings' shoelace areas, a hole's
+    // counted against the ring around it, as the even-odd fill draws them.
+    private static double Area(VectorFeature feature)
+    {
+        var signed = 0.0;
+        foreach (var ring in feature.Parts)
+        {
+            for (var i = 0; i < ring.Count; i++)
+            {
+                var (x1, y1) = ring[i];
+                var (x2, y2) = ring[(i + 1) % ring.Count];
+                signed += ((double)x1 * y2) - ((double)x2 * y1);
+            }
+        }
+
+        return Math.Abs(signed) / 2;
     }
 
     private static void DrawRoads(DrawingContext context, VectorLayer roads, int zoom, double widthScale, Func<(int X, int Y), Point> project, MapStyle style)

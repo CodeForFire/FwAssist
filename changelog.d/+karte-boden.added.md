@@ -1,0 +1,1 @@
+The Hydrantenkarte draws parking, garages, helipads and a Feuerwehr's grounds where a Kartenpaket carries them, and scrub, sand, village greens and the other areas the map already held, with every small area drawn over the larger one around it instead of being hidden under a meadow.

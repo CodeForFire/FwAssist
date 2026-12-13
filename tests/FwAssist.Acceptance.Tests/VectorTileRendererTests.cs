@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Media.Immutable;
 using Avalonia.Platform;
 using FwAssist.AppLogic.Services.Map.Tiles;
 using FwAssist.Testing;
@@ -48,6 +49,39 @@ public class VectorTileRendererTests
     {
         Assert.Equal(MapStyle.Day.Roads.Keys.Order(StringComparer.Ordinal), MapStyle.Night.Roads.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(MapStyle.Day.Landuse.Keys.Order(StringComparer.Ordinal), MapStyle.Night.Landuse.Keys.Order(StringComparer.Ordinal));
+    }
+
+    // A parking lot or a Feuerwehr's yard lies inside the meadow around it. Whichever comes first
+    // in the tile, the smaller area is drawn over the larger, as OSM Carto does.
+    [AvaloniaTheory]
+    [InlineData("parking", true)]
+    [InlineData("parking", false)]
+    [InlineData("fire_station", true)]
+    [InlineData("fire_station", false)]
+    public void A_small_area_inside_a_large_one_is_drawn_over_it_whatever_the_order(string kind, bool smallFirst)
+    {
+        (VectorGeometryType, (string, string)[], (int X, int Y)[][]) meadow = (VectorGeometryType.Polygon, [("kind", "meadow")], [WholeTile]);
+        (VectorGeometryType, (string, string)[], (int X, int Y)[][]) small = (VectorGeometryType.Polygon, [("kind", kind)], [LeftHalf]);
+        var tile = MvtTile.Decode([.. Layer("earth", "earth", WholeTile), .. VectorTileFixtures.Tile("landuse", smallFirst ? [small, meadow] : [meadow, small])]);
+
+        using var bitmap = VectorTileRenderer.Render(tile, zoom: 16, levels: 0, subX: 0, subY: 0);
+
+        Assert.Equal(Fill(MapStyle.Day.Landuse[kind]), PixelAt(bitmap, 64, 128));
+        Assert.Equal(Fill(MapStyle.Day.Landuse["meadow"]), PixelAt(bitmap, 192, 128));
+    }
+
+    [AvaloniaFact]
+    public void A_parking_lot_has_an_edge_so_it_stands_apart_from_a_street_of_the_same_grey()
+    {
+        var tile = MvtTile.Decode([.. Layer("earth", "earth", WholeTile), .. Layer("landuse", "parking", LeftHalf)]);
+
+        using var bitmap = VectorTileRenderer.Render(tile, zoom: 16, levels: 0, subX: 0, subY: 0);
+
+        // The edge runs along x = 128; the pixel just inside it is darker than the lot's fill.
+        var fill = Fill(MapStyle.Day.Landuse["parking"]);
+        var edge = PixelAt(bitmap, 127, 128);
+        Assert.Equal(fill, PixelAt(bitmap, 64, 128));
+        Assert.True(edge.R + edge.G + edge.B < fill.R + fill.G + fill.B, $"{edge} is not darker than {fill}");
     }
 
     [AvaloniaFact]
@@ -286,6 +320,8 @@ public class VectorTileRendererTests
 
         public int GetHashCode(Point obj) => 0;
     }
+
+    private static Color Fill(IImmutableBrush brush) => Assert.IsType<ImmutableSolidColorBrush>(brush).Color;
 
     private static Color PixelAt(RenderTargetBitmap bitmap, int x, int y)
     {
