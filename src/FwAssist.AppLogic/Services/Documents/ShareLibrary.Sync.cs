@@ -104,6 +104,7 @@ public sealed partial class ShareLibrary
                 // The index goes first: a crash half way leaves files nobody lists, never an index
                 // that lists files which are gone.
                 File.Delete(ResolveInRoot(IndexName));
+                Forget();
                 foreach (var path in Directory.EnumerateFiles(_root).Where(p => IsOwned(Path.GetFileName(p))))
                 {
                     File.Delete(path);
@@ -119,9 +120,15 @@ public sealed partial class ShareLibrary
             throw new ShareException(DiskError, e);
         }
 
+        Forget();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    // Once the index is gone the library holds nothing, even if deleting the files fails after it.
+    private void Forget()
+    {
         _current = null;
         _loaded = true;
-        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     private async Task<SyncReport> RunSyncAsync(NextcloudShareLink link, IProgress<SyncProgress>? progress, CancellationToken cancellationToken)
@@ -193,8 +200,10 @@ public sealed partial class ShareLibrary
         }
 
         // Every download lands in a .tmp next to its final name. Until the index is written the
-        // final names, and so the old copy, are untouched; a failure deletes the .tmp files again.
+        // final names, and so the old copy, are untouched; a failure deletes the .tmp files again,
+        // and every final name this run created that the old index does not list.
         var temps = new List<string>();
+        var created = new List<string>();
         long received = 0;
         var committed = false;
         try
@@ -227,20 +236,35 @@ public sealed partial class ShareLibrary
                 progress?.Report(new SyncProgress(++finished, downloads.Count));
             }
 
-            foreach (var (entry, local, temp) in done)
+            // A cancel during the last report still keeps the old copy; past here the run commits.
+            cancellationToken.ThrowIfCancellationRequested();
+            foreach (var (entry, local, _) in done)
             {
-                // Names carry token, path and ETag (or the sync's start time), so a live name on disk
-                // already holds this version: it is used as it is, never overwritten, and the .tmp
-                // goes with the leftovers. A live name whose file is gone protects nothing.
-                if (!live.Contains(local) || !File.Exists(ResolveInRoot(local)))
-                {
-                    File.Move(temp, ResolveInRoot(local), overwrite: true);
-                }
-
                 result[entry.Path] = ToDocument(entry, local);
             }
 
+            // Old versions kept for files that could not be fetched count too.
             var documents = entries.Where(e => result.ContainsKey(e.Path)).Select(e => result[e.Path]).ToList();
+            if (documents.Sum(d => d.Size) is var total && total > maxTotal)
+            {
+                throw TooLargeFor(total);
+            }
+
+            foreach (var (_, local, temp) in done)
+            {
+                // Names carry the share, path, ETag (or the sync's start time) and size, so a live
+                // name on disk already holds this version: it is used as it is, never overwritten,
+                // and the .tmp goes with the leftovers. A live name whose file is gone protects nothing.
+                if (!live.Contains(local) || !File.Exists(ResolveInRoot(local)))
+                {
+                    File.Move(temp, ResolveInRoot(local), overwrite: true);
+                    if (!live.Contains(local))
+                    {
+                        created.Add(ResolveInRoot(local));
+                    }
+                }
+            }
+
             var index = new ShareIndex(link.Text, name, started, documents);
             new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName)).Write(index);
             committed = true;
@@ -257,9 +281,9 @@ public sealed partial class ShareLibrary
         {
             if (!committed)
             {
-                foreach (var temp in temps)
+                foreach (var path in temps.Concat(created))
                 {
-                    TryDelete(temp);
+                    TryDelete(path);
                 }
             }
         }
@@ -307,6 +331,14 @@ public sealed partial class ShareLibrary
             return (false, 0);
         }
 
+        // Another ETag than the listing's is another version, whatever its length. Compared only
+        // when both have one, and without the W/ and the quotes a server may or may not write.
+        if (entry.ETag.Length > 0 && response.Headers.TryGetValues("ETag", out var etags) &&
+            etags.FirstOrDefault() is { } etag && !string.Equals(BareETag(etag), entry.ETag, StringComparison.Ordinal))
+        {
+            return (false, 0);
+        }
+
         await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
         await using var file = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
         using var idle = new CancellationTokenSource(IdleTimeout, _time);
@@ -327,6 +359,17 @@ public sealed partial class ShareLibrary
         }
 
         return (read == entry.Size, read);
+    }
+
+    private static string BareETag(string etag)
+    {
+        var bare = etag.Trim();
+        if (bare.StartsWith("W/", StringComparison.Ordinal))
+        {
+            bare = bare[2..];
+        }
+
+        return bare.Trim('"');
     }
 
     // One read of a listing's or a file's body. A failing read is the connection dropping mid-body,
@@ -356,12 +399,14 @@ public sealed partial class ShareLibrary
     private static string Version(ShareEntry entry, DateTimeOffset started) =>
         entry.ETag.Length > 0 ? entry.ETag : "sync:" + started.UtcTicks.ToString(CultureInfo.InvariantCulture);
 
-    // The name is a hash of token, path and ETag: an unchanged file keeps its name, a changed file or
-    // another share gets a new one, so a move never overwrites what the current index uses.
+    // The name is a hash of the share (server, token and folder), path, ETag and size: an unchanged
+    // file keeps its name, a changed file or another share gets a new one, so a move never
+    // overwrites what the current index uses.
     [SuppressMessage("Globalization", "CA1308", Justification = "A file extension is kept lower-case to match the local name pattern; it is not a security comparison.")]
     private static string LocalName(NextcloudShareLink link, ShareEntry entry, DateTimeOffset started)
     {
-        var name = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(link.Token + "\n" + entry.Path + "\n" + Version(entry, started))));
+        var identity = string.Join('\n', link.Base.AbsoluteUri, link.Token, link.RootPath, entry.Path, Version(entry, started), entry.Size.ToString(CultureInfo.InvariantCulture));
+        var name = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
         var extension = Path.GetExtension(entry.Name).TrimStart('.');
 
         return ExtensionPattern().IsMatch(extension) ? name + "." + extension.ToLowerInvariant() : name;

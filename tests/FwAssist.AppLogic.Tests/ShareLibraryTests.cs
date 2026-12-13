@@ -45,6 +45,7 @@ public sealed class ShareLibraryTests : IDisposable
         {
             Assert.Equal("PROPFIND", r.Method.Method);
             Assert.Equal("1", Assert.Single(r.Headers.GetValues("Depth")));
+            Assert.Equal("XMLHttpRequest", Assert.Single(r.Headers.GetValues("X-Requested-With")));
             Assert.Null(r.Headers.Authorization);
             seen.Add(RequestPath(r));
             return RequestPath(r) switch
@@ -155,11 +156,35 @@ public sealed class ShareLibraryTests : IDisposable
             Content = new UnknownLengthContent(new byte[(int)ShareLibrary.MaxListingBytes + 1]),
         });
 
-        await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
+        var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
+
+        Assert.Equal("Die Antwort des Servers ist zu groß.", e.Message);
     }
 
     [Fact]
-    public async Task Seventh_folder_level_is_not_entered()
+    public async Task Sixth_folder_level_is_listed()
+    {
+        var requested = new List<string>();
+        _handler.Respond(r =>
+        {
+            var here = RequestPath(r);
+            requested.Add(here);
+            var level = here[NewPrefix.Length..].Count(c => c == '/');
+            return level < ShareLibrary.MaxDepth
+                ? Multistatus(Folder(here), DavFile(here + "f.pdf"), Folder(here + "d/"))
+                : Multistatus(Folder(here), DavFile(here + "f.pdf"));
+        });
+
+        var files = await Library().ListAsync(Link(), CancellationToken.None);
+
+        Assert.Equal(7, requested.Count);
+        Assert.Equal(7, files.Count);
+        Assert.Equal("d/d/d/d/d/d/f.pdf", files[^1].Path);
+    }
+
+    // Leaving a deeper folder out would commit the share without its documents, and say nothing.
+    [Fact]
+    public async Task Folder_below_the_sixth_level_fails_the_listing()
     {
         var requested = new List<string>();
         _handler.Respond(r =>
@@ -169,24 +194,62 @@ public sealed class ShareLibraryTests : IDisposable
             return Multistatus(Folder(here), DavFile(here + "f.pdf"), Folder(here + "d/"));
         });
 
-        var files = await Library().ListAsync(Link(), CancellationToken.None);
+        var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
 
-        Assert.Equal(7, requested.Count);
-        Assert.Equal(7, files.Count);
-        Assert.Equal("d/d/d/d/d/d/f.pdf", files[^1].Path);
+        Assert.Equal("Die Freigabe ist zu tief verschachtelt.", e.Message);
         Assert.DoesNotContain(requested, p => p.EndsWith("/d/d/d/d/d/d/d/", StringComparison.Ordinal));
     }
 
     [Fact]
     public async Task Exactly_the_folder_cap_is_listed()
     {
-        _handler.Respond(r => RequestPath(r) == NewPrefix
-            ? Multistatus(new[] { Folder(NewPrefix) }.Concat(Enumerable.Range(0, ShareLibrary.MaxFolders).Select(i => Folder($"{NewPrefix}d{i}/"))).ToArray())
-            : Multistatus(Folder(RequestPath(r))));
+        var requested = new List<string>();
+        _handler.Respond(r =>
+        {
+            requested.Add(RequestPath(r));
+            return RequestPath(r) == NewPrefix
+                ? Multistatus(new[] { Folder(NewPrefix) }.Concat(Enumerable.Range(0, ShareLibrary.MaxFolders).Select(i => Folder($"{NewPrefix}d{i}/"))).ToArray())
+                : Multistatus(Folder(RequestPath(r)));
+        });
 
         var files = await Library().ListAsync(Link(), CancellationToken.None);
 
         Assert.Empty(files);
+        Assert.Equal(1 + ShareLibrary.MaxFolders, requested.Count);
+        Assert.Contains($"{NewPrefix}d{ShareLibrary.MaxFolders - 1}/", requested);
+    }
+
+    // A Depth: 1 answer names the folder and its children; a grandchild would be listed twice.
+    [Fact]
+    public async Task Grandchild_in_a_folder_listing_fails_it()
+    {
+        _handler.Respond(r => RequestPath(r) == NewPrefix
+            ? Multistatus(Folder(NewPrefix), Folder(NewPrefix + "Atemschutz/"), DavFile(NewPrefix + "Atemschutz/Plan.pdf"))
+            : Multistatus(Folder(RequestPath(r)), DavFile(RequestPath(r) + "Plan.pdf")));
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
+
+        Assert.Equal("Der Server hat ungültige Einträge geliefert. Die vorhandenen Dokumente bleiben erhalten.", e.Message);
+    }
+
+    // Folders are listed when their turn comes, so a share already over the file cap stops listing.
+    [Fact]
+    public async Task No_further_folder_is_listed_once_the_file_cap_is_passed()
+    {
+        var requested = new List<string>();
+        _handler.Respond(r =>
+        {
+            var here = RequestPath(r);
+            requested.Add(here);
+            return here == NewPrefix
+                ? Multistatus(Folder(NewPrefix), Folder(NewPrefix + "a/"), Folder(NewPrefix + "b/"))
+                : Multistatus([Folder(here), .. Enumerable.Range(0, ShareLibrary.MaxFiles + 1).Select(i => DavFile($"{here}f{i}.pdf"))]);
+        });
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => Library().ListAsync(Link(), CancellationToken.None));
+
+        Assert.Equal("Die Freigabe enthält zu viele Dateien.", e.Message);
+        Assert.DoesNotContain(NewPrefix + "b/", requested);
     }
 
     [Fact]
@@ -276,7 +339,8 @@ public sealed class ShareLibraryTests : IDisposable
         return link;
     }
 
-    private sealed record Remote(string ETag, Func<HttpContent> Body, long? ListedSize = null);
+    // GetETag is the ETag header of the GET, raw as a server sends it; null sends none.
+    private sealed record Remote(string ETag, Func<HttpContent> Body, long? ListedSize = null, string? GetETag = null);
 
     private readonly Dictionary<string, Dictionary<string, Remote>> _shares = new() { ["AbCdEf123456789"] = [], [TokenB] = [] };
     private readonly List<string> _gets = [];
@@ -301,7 +365,18 @@ public sealed class ShareLibraryTests : IDisposable
 
             var name = Uri.UnescapeDataString(path[prefix.Length..]);
             _gets.Add(token + "/" + name);
-            return _failing.Contains(name) ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : new HttpResponseMessage(HttpStatusCode.OK) { Content = files[name].Body() };
+            if (_failing.Contains(name))
+            {
+                return new HttpResponseMessage(HttpStatusCode.InternalServerError);
+            }
+
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = files[name].Body() };
+            if (files[name].GetETag is { } etag)
+            {
+                Assert.True(response.Headers.TryAddWithoutValidation("ETag", etag));
+            }
+
+            return response;
         });
     }
 
@@ -944,7 +1019,7 @@ public sealed class ShareLibraryTests : IDisposable
     }
 
     [Fact]
-    public async Task Same_etag_with_a_new_size_reuses_the_file_on_the_phone()
+    public async Task Same_etag_with_a_new_size_keeps_the_new_bytes()
     {
         ShareA["Plan.pdf"] = Text("a", "plan");
         Serve();
@@ -956,8 +1031,130 @@ public sealed class ShareLibraryTests : IDisposable
         var report = await library.SyncAsync(Link());
 
         Assert.Empty(report.Skipped);
-        Assert.Equal(local, Assert.Single(library.Current.Documents).LocalFile);
+        var document = Assert.Single(Assert.IsType<ShareIndex>(Library().Current).Documents);
+        Assert.NotEqual(local, document.LocalFile);
+        Assert.Equal(6, document.Size);
+        Assert.Equal("plan 2", await System.IO.File.ReadAllTextAsync(library.PathOf(document)));
         Assert.Equal(2, RootFiles().Length);
+    }
+
+    [Fact]
+    public async Task Cancel_on_the_last_progress_report_keeps_the_old_documents()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        var before = library.Current;
+        var filesBefore = RootFiles();
+        ShareA["Plan.pdf"] = Text("a2", "plan 2");
+        using var cts = new CancellationTokenSource();
+        var progress = new SyncedProgress(p =>
+        {
+            if (p.Total > 0 && p.Done == p.Total)
+            {
+                cts.Cancel();
+            }
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => library.SyncAsync(Link(), progress, cts.Token));
+
+        AssertSameIndex(before, library.Current);
+        AssertSameIndex(before, Library().Current);
+        Assert.Equal(filesBefore, RootFiles());
+    }
+
+    // An old version kept for a file that grew too large still counts against the total.
+    [Fact]
+    public async Task Kept_old_versions_count_against_the_total_cap()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        ShareA["Liste.pdf"] = Text("b", "list");
+        Serve();
+        var library = new ShareLibrary(_http, _root, _time, 4, 8);
+        await library.SyncAsync(Link());
+        var before = library.Current;
+        var filesBefore = RootFiles();
+        ShareA["Plan.pdf"] = Text("a2", "plan!");
+        ShareA["Neu.pdf"] = Text("c", "neu!");
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
+
+        Assert.Equal("Die Freigabe ist zu groß für das Telefon.", e.Message);
+        AssertSameIndex(before, library.Current);
+        AssertSameIndex(before, Library().Current);
+        Assert.Equal(filesBefore, RootFiles());
+    }
+
+    [Fact]
+    public async Task Failed_index_write_leaves_no_new_file_behind()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        var filesBefore = RootFiles();
+        ShareA["Plan.pdf"] = Text("b", "plan 2");
+        ShareA["Neu.pdf"] = Text("c", "neu");
+        Directory.CreateDirectory(Path.Join(_root, "index.json.tmp"));
+
+        await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
+
+        Assert.Equal(filesBefore, RootFiles());
+    }
+
+    // A file restored after its local copy went missing stays: the index that is kept lists it.
+    [Fact]
+    public async Task Failed_index_write_keeps_a_restored_file_the_index_lists()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        var path = library.PathOf(Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents));
+        System.IO.File.Delete(path);
+        ShareA["Neu.pdf"] = Text("c", "neu");
+        Directory.CreateDirectory(Path.Join(_root, "index.json.tmp"));
+
+        await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
+
+        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(path));
+    }
+
+    [Fact]
+    public async Task File_whose_get_carries_another_etag_keeps_its_old_version()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        var old = Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents);
+        ShareA["Plan.pdf"] = Text("a2", "PLAN") with { GetETag = "\"a3\"" };
+
+        var report = await library.SyncAsync(Link());
+
+        Assert.Equal("Plan.pdf", Assert.Single(report.Skipped));
+        Assert.Equal(old, Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents));
+        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(library.PathOf(old)));
+    }
+
+    [Theory]
+    [InlineData("\"a2\"")]
+    [InlineData("W/\"a2\"")]
+    [InlineData("a2")]
+    public async Task File_whose_get_carries_the_listed_etag_is_taken(string header)
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        ShareA["Plan.pdf"] = Text("a2", "PLAN") with { GetETag = header };
+
+        var report = await library.SyncAsync(Link());
+
+        Assert.Empty(report.Skipped);
+        Assert.Equal(1, report.Downloaded);
+        Assert.Equal("PLAN", await System.IO.File.ReadAllTextAsync(library.PathOf(Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents))));
     }
 
     [Fact]

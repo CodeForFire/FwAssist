@@ -51,7 +51,8 @@ address the issue before any public disclosure.
     five) is capped at 1 GiB, every WebDAV href is
     decoded and confined to the share (a listing with an entry that fails is
     refused as a whole and the previous copy kept), and files are stored under
-    names hashed from token, path and ETag, never under a name from the server.
+    names hashed from the share, path, ETag and size, never under a name from the
+    server.
 
   A way past any of those checks is in scope.
 - **A FileProvider hands a synced document to the viewer app the user picks.** It

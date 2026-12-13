@@ -36,6 +36,7 @@ public sealed partial class ShareLibrary
 
     private const string NoConnection = "Keine Verbindung zum Server. Internetverbindung prüfen.";
     private const string TooMany = "Die Freigabe enthält zu viele Dateien.";
+    private const string TooDeep = "Die Freigabe ist zu tief verschachtelt.";
     private const string Invalid = "Der Server hat ungültige Einträge geliefert. Die vorhandenen Dokumente bleiben erhalten.";
 
     private const string PropfindBody =
@@ -108,26 +109,31 @@ public sealed partial class ShareLibrary
             throw NotFound();
         }
 
+        // Folders wait as paths and are listed in their turn, so a share that is already over a cap
+        // stops listing there. A folder below the deepest level fails the listing: leaving it out
+        // would commit the share without its documents.
         var files = new List<ShareEntry>();
         var folders = 0;
-        var pending = new Queue<(IReadOnlyList<ShareEntry> Entries, int Depth)>();
-        pending.Enqueue((rootEntries, 0));
-        while (pending.TryDequeue(out var item))
+        var pending = new Queue<(string Path, int Depth)>();
+        var entries = rootEntries;
+        var depth = 0;
+        while (true)
         {
-            foreach (var entry in item.Entries)
+            foreach (var entry in entries)
             {
                 if (entry.IsFolder)
                 {
-                    if (item.Depth < MaxDepth)
+                    if (depth >= MaxDepth)
                     {
-                        if (++folders > MaxFolders)
-                        {
-                            throw new ShareException("Die Freigabe enthält zu viele Ordner.");
-                        }
-
-                        var (sub, _) = await ListFolderAsync(endpoint, entry.Path, cancellationToken) ?? throw NotFound();
-                        pending.Enqueue((sub, item.Depth + 1));
+                        throw new ShareException(TooDeep);
                     }
+
+                    if (++folders > MaxFolders)
+                    {
+                        throw new ShareException("Die Freigabe enthält zu viele Ordner.");
+                    }
+
+                    pending.Enqueue((entry.Path, depth + 1));
                 }
                 else
                 {
@@ -138,6 +144,14 @@ public sealed partial class ShareLibrary
                     }
                 }
             }
+
+            if (!pending.TryDequeue(out var next))
+            {
+                break;
+            }
+
+            (entries, _) = await ListFolderAsync(endpoint, next.Path, cancellationToken) ?? throw NotFound();
+            depth = next.Depth;
         }
 
         return (files, endpoint, DavMultistatus.CleanDisplayName(rootName) is { Length: > 0 } name ? name : link.Host);
@@ -174,6 +188,9 @@ public sealed partial class ShareLibrary
             Content = new StringContent(PropfindBody, Encoding.UTF8, "application/xml"),
         };
         request.Headers.Add("Depth", "1");
+
+        // Nextcloud refuses a public PROPFIND without it when federated sharing is off.
+        request.Headers.Add("X-Requested-With", "XMLHttpRequest");
         request.Headers.Authorization = endpoint.Auth;
 
         using var buffer = new MemoryStream();
@@ -245,8 +262,9 @@ public sealed partial class ShareLibrary
         var entries = DavMultistatus.Parse(buffer, folderRoot, out var rejected);
 
         // The listed folder names itself, even when empty. Without it the answer says nothing about
-        // the folder, and taking it as empty would delete every document of it.
-        if (rejected > 0 || !entries.Any(e => e.Path.Length == 0 && e.IsFolder))
+        // the folder, and taking it as empty would delete every document of it. A Depth: 1 answer
+        // holds the folder and its children only; a grandchild would be listed a second time.
+        if (rejected > 0 || !entries.Any(e => e.Path.Length == 0 && e.IsFolder) || entries.Any(e => e.Path.Contains('/', StringComparison.Ordinal)))
         {
             throw new ShareException(Invalid);
         }
