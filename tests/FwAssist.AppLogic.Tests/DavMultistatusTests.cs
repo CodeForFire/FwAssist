@@ -142,9 +142,9 @@ public sealed class DavMultistatusTests
         using var xml = Xml(Wrap(
             """
             <d:response><d:href>/public.php/dav/files/TOKEN/neg.pdf</d:href><d:propstat><d:prop>
-            <d:getcontentlength>-1</d:getcontentlength></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+            <d:getcontentlength>-1</d:getcontentlength><d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
             <d:response><d:href>/public.php/dav/files/TOKEN/none.pdf</d:href><d:propstat><d:prop>
-            </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+            <d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
             """));
 
         var entries = DavMultistatus.Parse(xml, Root, out var rejected);
@@ -198,6 +198,7 @@ public sealed class DavMultistatusTests
     [Theory]
     [InlineData("/public.php/dav/files/TOKEN/plan%E2%80%AEfdp.exe")]
     [InlineData("/public.php/dav/files/TOKEN/a%E2%80%8Bb.pdf")]
+    [InlineData("/public.php/dav/files/TOKEN/a%F3%A0%80%81b.pdf")]
     public void Format_characters_in_a_name_are_refused(string href)
     {
         using var xml = Xml(Wrap(FileResponse(href)));
@@ -269,7 +270,8 @@ public sealed class DavMultistatusTests
     public void Response_with_a_successful_status_of_its_own_is_read(string status)
     {
         using var xml = Xml(Wrap($"""
-            <d:response><d:href>/public.php/dav/files/TOKEN/a.pdf</d:href><d:status>{status}</d:status></d:response>
+            <d:response><d:href>/public.php/dav/files/TOKEN/a.pdf</d:href><d:status>{status}</d:status>
+            <d:propstat><d:prop><d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
             """));
 
         var entry = Assert.Single(DavMultistatus.Parse(xml, Root, out var rejected));
@@ -278,15 +280,33 @@ public sealed class DavMultistatusTests
         Assert.Equal(0, rejected);
     }
 
+    // Without a known type a folder would read as a file, and the documents in it would be lost.
+    [Theory]
+    [InlineData("<d:propstat><d:prop><d:getcontentlength>5</d:getcontentlength></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>")]
+    [InlineData("<d:propstat><d:prop><d:getcontentlength>5</d:getcontentlength></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat><d:propstat><d:prop><d:resourcetype/></d:prop><d:status>HTTP/1.1 404 Not Found</d:status></d:propstat>")]
+    [InlineData("<d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat>")]
+    public void Entry_without_a_successful_resourcetype_is_rejected(string propstats)
+    {
+        using var xml = Xml(Wrap($"""
+            <d:response><d:href>/public.php/dav/files/TOKEN/Atemschutz</d:href>{propstats}</d:response>
+            {FileResponse("/public.php/dav/files/TOKEN/a.pdf")}
+            """));
+
+        var entry = Assert.Single(DavMultistatus.Parse(xml, Root, out var rejected));
+
+        Assert.Equal("a.pdf", entry.Path);
+        Assert.Equal(1, rejected);
+    }
+
     [Fact]
     public void Properties_of_a_failed_propstat_are_ignored()
     {
         using var xml = Xml(Wrap("""
             <d:response><d:href>/public.php/dav/files/TOKEN/a.pdf</d:href>
-            <d:propstat><d:prop><d:getcontentlength>7</d:getcontentlength><d:getetag>"ok"</d:getetag></d:prop>
-            <d:status>HTTP/1.1 200 OK</d:status></d:propstat>
             <d:propstat><d:prop><d:getcontentlength>999</d:getcontentlength><d:getetag>"bad"</d:getetag></d:prop>
             <d:status>HTTP/1.1 404 Not Found</d:status></d:propstat>
+            <d:propstat><d:prop><d:getcontentlength>7</d:getcontentlength><d:getetag>"ok"</d:getetag><d:resourcetype/></d:prop>
+            <d:status>HTTP/1.1 200 OK</d:status></d:propstat>
             </d:response>
             """));
 
@@ -302,7 +322,7 @@ public sealed class DavMultistatusTests
     public void Unusable_modified_time_is_min_value(string property)
     {
         using var xml = Xml(Wrap($"""
-            <d:response><d:href>/public.php/dav/files/TOKEN/a.pdf</d:href><d:propstat><d:prop>{property}</d:prop>
+            <d:response><d:href>/public.php/dav/files/TOKEN/a.pdf</d:href><d:propstat><d:prop>{property}<d:resourcetype/></d:prop>
             <d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
             """));
 
@@ -334,6 +354,18 @@ public sealed class DavMultistatusTests
         var name = new string('x', DavMultistatus.MaxNameLength - 1) + "\U0001F692" + "yy";
 
         Assert.Equal(new string('x', DavMultistatus.MaxNameLength - 1), DavMultistatus.CleanDisplayName(name));
+    }
+
+    [Fact]
+    public void Display_name_with_a_format_character_outside_the_basic_plane_is_empty()
+    {
+        Assert.Equal(string.Empty, DavMultistatus.CleanDisplayName("FF\U000E0001 Musterstadt"));
+    }
+
+    [Fact]
+    public void Display_name_with_a_character_outside_the_basic_plane_is_kept()
+    {
+        Assert.Equal("FF \U0001F692", DavMultistatus.CleanDisplayName("FF \U0001F692"));
     }
 
     [Fact]

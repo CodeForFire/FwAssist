@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -97,7 +98,14 @@ internal static class DavMultistatus
             .SelectMany(p => p.Elements(Dav + "prop"))
             .ToList();
 
-        var isFolder = props.Any(p => p.Element(Dav + "resourcetype")?.Element(Dav + "collection") is not null);
+        // Without a type the entry cannot be read: a folder taken for a file loses what it holds.
+        // An empty resourcetype is a file.
+        if (props.Select(p => p.Element(Dav + "resourcetype")).FirstOrDefault(t => t is not null) is not { } type)
+        {
+            return null;
+        }
+
+        var isFolder = type.Element(Dav + "collection") is not null;
 
         long size = 0;
         var length = props.Select(p => p.Element(Dav + "getcontentlength")?.Value).FirstOrDefault(v => v is not null);
@@ -125,8 +133,9 @@ internal static class DavMultistatus
         return new ShareEntry(path, name, isFolder, isFolder ? 0 : size, modified, etag);
     }
 
+    // A propstat names its status (RFC 4918, 14.22); one that does not says nothing to rely on.
     private static bool IsSuccessful(XElement propstat) =>
-        propstat.Element(Dav + "status")?.Value is not { } status || IsSuccessStatus(status);
+        propstat.Element(Dav + "status")?.Value is { } status && IsSuccessStatus(status);
 
     private static bool IsSuccessStatus(string status)
     {
@@ -206,8 +215,9 @@ internal static class DavMultistatus
         && !segment.Any(c => c is '/' or '\\')
         && !HasHiddenCharacter(segment);
 
+    // By scalar value: a format character outside the basic plane is two chars, neither of them Format.
     private static bool HasHiddenCharacter(string text) =>
-        text.Any(c => char.IsControl(c) || char.GetUnicodeCategory(c) == UnicodeCategory.Format);
+        text.EnumerateRunes().Any(r => Rune.IsControl(r) || Rune.GetUnicodeCategory(r) == UnicodeCategory.Format);
 
     /// <summary>
     /// A server-supplied display name made fit to show: empty when any character is a control or
