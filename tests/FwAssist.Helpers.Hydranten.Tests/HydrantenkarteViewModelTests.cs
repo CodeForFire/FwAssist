@@ -876,8 +876,34 @@ public class HydrantenkarteViewModelTests
         await vm.StandortZeigenCommand.ExecuteAsync(null);
 
         Assert.Equal(coarse, vm.Map.Center);
+        Assert.True(vm.Map.Zoom >= HydrantenkarteViewModel.CloseZoom);
         Assert.True(vm.IsLocating);
         Assert.Equal(1, location.Starts);
+    }
+
+    [Fact]
+    public async Task A_newer_fix_as_accurate_as_the_best_moves_the_dot()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        var later = new GeoPoint(48.2002, 11.3001);
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+        location.Move(new GeoPoint(48.20, 11.30), DateTimeOffset.UnixEpoch, accuracy: 30);
+
+        location.Move(later, DateTimeOffset.UnixEpoch, accuracy: 30);
+
+        Assert.Equal(later, vm.Standort);
+    }
+
+    [Fact]
+    public async Task A_fix_exactly_as_accurate_as_needed_ends_the_search()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        location.Move(new GeoPoint(48.20, 11.30), DateTimeOffset.UnixEpoch, accuracy: HydrantenkarteViewModel.GenauGenugMetres);
+
+        Assert.False(vm.IsLocating);
+        Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
     }
 
     [Fact]
@@ -892,7 +918,10 @@ public class HydrantenkarteViewModelTests
         var expected = 2 * 40 / WebMercator.MetresPerPixel(48.20, 18);
         Assert.True(Math.Abs(kreis.Durchmesser - expected) <= 0.01);
 
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
         vm.Map.ChangeViewCommand.Execute(new MapViewChange(vm.Map.Center, 19));
+        Assert.Contains(nameof(HydrantenkarteViewModel.StandortKreise), changed);
         Assert.True(Math.Abs(Assert.Single(vm.StandortKreise).Durchmesser - (2 * expected)) <= 0.01);
     }
 
