@@ -26,6 +26,19 @@ public class WebMercatorTests
     }
 
     [Fact]
+    public void A_pixel_at_the_equator_at_zoom_0_spans_the_earths_circumference_over_the_tile() =>
+        Assert.Equal(40_075_016.686 / 256, WebMercator.MetresPerPixel(0, 0), precision: 3);
+
+    [Fact]
+    public void A_pixel_shrinks_with_the_cosine_of_the_latitude_and_halves_with_every_zoom_level()
+    {
+        var atFfb = WebMercator.MetresPerPixel(48.18, 17);
+
+        Assert.Equal(40_075_016.686 * Math.Cos(48.18 * Math.PI / 180) / (256 * Math.Pow(2, 17)), atFfb, precision: 6);
+        Assert.Equal(atFfb / 2, WebMercator.MetresPerPixel(48.18, 18), precision: 6);
+    }
+
+    [Fact]
     public void A_known_position_falls_in_its_osm_tile()
     {
         // Fürstenfeldbruck's Marktplatz is OSM tile 15/17408/11366.

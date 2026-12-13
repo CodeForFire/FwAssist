@@ -86,6 +86,11 @@
       <Setter Property="Stroke" Value="White" />
       <Setter Property="StrokeThickness" Value="3" />
     </Style>
+    <!-- The dot's accuracy: the same blue, faint enough that the map shows through. -->
+    <Style Selector="Ellipse.standort-kreis">
+      <Setter Property="Fill" Value="{DynamicResource IncomingBrush}" />
+      <Setter Property="Opacity" Value="0.2" />
+    </Style>
     <Style Selector="Viewbox.pfeil">
       <Setter Property="MaxWidth" Value="320" />
       <Setter Property="MaxHeight" Value="320" />
@@ -119,6 +124,25 @@
                             Rotation="{Binding Map.Rotation}"
                             ViewChangedCommand="{Binding Map.ChangeViewCommand}"
                             TappedCommand="{Binding TapCommand}" />
+
+      <!-- How far off the dot may be: the circle Android's accuracy gives, beneath the dot. -->
+      <ItemsControl x:Name="StandortKreis" ItemsSource="{Binding StandortKreise}" IsHitTestVisible="False">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate x:DataType="vm:HydrantenkarteViewModel">
+            <map:MapMarkerPanel Center="{Binding Map.Center}" Zoom="{Binding Map.Zoom}" Rotation="{Binding Map.Rotation}" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.Styles>
+          <Style Selector="ItemsControl#StandortKreis > ContentPresenter" x:DataType="vm:StandortKreis">
+            <Setter Property="map:MapMarkerPanel.Position" Value="{Binding Position}" />
+          </Style>
+        </ItemsControl.Styles>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:StandortKreis">
+            <Ellipse Classes="standort-kreis" Width="{Binding Durchmesser}" Height="{Binding Durchmesser}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
 
       <!-- Beneath the ESt pin, so the pin stays readable where the two meet. -->
       <ItemsControl x:Name="StandortDot" ItemsSource="{Binding StandortMarks}" IsHitTestVisible="False">

@@ -12,6 +12,9 @@ public static class WebMercator
     /// <summary>Web Mercator stops here; past it the projection runs off to infinity.</summary>
     public const double MaxLatitude = 85.05112878;
 
+    // The WGS84 equator, which Web Mercator's world map spans from edge to edge.
+    private const double EquatorMetres = 40_075_016.686;
+
     /// <summary>The pixel of <paramref name="point"/> in the whole world map at <paramref name="zoom"/>.</summary>
     public static (double X, double Y) ToWorldPixel(GeoPoint point, int zoom)
     {
@@ -45,6 +48,17 @@ public static class WebMercator
     /// <summary>The middle of an inclusive tile range, as a tile source reports its bounds.</summary>
     public static GeoPoint CenterOfTiles(int zoom, int minX, int maxX, int minY, int maxY) =>
         ToGeo((minX + maxX + 1.0) * TileSizePixels / 2.0, (minY + maxY + 1.0) * TileSizePixels / 2.0, zoom);
+
+    /// <summary>
+    /// How many metres on the ground one map pixel spans at <paramref name="latitude"/> and
+    /// <paramref name="zoom"/>: the equator's length over the world map's width, shrunk by the
+    /// cosine of the latitude as Mercator stretches the map towards the poles.
+    /// </summary>
+    public static double MetresPerPixel(double latitude, int zoom)
+    {
+        var clamped = Math.Clamp(latitude, -MaxLatitude, MaxLatitude);
+        return EquatorMetres * Math.Cos(clamped * Math.PI / 180.0) / WorldSize(zoom);
+    }
 
     private static double WorldSize(int zoom) => TileSizePixels * Math.Pow(2, zoom);
 }

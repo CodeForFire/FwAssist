@@ -1,0 +1,1 @@
+MEIN STANDORT now waits up to 20 seconds for a fix accurate to 15 m instead of keeping the first one, which could be an old position from before the phone left the building, and draws the fix's accuracy as a circle around the dot.

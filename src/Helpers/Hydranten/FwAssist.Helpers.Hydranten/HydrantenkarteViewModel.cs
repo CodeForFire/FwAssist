@@ -6,6 +6,7 @@ using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.ViewModels;
+using FwAssist.Core;
 using FwAssist.Core.Map;
 
 namespace FwAssist.Helpers.Hydranten;
@@ -49,12 +50,21 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// <summary>Said under the dot when only the approximate position is granted.</summary>
     public const string StandortUngefaehrText = "Nur der ungefähre Standort ist freigegeben: der Punkt kann weit daneben liegen. Genauen Standort in den Android-Einstellungen erlauben.";
 
+    /// <summary>A fix this close, in metres, ends the search; the dot then sits where the phone is.</summary>
+    public const double GenauGenugMetres = 15;
+
+    /// <summary>A circle no wider than the dot, in map pixels, is not drawn.</summary>
+    public const double KreisMinDurchmesser = 18;
+
     public const string EinstellungenFehlerText = "Die Android-Einstellungen ließen sich nicht öffnen.";
 
     public const string KartenpaketeLabel = "ZU DEN KARTENPAKETEN";
     public const string FreigebenLabel = "STANDORT FREIGEBEN";
     public const string AppEinstellungenLabel = "ANDROID-EINSTELLUNGEN";
     public const string StandortEinschaltenLabel = "STANDORT EINSCHALTEN";
+
+    /// <summary>How long MEIN STANDORT waits for an accurate fix before it keeps the best it has.</summary>
+    public static readonly TimeSpan SuchdauerMax = TimeSpan.FromSeconds(20);
 
     private readonly IRegionPackLibrary? _maps;
     private readonly IHelperSettings? _settings;
@@ -74,6 +84,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     // Counts the locates. One that ended while its start was still awaited (a fix arrived, the page
     // was left, the Richtungspfeil took over) finds a newer count when the start returns.
     private int _locateRun;
+
+    // When the running locate started, by the app's clock: it gives up refining after SuchdauerMax.
+    private DateTimeOffset _locateStarted;
 
     // Whether the source has to be stopped once a start that was still awaited returns: yes after a
     // fix or leaving the page, no when the Richtungspfeil took the source over.
@@ -108,6 +121,14 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         {
             maps.InstalledChanged += (_, _) => Reload();
         }
+
+        Map.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MapViewport.Zoom))
+            {
+                OnPropertyChanged(nameof(StandortKreise));
+            }
+        };
 
         Reload();
         if (_einsatzstelle is { } einsatzstelle)
@@ -164,10 +185,14 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
     private RichtungspfeilViewModel? _pfeil;
 
-    /// <summary>Where the phone was when MEIN STANDORT last found it; null before that and after leaving the page.</summary>
+    /// <summary>The best fix MEIN STANDORT found; null before that and after leaving the page.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Standort))]
+    [NotifyPropertyChangedFor(nameof(StandortGenauigkeit))]
     [NotifyPropertyChangedFor(nameof(StandortMarks))]
-    private GeoPoint? _standort;
+    [NotifyPropertyChangedFor(nameof(StandortKreise))]
+    [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
+    private GeoFix? _standortFix;
 
     /// <summary>MEIN STANDORT waits for a fix.</summary>
     [ObservableProperty]
@@ -209,6 +234,30 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     public IReadOnlyList<GeoPoint> EinsatzstelleMarks => Einsatzstelle is { } e ? [e] : [];
 
     public bool HasSelected => Selected is not null;
+
+    /// <summary>Where the phone was when MEIN STANDORT last found it; null before that and after leaving the page.</summary>
+    public GeoPoint? Standort => StandortFix?.Position;
+
+    /// <summary>How far off <see cref="Standort"/> may be, in metres; null without one.</summary>
+    public double? StandortGenauigkeit => StandortFix?.AccuracyMetres;
+
+    /// <summary>
+    /// The circle of the fix's accuracy around the dot, as a list of one at the zoom on screen;
+    /// empty without a fix and when the circle would hide under the dot.
+    /// </summary>
+    public IReadOnlyList<StandortKreis> StandortKreise
+    {
+        get
+        {
+            if (StandortFix is not { } fix)
+            {
+                return [];
+            }
+
+            var durchmesser = 2 * fix.AccuracyMetres / WebMercator.MetresPerPixel(fix.Position.Latitude, Map.Zoom);
+            return durchmesser > KreisMinDurchmesser ? [new StandortKreis(fix.Position, durchmesser)] : [];
+        }
+    }
 
     /// <summary>The phone's located position as a list of one, for the dot over the map; empty without one.</summary>
     public IReadOnlyList<GeoPoint> StandortMarks => Standort is { } s ? [s] : [];
@@ -464,23 +513,31 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     {
         PfeilBeenden();
         CancelLocate(stop: true);
-        Standort = null;
+        StandortFix = null;
     }
 
     // While the page's own quiet locate waits, the button stays: it then says that it searches.
-    private bool CanStandortZeigen => _location is not null && (!IsLocating || IsLocatingQuietly) && Pfeil is null;
+    // While a fix is being refined it stays too, and brings the map back to the dot.
+    private bool CanStandortZeigen =>
+        _location is not null && (!IsLocating || IsLocatingQuietly || StandortFix is not null) && Pfeil is null;
 
     /// <summary>
-    /// MEIN STANDORT: one fix, the map moves there and the dot marks it, and the GPS goes off again.
-    /// Asks for the location permission the first time.
+    /// MEIN STANDORT: the map moves to the first fix and the dot marks it; the dot follows better
+    /// fixes until one is accurate to <see cref="GenauGenugMetres"/> or <see cref="SuchdauerMax"/>
+    /// has passed, and the GPS goes off again. Asks for the location permission the first time.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanStandortZeigen))]
     private Task StandortZeigen()
     {
-        if (IsLocatingQuietly)
+        if (IsLocating)
         {
             IsLocatingQuietly = false;
-            StandortMeldung = StandortSuchtText;
+            StandortMeldung = StandortFix is { } fix ? StandortVerfeinertText(fix.AccuracyMetres) : StandortSuchtText;
+            if (StandortFix is { } current)
+            {
+                Map.ChangeViewCommand.Execute(new MapViewChange(current.Position, Math.Max(Map.Zoom, CloseZoom)));
+            }
+
             return Task.CompletedTask;
         }
 
@@ -552,6 +609,8 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
         var run = ++_locateRun;
         _stopWhenStarted = false;
+        _locateStarted = _time.GetUtcNow();
+        StandortFix = null;
         IsLocating = true;
         IsLocatingQuietly = quiet;
         if (!quiet)
@@ -604,16 +663,58 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         StandortEinschalten,
     }
 
+    /// <summary>Said while a fix is refined: the dot is there, but may still be off.</summary>
+    public static string StandortVerfeinertText(double genauigkeitMetres) =>
+        $"Standort auf ± {Meter(genauigkeitMetres)} m genau, wird noch genauer …";
+
+    /// <summary>Said once the search ended without a fix accurate to <see cref="GenauGenugMetres"/>.</summary>
+    public static string StandortUngenauText(double genauigkeitMetres) =>
+        $"Standort nur auf ± {Meter(genauigkeitMetres)} m genau: der Punkt kann daneben liegen.";
+
+    private static string Meter(double metres) => Formatting.Number((int)Math.Ceiling(metres));
+
+    // The first fix moves the map and sets the dot. Later ones move the dot when they are at least
+    // as accurate, so a stale or network fix gives way to the GPS, until one is accurate enough or
+    // the search has run its time.
     private void OnStandortFix(object? sender, GeoFixEventArgs e)
     {
-        Standort = e.Fix.Position;
-        Map.ChangeViewCommand.Execute(new MapViewChange(e.Fix.Position, Math.Max(Map.Zoom, CloseZoom)));
+        var fix = e.Fix;
+        if (StandortFix is null)
+        {
+            Map.ChangeViewCommand.Execute(new MapViewChange(fix.Position, Math.Max(Map.Zoom, CloseZoom)));
+        }
+
+        if (StandortFix is not { } best || fix.AccuracyMetres <= best.AccuracyMetres)
+        {
+            StandortFix = fix;
+        }
+
+        var genauigkeit = StandortFix.AccuracyMetres;
+        var quiet = IsLocatingQuietly;
+
+        // With the approximate permission no fix gets any better: the first one is all there is.
+        var approximate = _location is { IsApproximate: true };
+        var genau = genauigkeit <= GenauGenugMetres;
+        if (!genau && !approximate && _time.GetUtcNow() - _locateStarted < SuchdauerMax)
+        {
+            if (!quiet)
+            {
+                StandortMeldung = StandortVerfeinertText(genauigkeit);
+            }
+
+            return;
+        }
+
         CancelLocate(stop: true);
 
         // The dot is drawn as if it were exact; with the approximate permission it is not.
-        if (_location is { IsApproximate: true })
+        if (approximate)
         {
             StandortMeldung = StandortUngefaehrText;
+        }
+        else if (!genau && !quiet)
+        {
+            StandortMeldung = StandortUngenauText(genauigkeit);
         }
     }
 
