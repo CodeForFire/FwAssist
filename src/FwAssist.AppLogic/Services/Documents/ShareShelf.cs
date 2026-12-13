@@ -78,23 +78,27 @@ public sealed partial class ShareShelf : IShareShelf
         }
 
         var folder = ResolveFolder(id);
+
+        // A folder already there holds a Wehr whose index could not be read: the add recovers it,
+        // and a failed add leaves it as it was, since it may be the only copy of those documents.
+        var existed = Directory.Exists(folder);
         var library = NewLibrary(folder);
         library.TotalBudget = BudgetFor(present, id);
         SyncReport report;
         try
         {
-            report = await library.SyncAsync(link, Relay(link.Host, progress), cancellationToken);
+            report = await library.SyncAsync(link, Relay(() => link.Host, progress), cancellationToken);
         }
         catch (Exception e) when (e is OperationCanceledException or ShareException)
         {
             // A first add leaves nothing of itself on the phone; the failure itself reaches the
             // caller unchanged.
-            TryDeleteFolder(folder);
+            DeleteNew(folder, existed);
             throw;
         }
         catch (Exception e)
         {
-            TryDeleteFolder(folder);
+            DeleteNew(folder, existed);
             throw new ShareException(ShareLibrary.DiskError, e);
         }
 
@@ -110,19 +114,31 @@ public sealed partial class ShareShelf : IShareShelf
         var downloaded = 0;
         var removed = 0;
         var skipped = new List<string>();
-        var failed = new List<ShelfFailure>();
+
+        // By id: a Wehr renamed on its server during the update changes how the others are told
+        // apart, so names are looked up when they are shown, not once at the start.
+        var failed = new List<(string Id, string Message)>();
+        var lastNames = new Dictionary<string, string>(StringComparer.Ordinal);
+        string NameOf(string id)
+        {
+            if (ShelfNames.Of(Wehren).TryGetValue(id, out var name))
+            {
+                lastNames[id] = name;
+            }
+
+            return lastNames[id];
+        }
+
         var any = false;
         try
         {
-            var wehren = Wehren;
-            var names = ShelfNames.Of(wehren);
-            foreach (var wehr in wehren)
+            foreach (var wehr in Wehren)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var name = names[wehr.Id];
+                _ = NameOf(wehr.Id);
                 if (!NextcloudShareLink.TryParse(wehr.Index.Link, out var link))
                 {
-                    failed.Add(new ShelfFailure(name, ShareLibrary.NotFoundMessage));
+                    failed.Add((wehr.Id, ShareLibrary.NotFoundMessage));
                     continue;
                 }
 
@@ -130,7 +146,7 @@ public sealed partial class ShareShelf : IShareShelf
                 library.TotalBudget = BudgetFor(Wehren, wehr.Id);
                 try
                 {
-                    var report = await library.SyncAsync(link, Relay(name, progress), cancellationToken);
+                    var report = await library.SyncAsync(link, Relay(() => NameOf(wehr.Id), progress), cancellationToken);
                     any = true;
                     downloaded += report.Downloaded;
                     removed += report.Removed;
@@ -141,11 +157,11 @@ public sealed partial class ShareShelf : IShareShelf
                 }
                 catch (ShareException e)
                 {
-                    failed.Add(new ShelfFailure(name, e.Message));
+                    failed.Add((wehr.Id, e.Message));
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
-                    failed.Add(new ShelfFailure(name, ShareLibrary.DiskError));
+                    failed.Add((wehr.Id, ShareLibrary.DiskError));
                 }
             }
         }
@@ -157,7 +173,7 @@ public sealed partial class ShareShelf : IShareShelf
             }
         }
 
-        return new ShelfSyncReport(downloaded, removed, skipped, failed);
+        return new ShelfSyncReport(downloaded, removed, skipped, failed.Select(f => new ShelfFailure(NameOf(f.Id), f.Message)).ToList());
     }
 
     /// <inheritdoc />
@@ -198,7 +214,6 @@ public sealed partial class ShareShelf : IShareShelf
         {
             // The index goes first, so a crash half way leaves a folder nobody lists.
             library.Remove();
-            _libraries.Remove(id);
             Directory.Delete(folder, recursive: true);
         }
         catch (IOException e)
@@ -211,6 +226,12 @@ public sealed partial class ShareShelf : IShareShelf
         }
         finally
         {
+            // Gone from the shelf once its index is, even if deleting its files failed after that.
+            if (library.Current is null)
+            {
+                _libraries.Remove(id);
+            }
+
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -230,12 +251,21 @@ public sealed partial class ShareShelf : IShareShelf
 
     // Reports where it is called: Progress<T> would post each report once more, after the caller may
     // have finished and cleared what it shows.
-    private static RelayProgress? Relay(string name, IProgress<ShelfProgress>? progress) =>
+    // The name is looked up with every report, as the shelf names the Wehr at that moment.
+    private static RelayProgress? Relay(Func<string> name, IProgress<ShelfProgress>? progress) =>
         progress is null ? null : new RelayProgress(name, progress);
 
-    private sealed class RelayProgress(string name, IProgress<ShelfProgress> outer) : IProgress<SyncProgress>
+    private sealed class RelayProgress(Func<string> name, IProgress<ShelfProgress> outer) : IProgress<SyncProgress>
     {
-        public void Report(SyncProgress value) => outer.Report(new ShelfProgress(name, value.Done, value.Total));
+        public void Report(SyncProgress value) => outer.Report(new ShelfProgress(name(), value.Done, value.Total));
+    }
+
+    private static void DeleteNew(string folder, bool existed)
+    {
+        if (!existed)
+        {
+            TryDeleteFolder(folder);
+        }
     }
 
     // A folder of the old single-share layout, or of a first add that crashed, is not a Wehr: the

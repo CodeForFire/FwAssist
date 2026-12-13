@@ -438,6 +438,11 @@ public sealed class ShareShelfTests : IDisposable
         File.SetUnixFileMode(_root, UnixFileMode.None);
         try
         {
+            if (CanList(_root))
+            {
+                return; // the test runs with CAP_DAC_OVERRIDE, as root in a container: no mode stops it
+            }
+
             var shelf = Shelf();
 
             Assert.Empty(shelf.Wehren);
@@ -448,6 +453,104 @@ public sealed class ShareShelfTests : IDisposable
         }
 
         Assert.Single(Shelf().Wehren);
+    }
+
+    private static bool CanList(string folder)
+    {
+        try
+        {
+            _ = Directory.EnumerateDirectories(folder).ToList();
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    // The folder of a Wehr whose index cannot be read is the only copy of its documents; adding the
+    // same link again must not delete it when that add fails.
+    [Fact]
+    public async Task Failed_add_over_a_folder_with_an_unreadable_index_keeps_that_folder()
+    {
+        var folder = Directory.CreateDirectory(FolderOf(ExpectedId(Link("TokenAlpha0001"))));
+        await File.WriteAllTextAsync(Path.Join(folder.FullName, "index.json"), "{ not json");
+        await File.WriteAllTextAsync(Path.Join(folder.FullName, new string('a', 64) + ".pdf"), "doc");
+        var shelf = Shelf();
+
+        await Assert.ThrowsAsync<ShareException>(() => shelf.AddAsync(Link("TokenAlpha0001")));
+
+        Assert.True(File.Exists(Path.Join(folder.FullName, "index.json")));
+        Assert.True(File.Exists(Path.Join(folder.FullName, new string('a', 64) + ".pdf")));
+    }
+
+    [Fact]
+    public async Task Add_over_a_folder_with_an_unreadable_index_recovers_it()
+    {
+        var folder = Directory.CreateDirectory(FolderOf(ExpectedId(Link("TokenAlpha0001"))));
+        await File.WriteAllTextAsync(Path.Join(folder.FullName, "index.json"), "{ not json");
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        var shelf = Shelf();
+
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+
+        Assert.Equal("Alpha", Assert.Single(shelf.Wehren).Index.Name);
+        Assert.Equal("Alpha", Assert.Single(Shelf().Wehren).Index.Name);
+    }
+
+    // A Wehr renamed on its server changes how the others are told apart; a failure is named as
+    // the list shows it once the update is over.
+    [Fact]
+    public async Task Failure_is_named_as_the_shelf_shows_it_after_the_update()
+    {
+        Share("TokenAlpha0001", "Einsatzunterlagen", ("Plan.pdf", "a", "plan"));
+        Share("TokenBeta00002", "Einsatzunterlagen", ("Liste.pdf", "b", "liste"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        await shelf.AddAsync(Link("TokenBeta00002"));
+        var (first, second) = FirstAndSecondToken(shelf);
+        _shares[first] = ("Atemschutz", _shares[first].Files);
+        _down.Add(second);
+
+        var report = await shelf.SyncAllAsync();
+
+        Assert.Equal("Einsatzunterlagen", Assert.Single(report.Failed).Name);
+        Assert.Equal(ShelfNames.Of(shelf.Wehren)[ExpectedId(Link(second))], report.Failed[0].Name);
+    }
+
+    [Fact]
+    public async Task Progress_is_named_as_the_shelf_shows_it_at_that_moment()
+    {
+        Share("TokenAlpha0001", "Einsatzunterlagen", ("Plan.pdf", "a", "plan"));
+        Share("TokenBeta00002", "Einsatzunterlagen", ("Liste.pdf", "b", "liste"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        await shelf.AddAsync(Link("TokenBeta00002"));
+        var (first, next) = FirstAndSecondToken(shelf);
+        _shares[first] = ("Atemschutz", _shares[first].Files);
+        _shares[next].Files["Neu.pdf"] = ("n", "neu");
+        var seen = new List<ShelfProgress>();
+
+        await shelf.SyncAllAsync(new InlineProgress(seen.Add));
+
+        // Only the second Wehr has a file to fetch; by then the first one is called Atemschutz.
+        var second = seen.Where(p => p.Total > 0).ToList();
+        Assert.NotEmpty(second);
+        Assert.All(second, p => Assert.Equal("Einsatzunterlagen", p.Name));
+    }
+
+    // The tokens of the two Wehren in the order an update goes through them.
+    private static (string First, string Second) FirstAndSecondToken(ShareShelf shelf)
+    {
+        var tokens = new List<string>();
+        foreach (var wehr in shelf.Wehren)
+        {
+            Assert.True(NextcloudShareLink.TryParse(wehr.Index.Link, out var link));
+            tokens.Add(link.Token);
+        }
+
+        Assert.Equal(2, tokens.Count);
+        return (tokens[0], tokens[1]);
     }
 
     [Fact]
