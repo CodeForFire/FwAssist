@@ -92,6 +92,44 @@ public class DokumenteViewModelTests
     }
 
     [Fact]
+    public async Task Adding_a_wehr_names_the_files_it_skipped()
+    {
+        _shelf.NextAdd = (link, _, _) =>
+        {
+            _shelf.Put(new ShelfWehr("w1", new ShareIndex(link.Text, "FF Musterstadt", new DateTimeOffset(2026, 12, 3, 14, 20, 0, TimeSpan.Zero), [])));
+            return Task.FromResult(new SyncReport(0, 0, ["Ordner/Video.mp4"]));
+        };
+        var vm = Create();
+        vm.LinkInput = LinkA;
+
+        await vm.AddWehrCommand.ExecuteAsync(null);
+
+        Assert.Equal("FF Musterstadt hinzugefügt. Übersprungen: Video.mp4.", vm.Status);
+        Assert.False(vm.IsError);
+        Assert.Contains("FF Musterstadt hinzugefügt. Übersprungen: Video.mp4.", _reader.Said);
+    }
+
+    [Fact]
+    public async Task Link_typed_while_a_wehr_is_added_stays_in_the_field()
+    {
+        DokumenteViewModel? vm = null;
+        _shelf.NextAdd = (link, _, _) =>
+        {
+            Assert.NotNull(vm);
+            vm.LinkInput = LinkB;
+            _shelf.Put(new ShelfWehr("w1", new ShareIndex(link.Text, "FF Musterstadt", new DateTimeOffset(2026, 12, 3, 14, 20, 0, TimeSpan.Zero), [])));
+            return Task.FromResult(new SyncReport(0, 0, []));
+        };
+        vm = Create();
+        vm.LinkInput = LinkA;
+
+        await vm.AddWehrCommand.ExecuteAsync(null);
+
+        Assert.Equal(LinkA, Assert.Single(_shelf.Added).Text);
+        Assert.Equal(LinkB, vm.LinkInput);
+    }
+
+    [Fact]
     public async Task Adding_a_present_wehr_shows_the_shelf_message()
     {
         var vm = WithShare(Doc("a.pdf"));
@@ -183,6 +221,19 @@ public class DokumenteViewModelTests
         Assert.Equal("FF Zweitdorf: Keine Verbindung.", vm.Status);
         Assert.True(vm.IsError);
         Assert.Contains("FF Zweitdorf: Keine Verbindung.", _reader.Said);
+    }
+
+    [Fact]
+    public async Task Update_with_a_failing_wehr_also_names_the_files_skipped_elsewhere()
+    {
+        var vm = WithTwo();
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(1, 0, ["Ordner/Video.mp4"], [new ShelfFailure("FF Zweitdorf", "Keine Verbindung.")]));
+
+        await vm.SyncCommand.ExecuteAsync(null);
+
+        Assert.Equal("FF Zweitdorf: Keine Verbindung.\nÜbersprungen: Video.mp4.", vm.Status);
+        Assert.True(vm.IsError);
+        Assert.Contains("FF Zweitdorf: Keine Verbindung.\nÜbersprungen: Video.mp4.", _reader.Said);
     }
 
     [Fact]

@@ -3,8 +3,10 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using FwAssist.AppLogic.Services.Documents;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
+using FwAssist.Helpers.Dokumente;
 
 namespace FwAssist.Acceptance.Tests;
 
@@ -140,6 +142,54 @@ public class AutomationPropertiesTests
                 tile.GetVisualDescendants().OfType<TextBlock>(),
                 line => Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(line)));
         });
+    }
+
+    // The rows of the Dokumente browser are buttons with two lines inside, like a home tile: read
+    // as one stop that says both, the lines no stops of their own. The page walk above sees an
+    // empty shelf only, so the rows are filled here: two Wehren, then one Wehr, then a folder.
+    [AvaloniaFact]
+    public void A_dokumente_row_is_read_with_both_its_lines_as_one_stop()
+    {
+        var phone = new PhoneRender();
+        var sync = new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero);
+        SharedDocument Doc(string path) => new(path, path[(path.LastIndexOf('/') + 1)..], 482_304, sync, "etag", new string('a', 64));
+        phone.Documents.Put(new ShelfWehr("muster", new ShareIndex("https://cloud.example.de/s/AAAAAAAAAAAAAAA", "FF Musterstadt", sync, [Doc("Alarmplan.pdf"), Doc("Atemschutz/Plan.pdf")])));
+        phone.Documents.Put(new ShelfWehr("beispiel", new ShareIndex("https://cloud.example.org/s/BBBBBBBBBBBBBBB", "FF Beispieldorf", sync, [Doc("Ölspur.pdf")])));
+        phone.Shell.Open(DokumenteModule.HelperId);
+        PhoneRender.Settle();
+        var vm = phone.Window.GetVisualDescendants().Select(c => c.DataContext).OfType<DokumenteViewModel>().First();
+        var checkedRows = new List<string>();
+
+        void CheckRows()
+        {
+            PhoneRender.Settle();
+            foreach (var row in phone.Window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("entry") && b.IsEffectivelyVisible))
+            {
+                var expected = row.DataContext switch
+                {
+                    WehrRow w => w.AccessibleName,
+                    DocumentRow d => d.AccessibleName,
+                    FolderRow f => f.AccessibleName,
+                    _ => vm.UpText,
+                };
+                Assert.Equal(expected, AutomationProperties.GetName(row));
+                Assert.All(
+                    row.GetVisualDescendants().OfType<TextBlock>(),
+                    line => Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(line)));
+                checkedRows.Add(expected);
+            }
+        }
+
+        CheckRows();
+        vm.OpenWehrCommand.Execute(vm.Wehren.Single(w => w.Name == "FF Musterstadt"));
+        CheckRows();
+        vm.OpenFolderCommand.Execute(Assert.Single(vm.Folders));
+        CheckRows();
+
+        Assert.Contains("FF Musterstadt. 2 Dateien", checkedRows);
+        Assert.Contains(checkedRows, r => r.StartsWith("Alarmplan.pdf. ", StringComparison.Ordinal));
+        Assert.Contains(checkedRows, r => r.StartsWith("Atemschutz. ", StringComparison.Ordinal));
+        Assert.Contains(vm.UpText, checkedRows);
     }
 
     // Avalonia's Android backend passes no live region on for a text, so what changes on screen is

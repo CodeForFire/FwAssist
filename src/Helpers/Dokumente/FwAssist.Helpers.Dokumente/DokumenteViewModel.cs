@@ -252,7 +252,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         {
             var report = await _shelf.SyncAllAsync(progress, token);
             return report.Failed.Count > 0
-                ? (string.Join("\n", report.Failed.Select(f => $"{f.Name}: {f.Message}")), true)
+                ? (string.Join("\n", report.Failed.Select(f => $"{f.Name}: {f.Message}")) + Skipped(report.Skipped, "\n"), true)
                 : (Describe(report), false);
         });
 
@@ -266,7 +266,8 @@ public sealed partial class DokumenteViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanAdd))]
     private async Task AddWehr()
     {
-        if (!NextcloudShareLink.TryParse(LinkInput, out var link))
+        var submitted = LinkInput;
+        if (!NextcloudShareLink.TryParse(submitted, out var link))
         {
             Say("Kein Dokumenten-Link einer Wehr.", isError: true);
             return;
@@ -274,13 +275,19 @@ public sealed partial class DokumenteViewModel : ObservableObject
 
         await Run(async (progress, token) =>
         {
-            await _shelf.AddAsync(link, progress, token);
+            var report = await _shelf.AddAsync(link, progress, token);
             var wehren = _shelf.Wehren;
             var added = wehren.FirstOrDefault(w => NextcloudShareLink.TryParse(w.Index.Link, out var held) && held.IsSameShare(link));
             var name = added is null ? link.Host : ShelfNames.Of(wehren)[added.Id];
-            LinkInput = null;
+
+            // The field stays editable during the add; a link typed meanwhile is kept.
+            if (LinkInput == submitted)
+            {
+                LinkInput = null;
+            }
+
             Seite = DokumenteSeite.Dokumente;
-            return ($"{name} hinzugefügt.", false);
+            return ($"{name} hinzugefügt.{Skipped(report.Skipped, " ")}", false);
         });
     }
 
@@ -426,8 +433,12 @@ public sealed partial class DokumenteViewModel : ObservableObject
             text = $"{Files(report.Removed)} entfernt.";
         }
 
-        return report.Skipped.Count > 0 ? $"{text} Übersprungen: {SkippedNames(report.Skipped)}." : text;
+        return text + Skipped(report.Skipped, " ");
     }
+
+    // The skipped files after a separator, or nothing when none was skipped.
+    private static string Skipped(IReadOnlyList<string> skipped, string separator) =>
+        skipped.Count > 0 ? $"{separator}Übersprungen: {SkippedNames(skipped)}." : string.Empty;
 
     // A share may skip hundreds of files; three names say what kind, the count says how many.
     private static string SkippedNames(IReadOnlyList<string> skipped)

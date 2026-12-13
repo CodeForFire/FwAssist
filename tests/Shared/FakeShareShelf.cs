@@ -18,7 +18,7 @@ internal sealed class FakeShareShelf : IShareShelf
 
     public FakeShareShelf() => NextAdd = (link, _, _) =>
     {
-        Put(new ShelfWehr("w" + (_wehren.Count + 1), new ShareIndex(link.Text, link.Host, DefaultSync, [])));
+        Put(new ShelfWehr(UnusedId(), new ShareIndex(link.Text, link.Host, DefaultSync, [])));
         return Task.FromResult(new SyncReport(0, 0, []));
     };
 
@@ -51,6 +51,18 @@ internal sealed class FakeShareShelf : IShareShelf
     public IReadOnlyList<string> Removed => _removed;
 
     private static DateTimeOffset DefaultSync => new(2026, 12, 3, 14, 20, 0, TimeSpan.Zero);
+
+    // The first of w1, w2, … that no Wehr holds, so an add after a remove never replaces another Wehr.
+    private string UnusedId()
+    {
+        var n = 1;
+        while (_wehren.Any(w => w.Id == "w" + n))
+        {
+            n++;
+        }
+
+        return "w" + n;
+    }
 
     /// <summary>Places or replaces a Wehr and raises <see cref="Changed"/>.</summary>
     public void Put(ShelfWehr wehr)
