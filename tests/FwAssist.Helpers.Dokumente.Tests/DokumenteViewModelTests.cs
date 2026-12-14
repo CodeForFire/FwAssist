@@ -1044,6 +1044,44 @@ public class DokumenteViewModelTests
     }
 
     [Fact]
+    public async Task The_same_scan_failure_twice_is_announced_twice()
+    {
+        const string why = "Der QR-Scanner kann die Kamera nicht öffnen. Den Link bitte von Hand eintragen.";
+        var vm = CreateScanning(new FakeQrScanner { Failure = new QrScannerUnavailableException(why, canRetry: true) });
+
+        await vm.ScanCommand.ExecuteAsync(null);
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, _reader.Said.Count(s => s == why));
+        Assert.Equal(why, vm.Status);
+    }
+
+    [Fact]
+    public async Task Two_different_scan_failures_are_each_announced_once()
+    {
+        const string why = "Der QR-Scanner kann die Kamera nicht öffnen. Den Link bitte von Hand eintragen.";
+        var scanner = new FakeQrScanner { Failure = new QrScannerUnavailableException(why, canRetry: true) };
+        var vm = CreateScanning(scanner);
+
+        await vm.ScanCommand.ExecuteAsync(null);
+        scanner.Failure = new InvalidOperationException("kaputt");
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal([why, "QR-Code konnte nicht gelesen werden."], _reader.Said);
+    }
+
+    [Fact]
+    public async Task An_unreadable_code_twice_is_announced_twice()
+    {
+        var vm = CreateScanning(new FakeQrScanner { Failure = new InvalidOperationException("kaputt") });
+
+        await vm.ScanCommand.ExecuteAsync(null);
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, _reader.Said.Count(s => s == "QR-Code konnte nicht gelesen werden."));
+    }
+
+    [Fact]
     public async Task While_the_scanner_is_open_nothing_else_can_start_and_afterwards_everything_can()
     {
         _shelf.Put(Wehr("a", "FF Musterstadt", null, Doc("Plan.pdf")));

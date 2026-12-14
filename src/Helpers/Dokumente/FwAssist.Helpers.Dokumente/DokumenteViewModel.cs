@@ -310,7 +310,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         {
             // The member may change their mind, or the camera be free next time: the button stays, and
             // the message is a status.
-            Say(ex.Message, isError: true);
+            SayScanFailure(ex.Message);
             text = null;
         }
         catch (QrScannerUnavailableException ex)
@@ -329,7 +329,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         catch (Exception)
         {
             // Whatever else the scanner throws, the command ends in a status, never in a crash.
-            Say("QR-Code konnte nicht gelesen werden.", isError: true);
+            SayScanFailure("QR-Code konnte nicht gelesen werden.");
             text = null;
         }
         finally
@@ -547,6 +547,18 @@ public sealed partial class DokumenteViewModel : ObservableObject
     private static string Files(int count) => count == 1 ? "1 Datei" : $"{Formatting.Number(count)} Dateien";
 
     // The kind before the text: whoever hears the text change must find the kind already right.
+    // A scan that fails as the last one did leaves Status as it is, so AnnounceChanges stays silent:
+    // the member tapped again and hears nothing. The repeat is said here instead.
+    private void SayScanFailure(string text)
+    {
+        if (IsError && string.Equals(Status, text, StringComparison.Ordinal))
+        {
+            _screenReader?.Announce(text);
+        }
+
+        Say(text, isError: true);
+    }
+
     private void Say(string? text, bool isError = false)
     {
         IsError = isError;
