@@ -41,6 +41,17 @@
         <TextBlock x:Name="EmptyHint" Classes="secondary" TextWrapping="Wrap"
                    Text="Noch keine Dokumente. Unter QUELLE den Link deiner Wehr eintragen."
                    IsVisible="{Binding !HasWehr}" />
+        <!-- The scan button at the bottom gives way here too, and says why; the hint above names the
+             way that is left. -->
+        <TextBlock x:Name="EmptyScanUnavailableHint" Classes="secondary" TextWrapping="Wrap"
+                   Text="{Binding ScanUnavailableText}">
+          <TextBlock.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="!HasWehr" />
+              <Binding Path="ShowScanUnavailable" />
+            </MultiBinding>
+          </TextBlock.IsVisible>
+        </TextBlock>
         <ItemsControl x:Name="WehrRows" ItemsSource="{Binding Wehren}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:WehrRow">

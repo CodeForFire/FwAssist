@@ -2028,6 +2028,29 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
+    public void A_scanner_that_cannot_run_says_why_on_the_empty_dokumente_page_too()
+    {
+        const string why = "Der QR-Scanner kann die Kamera nicht öffnen. Den Link bitte von Hand eintragen.";
+        var phone = new PhoneRender();
+        phone.QrScanner.Failure = new QrScannerUnavailableException(why);
+        var vm = OpenDokumente(phone);
+        ((RadioButton)Named(phone, "DokumenteTab")).IsChecked = true;
+        PhoneRender.Settle();
+        Assert.False(Named(phone, "EmptyScanUnavailableHint").IsEffectivelyVisible);
+
+        ((Button)Named(phone, "EmptyScanButton")).Command?.Execute(null);
+        PhoneRender.Settle();
+        phone.Capture("33-dokumente-leer-ohne-scanner.png");
+
+        Assert.True(vm.IsDokumenteSelected);
+        Assert.False(Named(phone, "EmptyScanButton").IsEffectivelyVisible);
+        var hint = (TextBlock)Named(phone, "EmptyScanUnavailableHint");
+        Assert.True(hint.IsEffectivelyVisible);
+        Assert.Equal(why, hint.Text);
+        Assert.True(Named(phone, "EmptyHint").IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
     public void The_dokumente_quelle_shows_the_host_the_size_and_a_way_to_remove_the_share()
     {
         var phone = new PhoneRender();
