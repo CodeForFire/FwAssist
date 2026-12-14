@@ -498,6 +498,38 @@ public sealed class ShareShelfTests : IDisposable
         Assert.Equal("Alpha", Assert.Single(Shelf().Wehren).Index.Name);
     }
 
+    // Without a readable index nothing says which file on disk is worth keeping, so a recovery that
+    // skips a file commits nothing: the kept files wait for a recovery that gets everything.
+    [Fact]
+    public async Task Recovery_that_skips_a_file_keeps_the_folder_as_it_was()
+    {
+        var folder = Directory.CreateDirectory(FolderOf(ExpectedId(Link("TokenAlpha0001"))));
+        var cached = Path.Join(folder.FullName, new string('a', 64) + ".pdf");
+        await File.WriteAllTextAsync(Path.Join(folder.FullName, "index.json"), "{ not json");
+        await File.WriteAllTextAsync(cached, "plan");
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan, now too large"));
+        var shelf = new ShareShelf(_http, _root, _time, maxFileBytes: 10, maxTotalBytes: 100);
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => shelf.AddAsync(Link("TokenAlpha0001")));
+
+        Assert.Equal("Nicht alle Dokumente konnten geladen werden. Die vorhandenen Dokumente bleiben erhalten.", e.Message);
+        Assert.Empty(shelf.Wehren);
+        Assert.Equal("plan", await File.ReadAllTextAsync(cached));
+        Assert.Equal("{ not json", await File.ReadAllTextAsync(Path.Join(folder.FullName, "index.json")));
+    }
+
+    [Fact]
+    public async Task Fresh_add_that_skips_a_file_is_added_with_the_skip_reported()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"), ("Video.mp4", "v", "far too large"));
+        var shelf = new ShareShelf(_http, _root, _time, maxFileBytes: 10, maxTotalBytes: 100);
+
+        var report = await shelf.AddAsync(Link("TokenAlpha0001"));
+
+        Assert.Equal("Video.mp4", Assert.Single(report.Skipped));
+        Assert.Equal("Plan.pdf", Assert.Single(Assert.Single(shelf.Wehren).Index.Documents).Name);
+    }
+
     // A Wehr renamed on its server changes how the others are told apart; a failure is named as
     // the list shows it once the update is over.
     [Fact]

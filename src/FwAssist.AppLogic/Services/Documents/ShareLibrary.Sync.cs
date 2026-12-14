@@ -13,6 +13,7 @@ public sealed partial class ShareLibrary
     private const string IndexName = "index.json";
     private const string TempSuffix = ".tmp";
     private const string TooBig = "Die Freigabe ist zu groß für das Telefon.";
+    private const string Incomplete = "Nicht alle Dokumente konnten geladen werden. Die vorhandenen Dokumente bleiben erhalten.";
     private const string TooBigTogether = "Zusammen mit den anderen Wehren ist das zu viel für das Telefon (höchstens 1 GB).";
 
     private ShareIndex? _current;
@@ -238,6 +239,10 @@ public sealed partial class ShareLibrary
 
             // A cancel during the last report still keeps the old copy; past here the run commits.
             cancellationToken.ThrowIfCancellationRequested();
+            if (RefuseSkips && skipped.Count > 0)
+            {
+                throw new ShareException(Incomplete);
+            }
 
             foreach (var (entry, local, _) in done)
             {

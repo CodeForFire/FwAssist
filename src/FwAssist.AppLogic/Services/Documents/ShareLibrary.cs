@@ -70,6 +70,13 @@ public sealed partial class ShareLibrary
     /// </summary>
     internal long? TotalBudget { get; set; }
 
+    /// <summary>
+    /// True when the folder holds files no readable index lists, as when a Wehr whose index broke is
+    /// added again: nothing tells which of them are worth keeping, so a run that skips a file commits
+    /// nothing and they wait for a run that gets every file.
+    /// </summary>
+    internal bool RefuseSkips { get; set; }
+
     public ShareLibrary(HttpClient http, string root, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(http);

@@ -84,6 +84,7 @@ public sealed partial class ShareShelf : IShareShelf
         var existed = Directory.Exists(folder);
         var library = NewLibrary(folder);
         library.TotalBudget = BudgetFor(present, id);
+        library.RefuseSkips = existed;
         SyncReport report;
         try
         {
