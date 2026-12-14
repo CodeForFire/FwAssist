@@ -1,1 +1,0 @@
-Strahlenschutz replaces the ABSTAND and ABSPERRUNG Rechner with two reference tabs, EINSATZ and STRAHLUNG, after FwDV 500 (2022) and the Bundesamt für Strahlenschutz, and lists the Versandstück-Kategorien below the TKZ-Rechner (#113).

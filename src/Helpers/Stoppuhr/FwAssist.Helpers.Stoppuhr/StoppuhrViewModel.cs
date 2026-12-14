@@ -28,10 +28,13 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     /// <summary>Shown under a time that was worked out from the phone's clock after a restart.</summary>
     public const string GeschaetztText = "Nach einem Neustart aus der Uhrzeit berechnet. Die Zeit kann abweichen.";
 
-    /// <summary>Where the run is kept, as <see cref="StopwatchState.Persisted"/> writes it.</summary>
+    /// <summary>Shown above the Vorgaben while they cannot be changed: only at 00:00 (#179).</summary>
+    public const string GesperrtText = "Ändern erst nach STOPP und ZURÜCKSETZEN.";
+
     /// <summary>What a screen reader hears before the time that RÜCKGÄNGIG brought back.</summary>
     public const string WiederhergestelltText = "Zeit wiederhergestellt.";
 
+    /// <summary>Where the run is kept, as <see cref="StopwatchState.Persisted"/> writes it.</summary>
     public const string LaufKey = StoppuhrModule.HelperId + ".lauf";
 
     /// <summary>Where it is kept that the run's time was worked out from the phone's clock: "1", or empty.</summary>
@@ -124,10 +127,14 @@ public sealed partial class StoppuhrViewModel : ObservableObject
             new VorgabeOption(Zeitvorgabe.Ohne.Id, Zeitvorgabe.Ohne.Label, Zeitvorgabe.Ohne.Title, Select),
         ];
 
-        // An id no option has, from an older or damaged file, opens without marks.
+        // An id no option has, from an older or damaged file, opens without marks. It is applied
+        // directly, not through Select: a run that comes back with a time is locked (#179), and its
+        // Vorgabe still has to apply. The lock is worked out once it has.
         var stored = _settings.Get(VorgabeKey);
         _selected = Vorgaben.FirstOrDefault(o => string.Equals(o.Id, stored, StringComparison.Ordinal)) ?? Vorgaben[^1];
         _selected.IsSelected = true;
+        Apply(_selected);
+        UpdateLock();
         if (IsRunning)
         {
             _tick = _ticker.Subscribe(Refresh);
@@ -166,9 +173,42 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     [ObservableProperty]
     private bool _isEigene;
 
-    /// <summary>The own Höchstzeit as typed, m:ss; empty for none.</summary>
+    /// <summary>
+    /// Whether the Vorgabe and the own times may change: only at 00:00, stopped and reset. A mis-tap
+    /// with gloves during a run, or before the stopped time is written down, must not change which
+    /// marks the run was held to (#179).
+    /// </summary>
     [ObservableProperty]
+    private bool _canChangeVorgabe;
+
     private string _hoechstzeit;
+
+    private string _marken;
+
+    /// <summary>The own Höchstzeit as typed, m:ss; empty for none. Kept as it is while <see cref="CanChangeVorgabe"/> is false.</summary>
+    public string Hoechstzeit
+    {
+        get
+        {
+            return _hoechstzeit;
+        }
+
+        set
+        {
+            if (!CanChangeVorgabe)
+            {
+                // The field shows what it had again.
+                OnPropertyChanged();
+                return;
+            }
+
+            if (SetProperty(ref _hoechstzeit, value))
+            {
+                _settings.Set(HoechstzeitKey, value);
+                ApplyVorgabe();
+            }
+        }
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasHoechstzeitError))]
@@ -176,9 +216,29 @@ public sealed partial class StoppuhrViewModel : ObservableObject
 
     public bool HasHoechstzeitError => HoechstzeitError.Length > 0;
 
-    /// <summary>The own Zeitmarken as typed, e.g. "1:30 Wasser am Verteiler, 2:00".</summary>
-    [ObservableProperty]
-    private string _marken;
+    /// <summary>The own Zeitmarken as typed, e.g. "1:30 Wasser am Verteiler, 2:00". Kept as they are while <see cref="CanChangeVorgabe"/> is false.</summary>
+    public string Marken
+    {
+        get
+        {
+            return _marken;
+        }
+
+        set
+        {
+            if (!CanChangeVorgabe)
+            {
+                OnPropertyChanged();
+                return;
+            }
+
+            if (SetProperty(ref _marken, value))
+            {
+                _settings.Set(MarkenKey, value);
+                ApplyVorgabe();
+            }
+        }
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMarkenError))]
@@ -225,6 +285,7 @@ public sealed partial class StoppuhrViewModel : ObservableObject
         var now = Now();
         _state = _state.IsRunning ? _state.Stop(now) : _state.Start(now);
         IsRunning = _state.IsRunning;
+        UpdateLock();
         Persist();
 
         // Tick only while running: a stopped stopwatch has nothing to redraw, and a ticker with no
@@ -261,6 +322,7 @@ public sealed partial class StoppuhrViewModel : ObservableObject
         _state = StopwatchState.Zero;
         _lauf = new Zeitmarkenlauf(_vorgabe, TimeSpan.Zero);
         IsGeschaetzt = false;
+        UpdateLock();
         Persist();
         Refresh();
     }
@@ -280,6 +342,7 @@ public sealed partial class StoppuhrViewModel : ObservableObject
         _state = before;
         IsGeschaetzt = _vorResetGeschaetzt;
         ForgetReset();
+        UpdateLock();
 
         // The marks follow from the restored time: what it had passed does not ring again.
         _lauf = new Zeitmarkenlauf(_vorgabe, _state.ElapsedAt(Now()));
@@ -294,19 +357,24 @@ public sealed partial class StoppuhrViewModel : ObservableObject
         CanUndoReset = false;
     }
 
-    partial void OnHoechstzeitChanged(string value)
-    {
-        _settings.Set(HoechstzeitKey, value);
-        ApplyVorgabe();
-    }
-
-    partial void OnMarkenChanged(string value)
-    {
-        _settings.Set(MarkenKey, value);
-        ApplyVorgabe();
-    }
+    private void UpdateLock() =>
+        CanChangeVorgabe = !_state.IsRunning && _state.ElapsedAt(Now()) == TimeSpan.Zero;
 
     private void Select(VorgabeOption option)
+    {
+        if (CanChangeVorgabe)
+        {
+            Apply(option);
+        }
+        else if (!ReferenceEquals(option, _selected))
+        {
+            // The button taken back, the chosen one checked again: one stays chosen throughout.
+            option.IsSelected = false;
+            _selected.IsSelected = true;
+        }
+    }
+
+    private void Apply(VorgabeOption option)
     {
         _selected = option;
         foreach (var other in Vorgaben.Where(o => !ReferenceEquals(o, option)))
@@ -319,8 +387,9 @@ public sealed partial class StoppuhrViewModel : ObservableObject
         ApplyVorgabe();
     }
 
-    // Builds the chosen Vorgabe and follows it from the time already run: switching mid-run rings
-    // for nothing that lies behind. An own entry that does not read leaves out only that part.
+    // Builds the chosen Vorgabe and follows it from the time already run. It changes only at 00:00,
+    // but RÜCKGÄNGIG may bring a time back under one chosen since: that rings for nothing behind
+    // it. An own entry that does not read leaves out only that part.
     private void ApplyVorgabe()
     {
         HoechstzeitError = string.Empty;

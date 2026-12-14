@@ -46,8 +46,13 @@
     <ScrollViewer Grid.Row="2" Margin="0,12">
       <StackPanel Spacing="8">
         <TextBlock Classes="overline" Text="ZEITMARKEN UND HÖCHSTZEIT" />
+        <!-- Locked unless the time shows 00:00, and says so: a mis-tap with gloves must not change
+             the marks a run is held to (#179). The own times are read-only, never disabled. -->
+        <TextBlock x:Name="VorgabeGesperrt" Classes="secondary" TextWrapping="Wrap"
+                   Text="{x:Static vm:StoppuhrViewModel.GesperrtText}"
+                   IsVisible="{Binding !CanChangeVorgabe}" />
         <!-- Seven choices in rows of three: the Leistungsprüfungen first, then EIGENE and OHNE. -->
-        <ItemsControl x:Name="Vorgaben" ItemsSource="{Binding Vorgaben}">
+        <ItemsControl x:Name="Vorgaben" ItemsSource="{Binding Vorgaben}" IsEnabled="{Binding CanChangeVorgabe}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <UniformGrid Columns="3" />
@@ -74,6 +79,7 @@
           <TextBox x:Name="Hoechstzeit" MaxLength="5" PlaceholderText="z. B. 3:10"
                    AutomationProperties.Name="Höchstzeit in Minuten und Sekunden"
                    TextInputOptions.ShowSuggestions="False"
+                   IsReadOnly="{Binding !CanChangeVorgabe}"
                    Text="{Binding Hoechstzeit}" />
           <TextBlock Classes="field-error" Text="{Binding HoechstzeitError}"
                      IsVisible="{Binding HasHoechstzeitError}" />
@@ -81,6 +87,7 @@
           <TextBox x:Name="Zeitmarken" MaxLength="400" TextWrapping="Wrap"
                    PlaceholderText="z. B. 1:30 Wasser am Verteiler, 2:00"
                    AutomationProperties.Name="Zeitmarken"
+                   IsReadOnly="{Binding !CanChangeVorgabe}"
                    Text="{Binding Marken}" />
           <TextBlock Classes="field-error" Text="{Binding MarkenError}"
                      IsVisible="{Binding HasMarkenError}" />

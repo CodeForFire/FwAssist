@@ -7,7 +7,7 @@
 # Pinned by digest, not tag: a movable tag can be repointed, and OpenSSF
 # Scorecard's Pinned-Dependencies check reads this line. Dependabot's docker
 # ecosystem keeps the digest current (see .github/dependabot.yml).
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:cf3f65c82e25016f002204a1940137934f5a368b4fa7084b6b744b08a4832eff
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd
 
 # Eclipse Temurin JDK 21 via Adoptium's apt repo. Codename is read from
 # /etc/os-release rather than hardcoded — the dotnet/sdk base image's own
