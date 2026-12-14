@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ScanActivity: the camera picture over the whole screen, the square to aim with in the middle, the
+     title bar with its back arrow at the top and ABBRECHEN at the bottom, in thumb reach. The two
+     bars get the system bars' insets from ScanActivity, which draws edge to edge. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+             android:id="@+id/scan_root"
+             android:layout_width="match_parent"
+             android:layout_height="match_parent"
+             android:background="@android:color/black">
+
+    <TextureView android:id="@+id/scan_preview"
+                 android:layout_width="match_parent"
+                 android:layout_height="match_parent"
+                 android:importantForAccessibility="no" />
+
+    <View android:id="@+id/scan_frame"
+          android:layout_width="260dp"
+          android:layout_height="260dp"
+          android:layout_gravity="center"
+          android:background="@drawable/scan_frame"
+          android:importantForAccessibility="no" />
+
+    <LinearLayout android:id="@+id/scan_top"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_gravity="top"
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical"
+                  android:minHeight="56dp"
+                  android:paddingStart="4dp"
+                  android:paddingEnd="16dp"
+                  android:background="@color/scan_bar">
+
+        <ImageButton android:id="@+id/scan_back"
+                     android:layout_width="48dp"
+                     android:layout_height="48dp"
+                     android:src="?attr/homeAsUpIndicator"
+                     android:background="?attr/selectableItemBackgroundBorderless"
+                     android:contentDescription="Zurück" />
+
+        <TextView android:layout_width="0dp"
+                  android:layout_height="wrap_content"
+                  android:layout_weight="1"
+                  android:layout_marginStart="12dp"
+                  android:accessibilityHeading="true"
+                  android:text="QR-Code scannen"
+                  android:textColor="@color/scan_text"
+                  android:textSize="20sp"
+                  android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/scan_bottom"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_gravity="bottom"
+                  android:orientation="vertical"
+                  android:padding="16dp"
+                  android:background="@color/scan_bar">
+
+        <TextView android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:gravity="center"
+                  android:text="Code der Wehr in den Rahmen halten."
+                  android:textColor="@color/scan_text"
+                  android:textSize="16sp" />
+
+        <Button android:id="@+id/scan_cancel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="48dp"
+                android:text="ABBRECHEN" />
+    </LinearLayout>
+</FrameLayout>

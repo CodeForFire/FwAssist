@@ -8,14 +8,19 @@ its origin; git normalises the line endings to LF. Do not edit them: replace the
 | `Avalonia-licence.md` | `licence.md` of [AvaloniaUI/Avalonia](https://github.com/AvaloniaUI/Avalonia); the packages carry no licence file |
 | `MicroCom-LICENSE` | `LICENSE` of [kekekeks/MicroCom](https://github.com/kekekeks/MicroCom); the package carries no licence file |
 | `CommunityToolkit.Mvvm-License.md`, `CommunityToolkit.Mvvm-ThirdPartyNotices.txt` | NuGet package `CommunityToolkit.Mvvm` |
+| `ZXing.Net-LICENSE.txt` | `COPYING` of [micjahn/ZXing.Net](https://github.com/micjahn/ZXing.Net); the package carries no licence file, only the SPDX expression Apache-2.0 |
 | `SkiaSharp-LICENSE.txt` | NuGet packages `SkiaSharp`, `HarfBuzzSharp` and their `NativeAssets` (identical) |
 | `SkiaSharp-THIRD-PARTY-NOTICES.txt` | NuGet packages `SkiaSharp.NativeAssets.Android` and `HarfBuzzSharp.NativeAssets.Android` (identical) |
 | `Xamarin-LICENSE.md` | every `Xamarin.*` NuGet package (identical) |
-| `AndroidX-THIRD-PARTY-NOTICES.txt` | NuGet packages `Xamarin.AndroidX.*` and `Xamarin.Google.Guava.ListenableFuture` |
+| `AndroidX-THIRD-PARTY-NOTICES.txt` | NuGet packages `Xamarin.AndroidX.*` (except `Camera.Core`) and `Xamarin.Google.Guava.ListenableFuture` |
+| `CameraX.Core-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.AndroidX.Camera.Core`: the AndroidX notices plus a BSD-3-Clause section, whose two quotation marks are U+FFFD in the package's own file and are kept that way |
 | `Kotlin.StdLib-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.Kotlin.StdLib` |
 | `KotlinX-THIRD-PARTY-NOTICES.txt` | NuGet packages `Xamarin.KotlinX.*` |
 | `JSpecify-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.JSpecify` |
 | `Jetbrains.Annotations-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.Jetbrains.Annotations` |
+| `Dagger-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.Google.Dagger` (through CameraX's `Camera.Camera2`) |
+| `AutoValue-THIRD-PARTY-NOTICES.txt` | NuGet package `Xamarin.Google.AutoValue.Annotations` (through CameraX) |
+| `Inject-THIRD-PARTY-NOTICES.txt` | NuGet packages `Xamarin.Jakarta.Inject.InjectApi` and `Xamarin.JavaX.Inject` (identical; through Dagger) |
 | `DotNet-LICENSE.TXT` | workload packs `Microsoft.NETCore.App.Runtime.Mono.android-*` and `Microsoft.Android.Runtime.*` (identical) |
 | `DotNet-THIRD-PARTY-NOTICES.TXT` | workload pack `Microsoft.NETCore.App.Runtime.Mono.android-*` |
 | `DotNetAndroid-THIRD-PARTY-NOTICES.TXT` | workload pack `Microsoft.Android.Runtime.*` |

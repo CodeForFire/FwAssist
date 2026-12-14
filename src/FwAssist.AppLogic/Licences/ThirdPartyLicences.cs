@@ -13,6 +13,7 @@ public static class ThirdPartyLicences
 
     private const string Mit = "MIT License";
     private const string MitAndNotices = "MIT License, enthaltene Bibliotheken unter ihren eigenen Lizenzen";
+    private const string Apache = "Apache License 2.0";
     private const string ApacheAndMit = "Apache License 2.0, die Bindungen von Microsoft unter der MIT License";
 
     private static readonly LicenceDocument XamarinLicence = new("LICENSE.md", "Xamarin-LICENSE.md", "LICENSE.md");
@@ -37,16 +38,23 @@ public static class ThirdPartyLicences
             Mit,
             ["CommunityToolkit.Mvvm"],
             [new("License.md", "CommunityToolkit.Mvvm-License.md", "License.md"), new("ThirdPartyNotices.txt", "CommunityToolkit.Mvvm-ThirdPartyNotices.txt", "ThirdPartyNotices.txt")]),
+        new("ZXing.Net", Apache, ["ZXing.Net"], [new("COPYING", "ZXing.Net-LICENSE.txt")]),
         new(
             "SkiaSharp und HarfBuzzSharp, mit Skia, HarfBuzz und weiteren Bibliotheken",
             MitAndNotices,
             ["SkiaSharp", "SkiaSharp.*", "HarfBuzzSharp", "HarfBuzzSharp.*"],
             [SkiaSharpLicence, new("THIRD-PARTY-NOTICES.txt", "SkiaSharp-THIRD-PARTY-NOTICES.txt", "THIRD-PARTY-NOTICES.txt")]),
+
+        // Before the AndroidX entry, whose prefix also covers it: CameraX Core's notices add a BSD-3-Clause section.
+        Xamarin("CameraX Core", ["Xamarin.AndroidX.Camera.Core"], "CameraX.Core-THIRD-PARTY-NOTICES.txt"),
         Xamarin("AndroidX und Guava ListenableFuture", ["Xamarin.AndroidX.*", "Xamarin.Google.Guava.ListenableFuture"], "AndroidX-THIRD-PARTY-NOTICES.txt"),
         Xamarin("Kotlin Standard Library", ["Xamarin.Kotlin.StdLib"], "Kotlin.StdLib-THIRD-PARTY-NOTICES.txt"),
         Xamarin("Kotlin Coroutines und Serialization", ["Xamarin.KotlinX.*"], "KotlinX-THIRD-PARTY-NOTICES.txt"),
         Xamarin("JSpecify", ["Xamarin.JSpecify"], "JSpecify-THIRD-PARTY-NOTICES.txt"),
         Xamarin("JetBrains Annotations", ["Xamarin.Jetbrains.Annotations"], "Jetbrains.Annotations-THIRD-PARTY-NOTICES.txt"),
+        Xamarin("Dagger", ["Xamarin.Google.Dagger"], "Dagger-THIRD-PARTY-NOTICES.txt"),
+        Xamarin("AutoValue Annotations", ["Xamarin.Google.AutoValue.Annotations"], "AutoValue-THIRD-PARTY-NOTICES.txt"),
+        Xamarin("Jakarta Inject und javax.inject", ["Xamarin.Jakarta.Inject.InjectApi", "Xamarin.JavaX.Inject"], "Inject-THIRD-PARTY-NOTICES.txt"),
 
         // The runtime comes from the Android workload's packs, not from a package in the restore graph.
         new(".NET-Laufzeit", MitAndNotices, [], [DotNetLicence, new("THIRD-PARTY-NOTICES.TXT", "DotNet-THIRD-PARTY-NOTICES.TXT")]),

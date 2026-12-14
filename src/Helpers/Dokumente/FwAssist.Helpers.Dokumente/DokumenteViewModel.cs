@@ -24,6 +24,15 @@ public sealed partial class DokumenteViewModel : ObservableObject
     private readonly IDocumentViewer _viewer;
     private readonly IHelperSettings _settings;
     private readonly TimeProvider _time;
+    private readonly IQrScanner? _qrScanner;
+    private readonly IScreenReader? _screenReader;
+
+    // Set once the scanner said it cannot run here; kept for the process, like the shelf's view model.
+    private bool _scanUnavailable;
+    private string _scanUnavailableText = string.Empty;
+
+    // The scanner is showing; a second tap must not open another.
+    private bool _isScanning;
 
     // The Wehr whose folders are shown while there are several; null at the list of Wehren, and
     // always null with a single Wehr, whose root is the top.
@@ -35,7 +44,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
     // The running update, so ABBRECHEN can stop it.
     private CancellationTokenSource? _syncCancel;
 
-    public DokumenteViewModel(IShareShelf shelf, IDocumentViewer viewer, IHelperSettings settings, IScreenReader? screenReader, TimeProvider time)
+    public DokumenteViewModel(IShareShelf shelf, IDocumentViewer viewer, IHelperSettings settings, IScreenReader? screenReader, TimeProvider time, IQrScanner? qrScanner = null)
     {
         ArgumentNullException.ThrowIfNull(shelf);
         ArgumentNullException.ThrowIfNull(viewer);
@@ -45,6 +54,8 @@ public sealed partial class DokumenteViewModel : ObservableObject
         _viewer = viewer;
         _settings = settings;
         _time = time;
+        _qrScanner = qrScanner;
+        _screenReader = screenReader;
 
         var open = Enum.TryParse<DokumenteSeite>(settings.Get(SeiteKey), out var seite) && Enum.IsDefined(seite) ? seite : DokumenteSeite.Dokumente;
         _seite = shelf.Wehren.Count == 0 ? DokumenteSeite.Quelle : open;
@@ -144,6 +155,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SyncCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddWehrCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
     [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
     [NotifyCanExecuteChangedFor(nameof(ConfirmRemoveCommand))]
     private bool _isSyncing;
@@ -243,7 +255,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         }
     }
 
-    private bool CanSync => !IsSyncing && HasWehr;
+    private bool CanSync => !IsSyncing && !_isScanning && HasWehr;
 
     /// <summary>Updates every Wehr; one that fails keeps its copy and is named in the status.</summary>
     [RelayCommand(CanExecute = nameof(CanSync))]
@@ -260,14 +272,97 @@ public sealed partial class DokumenteViewModel : ObservableObject
     [RelayCommand]
     private void CancelSync() => _syncCancel?.Cancel();
 
-    private bool CanAdd => !IsSyncing;
+    private bool CanAdd => !IsSyncing && !_isScanning;
+
+    /// <summary>A scanner was supplied, it has not said it cannot run here, and another Wehr fits.</summary>
+    public bool CanScan => _qrScanner is not null && !_scanUnavailable && CanAddMore;
+
+    /// <summary>A scanner was supplied but cannot run here: the hint takes the button's place.</summary>
+    public bool ShowScanUnavailable => _qrScanner is not null && _scanUnavailable && CanAddMore;
+
+    /// <summary>Why there is no scan button, and what to do instead: the scanner's own German message.</summary>
+    public string ScanUnavailableText => _scanUnavailableText;
+
+    private bool CanScanNow => CanScan && !IsSyncing && !_isScanning;
+
+    /// <summary>Scans the Wehr's QR code and adds that Wehr exactly as HINZUFÜGEN does with a typed link.</summary>
+    [SuppressMessage("Design", "CA1031", Justification = "The last-resort catch surfaces as Status, shown on the screen and announced.")]
+    [RelayCommand(CanExecute = nameof(CanScanNow))]
+    private async Task Scan()
+    {
+        if (_qrScanner is not { } scanner)
+        {
+            return;
+        }
+
+        string? text;
+        _isScanning = true;
+        NotifyScanningChanged();
+        try
+        {
+            text = await scanner.ScanAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            text = null;
+        }
+        catch (QrScannerUnavailableException ex) when (ex.CanRetry)
+        {
+            // The member may change their mind, or the camera be free next time: the button stays, and
+            // the message is a status.
+            SayScanFailure(ex.Message);
+            text = null;
+        }
+        catch (QrScannerUnavailableException ex)
+        {
+            _scanUnavailable = true;
+            _scanUnavailableText = ex.Message;
+            OnPropertyChanged(nameof(CanScan));
+            OnPropertyChanged(nameof(ShowScanUnavailable));
+            OnPropertyChanged(nameof(ScanUnavailableText));
+
+            // The hint under the button shows the text; Status would repeat it on the same page, so the
+            // screen reader is told directly.
+            _screenReader?.Announce(ex.Message, atOnce: true);
+            text = null;
+        }
+        catch (Exception)
+        {
+            // Whatever else the scanner throws, the command ends in a status, never in a crash.
+            SayScanFailure("QR-Code konnte nicht gelesen werden.");
+            text = null;
+        }
+        finally
+        {
+            _isScanning = false;
+            NotifyScanningChanged();
+        }
+
+        if (text is not null)
+        {
+            await AddFrom(text);
+        }
+    }
+
+    // An update or a typed add must not start while the scanner is open. ScanCommand needs no call
+    // here: as an AsyncRelayCommand it already says so itself when it starts and when it ends.
+    private void NotifyScanningChanged()
+    {
+        SyncCommand.NotifyCanExecuteChanged();
+        AddWehrCommand.NotifyCanExecuteChanged();
+    }
 
     /// <summary>Takes the link from the field and adds that Wehr; the shelf refuses one already there and a sixth.</summary>
     [RelayCommand(CanExecute = nameof(CanAdd))]
-    private async Task AddWehr()
+    private Task AddWehr() => AddFrom(LinkInput);
+
+    // The one way a Wehr is added, whether the link was typed or scanned.
+    private async Task AddFrom(string? text)
     {
-        var submitted = LinkInput;
-        if (!NextcloudShareLink.TryParse(submitted, out var link))
+        // What the field holds as the add starts: typed or scanned, it is cleared afterwards unless
+        // something was typed into it meanwhile.
+        var field = LinkInput;
+        if (!NextcloudShareLink.TryParse(text, out var link))
         {
             Say("Kein Dokumenten-Link einer Wehr.", isError: true);
             return;
@@ -281,7 +376,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
             var name = added is null ? link.Host : ShelfNames.Of(wehren)[added.Id];
 
             // The field stays editable during the add; a link typed meanwhile is kept.
-            if (LinkInput == submitted)
+            if (LinkInput == field)
             {
                 LinkInput = null;
             }
@@ -452,6 +547,18 @@ public sealed partial class DokumenteViewModel : ObservableObject
     private static string Files(int count) => count == 1 ? "1 Datei" : $"{Formatting.Number(count)} Dateien";
 
     // The kind before the text: whoever hears the text change must find the kind already right.
+    // A scan that fails as the last one did leaves Status as it is, so AnnounceChanges stays silent:
+    // the member tapped again and hears nothing. The repeat is said here instead.
+    private void SayScanFailure(string text)
+    {
+        if (IsError && string.Equals(Status, text, StringComparison.Ordinal))
+        {
+            _screenReader?.Announce(text);
+        }
+
+        Say(text, isError: true);
+    }
+
     private void Say(string? text, bool isError = false)
     {
         IsError = isError;
@@ -519,6 +626,9 @@ public sealed partial class DokumenteViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowsWehren));
         OnPropertyChanged(nameof(LinkLabel));
         OnPropertyChanged(nameof(CanAddMore));
+        OnPropertyChanged(nameof(CanScan));
+        OnPropertyChanged(nameof(ShowScanUnavailable));
+        ScanCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(StandText));
         OnPropertyChanged(nameof(CanGoUp));
         OnPropertyChanged(nameof(UpText));
