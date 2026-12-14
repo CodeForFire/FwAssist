@@ -51,6 +51,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 | Helfer | Was er tut |
 |---|---|
 | **Stoppuhr** | Zeit messen, zum Beispiel bei einer Übung. Läuft weiter, während ein anderer Helfer offen ist. Für die Leistungsprüfung Brand oder THL (Bayern) mit den Zeitansagen und der Höchstzeit der Richtlinie, oder mit eigenen Zeitmarken: Ton und Vibration an jeder Marke, über der Höchstzeit rot mit ZEIT ÜBERSCHRITTEN. |
+| **Dokumente** | Die Unterlagen einer oder mehrerer eurer Wehren – SER, Alarmpläne, Dienstanweisungen –, einmal im Gerätehaus geladen und dann ohne Netz lesbar. Geöffnet wird im PDF-Betrachter des Telefons. |
 | **Buchstabieralphabet** | Wörter für den Funk buchstabieren, wahlweise mit der alten Tafel (Anton, Berta, …), nach DIN 5009:2022 (Aachen, Berlin, …) oder mit dem NATO-Alphabet (Alfa, Bravo, …). |
 
 Weitere Helfer folgen. Welcher fehlt euch? Schreibt es unter
@@ -65,12 +66,15 @@ erreichbar.
 
 ## Datenschutz
 
-Kein Konto, keine Anmeldung, keine Cloud, kein Server. Keine Telemetrie, keine
-Werbung. Die App fordert zwei Berechtigungen an:
+Kein Konto, keine Anmeldung, kein eigener Server der App. Keine Telemetrie,
+keine Werbung. Die App fordert zwei Berechtigungen an:
 
 - **Internetzugriff**, nur wenn unter **Einstellungen** Kartenpakete für die
-  Hydrantenkarte geladen werden. Dabei wird nichts über euch oder einen Einsatz
-  gesendet; die Karte funktioniert danach ohne Netz.
+  Hydrantenkarte geladen werden oder der Helfer **Dokumente** die
+  Nextcloud-Freigaben eurer Wehren abgleicht, deren Link ihr eingebt. Dabei wird
+  nichts über euch oder einen Einsatz gesendet; Karte und Dokumente
+  funktionieren danach ohne Netz. Die Dokumente liegen nur auf dem Handy und
+  nicht in der Datensicherung.
 - **Standort**, erst wenn in der Hydrantenkarte der Richtungspfeil oder
   **Mein Standort** zum ersten Mal benutzt wird, und nur solange der Pfeil offen
   ist oder die Karte den Standort sucht. Ist er freigegeben, sucht ihn die Karte

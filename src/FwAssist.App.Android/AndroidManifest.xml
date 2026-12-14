@@ -9,9 +9,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-sdk android:targetSdkVersion="36" />
 
-    <!-- The one permission, and only for the Hydrantenkarte's Kartenpakete: the list of packs and
-         a pack are fetched over https when the user asks for them under Einstellungen. Nothing
-         else goes online, and nothing about the user or an Einsatz is sent. -->
+    <!-- The one network permission, and only for two things the user asks for: the Hydrantenkarte's
+         Kartenpakete (the list of packs and a pack, under Einstellungen) and the Dokumente of the
+         Nextcloud share whose link the user enters. Both go over https. Nothing else goes online,
+         and nothing about the user or an Einsatz is sent. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- The Hydrantenkarte's Richtungspfeil, which points from where the phone is to the chosen
@@ -37,9 +38,9 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
     <!-- Android's Auto Backup copies the app's data into the user's Google account. The two rule
-         files keep the Einsatzstelle (helper-settings-device) and the Kartenpakete (files/maps) out
-         of it: the first is Einsatz data, the second large enough to push the app past the backup
-         quota, after which Android backs up nothing. data_extraction_rules is read from Android 12,
+         files keep the Einsatzstelle (helper-settings-device), the Kartenpakete (files/maps) and
+         the Dokumente (files/documents) out of it: the first is Einsatz data, the others large
+         enough to push the app past the backup quota, after which Android backs up nothing. data_extraction_rules is read from Android 12,
          fullBackupContent before. BackupRulesTests holds the line. -->
     <application android:label="FwAssist" android:icon="@drawable/ic_launcher"
                  android:dataExtractionRules="@xml/data_extraction_rules"
@@ -171,6 +172,29 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
+        <activity-alias android:name="de.codeforfire.fwassist.launcher.dokumente"
+                        android:targetActivity="de.codeforfire.fwassist.MainActivity"
+                        android:label="Dokumente"
+                        android:icon="@drawable/ic_helper_dokumente"
+                        android:exported="true"
+                        android:enabled="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Hands one synced document at a time to the viewer app the user picks, by a read grant on
+             a content:// URI. Only files/documents/ is exposed (document_paths.xml), and the
+             provider is not exported. -->
+        <provider android:name="androidx.core.content.FileProvider"
+                  android:authorities="de.codeforfire.fwassist.documents"
+                  android:exported="false"
+                  android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                       android:resource="@xml/document_paths" />
+        </provider>
 
     </application>
 </manifest>

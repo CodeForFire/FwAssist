@@ -17,6 +17,7 @@
     <ProjectReference Include="..\Helpers\Kennzeichnungen\FwAssist.Helpers.Kennzeichnungen.Ui\FwAssist.Helpers.Kennzeichnungen.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Strahlenschutz\FwAssist.Helpers.Strahlenschutz.Ui\FwAssist.Helpers.Strahlenschutz.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Sandsack\FwAssist.Helpers.Sandsack.Ui\FwAssist.Helpers.Sandsack.Ui.csproj" />
+    <ProjectReference Include="..\Helpers\Dokumente\FwAssist.Helpers.Dokumente.Ui\FwAssist.Helpers.Dokumente.Ui.csproj" />
   </ItemGroup>
 
 </Project>

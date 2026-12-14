@@ -11,12 +11,14 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Licences;
+using FwAssist.AppLogic.Services.Documents;
 using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
 using FwAssist.Core.Map;
 using FwAssist.Helpers.DekonPlatz;
+using FwAssist.Helpers.Dokumente;
 using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Hydranten;
 using FwAssist.Helpers.Hydranten.Ui;
@@ -1893,5 +1895,204 @@ public class DemoFlowRenderTests
         Assert.True(clear.Bounds.Height >= 48, $"LÖSCHEN is {clear.Bounds.Height} high");
         Tap(phone, clear);
         Assert.Equal(string.Empty, ((TextBox)Named(phone, "Search")).Text);
+    }
+
+    private const string DemoShare = "https://cloud.ff-musterstadt.example/s/Muster1234567890";
+
+    private static SharedDocument DemoDocument(string path, long size, int day) =>
+        new(path, path[(path.LastIndexOf('/') + 1)..], size, new DateTimeOffset(2026, 11, day, 19, 0, 0, TimeSpan.Zero), "etag", new string('a', 64));
+
+    // The ENTFERNEN of a Wehr sits in a row template, so it has no name to look it up by.
+    private static Button RemoveButtonOf(PhoneRender phone) =>
+        phone.Window.GetVisualDescendants().OfType<Button>().First(b => Equals(b.Content, "ENTFERNEN"));
+
+    private static DokumenteViewModel OpenDokumente(PhoneRender phone)
+    {
+        phone.Shell.Open(DokumenteModule.HelperId);
+        PhoneRender.Settle();
+        return phone.Window.GetVisualDescendants().OfType<Control>()
+            .Select(c => c.DataContext).OfType<DokumenteViewModel>().First();
+    }
+
+    [AvaloniaFact]
+    public void The_dokumente_start_at_the_quelle_and_then_list_the_share_by_folder()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenDokumente(phone);
+
+        Assert.True(Named(phone, "LinkField").IsEffectivelyVisible);
+        Assert.DoesNotContain(phone.Window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "ENTFERNEN"));
+        phone.Capture("25-dokumente-quelle.png");
+
+        phone.Documents.NextAdd = (link, _, _) =>
+        {
+            phone.Documents.Put(new ShelfWehr("muster", new ShareIndex(
+                link.Text,
+                "FF Musterstadt",
+                new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+                [
+                    DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28),
+                    DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15),
+                    DemoDocument("Gefahrstoffe/Ölspur.pdf", 90_112, 2),
+                ])));
+            return Task.FromResult(new SyncReport(3, 0, []));
+        };
+        vm.LinkInput = DemoShare;
+        vm.AddWehrCommand.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.True(vm.IsDokumenteSelected);
+        var texts = VisibleTexts(phone.Window);
+        Assert.Contains("Alarmplan Musterstadt.pdf", texts);
+        Assert.Contains("Atemschutz", texts);
+        Assert.Contains("Gefahrstoffe", texts);
+        phone.Capture("26-dokumente-themen.png");
+
+        var folder = Assert.Single(vm.Folders, f => f.Name == "Atemschutz");
+        vm.OpenFolderCommand.Execute(folder);
+        PhoneRender.Settle();
+        Assert.Contains("Atemschutzüberwachung.pdf", VisibleTexts(phone.Window));
+        Assert.True(Named(phone, "UpButton").IsEffectivelyVisible);
+        phone.Capture("27-dokumente-ordner.png");
+    }
+
+    [AvaloniaFact]
+    public void The_dokumente_quelle_shows_the_host_the_size_and_a_way_to_remove_the_share()
+    {
+        var phone = new PhoneRender();
+        phone.Documents.Put(new ShelfWehr("muster", new ShareIndex(
+            DemoShare,
+            "FF Musterstadt",
+            new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+            [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)])));
+        var vm = OpenDokumente(phone);
+
+        ((RadioButton)Named(phone, "QuelleTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        Assert.True(vm.IsQuelleSelected);
+        Assert.Contains("Server: cloud.ff-musterstadt.example", VisibleTexts(phone.Window));
+        Assert.True(RemoveButtonOf(phone).IsEffectivelyVisible);
+        Assert.True(RemoveButtonOf(phone).Bounds.Height >= 48);
+        phone.Capture("28-dokumente-quelle-freigabe.png");
+    }
+
+    [AvaloniaFact]
+    public void Several_wehren_are_listed_side_by_side_and_each_can_be_removed()
+    {
+        var phone = new PhoneRender();
+        phone.Documents.Put(new ShelfWehr("muster", new ShareIndex(
+            DemoShare,
+            "FF Musterstadt",
+            new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+            [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)])));
+        phone.Documents.Put(new ShelfWehr("beispiel", new ShareIndex(
+            "https://cloud.example.org/s/AbCdEfGhIjKlMnO",
+            "FF Beispieldorf",
+            new DateTimeOffset(2026, 12, 2, 18, 5, 0, TimeSpan.Zero),
+            [DemoDocument("Gefahrstoffe/Ölspur.pdf", 90_112, 2)])));
+        var vm = OpenDokumente(phone);
+
+        var texts = VisibleTexts(phone.Window);
+        Assert.Contains("FF Musterstadt", texts);
+        Assert.Contains("FF Beispieldorf", texts);
+        foreach (var button in Named(phone, "WehrRows").GetVisualDescendants().OfType<Button>())
+        {
+            Assert.True(button.Bounds.Height >= 48, $"A Wehr row is {button.Bounds.Height} high");
+        }
+
+        phone.Capture("29-dokumente-wehren.png");
+
+        ((RadioButton)Named(phone, "QuelleTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        Assert.True(vm.IsQuelleSelected);
+        var removeButtons = phone.Window.GetVisualDescendants().OfType<Button>().Where(b => Equals(b.Content, "ENTFERNEN")).ToList();
+        Assert.Equal(2, removeButtons.Count);
+        Assert.All(removeButtons, b => Assert.True(b.Bounds.Height >= 48, $"ENTFERNEN is {b.Bounds.Height} high"));
+        Assert.Contains("Server: cloud.example.org", VisibleTexts(phone.Window));
+        Assert.True(Named(phone, "AddWehr").Bounds.Height >= 48);
+        phone.Capture("30-dokumente-quelle-wehren.png");
+    }
+
+    [AvaloniaFact]
+    public void At_five_wehren_the_quelle_says_to_remove_one_instead_of_offering_the_field()
+    {
+        var phone = new PhoneRender();
+        for (var i = 1; i <= 5; i++)
+        {
+            phone.Documents.Put(new ShelfWehr("w" + i, new ShareIndex(
+                DemoShare + i,
+                "FF Wehr " + i,
+                new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+                [DemoDocument("Alarmplan.pdf", 90_112, 2)])));
+        }
+
+        OpenDokumente(phone);
+        ((RadioButton)Named(phone, "QuelleTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        Assert.False(Named(phone, "LinkField").IsEffectivelyVisible);
+        Assert.False(Named(phone, "AddWehr").IsEffectivelyVisible);
+        Assert.True(Named(phone, "CapHint").IsEffectivelyVisible);
+        Assert.Contains("Höchstens 5 Wehren. Zum Wechseln eine entfernen.", VisibleTexts(phone.Window));
+    }
+
+    // Five Wehren failing at once, each with a long name and message, at double font size: the status
+    // scrolls in a bounded box, so the list keeps its room and AKTUALISIEREN stays on screen.
+    [AvaloniaFact]
+    public void A_long_status_leaves_the_list_and_aktualisieren_on_screen()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.SystemScale = 2.0;
+        phone.Documents.Put(new ShelfWehr("muster", new ShareIndex(
+            DemoShare,
+            "FF Musterstadt",
+            new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+            [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28)])));
+        var vm = OpenDokumente(phone);
+        var failed = Enumerable.Range(1, 5)
+            .Select(i => new ShelfFailure(
+                $"Freiwillige Feuerwehr Musterstadt-Nord Löschzug {i}",
+                "Keine Verbindung zum Server. Internetverbindung prüfen. Die vorhandenen Dokumente bleiben erhalten."))
+            .ToList();
+        phone.Documents.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(0, 0, [], failed));
+
+        vm.SyncCommand.Execute(null);
+        PhoneRender.SettleUntil(() => !vm.IsSyncing);
+        PhoneRender.Settle();
+
+        Assert.True(vm.IsError);
+        var refresh = Named(phone, "RefreshButton");
+        var bottom = refresh.TranslatePoint(new Point(0, refresh.Bounds.Height), phone.Window);
+        Assert.NotNull(bottom);
+        Assert.True(bottom.Value.Y <= phone.Window.Bounds.Height, $"AKTUALISIEREN ends at {bottom.Value.Y}, below the screen ({phone.Window.Bounds.Height})");
+        Assert.True(Named(phone, "DokumenteScroller").Bounds.Height >= 96, $"The list keeps {Named(phone, "DokumenteScroller").Bounds.Height}");
+    }
+
+    [AvaloniaFact]
+    public void Every_dokumente_control_is_glove_sized()
+    {
+        var phone = new PhoneRender();
+        phone.Documents.Put(new ShelfWehr("muster", new ShareIndex(
+            DemoShare,
+            "FF Musterstadt",
+            new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
+            [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)])));
+        var vm = OpenDokumente(phone);
+        vm.OpenFolderCommand.Execute(Assert.Single(vm.Folders));
+        PhoneRender.Settle();
+        Assert.True(Named(phone, "UpButton").IsEffectivelyVisible);
+
+        foreach (var name in new[] { "DokumenteTab", "QuelleTab", "RefreshButton" })
+        {
+            var control = Named(phone, name);
+            Assert.True(control.Bounds.Height >= 48, $"{name} is {control.Bounds.Height} high");
+        }
+
+        foreach (var button in Named(phone, "DokumenteScroller").GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible))
+        {
+            Assert.True(button.Bounds.Height >= 48, $"A Dokumente row is {button.Bounds.Height} high");
+        }
     }
 }

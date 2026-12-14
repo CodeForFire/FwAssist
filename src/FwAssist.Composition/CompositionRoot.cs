@@ -3,6 +3,8 @@ using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Helpers.DekonPlatz;
 using FwAssist.Helpers.DekonPlatz.Ui;
+using FwAssist.Helpers.Dokumente;
+using FwAssist.Helpers.Dokumente.Ui;
 using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Funkalphabet.Ui;
 using FwAssist.Helpers.Hydranten;
@@ -45,6 +47,7 @@ public static class CompositionRoot
         new DekonPlatzModule(),
         new StoppuhrModule(),
         new FunkalphabetModule(),
+        new DokumenteModule(),
     ];
 
     public static void RegisterViews(ViewRegistry views)
@@ -59,6 +62,7 @@ public static class CompositionRoot
         KennzeichnungenViews.Register(views);
         StrahlenschutzViews.Register(views);
         SandsackViews.Register(views);
+        DokumenteViews.Register(views);
     }
 
     public static ShellViewModel CreateShell(
