@@ -42,6 +42,7 @@ public sealed class MapStyle
         Track = Solid(0x996600),
         Rail = Solid(0x707070),
         SelectedRing = Solid(0x212121),
+        ParkingOutline = Solid(0xC4C4C4),
         Landuse = new Dictionary<string, IImmutableBrush>(StringComparer.Ordinal)
         {
             ["residential"] = Solid(0xE0DFDF),
@@ -66,6 +67,23 @@ public sealed class MapStyle
             ["railway"] = Solid(0xEBDBE8),
             ["military"] = Solid(0xF2E4E4),
             ["wetland"] = Solid(0xD6EBE0),
+            ["scrub"] = Solid(0xC8D7AB),
+            ["village_green"] = Solid(0xCDEBB0),
+            ["grassland"] = Solid(0xCDEBB0),
+            ["recreation_ground"] = Solid(0xDFFCE2),
+            ["golf_course"] = Solid(0xDEF6C0),
+            ["dog_park"] = Solid(0xE0FCE3),
+            ["sand"] = Solid(0xF5E9C6),
+            ["beach"] = Solid(0xFFF1BA),
+            ["bare_rock"] = Solid(0xEEE5DC),
+            ["kindergarten"] = Solid(0xFFFFE5),
+            ["university"] = Solid(0xFFFFE5),
+            ["college"] = Solid(0xFFFFE5),
+            ["platform"] = Solid(0xBBBBBB),
+            ["parking"] = Solid(0xEEEEEE),
+            ["garages"] = Solid(0xDFDDCE),
+            ["helipad"] = Solid(0xDADAE0),
+            ["fire_station"] = Solid(0xF2EFE9),
         },
         Roads = new Dictionary<string, RoadColours>(StringComparer.Ordinal)
         {
@@ -105,6 +123,7 @@ public sealed class MapStyle
         Track = Solid(0x7A5A1A),
         Rail = Solid(0x8C8C8C),
         SelectedRing = Solid(0xE4E4E4),
+        ParkingOutline = Solid(0x45474D),
         Landuse = new Dictionary<string, IImmutableBrush>(StringComparer.Ordinal)
         {
             ["residential"] = Solid(0x25272A),
@@ -129,6 +148,23 @@ public sealed class MapStyle
             ["railway"] = Solid(0x2C272E),
             ["military"] = Solid(0x2D2424),
             ["wetland"] = Solid(0x24403F),
+            ["scrub"] = Solid(0x1F2A1C),
+            ["village_green"] = Solid(0x20301F),
+            ["grassland"] = Solid(0x20301F),
+            ["recreation_ground"] = Solid(0x233228),
+            ["golf_course"] = Solid(0x22301F),
+            ["dog_park"] = Solid(0x233228),
+            ["sand"] = Solid(0x2E2B22),
+            ["beach"] = Solid(0x302D20),
+            ["bare_rock"] = Solid(0x2A2826),
+            ["kindergarten"] = Solid(0x302F22),
+            ["university"] = Solid(0x302F22),
+            ["college"] = Solid(0x302F22),
+            ["platform"] = Solid(0x3A3A3A),
+            ["parking"] = Solid(0x2A2C30),
+            ["garages"] = Solid(0x2B2A26),
+            ["helipad"] = Solid(0x34343C),
+            ["fire_station"] = Solid(0x1C1E21),
         },
         Roads = new Dictionary<string, RoadColours>(StringComparer.Ordinal)
         {
@@ -194,7 +230,16 @@ public sealed class MapStyle
     /// <summary>The outline of the water point whose card is open.</summary>
     public required IImmutableBrush SelectedRing { get; init; }
 
-    /// <summary>OSM landuse kind -> fill; a kind not listed is not drawn.</summary>
+    /// <summary>
+    /// The edge of a parking lot: its fill is a street's grey, and the edge keeps the two apart
+    /// where a street runs past it, without relying on the shade alone.
+    /// </summary>
+    public required IImmutableBrush ParkingOutline { get; init; }
+
+    /// <summary>
+    /// OSM landuse kind -> fill; a kind not listed is not drawn. A Feuerwehr's grounds take the
+    /// land's own colour: the yard is paved, not the meadow or the residential area around it.
+    /// </summary>
     public required IReadOnlyDictionary<string, IImmutableBrush> Landuse { get; init; }
 
     /// <summary>OSM highway value -> fill and casing, for every road class the renderer draws.</summary>
