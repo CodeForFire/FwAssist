@@ -238,6 +238,7 @@ public sealed partial class ShareLibrary
 
             // A cancel during the last report still keeps the old copy; past here the run commits.
             cancellationToken.ThrowIfCancellationRequested();
+
             foreach (var (entry, local, _) in done)
             {
                 result[entry.Path] = ToDocument(entry, local);
@@ -332,9 +333,9 @@ public sealed partial class ShareLibrary
         }
 
         // Another ETag than the listing's is another version, whatever its length. Compared only
-        // when both have one, and without the W/ and the quotes a server may or may not write.
+        // when both have one, both read by the same rule.
         if (entry.ETag.Length > 0 && response.Headers.TryGetValues("ETag", out var etags) &&
-            etags.FirstOrDefault() is { } etag && !string.Equals(BareETag(etag), entry.ETag, StringComparison.Ordinal))
+            etags.FirstOrDefault() is { } etag && !string.Equals(DavMultistatus.BareETag(etag), entry.ETag, StringComparison.Ordinal))
         {
             return (false, 0);
         }
@@ -359,17 +360,6 @@ public sealed partial class ShareLibrary
         }
 
         return (read == entry.Size, read);
-    }
-
-    private static string BareETag(string etag)
-    {
-        var bare = etag.Trim();
-        if (bare.StartsWith("W/", StringComparison.Ordinal))
-        {
-            bare = bare[2..];
-        }
-
-        return bare.Trim('"');
     }
 
     // One read of a listing's or a file's body. A failing read is the connection dropping mid-body,

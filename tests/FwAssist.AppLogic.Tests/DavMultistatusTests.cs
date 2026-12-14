@@ -316,6 +316,21 @@ public sealed class DavMultistatusTests
         Assert.Equal("ok", entry.ETag);
     }
 
+    // The same rule as for a GET's ETag header, so the two can be compared.
+    [Theory]
+    [InlineData("\"abc\"")]
+    [InlineData("W/\"abc\"")]
+    [InlineData(" abc ")]
+    public void Etag_is_read_without_its_weak_mark_and_quotes(string etag)
+    {
+        using var xml = Xml(Wrap($"""
+            <d:response><d:href>/public.php/dav/files/TOKEN/a.pdf</d:href><d:propstat><d:prop>
+            <d:getetag>{etag}</d:getetag><d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+            """));
+
+        Assert.Equal("abc", Assert.Single(DavMultistatus.Parse(xml, Root, out _)).ETag);
+    }
+
     [Theory]
     [InlineData("<d:getlastmodified>yesterday-ish</d:getlastmodified>")]
     [InlineData("")]

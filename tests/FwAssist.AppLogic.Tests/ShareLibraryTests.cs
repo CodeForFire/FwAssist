@@ -1138,6 +1138,31 @@ public sealed class ShareLibraryTests : IDisposable
         Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(library.PathOf(old)));
     }
 
+    // A server that writes weak ETags writes them in the listing and on the GET alike.
+    [Fact]
+    public async Task Weak_etag_in_the_listing_and_on_the_get_is_the_same_version()
+    {
+        _handler.Respond(r =>
+        {
+            if (r.Method.Method == "PROPFIND")
+            {
+                return Multistatus(
+                    Folder(NewPrefix),
+                    $"<d:response><d:href>{NewPrefix}Plan.pdf</d:href><d:propstat><d:prop><d:getcontentlength>4</d:getcontentlength><d:getetag>W/\"v2\"</d:getetag><d:resourcetype/></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>");
+            }
+
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("plan") };
+            Assert.True(response.Headers.TryAddWithoutValidation("ETag", "W/\"v2\""));
+            return response;
+        });
+        var library = Library();
+
+        var report = await library.SyncAsync(Link());
+
+        Assert.Empty(report.Skipped);
+        Assert.Equal("plan", await System.IO.File.ReadAllTextAsync(library.PathOf(Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents))));
+    }
+
     [Theory]
     [InlineData("\"a2\"")]
     [InlineData("W/\"a2\"")]

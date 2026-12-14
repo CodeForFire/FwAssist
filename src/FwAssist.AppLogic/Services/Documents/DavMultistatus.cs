@@ -124,13 +124,29 @@ internal static class DavMultistatus
         }
 
         var etag = props.Select(p => p.Element(Dav + "getetag")?.Value).FirstOrDefault(v => v is not null) ?? string.Empty;
-        etag = etag.Trim().Trim('"');
+        etag = BareETag(etag);
 
         // Only the listed folder is named by the server; every other entry keeps the name of its href.
         var name = path.Length == 0
             ? props.Select(p => p.Element(Dav + "displayname")?.Value).FirstOrDefault(v => v is not null) ?? string.Empty
             : path[(path.LastIndexOf('/') + 1)..];
         return new ShareEntry(path, name, isFolder, isFolder ? 0 : size, modified, etag);
+    }
+
+    /// <summary>
+    /// An ETag without the weak mark and the quotes a server may or may not write. The listing's and
+    /// a GET's ETag both go through here, so they compare as the same version.
+    /// </summary>
+    internal static string BareETag(string etag)
+    {
+        ArgumentNullException.ThrowIfNull(etag);
+        var bare = etag.Trim();
+        if (bare.StartsWith("W/", StringComparison.Ordinal))
+        {
+            bare = bare[2..];
+        }
+
+        return bare.Trim('"');
     }
 
     // A propstat names its status (RFC 4918, 14.22); one that does not says nothing to rely on.
