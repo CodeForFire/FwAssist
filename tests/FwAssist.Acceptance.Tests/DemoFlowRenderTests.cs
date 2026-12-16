@@ -1309,7 +1309,14 @@ public class DemoFlowRenderTests
         phone.Shell.Open(ZmzModule.HelperId);
         PhoneRender.Settle();
 
-        foreach (var tab in new[] { "LagenTab", "FlugunfallTab", "RegelnTab", "SignaleTab", "BegriffeTab" })
+        foreach (var (tab, shot) in new[]
+        {
+            ("LagenTab", "zmz-lagen.png"),
+            ("FlugunfallTab", "zmz-flugunfall.png"),
+            ("RegelnTab", "zmz-regeln.png"),
+            ("SignaleTab", "zmz-signale.png"),
+            ("BegriffeTab", "zmz-begriffe.png"),
+        })
         {
             ((RadioButton)Named(phone, tab)).IsChecked = true;
             PhoneRender.Settle();
@@ -1317,6 +1324,7 @@ public class DemoFlowRenderTests
             var texts = VisibleTexts(phone.Window);
             Assert.All(Zmzinhalte.Sources, source => Assert.Contains(source, texts));
             Assert.Contains(Zmzinhalte.FeldjaegerNummer, texts);
+            phone.Capture(shot);
         }
     }
 
