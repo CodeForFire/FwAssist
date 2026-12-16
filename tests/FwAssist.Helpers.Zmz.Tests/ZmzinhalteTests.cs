@@ -74,7 +74,7 @@ public class ZmzinhalteTests
         Assert.Contains(texts, t => t.Contains("bis 1500 m", StringComparison.Ordinal));
         Assert.Contains(texts, t => t.Contains(Zmzinhalte.UnfalldienstNummer, StringComparison.Ordinal));
         Assert.Contains(texts, t => t.Contains("Atemmaske immer zuerst", StringComparison.Ordinal));
-        Assert.All(Zmzinhalte.Flugunfall.SelectMany(s => s.Lines), l => Assert.Equal("FU", l.Source));
+        Assert.All(Zmzinhalte.Flugunfall.SelectMany(s => s.Lines), l => Assert.Contains(l.Source, new[] { "FU", "GRC" }));
     }
 
     // The handbook's vehicle cards say "ggf.": a vest still protecting against a threat stays on.
@@ -89,16 +89,22 @@ public class ZmzinhalteTests
         Assert.All(lines, t => Assert.StartsWith("Wenn nötig und die Lage es zulässt:", t, StringComparison.Ordinal));
     }
 
-    // The brochure resuscitates only without breathing and circulation; an unconscious casualty who
-    // breathes goes into the Seitenlage.
+    // The GRC, not the brochure, decides here: CPR for anyone unconscious who does not breathe
+    // normally, Schnappatmung included, without a check for circulation. The Seitenlage is only for
+    // someone who breathes normally.
     [Fact]
-    public void Resuscitation_is_for_no_breathing_and_the_seitenlage_for_unconscious_who_breathe()
+    public void Resuscitation_follows_the_grc_and_starts_without_normal_breathing()
     {
-        var texts = Texts(Zmzinhalte.Flugunfall).ToList();
+        var lines = Zmzinhalte.Flugunfall.SelectMany(s => s.Lines).ToList();
+        var texts = lines.Select(l => l.Text).ToList();
 
-        Assert.Contains("Bewusstlos, atmet: vorsichtig in die Seitenlage", texts);
-        Assert.Contains("Keine Atmung und kein Kreislauf: Wiederbelebung beginnen", texts);
-        Assert.DoesNotContain(texts, t => t.Contains("sonst Wiederbelebung", StringComparison.Ordinal));
+        var seitenlage = Assert.Single(lines, l => l.Text.Contains("Seitenlage", StringComparison.Ordinal));
+        var druecken = Assert.Single(lines, l => l.Text.Contains("Herzdruckmassage beginnen", StringComparison.Ordinal));
+        Assert.StartsWith("Bewusstlos und atmet normal:", seitenlage.Text, StringComparison.Ordinal);
+        Assert.StartsWith("Bewusstlos und keine normale Atmung, auch nur Schnappatmung:", druecken.Text, StringComparison.Ordinal);
+        Assert.Equal("GRC", seitenlage.Source);
+        Assert.Equal("GRC", druecken.Source);
+        Assert.DoesNotContain(texts, t => t.Contains("Kreislauf", StringComparison.Ordinal));
     }
 
     [Fact]

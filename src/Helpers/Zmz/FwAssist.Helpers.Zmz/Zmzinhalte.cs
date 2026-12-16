@@ -8,6 +8,7 @@ namespace FwAssist.Helpers.Zmz;
 /// <item>HB: AGBF bund und DFV, Handbuch Zivil-Militärische Zusammenarbeit für Feuerwehren, Teil 1 and Teil 2 (Leitlinien und Entscheidungshilfen), Version 1.0, 2026.</item>
 /// <item>TK: the Taschenkarten Phase I and the table "Militärische Begriffe und Verfahren" in Teil 2, Version 1.0 vom 16.10.2026.</item>
 /// <item>FU: General Flugsicherheit in der Bundeswehr, Hilfe bei Flugunfällen, 5. Auflage 2026, the general part (pp. 1–17). Its pages per aircraft type are not taken over (#197).</item>
+/// <item>GRC: Deutscher Rat für Wiederbelebung, "Wie funktioniert eine Reanimation" (web page). It decides when to resuscitate, not the brochure: the brochure waits for breathing and circulation to be absent, the GRC starts on any breathing that is not normal, Schnappatmung included (#198).</item>
 /// <item>INSARAG: INSARAG Guidelines 2026, Volume 3 Operations, 6.4.8 INSARAG Signalling System, as Teil 2 (2.4) names it. The same signals stand in the 2020 Guidelines, Volume II Manual B, 6.4.</item>
 /// </list>
 /// </summary>
@@ -70,10 +71,11 @@ public static class Zmzinhalte
         "Taschenkarten Phase I und Militärische Begriffe aus Teil 2, Version 1.0 vom 16.10.2026",
         "General Flugsicherheit in der Bundeswehr: Hilfe bei Flugunfällen, 5. Auflage 2026, allgemeine Hinweise",
         "INSARAG Guidelines 2026, Volume 3: Operations, 6.4.8 INSARAG Signalling System",
+        "Deutscher Rat für Wiederbelebung (GRC): Wie funktioniert eine Reanimation (Internetseite)",
     ];
 
     /// <summary>The source keys a line may carry.</summary>
-    public static IReadOnlyList<string> SourceKeys { get; } = ["HB", "TK", "FU", "INSARAG"];
+    public static IReadOnlyList<string> SourceKeys { get; } = ["HB", "TK", "FU", "INSARAG", "GRC"];
 
     /// <summary>The Taschenkarten of Phase I, in the handbook's order.</summary>
     public static IReadOnlyList<Lagekarte> Lagen { get; } =
@@ -472,9 +474,10 @@ public static class Zmzinhalte
             Fu("Verbindungen von Maske und Bekleidung zum Luftfahrzeug lösen, Stehhaltegurte über die Schnelltrennkupplung an der Weste"),
             Fu("Atemmaske immer zuerst abnehmen: Erstickungsgefahr"),
             Fu("Helm und Maske mit Rücksicht auf die Halswirbelsäule abnehmen"),
-            Fu("Bewusstsein, Atmung und Kreislauf prüfen, Schock bekämpfen"),
-            Fu("Bewusstlos, atmet: vorsichtig in die Seitenlage"),
-            Fu("Keine Atmung und kein Kreislauf: Wiederbelebung beginnen"),
+            new("Prüfen: reagiert die Person auf Ansprechen und Schütteln, atmet sie normal?", "GRC"),
+            new("Bewusstlos und atmet normal: vorsichtig in die Seitenlage, Atmung immer wieder prüfen. Im Zweifel Herzdruckmassage", "GRC"),
+            new("Bewusstlos und keine normale Atmung, auch nur Schnappatmung: sofort Herzdruckmassage beginnen", "GRC"),
+            Fu("Schock bekämpfen: Schocklage, Blutung stillen, Decke"),
             Fu("Brüche ruhigstellen, Brandwunden keimfrei abdecken, Wärme erhalten")),
         Sec(
             "UNFALLSTELLE SICHERN",
