@@ -11,6 +11,7 @@ using FwAssist.Helpers.Kennzeichnungen;
 using FwAssist.Helpers.RthLandeplatz;
 using FwAssist.Helpers.Schaummittel;
 using FwAssist.Helpers.Strahlenschutz;
+using FwAssist.Helpers.Zmz;
 
 namespace FwAssist.Acceptance.Tests;
 
@@ -27,6 +28,7 @@ public class TabStripTests
         { FunkalphabetModule.HelperId, 3 },
         { RthLandeplatzModule.HelperId, 2 },
         { DokumenteModule.HelperId, 2 },
+        { ZmzModule.HelperId, 5 },
     };
 
     [AvaloniaTheory]

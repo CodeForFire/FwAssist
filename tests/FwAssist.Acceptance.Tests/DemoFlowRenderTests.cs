@@ -30,6 +30,7 @@ using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
 using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Strahlenschutz;
+using FwAssist.Helpers.Zmz;
 
 namespace FwAssist.Acceptance.Tests;
 
@@ -1255,6 +1256,101 @@ public class DemoFlowRenderTests
 
         Assert.All(Landeplatzvorgaben.Sources, source => Assert.Contains(source, texts));
         Assert.Contains(Landeplatzvorgaben.SourceNote, texts);
+    }
+
+    [AvaloniaFact]
+    public void The_zmz_opens_a_taschenkarte_and_shows_the_flugunfall_and_the_signals()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(ZmzModule.HelperId);
+        PhoneRender.Settle();
+
+        var liste = VisibleTexts(phone.Window);
+        Assert.Contains(Zmzinhalte.FeldjaegerNummer, liste);
+        Assert.All(Zmzinhalte.Lagen, k => Assert.Contains(k.Title, liste));
+
+        var kolonne = phone.Window.GetVisualDescendants().OfType<Button>()
+            .Single(b => b.DataContext is Lagekarte { Lage: ZmzLage.Kolonne });
+        kolonne.Command?.Execute(kolonne.CommandParameter);
+        PhoneRender.Settle();
+
+        var karte = VisibleTexts(phone.Window);
+        Assert.Contains("Militärische Kolonne", karte);
+        Assert.Contains("Kolonnenführer finden und in die Einsatzleitung holen", karte);
+        Assert.DoesNotContain("Kaserne", karte);
+        phone.Capture("34-zmz-kolonne.png");
+
+        ((RadioButton)Named(phone, "FlugunfallTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        var flug = VisibleTexts(phone.Window);
+        Assert.Contains(Zmzinhalte.UnfalldienstNummer, flug);
+        Assert.Contains("Absichern: mindestens 300 m Abstand", flug);
+        Assert.DoesNotContain("Kolonnenführer finden und in die Einsatzleitung holen", flug);
+        phone.Capture("35-zmz-flugunfall.png");
+
+        ((RadioButton)Named(phone, "SignaleTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        var signale = VisibleTexts(phone.Window);
+        Assert.All(Zmzinhalte.Signale, s => Assert.Contains(s.Muster, signale));
+        var balken = phone.Window.GetVisualDescendants().OfType<Rectangle>()
+            .Where(r => r.Classes.Contains("ton") && r.IsEffectivelyVisible).ToList();
+        Assert.Equal(6, balken.Count);
+        Assert.Equal(4, balken.Count(r => Math.Abs(r.Bounds.Width - 24) <= 0.5));
+        Assert.Equal(2, balken.Count(r => Math.Abs(r.Bounds.Width - 72) <= 0.5));
+        phone.Capture("36-zmz-signale.png");
+    }
+
+    // At 200 % on a 320 dp phone a number is wider than its card: it takes a second line rather
+    // than losing its last digits.
+    [AvaloniaFact]
+    public void The_zmz_numbers_wrap_rather_than_clip_at_the_largest_text_on_a_320_dp_phone()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.Selected = TextSize.Gross;
+        phone.Shell.TextSize.SystemScale = 2.0;
+        phone.Window.Width = 320;
+        phone.Shell.Open(ZmzModule.HelperId);
+        PhoneRender.Settle();
+        ((RadioButton)Named(phone, "FlugunfallTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        foreach (var name in new[] { "FeldjaegerNummer", "UnfalldienstNummer" })
+        {
+            var number = (TextBlock)Named(phone, name);
+            Assert.True(
+                number.TextLayout.WidthIncludingTrailingWhitespace <= number.Bounds.Width + 0.5,
+                $"{name} needs {number.TextLayout.WidthIncludingTrailingWhitespace} but has {number.Bounds.Width}.");
+        }
+
+        phone.Capture("zmz-nummern-320-200.png");
+    }
+
+    [AvaloniaFact]
+    public void Every_zmz_page_names_its_sources()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(ZmzModule.HelperId);
+        PhoneRender.Settle();
+
+        foreach (var (tab, shot) in new[]
+        {
+            ("LagenTab", "zmz-lagen.png"),
+            ("FlugunfallTab", "zmz-flugunfall.png"),
+            ("RegelnTab", "zmz-regeln.png"),
+            ("SignaleTab", "zmz-signale.png"),
+            ("BegriffeTab", "zmz-begriffe.png"),
+        })
+        {
+            ((RadioButton)Named(phone, tab)).IsChecked = true;
+            PhoneRender.Settle();
+
+            var texts = VisibleTexts(phone.Window);
+            Assert.All(Zmzinhalte.Sources, source => Assert.Contains(source, texts));
+            Assert.Contains(Zmzinhalte.FeldjaegerNummer, texts);
+            phone.Capture(shot);
+        }
     }
 
     [AvaloniaFact]

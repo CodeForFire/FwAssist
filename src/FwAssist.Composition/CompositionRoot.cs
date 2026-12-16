@@ -21,6 +21,8 @@ using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Stoppuhr.Ui;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Strahlenschutz.Ui;
+using FwAssist.Helpers.Zmz;
+using FwAssist.Helpers.Zmz.Ui;
 using FwAssist.Ui;
 
 namespace FwAssist.Composition;
@@ -47,6 +49,7 @@ public static class CompositionRoot
         new DekonPlatzModule(),
         new StoppuhrModule(),
         new FunkalphabetModule(),
+        new ZmzModule(),
         new DokumenteModule(),
     ];
 
@@ -63,6 +66,7 @@ public static class CompositionRoot
         StrahlenschutzViews.Register(views);
         SandsackViews.Register(views);
         DokumenteViews.Register(views);
+        ZmzViews.Register(views);
     }
 
     public static ShellViewModel CreateShell(

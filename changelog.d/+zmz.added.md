@@ -1,0 +1,1 @@
+A new ZMZ helper carries the Zivil-Militärische Zusammenarbeit handbook's Taschenkarten for Einsätze with the Bundeswehr, its rules of conduct and military terms, the Bundeswehr's general guidance on a Flugunfall, the Feldjäger's number and the INSARAG warning signals (#197).
