@@ -1302,6 +1302,31 @@ public class DemoFlowRenderTests
         phone.Capture("36-zmz-signale.png");
     }
 
+    // At 200 % on a 320 dp phone a number is wider than its card: it takes a second line rather
+    // than losing its last digits.
+    [AvaloniaFact]
+    public void The_zmz_numbers_wrap_rather_than_clip_at_the_largest_text_on_a_320_dp_phone()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.Selected = TextSize.Gross;
+        phone.Shell.TextSize.SystemScale = 2.0;
+        phone.Window.Width = 320;
+        phone.Shell.Open(ZmzModule.HelperId);
+        PhoneRender.Settle();
+        ((RadioButton)Named(phone, "FlugunfallTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        foreach (var name in new[] { "FeldjaegerNummer", "UnfalldienstNummer" })
+        {
+            var number = (TextBlock)Named(phone, name);
+            Assert.True(
+                number.TextLayout.WidthIncludingTrailingWhitespace <= number.Bounds.Width + 0.5,
+                $"{name} needs {number.TextLayout.WidthIncludingTrailingWhitespace} but has {number.Bounds.Width}.");
+        }
+
+        phone.Capture("zmz-nummern-320-200.png");
+    }
+
     [AvaloniaFact]
     public void Every_zmz_page_names_its_sources()
     {

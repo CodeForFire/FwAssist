@@ -77,6 +77,30 @@ public class ZmzinhalteTests
         Assert.All(Zmzinhalte.Flugunfall.SelectMany(s => s.Lines), l => Assert.Equal("FU", l.Source));
     }
 
+    // The handbook's vehicle cards say "ggf.": a vest still protecting against a threat stays on.
+    [Fact]
+    public void Taking_off_the_schutzweste_before_a_rescue_depends_on_the_situation()
+    {
+        var lines = Texts(Zmzinhalte.Lagen.SelectMany(k => k.Sections))
+            .Where(t => t.Contains("Schutzweste ablegen", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.Equal(2, lines.Count);
+        Assert.All(lines, t => Assert.StartsWith("Wenn nötig und die Lage es zulässt:", t, StringComparison.Ordinal));
+    }
+
+    // The brochure resuscitates only without breathing and circulation; an unconscious casualty who
+    // breathes goes into the Seitenlage.
+    [Fact]
+    public void Resuscitation_is_for_no_breathing_and_the_seitenlage_for_unconscious_who_breathe()
+    {
+        var texts = Texts(Zmzinhalte.Flugunfall).ToList();
+
+        Assert.Contains("Bewusstlos, atmet: vorsichtig in die Seitenlage", texts);
+        Assert.Contains("Keine Atmung und kein Kreislauf: Wiederbelebung beginnen", texts);
+        Assert.DoesNotContain(texts, t => t.Contains("sonst Wiederbelebung", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void Evacuate_is_three_short_signals_of_one_second_repeated()
     {

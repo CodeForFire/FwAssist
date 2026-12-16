@@ -107,7 +107,7 @@ public static class Zmzinhalte
                     "MASSNAHMEN",
                     Tk(FeldjaegerAlarmieren),
                     Tk("Gewicht hoch: eigene Mittel zum Sichern und Unterbauen reichen evtl. nicht, Boden evtl. nicht tragfähig"),
-                    Tk("Vor der Rettung Schutzweste ablegen oder zerlegen, Handwaffen abnehmen"),
+                    Tk("Wenn nötig und die Lage es zulässt: vor der Rettung Schutzweste ablegen oder zerlegen, Handwaffen abnehmen"),
                     Tk("Minensperre nur mit militärischem Fachpersonal öffnen"),
                     Tk("Schwere Türen beim Entfernen sichern, Gefahrenbereich festlegen"),
                     Tk("Zwei Spreizer zugleich ansetzen. Am besten die Scharniere aufspreizen, sonst Trennschleifer oder Schweißbrenner"),
@@ -153,7 +153,7 @@ public static class Zmzinhalte
                     Tk("Manuellen Minenriegel nur mit militärischem Fachpersonal öffnen"),
                     Tk("Möglichst zwei Spreizer zugleich. Am besten die Scharniere aufspreizen, sonst Trennschleifer oder Schweißbrenner"),
                     Tk(Ablageplatz),
-                    Tk("Vor der Rettung Schutzweste ablegen oder zerlegen, Handwaffen abnehmen")),
+                    Tk("Wenn nötig und die Lage es zulässt: vor der Rettung Schutzweste ablegen oder zerlegen, Handwaffen abnehmen")),
                 Sec(
                     "BESONDERHEITEN",
                     Tk(Uebungsbetrieb),
@@ -472,7 +472,9 @@ public static class Zmzinhalte
             Fu("Verbindungen von Maske und Bekleidung zum Luftfahrzeug lösen, Stehhaltegurte über die Schnelltrennkupplung an der Weste"),
             Fu("Atemmaske immer zuerst abnehmen: Erstickungsgefahr"),
             Fu("Helm und Maske mit Rücksicht auf die Halswirbelsäule abnehmen"),
-            Fu("Bewusstsein, Atmung und Kreislauf prüfen, Schock bekämpfen, Bewusstlose in Seitenlage, sonst Wiederbelebung"),
+            Fu("Bewusstsein, Atmung und Kreislauf prüfen, Schock bekämpfen"),
+            Fu("Bewusstlos, atmet: vorsichtig in die Seitenlage"),
+            Fu("Keine Atmung und kein Kreislauf: Wiederbelebung beginnen"),
             Fu("Brüche ruhigstellen, Brandwunden keimfrei abdecken, Wärme erhalten")),
         Sec(
             "UNFALLSTELLE SICHERN",

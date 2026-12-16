@@ -68,7 +68,7 @@
           <StackPanel Spacing="4">
             <TextBlock Classes="overline" TextWrapping="Wrap" Text="FELDJÄGER IMMER ALARMIEREN" />
             <SelectableTextBlock x:Name="FeldjaegerNummer" Classes="mono" FontSize="{DynamicResource FontSizeHeading}"
-                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
                                  Text="{x:Static vm:Zmzinhalte.FeldjaegerNummer}" />
           </StackPanel>
         </Border>
@@ -111,7 +111,7 @@
             <StackPanel Spacing="4">
               <TextBlock Classes="overline" TextWrapping="Wrap" Text="OFFIZIER VOM UNFALLDIENST DER BUNDESWEHR" />
               <SelectableTextBlock x:Name="UnfalldienstNummer" Classes="mono" FontSize="{DynamicResource FontSizeHeading}"
-                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
                                    Text="{x:Static vm:Zmzinhalte.UnfalldienstNummer}" />
             </StackPanel>
           </Border>
