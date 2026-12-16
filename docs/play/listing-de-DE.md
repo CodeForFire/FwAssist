@@ -53,6 +53,7 @@ ALLGEMEIN
 • Stoppuhr — Zeit messen, zum Beispiel bei einer Übung, auch mit den Zeitansagen und der Höchstzeit der Leistungsprüfung Brand oder THL
 • Buchstabieralphabet — Wörter für den Funk buchstabieren, mit der alten Tafel, nach DIN 5009:2022 oder mit dem NATO-Alphabet
 • Dokumente — die Unterlagen einer oder mehrerer deiner Wehren, einmal geladen und dann ohne Netz lesbar
+• ZMZ — Zivil-Militärische Zusammenarbeit: Taschenkarten für Einsätze mit der Bundeswehr, Flugunfall, Feldjäger und Warnsignale
 
 Weitere Helfer folgen. Ideen dafür sammeln wir offen auf GitHub.
 

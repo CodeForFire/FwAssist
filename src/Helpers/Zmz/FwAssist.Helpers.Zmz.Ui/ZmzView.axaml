@@ -1,0 +1,211 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Zmz;assembly=FwAssist.Helpers.Zmz"
+             x:Class="FwAssist.Helpers.Zmz.Ui.ZmzView"
+             x:DataType="vm:ZmzViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.line">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLine}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Button.entry">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <!-- A signal drawn to scale, 24 dp a second: the length carries the meaning, not a colour. -->
+    <Style Selector="Rectangle.ton">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="Fill" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Rectangle.ton.lang">
+      <Setter Property="Width" Value="72" />
+    </Style>
+  </UserControl.Styles>
+
+  <UserControl.DataTemplates>
+    <DataTemplate x:DataType="vm:Section">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="overline" TextWrapping="Wrap" Text="{Binding Title}" />
+        <ItemsControl ItemsSource="{Binding Lines}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:Line">
+              <TextBlock Classes="line" Margin="0,3" Text="{Binding Text}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <!-- The pages are tabs at the top, under the title bar, as in every helper with pages (#100). Five
+       do not fit one row at 412 dp, so they take two: every tab stays visible. -->
+  <DockPanel Margin="16">
+    <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
+      <UniformGrid Columns="3">
+        <RadioButton x:Name="LagenTab" Classes="tab" GroupName="Seite" Content="LAGEN"
+                     IsChecked="{Binding IsLagen}" IsCheckedChanged="OnSeiteChanged" />
+        <RadioButton x:Name="FlugunfallTab" Classes="tab" GroupName="Seite" Content="FLUGUNFALL"
+                     IsChecked="{Binding IsFlugunfall}" IsCheckedChanged="OnSeiteChanged" />
+        <RadioButton x:Name="RegelnTab" Classes="tab" GroupName="Seite" Content="REGELN"
+                     IsChecked="{Binding IsRegeln}" IsCheckedChanged="OnSeiteChanged" />
+        <RadioButton x:Name="SignaleTab" Classes="tab" GroupName="Seite" Content="SIGNALE"
+                     IsChecked="{Binding IsSignale}" IsCheckedChanged="OnSeiteChanged" />
+        <RadioButton x:Name="BegriffeTab" Classes="tab" GroupName="Seite" Content="BEGRIFFE"
+                     IsChecked="{Binding IsBegriffe}" IsCheckedChanged="OnSeiteChanged" />
+      </UniformGrid>
+    </Border>
+
+    <ScrollViewer x:Name="Scroller">
+      <StackPanel Spacing="20">
+        <!-- Every Taschenkarte says to call the Feldjäger, so the number stands on every page. -->
+        <Border x:Name="FeldjaegerCard" Background="{DynamicResource SurfaceRaisedBrush}" CornerRadius="8" Padding="12">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="overline" TextWrapping="Wrap" Text="FELDJÄGER IMMER ALARMIEREN" />
+            <SelectableTextBlock x:Name="FeldjaegerNummer" Classes="mono" FontSize="{DynamicResource FontSizeHeading}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 Text="{x:Static vm:Zmzinhalte.FeldjaegerNummer}" />
+          </StackPanel>
+        </Border>
+
+        <!-- LAGEN, the list: one button per Taschenkarte. -->
+        <StackPanel x:Name="LagenListe" Spacing="8" IsVisible="{Binding IsLagenListe}">
+          <TextBlock Classes="line" Text="{x:Static vm:Zmzinhalte.PhaseHinweis}" />
+          <ItemsControl x:Name="LagenButtons" ItemsSource="{x:Static vm:Zmzinhalte.Lagen}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:Lagekarte">
+                <Button Classes="entry" Margin="0,0,0,8" Click="OnLageChanged"
+                        Command="{Binding $parent[ItemsControl].((vm:ZmzViewModel)DataContext).ChooseLageCommand}"
+                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}">
+                  <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Left" Text="{Binding Title}"
+                             AutomationProperties.AccessibilityView="Raw" />
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:Zmzinhalte.NochNichtErschienen}" />
+        </StackPanel>
+
+        <!-- LAGEN, one card: the way back first, then the card. -->
+        <StackPanel x:Name="Lagekarte" Spacing="20" IsVisible="{Binding IsLagekarte}">
+          <Button x:Name="AlleLagenButton" HorizontalAlignment="Stretch" Content="ALLE LAGEN"
+                  Command="{Binding ShowAllLagenCommand}" Click="OnLageChanged" />
+          <TextBlock x:Name="LageTitle" Classes="display heading" Text="{Binding Lage.Title, FallbackValue=''}" />
+          <ItemsControl x:Name="LageSections" ItemsSource="{Binding Lage.Sections, FallbackValue={x:Null}}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="20" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- FLUGUNFALL -->
+        <StackPanel x:Name="Flugunfall" Spacing="20" IsVisible="{Binding IsFlugunfall}">
+          <Border x:Name="UnfalldienstCard" Background="{DynamicResource SurfaceRaisedBrush}" CornerRadius="8" Padding="12">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="overline" TextWrapping="Wrap" Text="OFFIZIER VOM UNFALLDIENST DER BUNDESWEHR" />
+              <SelectableTextBlock x:Name="UnfalldienstNummer" Classes="mono" FontSize="{DynamicResource FontSizeHeading}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Text="{x:Static vm:Zmzinhalte.UnfalldienstNummer}" />
+            </StackPanel>
+          </Border>
+          <ItemsControl ItemsSource="{x:Static vm:Zmzinhalte.Flugunfall}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="20" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:Zmzinhalte.FlugunfallTypenHinweis}" />
+        </StackPanel>
+
+        <!-- REGELN -->
+        <ItemsControl x:Name="Regeln" ItemsSource="{x:Static vm:Zmzinhalte.Regeln}" IsVisible="{Binding IsRegeln}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="20" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+
+        <!-- SIGNALE: each signal named, in words, and drawn to scale. -->
+        <StackPanel x:Name="Signale" Spacing="20" IsVisible="{Binding IsSignale}">
+          <TextBlock Classes="overline" TextWrapping="Wrap" Text="INSARAG-WARNSIGNALE, MIT DRUCKLUFTHORN" />
+          <ItemsControl x:Name="SignalList" ItemsSource="{x:Static vm:Zmzinhalte.Signale}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="20" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:Signal">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="display heading" Text="{Binding Name}" />
+                  <ItemsControl ItemsSource="{Binding Toene}" AutomationProperties.Name="{Binding Muster}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="12" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:Ton">
+                        <Rectangle Classes="ton" Classes.lang="{Binding IsLang}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="line" FontWeight="SemiBold" Text="{Binding Muster}" />
+                  <TextBlock Classes="line" Text="{Binding Bedeutung}" />
+                  <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Original}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ItemsControl ItemsSource="{x:Static vm:Zmzinhalte.SignalRegeln}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="20" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- BEGRIFFE -->
+        <ItemsControl x:Name="Begriffe" ItemsSource="{x:Static vm:Zmzinhalte.Begriffe}" IsVisible="{Binding IsBegriffe}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="20" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:Begriff">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="display heading" Text="{Binding Name}" />
+                <TextBlock Classes="line" Text="{Binding Kurz}" />
+                <TextBlock Classes="overline label" Margin="0,4,0,0" Text="FÜR DEN EINSATZLEITER" />
+                <TextBlock Classes="line" Text="{Binding FuerEinsatzleiter}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel x:Name="SourceList" Spacing="4">
+          <TextBlock Classes="overline" Text="QUELLEN" />
+          <ItemsControl ItemsSource="{x:Static vm:Zmzinhalte.Sources}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Classes="secondary" TextWrapping="Wrap" Margin="0,2" Text="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:Zmzinhalte.SourceNote}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

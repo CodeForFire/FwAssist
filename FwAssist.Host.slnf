@@ -26,6 +26,8 @@
       "src/Helpers/Sandsack/FwAssist.Helpers.Sandsack/FwAssist.Helpers.Sandsack.csproj",
       "src/Helpers/Dokumente/FwAssist.Helpers.Dokumente.Ui/FwAssist.Helpers.Dokumente.Ui.csproj",
       "src/Helpers/Dokumente/FwAssist.Helpers.Dokumente/FwAssist.Helpers.Dokumente.csproj",
+      "src/Helpers/Zmz/FwAssist.Helpers.Zmz.Ui/FwAssist.Helpers.Zmz.Ui.csproj",
+      "src/Helpers/Zmz/FwAssist.Helpers.Zmz/FwAssist.Helpers.Zmz.csproj",
       "tests/FwAssist.Acceptance.Tests/FwAssist.Acceptance.Tests.csproj",
       "tests/FwAssist.AppLogic.Tests/FwAssist.AppLogic.Tests.csproj",
       "tests/FwAssist.Core.Tests/FwAssist.Core.Tests.csproj",
@@ -38,7 +40,8 @@
       "tests/FwAssist.Helpers.Kennzeichnungen.Tests/FwAssist.Helpers.Kennzeichnungen.Tests.csproj",
       "tests/FwAssist.Helpers.Strahlenschutz.Tests/FwAssist.Helpers.Strahlenschutz.Tests.csproj",
       "tests/FwAssist.Helpers.Sandsack.Tests/FwAssist.Helpers.Sandsack.Tests.csproj",
-      "tests/FwAssist.Helpers.Dokumente.Tests/FwAssist.Helpers.Dokumente.Tests.csproj"
+      "tests/FwAssist.Helpers.Dokumente.Tests/FwAssist.Helpers.Dokumente.Tests.csproj",
+      "tests/FwAssist.Helpers.Zmz.Tests/FwAssist.Helpers.Zmz.Tests.csproj"
     ]
   }
 }
