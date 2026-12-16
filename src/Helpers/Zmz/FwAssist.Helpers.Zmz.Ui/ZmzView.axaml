@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
              xmlns:vm="clr-namespace:FwAssist.Helpers.Zmz;assembly=FwAssist.Helpers.Zmz"
              x:Class="FwAssist.Helpers.Zmz.Ui.ZmzView"
              x:DataType="vm:ZmzViewModel">
@@ -47,7 +48,7 @@
        do not fit one row at 412 dp, so they take two: every tab stays visible. -->
   <DockPanel Margin="16">
     <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
-      <UniformGrid Columns="3">
+      <ctl:TabGrid Columns="3">
         <RadioButton x:Name="LagenTab" Classes="tab" GroupName="Seite" Content="LAGEN"
                      IsChecked="{Binding IsLagen}" IsCheckedChanged="OnSeiteChanged" />
         <RadioButton x:Name="FlugunfallTab" Classes="tab" GroupName="Seite" Content="FLUGUNFALL"
@@ -58,7 +59,7 @@
                      IsChecked="{Binding IsSignale}" IsCheckedChanged="OnSeiteChanged" />
         <RadioButton x:Name="BegriffeTab" Classes="tab" GroupName="Seite" Content="BEGRIFFE"
                      IsChecked="{Binding IsBegriffe}" IsCheckedChanged="OnSeiteChanged" />
-      </UniformGrid>
+      </ctl:TabGrid>
     </Border>
 
     <ScrollViewer x:Name="Scroller">

@@ -1,0 +1,159 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
+using Avalonia.VisualTree;
+
+namespace FwAssist.Ui.Controls;
+
+/// <summary>
+/// The grid of a helper's tabs (#100). It lays its children out as a <c>UniformGrid</c>
+/// does, at most <see cref="Columns"/> to a row, but takes fewer columns once the longest word of
+/// some label no longer fits its cell: with large text on a narrow phone, "FLUGUNFALL" moves to a
+/// row of its own instead of breaking into "FLUGUN" and "FALL" (#200). A child measured at no
+/// width reports none, so the longest word is measured from each label's own font. Unlike a
+/// <c>UniformGrid</c>, each row is only as tall as its own tallest tab.
+/// </summary>
+public sealed class TabGrid : Panel
+{
+    public static readonly StyledProperty<int> ColumnsProperty =
+        AvaloniaProperty.Register<TabGrid, int>(nameof(Columns), 3);
+
+    private int _columns = 1;
+    private double[] _rowHeights = [];
+
+    static TabGrid()
+    {
+        AffectsMeasure<TabGrid>(ColumnsProperty);
+    }
+
+    /// <summary>The most tabs to a row; fewer when a label's longest word does not fit.</summary>
+    public int Columns
+    {
+        get => GetValue(ColumnsProperty);
+        set => SetValue(ColumnsProperty, value);
+    }
+
+    /// <summary>
+    /// How many columns <paramref name="count"/> tabs get in <paramref name="width"/>, when none may
+    /// be narrower than <paramref name="widestWord"/> and at most <paramref name="columns"/> fit a
+    /// row. Never fewer than one.
+    /// </summary>
+    public static int ColumnsFor(int count, int columns, double width, double widestWord)
+    {
+        var most = Math.Max(1, Math.Min(columns, count));
+        while (most > 1 && most * widestWord > width)
+        {
+            most--;
+        }
+
+        return most;
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var children = Children.Where(c => c.IsVisible).ToList();
+        if (children.Count == 0)
+        {
+            return default;
+        }
+
+        var widestWord = 0.0;
+        foreach (var child in children)
+        {
+            widestWord = Math.Max(widestWord, NarrowestWidth(child));
+        }
+
+        _columns = ColumnsFor(children.Count, Columns, availableSize.Width, widestWord);
+        _rowHeights = new double[(children.Count + _columns - 1) / _columns];
+
+        // Each row is as tall as its own tallest tab: one label on two lines does not make every
+        // other tab two lines high.
+        var cell = new Size(availableSize.Width / _columns, double.PositiveInfinity);
+        var width = 0.0;
+        for (var i = 0; i < children.Count; i++)
+        {
+            children[i].Measure(cell);
+            _rowHeights[i / _columns] = Math.Max(_rowHeights[i / _columns], children[i].DesiredSize.Height);
+            width = Math.Max(width, children[i].DesiredSize.Width);
+        }
+
+        var total = double.IsInfinity(availableSize.Width) ? width * _columns : availableSize.Width;
+        return new Size(total, _rowHeights.Sum());
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        var cellWidth = finalSize.Width / _columns;
+        var index = 0;
+        var top = 0.0;
+        foreach (var child in Children.Where(c => c.IsVisible))
+        {
+            var row = index / _columns;
+            if (index > 0 && index % _columns == 0)
+            {
+                top += _rowHeights[row - 1];
+            }
+
+            var height = row < _rowHeights.Length ? _rowHeights[row] : 0;
+            child.Arrange(new Rect((index % _columns) * cellWidth, top, cellWidth, height));
+            index++;
+        }
+
+        return finalSize;
+    }
+
+    /// <summary>
+    /// The words of <paramref name="text"/>, split where a line may break: after a space and after
+    /// a hyphen, which stays with the word before it ("UN-", "NUMMER").
+    /// </summary>
+    public static IEnumerable<string> Words(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var start = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] is ' ' or '-')
+            {
+                var end = text[i] == '-' ? i + 1 : i;
+                if (end > start)
+                {
+                    yield return text[start..end];
+                }
+
+                start = i + 1;
+            }
+        }
+
+        if (start < text.Length)
+        {
+            yield return text[start..];
+        }
+    }
+
+    // How narrow the child can be without breaking a word: its widest word, plus what the child
+    // puts around its text, such as padding.
+    private static double NarrowestWidth(Control child)
+    {
+        child.Measure(Size.Infinity);
+        var texts = child.GetVisualDescendants().OfType<TextBlock>().Where(t => !string.IsNullOrEmpty(t.Text)).ToList();
+        if (texts.Count == 0)
+        {
+            return child.DesiredSize.Width;
+        }
+
+        var around = child.DesiredSize.Width - texts.Max(t => t.DesiredSize.Width);
+        var widest = 0.0;
+        foreach (var text in texts)
+        {
+            var typeface = new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch);
+            foreach (var word in Words(text.Text ?? string.Empty))
+            {
+                using var layout = new TextLayout(word, typeface, text.FontSize, null);
+                widest = Math.Max(widest, layout.WidthIncludingTrailingWhitespace);
+            }
+        }
+
+        return Math.Max(0, around) + widest;
+    }
+}

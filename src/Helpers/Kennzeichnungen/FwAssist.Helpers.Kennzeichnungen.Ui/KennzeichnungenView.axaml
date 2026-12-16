@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
              xmlns:vm="clr-namespace:FwAssist.Helpers.Kennzeichnungen;assembly=FwAssist.Helpers.Kennzeichnungen"
              xmlns:ui="clr-namespace:FwAssist.Helpers.Kennzeichnungen.Ui"
              x:Class="FwAssist.Helpers.Kennzeichnungen.Ui.KennzeichnungenView"
@@ -44,7 +45,7 @@
     <!-- Six groups do not fit one row at 412 dp, so they take two rows of three: every tab stays
          visible. -->
     <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
-      <UniformGrid Columns="3">
+      <ctl:TabGrid Columns="3">
         <RadioButton x:Name="WarntafelGroup" Classes="tab" GroupName="Gruppe" Content="WARNTAFEL"
                      IsChecked="{Binding IsWarntafel}"
                      IsCheckedChanged="OnGruppeChanged" />
@@ -63,7 +64,7 @@
         <RadioButton x:Name="UnNummerGroup" Classes="tab" GroupName="Gruppe" Content="UN-NUMMER"
                      IsChecked="{Binding IsUnNummer}"
                      IsCheckedChanged="OnGruppeChanged" />
-      </UniformGrid>
+      </ctl:TabGrid>
     </Border>
 
     <!-- A Gefahrnummer or a UN-Nummer is typed as read off the plate, so the keyboard may not correct it. -->

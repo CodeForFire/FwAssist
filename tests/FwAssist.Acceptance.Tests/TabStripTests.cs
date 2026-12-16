@@ -4,6 +4,7 @@ using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using FwAssist.AppLogic.ViewModels;
 using FwAssist.Helpers.DekonPlatz;
 using FwAssist.Helpers.Dokumente;
 using FwAssist.Helpers.Funkalphabet;
@@ -12,6 +13,7 @@ using FwAssist.Helpers.RthLandeplatz;
 using FwAssist.Helpers.Schaummittel;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Zmz;
+using FwAssist.Ui.Controls;
 
 namespace FwAssist.Acceptance.Tests;
 
@@ -70,6 +72,104 @@ public class TabStripTests
         }
     }
 
+    // At SCHRIFTGRÖSSE GROSS with Android's font size at 200 % on a 320 dp phone a strip that keeps
+    // its columns breaks "FLUGUNFALL" into "FLUGUN" and "FALL" and loses letters. It takes fewer
+    // columns instead, so every label is whole and breaks only between words (#200).
+    [AvaloniaTheory]
+    [MemberData(nameof(HelpersWithPages))]
+    public void At_the_largest_text_on_a_320_dp_phone_no_label_breaks_inside_a_word(string helperId, int count)
+    {
+        var (phone, tabs) = Open(helperId, width: 320, systemScale: 2.0);
+
+        Assert.Equal(count, Tabs(tabs).Count);
+        foreach (var tab in Tabs(tabs))
+        {
+            var at = tab.TranslatePoint(default, phone.Window) ?? throw new InvalidOperationException("The tab is not in the window.");
+            Assert.True(at.X >= -0.5 && at.X + tab.Bounds.Width <= 320 + 0.5, $"{helperId}: {Label(tab)} runs off the screen.");
+            Assert.True(tab.Bounds.Height >= 48 - 0.5, $"{helperId}: {Label(tab)} is {tab.Bounds.Height} high.");
+            foreach (var text in tab.GetVisualDescendants().OfType<TextBlock>())
+            {
+                Assert.True(
+                    text.TextLayout.WidthIncludingTrailingWhitespace <= text.Bounds.Width + 0.5,
+                    $"{helperId}: {text.Text} needs {text.TextLayout.WidthIncludingTrailingWhitespace} but has {text.Bounds.Width}.");
+                Assert.True(
+                    text.TextLayout.Height <= text.Bounds.Height + 0.5,
+                    $"{helperId}: {text.Text} needs {text.TextLayout.Height} high but has {text.Bounds.Height}.");
+                var label = text.Text ?? string.Empty;
+                Assert.All(
+                    text.TextLayout.TextLines.Skip(1),
+                    line => Assert.True(
+                        line.FirstTextSourceIndex > 0 && label[line.FirstTextSourceIndex - 1] is ' ' or '-',
+                        $"{helperId}: {label} breaks inside a word at {line.FirstTextSourceIndex}."));
+            }
+        }
+
+        phone.Capture($"tabs-320-200-{helperId}.png");
+    }
+
+    // The same size cut "Kennzeichnungen" off in the title bar. A title that does not fit is made
+    // smaller until it does, rather than losing its end (#200).
+    [AvaloniaTheory]
+    [MemberData(nameof(HelpersWithPages))]
+    public void At_the_largest_text_on_a_320_dp_phone_the_title_is_whole(string helperId, int count)
+    {
+        var (phone, _) = Open(helperId, width: 320, systemScale: 2.0);
+        var title = phone.Window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "PageTitle");
+
+        // Where the title's end lands on the screen, after any scaling between it and the window.
+        var right = title.TranslatePoint(new Point(title.Bounds.Width, 0), phone.Window)?.X
+            ?? throw new InvalidOperationException("The title is not in the window.");
+
+        Assert.True(count > 0);
+        Assert.True(
+            title.TextLayout.WidthIncludingTrailingWhitespace <= title.Bounds.Width + 0.5,
+            $"{helperId}: {title.Text} needs {title.TextLayout.WidthIncludingTrailingWhitespace} but has {title.Bounds.Width}.");
+        Assert.True(right <= 320 + 0.5, $"{helperId}: {title.Text} ends at {right}.");
+    }
+
+    // A row is as tall as its own tallest tab, not the tallest in the strip: one label wrapping onto
+    // a second line used to make every tab two lines high, so "GHS" and "ROHR" stood in empty space.
+    [AvaloniaFact]
+    public void A_row_of_short_labels_is_not_as_tall_as_a_row_whose_label_wraps()
+    {
+        var tabs = new[] { "GHS", "ROHR", "TAG", "SEHR LANGE BESCHRIFTUNG MIT VIELEN WÖRTERN" }
+            .Select(text => new RadioButton { Content = text, Classes = { "tab" }, GroupName = "Probe" })
+            .ToList();
+        var grid = new TabGrid { Columns = 2 };
+        grid.Children.AddRange(tabs);
+        var window = new Window { Content = grid, Width = 320, Height = 600 };
+        window.Show();
+        PhoneRender.Settle();
+
+        Assert.Equal(tabs[0].Bounds.Height, tabs[1].Bounds.Height, precision: 1);
+        Assert.Equal(tabs[2].Bounds.Height, tabs[3].Bounds.Height, precision: 1);
+        Assert.True(tabs[0].Bounds.Height >= 48 - 0.5, $"The first row is {tabs[0].Bounds.Height} high.");
+        Assert.True(
+            tabs[0].Bounds.Height < tabs[3].Bounds.Height - 1,
+            $"The row of short labels is {tabs[0].Bounds.Height} high, the wrapping row {tabs[3].Bounds.Height}.");
+        Assert.True(Math.Abs(tabs[2].Bounds.Top - tabs[0].Bounds.Bottom) <= 0.5, "The second row does not start where the first ends.");
+    }
+
+    [Theory]
+    [InlineData(5, 3, 412, 100, 3)]
+    [InlineData(5, 3, 320, 150, 2)]
+    [InlineData(6, 3, 320, 200, 1)]
+    [InlineData(2, 3, 412, 100, 2)]
+    [InlineData(3, 3, 300, 100, 3)]
+    [InlineData(3, 3, 299, 100, 2)]
+    [InlineData(4, 0, 412, 100, 1)]
+    public void A_strip_drops_a_column_until_the_widest_word_fits(int count, int columns, double width, double widestWord, int expected) =>
+        Assert.Equal(expected, TabGrid.ColumnsFor(count, columns, width, widestWord));
+
+    [Theory]
+    [InlineData("FLUGUNFALL", new[] { "FLUGUNFALL" })]
+    [InlineData("DIN 2022", new[] { "DIN", "2022" })]
+    [InlineData("UN-NUMMER", new[] { "UN-", "NUMMER" })]
+    [InlineData("MAX. MÖGLICHES VOLUMEN", new[] { "MAX.", "MÖGLICHES", "VOLUMEN" })]
+    [InlineData("A  B-", new[] { "A", "B-" })]
+    public void A_label_may_break_after_a_space_or_a_hyphen_and_nowhere_else(string text, string[] words) =>
+        Assert.Equal(words, TabGrid.Words(text));
+
     [AvaloniaTheory]
     [MemberData(nameof(HelpersWithPages))]
     public void A_screen_reader_hears_which_tab_is_selected(string helperId, int count)
@@ -97,9 +197,20 @@ public class TabStripTests
         Assert.All(underlines, u => Assert.Equal(u.IsChecked == true, u.Brush is Avalonia.Media.ISolidColorBrush { Color.A: > 0 }));
     }
 
-    private static (PhoneRender Phone, Border Tabs) Open(string helperId)
+    private static (PhoneRender Phone, Border Tabs) Open(string helperId, double? width = null, double? systemScale = null)
     {
         var phone = new PhoneRender();
+        if (width is { } w)
+        {
+            phone.Window.Width = w;
+        }
+
+        if (systemScale is { } scale)
+        {
+            phone.Shell.TextSize.Selected = TextSize.Gross;
+            phone.Shell.TextSize.SystemScale = scale;
+        }
+
         phone.Shell.Open(helperId);
         PhoneRender.Settle();
         var tabs = phone.Window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Tabs");
