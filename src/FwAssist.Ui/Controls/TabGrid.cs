@@ -11,7 +11,8 @@ namespace FwAssist.Ui.Controls;
 /// does, at most <see cref="Columns"/> to a row, but takes fewer columns once the longest word of
 /// some label no longer fits its cell: with large text on a narrow phone, "FLUGUNFALL" moves to a
 /// row of its own instead of breaking into "FLUGUN" and "FALL" (#200). A child measured at no
-/// width reports none, so the longest word is measured from each label's own font.
+/// width reports none, so the longest word is measured from each label's own font. Unlike a
+/// <c>UniformGrid</c>, each row is only as tall as its own tallest tab.
 /// </summary>
 public sealed class TabGrid : Panel
 {
@@ -19,7 +20,7 @@ public sealed class TabGrid : Panel
         AvaloniaProperty.Register<TabGrid, int>(nameof(Columns), 3);
 
     private int _columns = 1;
-    private int _rows = 1;
+    private double[] _rowHeights = [];
 
     static TabGrid()
     {
@@ -64,20 +65,42 @@ public sealed class TabGrid : Panel
         }
 
         _columns = ColumnsFor(children.Count, Columns, availableSize.Width, widestWord);
-        _rows = (children.Count + _columns - 1) / _columns;
+        _rowHeights = new double[(children.Count + _columns - 1) / _columns];
 
+        // Each row is as tall as its own tallest tab: one label on two lines does not make every
+        // other tab two lines high.
         var cell = new Size(availableSize.Width / _columns, double.PositiveInfinity);
-        var height = 0.0;
         var width = 0.0;
-        foreach (var child in children)
+        for (var i = 0; i < children.Count; i++)
         {
-            child.Measure(cell);
-            height = Math.Max(height, child.DesiredSize.Height);
-            width = Math.Max(width, child.DesiredSize.Width);
+            children[i].Measure(cell);
+            _rowHeights[i / _columns] = Math.Max(_rowHeights[i / _columns], children[i].DesiredSize.Height);
+            width = Math.Max(width, children[i].DesiredSize.Width);
         }
 
         var total = double.IsInfinity(availableSize.Width) ? width * _columns : availableSize.Width;
-        return new Size(total, height * _rows);
+        return new Size(total, _rowHeights.Sum());
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        var cellWidth = finalSize.Width / _columns;
+        var index = 0;
+        var top = 0.0;
+        foreach (var child in Children.Where(c => c.IsVisible))
+        {
+            var row = index / _columns;
+            if (index > 0 && index % _columns == 0)
+            {
+                top += _rowHeights[row - 1];
+            }
+
+            var height = row < _rowHeights.Length ? _rowHeights[row] : 0;
+            child.Arrange(new Rect((index % _columns) * cellWidth, top, cellWidth, height));
+            index++;
+        }
+
+        return finalSize;
     }
 
     /// <summary>
@@ -132,19 +155,5 @@ public sealed class TabGrid : Panel
         }
 
         return Math.Max(0, around) + widest;
-    }
-
-    protected override Size ArrangeOverride(Size finalSize)
-    {
-        var cellWidth = finalSize.Width / _columns;
-        var cellHeight = finalSize.Height / _rows;
-        var index = 0;
-        foreach (var child in Children.Where(c => c.IsVisible))
-        {
-            child.Arrange(new Rect((index % _columns) * cellWidth, (index / _columns) * cellHeight, cellWidth, cellHeight));
-            index++;
-        }
-
-        return finalSize;
     }
 }

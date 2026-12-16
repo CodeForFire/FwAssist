@@ -127,6 +127,29 @@ public class TabStripTests
         Assert.True(right <= 320 + 0.5, $"{helperId}: {title.Text} ends at {right}.");
     }
 
+    // A row is as tall as its own tallest tab, not the tallest in the strip: one label wrapping onto
+    // a second line used to make every tab two lines high, so "GHS" and "ROHR" stood in empty space.
+    [AvaloniaFact]
+    public void A_row_of_short_labels_is_not_as_tall_as_a_row_whose_label_wraps()
+    {
+        var tabs = new[] { "GHS", "ROHR", "TAG", "SEHR LANGE BESCHRIFTUNG MIT VIELEN WÖRTERN" }
+            .Select(text => new RadioButton { Content = text, Classes = { "tab" }, GroupName = "Probe" })
+            .ToList();
+        var grid = new TabGrid { Columns = 2 };
+        grid.Children.AddRange(tabs);
+        var window = new Window { Content = grid, Width = 320, Height = 600 };
+        window.Show();
+        PhoneRender.Settle();
+
+        Assert.Equal(tabs[0].Bounds.Height, tabs[1].Bounds.Height, precision: 1);
+        Assert.Equal(tabs[2].Bounds.Height, tabs[3].Bounds.Height, precision: 1);
+        Assert.True(tabs[0].Bounds.Height >= 48 - 0.5, $"The first row is {tabs[0].Bounds.Height} high.");
+        Assert.True(
+            tabs[0].Bounds.Height < tabs[3].Bounds.Height - 1,
+            $"The row of short labels is {tabs[0].Bounds.Height} high, the wrapping row {tabs[3].Bounds.Height}.");
+        Assert.True(Math.Abs(tabs[2].Bounds.Top - tabs[0].Bounds.Bottom) <= 0.5, "The second row does not start where the first ends.");
+    }
+
     [Theory]
     [InlineData(5, 3, 412, 100, 3)]
     [InlineData(5, 3, 320, 150, 2)]
