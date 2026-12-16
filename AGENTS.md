@@ -135,7 +135,10 @@ first and checked on a tablet second (`make emulator-tablet`).
   place in every helper: directly under the title bar, outside the scrolling
   content. Every tab stays visible; a strip that does not fit one row at 412 dp
   takes a second. Use `Border.tabs` with `RadioButton.tab` from
-  `Theme/Styles.axaml`, docked first at the top of the root `DockPanel`.
+  `Theme/Styles.axaml`, docked first at the top of the root `DockPanel`, and lay
+  the tabs out in a `ctl:TabGrid`, not a `UniformGrid`: it takes fewer columns
+  once a label's longest word no longer fits, so a label never breaks inside a
+  word at a large text size (#200).
   `TabStripTests` lists every helper that has them (#100).
 - **Width.** A page is at most `ContentMaxWidth` wide (640 dp, `Theme/Tokens.axaml`) and sits in
   the middle of a tablet or a phone held sideways; `ShellView` sees to that, a view does not. A

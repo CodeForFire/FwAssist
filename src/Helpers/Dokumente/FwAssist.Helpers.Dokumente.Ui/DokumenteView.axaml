@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
              xmlns:vm="clr-namespace:FwAssist.Helpers.Dokumente;assembly=FwAssist.Helpers.Dokumente"
              x:Class="FwAssist.Helpers.Dokumente.Ui.DokumenteView"
              x:DataType="vm:DokumenteViewModel">
@@ -15,12 +16,12 @@
        screen reader reads the documents first: a Grid with rows, not a DockPanel. -->
   <Grid Margin="16" RowDefinitions="Auto,*,Auto">
     <Border x:Name="Tabs" Grid.Row="0" Classes="tabs">
-      <UniformGrid Columns="2">
+      <ctl:TabGrid Columns="2">
         <RadioButton x:Name="DokumenteTab" Classes="tab" GroupName="Seite" Content="DOKUMENTE"
                      IsChecked="{Binding IsDokumenteSelected}" />
         <RadioButton x:Name="QuelleTab" Classes="tab" GroupName="Seite" Content="QUELLE"
                      IsChecked="{Binding IsQuelleSelected}" />
-      </UniformGrid>
+      </ctl:TabGrid>
     </Border>
 
     <!-- DOKUMENTE: the folder shown, files first, then the folders below it. -->

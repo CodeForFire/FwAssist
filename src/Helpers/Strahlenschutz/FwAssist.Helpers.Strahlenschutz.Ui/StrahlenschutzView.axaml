@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
              xmlns:vm="clr-namespace:FwAssist.Helpers.Strahlenschutz;assembly=FwAssist.Helpers.Strahlenschutz"
              x:Class="FwAssist.Helpers.Strahlenschutz.Ui.StrahlenschutzView"
              x:DataType="vm:StrahlenschutzViewModel">
@@ -33,14 +34,14 @@
        pages (#113). The page scrolls, so the soft keyboard leaves the field being typed into visible. -->
   <DockPanel Margin="16">
     <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
-      <UniformGrid Columns="3">
+      <ctl:TabGrid Columns="3">
         <RadioButton x:Name="EinsatzMode" Classes="tab" GroupName="Modus" Content="EINSATZ"
                      IsChecked="{Binding IsEinsatz}" />
         <RadioButton x:Name="StrahlungMode" Classes="tab" GroupName="Modus" Content="STRAHLUNG"
                      IsChecked="{Binding IsStrahlung}" />
         <RadioButton x:Name="TkzMode" Classes="tab" GroupName="Modus" Content="TKZ"
                      IsChecked="{Binding IsTkz}" />
-      </UniformGrid>
+      </ctl:TabGrid>
     </Border>
     <!-- The form is written before the button under it, so a screen reader meets it first (#129). -->
     <Grid RowDefinitions="*,Auto">

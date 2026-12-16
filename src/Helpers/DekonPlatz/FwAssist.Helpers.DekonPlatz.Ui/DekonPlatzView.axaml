@@ -23,7 +23,7 @@
   <!-- The Stufen are tabs at the top, under the title bar, as in every helper with pages (#100). -->
   <DockPanel Margin="16">
     <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
-      <UniformGrid Columns="3">
+      <ctl:TabGrid Columns="3">
         <RadioButton x:Name="StufeEins" Classes="tab" GroupName="Stufe" Content="STUFE I"
                      IsChecked="{Binding IsStufeEins}"
                      IsCheckedChanged="OnStufeChanged" />
@@ -33,7 +33,7 @@
         <RadioButton x:Name="StufeDrei" Classes="tab" GroupName="Stufe" Content="STUFE III"
                      IsChecked="{Binding IsStufeDrei}"
                      IsCheckedChanged="OnStufeChanged" />
-      </UniformGrid>
+      </ctl:TabGrid>
     </Border>
 
     <ScrollViewer x:Name="Scroller">

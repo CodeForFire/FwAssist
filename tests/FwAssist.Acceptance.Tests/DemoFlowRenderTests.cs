@@ -31,6 +31,7 @@ using FwAssist.Helpers.Schaummittel;
 using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Zmz;
+using FwAssist.Ui.Controls;
 
 namespace FwAssist.Acceptance.Tests;
 
@@ -746,7 +747,7 @@ public class DemoFlowRenderTests
         var raum = phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(b => b.Name == "RaumMode");
         var vorrat = phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(b => b.Name == "VorratMode");
         Assert.True(raum.IsChecked);
-        var tabs = Assert.IsType<UniformGrid>(raum.Parent);
+        var tabs = Assert.IsType<TabGrid>(raum.Parent);
         Assert.Equal([raum, vorrat], tabs.Children);
         Assert.Equal(["BENÖTIGTES MATERIAL"], VisibleTexts(raum));
         Assert.Equal(["MAX. MÖGLICHES VOLUMEN"], VisibleTexts(vorrat));

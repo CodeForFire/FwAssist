@@ -428,7 +428,7 @@
                             ContentTemplate="{TemplateBinding ContentTemplate}"
                             Foreground="{TemplateBinding Foreground}"
                             HorizontalAlignment="Center" VerticalAlignment="Center"
-                            TextWrapping="Wrap" />
+                            TextWrapping="WrapWithOverflow" />
         </Border>
       </ControlTemplate>
     </Setter>
