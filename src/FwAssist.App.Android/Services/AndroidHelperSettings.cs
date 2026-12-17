@@ -5,7 +5,8 @@ namespace FwAssist.App.Android.Services;
 
 /// <summary>
 /// Helper settings in one of the app's private SharedPreferences files. The app sends none of it
-/// anywhere; Android's own backup may copy <see cref="BackedUp"/>, but never <see cref="DeviceOnly"/>.
+/// anywhere; Android's own backup may copy <see cref="BackedUp"/>, but neither backup nor a device-to-device
+/// transfer copies <see cref="DeviceOnly"/>.
 /// </summary>
 internal sealed class AndroidHelperSettings : IHelperSettings
 {

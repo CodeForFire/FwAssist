@@ -73,7 +73,16 @@ public sealed partial class AngabeFeld : ObservableObject
         Durchgegeben = false;
     }
 
-    private static string Cap(string text) => text.Length > MaxLength ? text[..MaxLength] : text;
+    /// <summary>
+    /// Cuts <paramref name="text"/> to <see cref="MaxLength"/> UTF-16 units without splitting a
+    /// surrogate pair: a lone high surrogate at the end, left by this cut or by the TextBox's own
+    /// MaxLength, is dropped rather than stored as invalid text.
+    /// </summary>
+    internal static string Cap(string text)
+    {
+        var capped = text.Length > MaxLength ? text[..MaxLength] : text;
+        return capped.Length > 0 && char.IsHighSurrogate(capped[^1]) ? capped[..^1] : capped;
+    }
 
     partial void OnTextChanged(string value)
     {
@@ -85,6 +94,9 @@ public sealed partial class AngabeFeld : ObservableObject
         }
 
         _store.Set(_textKey, value);
+
+        // A tick belongs to what was passed on. A corrected value has not been, so its tick goes.
+        Durchgegeben = false;
     }
 
     partial void OnDurchgegebenChanged(bool value) => _store.Set(_hakenKey, value ? Erledigt : string.Empty);

@@ -155,6 +155,51 @@ public class TuisViewModelTests
         Assert.Equal(new string('b', AngabeFeld.MaxLength), Feld(Create(), Angabe.Personen).Text);
     }
 
+    // CodeRabbit on #207: a cut at MaxLength UTF-16 units must not keep half of an emoji.
+    [Fact]
+    public void The_maximum_never_splits_a_character_in_two()
+    {
+        var feld = Feld(Create(), Angabe.Personen);
+        var fast = new string('a', AngabeFeld.MaxLength - 1);
+
+        feld.Text = fast + "\U0001F525";
+        Assert.Equal(fast, feld.Text);
+        Assert.Equal(fast, _deviceOnly.Get("tuis.angabe.Personen"));
+
+        feld.Text = new string('a', AngabeFeld.MaxLength - 2) + "\U0001F525";
+        Assert.Equal(AngabeFeld.MaxLength, feld.Text.Length);
+        Assert.True(char.IsLowSurrogate(feld.Text[^1]));
+    }
+
+    [Fact]
+    public void A_half_character_left_by_the_text_box_or_the_store_is_dropped()
+    {
+        var feld = Feld(Create(), Angabe.Stoff);
+        var halb = "Benzin" + "\U0001F525"[0];
+
+        feld.Text = halb;
+        Assert.Equal("Benzin", feld.Text);
+        Assert.Equal("Benzin", _deviceOnly.Get("tuis.angabe.Stoff"));
+
+        _deviceOnly.Set("tuis.angabe.Stoff", halb);
+        Assert.Equal("Benzin", Feld(Create(), Angabe.Stoff).Text);
+    }
+
+    // CodeRabbit on #207: a tick says this value was passed on. A corrected value was not.
+    [Fact]
+    public void Correcting_a_ticked_field_clears_its_tick_in_the_store_too()
+    {
+        var feld = Feld(Create(), Angabe.UnNummer);
+        feld.Text = "1203";
+        feld.Durchgegeben = true;
+
+        feld.Text = "1202";
+
+        Assert.False(feld.Durchgegeben);
+        Assert.False(Feld(Create(), Angabe.UnNummer).Durchgegeben);
+        Assert.Equal("1202", Feld(Create(), Angabe.UnNummer).Text);
+    }
+
     [Fact]
     public void A_stored_tick_other_than_one_is_not_ticked()
     {
