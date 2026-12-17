@@ -42,7 +42,7 @@ BRAND
 
 THL
 • RTH-Landeplatz — Vorgaben und Ablauf für den Landeplatz, bei Tag und bei Nacht
-• Sandsack — Sandsäcke, Sand und Arbeitszeit für einen Sandsackdamm, als Richtwerte
+• Sandsack — Richtwerte für einen Sandsackdamm, dazu Quellkade, Deichfuß und Material
 
 GEFAHRGUT / CBRN
 • Kennzeichnungen — Warntafeln, A-Schild, LQ, Begasung, Gefahrzettel, Batterie-Kennzeichen, GHS-Piktogramme, Rohrleitungen und Gasflaschen erkennen; die obere Nummer der Warntafel Ziffer für Ziffer erklärt, die untere, die UN-Nummer, mit Stoff, Klasse und Gefahrzettel nach ADR nachgeschlagen

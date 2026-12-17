@@ -12,7 +12,7 @@ public sealed class SandsackModule : IHelperModule
 
     public string Title => "Sandsack";
 
-    public string Summary => "Sandsäcke, Sand und Zeit für einen Sandsackdamm.";
+    public string Summary => "Sandsäcke, Sand und Zeit für einen Damm; Quellkade, Deichfuß, Material.";
 
     public HelperCategory Category => HelperCategory.Thl;
 

@@ -1168,6 +1168,111 @@ public class DemoFlowRenderTests
         Assert.Contains(lines, l => l.StartsWith("Sand, trocken: 300,0 m³ × 1,2 bis 1,6 t/m³ = 360,0 bis 480,0 t.", StringComparison.Ordinal));
     }
 
+    [AvaloniaFact]
+    public void The_deichverteidigung_tab_opens_as_an_index_of_folded_sections()
+    {
+        var phone = new PhoneRender();
+        OpenSandsack(phone).IsDeichverteidigung = true;
+        PhoneRender.Settle();
+
+        var headers = DeichHeaders(phone);
+        string[] titel =
+        [
+            Deichverteidigung.SandsackTitel, Deichverteidigung.DammTitel, Deichverteidigung.QuellkadeTitel,
+            Deichverteidigung.DeichfussTitel, Deichverteidigung.AmDeichTitel, Deichverteidigung.MaterialTitel,
+        ];
+        Assert.Equal(titel, headers.Select(h => AutomationProperties.GetName(h)));
+        Assert.All(headers, h => Assert.True(h.Bounds.Height >= 48, $"{AutomationProperties.GetName(h)} is {h.Bounds.Height} high"));
+        Assert.All(headers, h => Assert.False(h.IsChecked));
+        var texts = VisibleTexts(phone.Window);
+        Assert.Contains(Deichverteidigung.Quelle, texts);
+        Assert.Contains(Deichverteidigung.SourceNote, texts);
+        Assert.False(Named(phone, "ResetButton").IsEffectivelyVisible);
+
+        phone.Capture("40-sandsack-deichverteidigung.png");
+    }
+
+    [AvaloniaFact]
+    public void Every_deichverteidigung_section_unfolds_with_its_drawings_and_tables()
+    {
+        var phone = new PhoneRender();
+        OpenSandsack(phone).IsDeichverteidigung = true;
+        PhoneRender.Settle();
+
+        foreach (var header in DeichHeaders(phone))
+        {
+            header.IsChecked = true;
+        }
+
+        PhoneRender.Settle();
+
+        var drawings = Drawings(phone);
+        Assert.Equal(14, drawings.Count);
+        Assert.All(drawings, d => Assert.True(d.Bounds.Width > 200 && d.Bounds.Height > 50, $"{AutomationProperties.GetName(d)} is {d.Bounds}"));
+        var texts = VisibleTexts(phone.Window);
+        Assert.All(Sandsackvorgaben.Dammtabelle, z => Assert.Contains(z.Quer, texts));
+        Assert.All(Deichverteidigung.Begriffe, b => Assert.Contains(b, texts));
+        Assert.All(Deichverteidigung.Materialien, m => Assert.Contains(m.Text, texts));
+        Assert.Contains(Deichverteidigung.Quellkade5, texts);
+        Assert.Contains(Deichverteidigung.Durchlaessig, texts);
+    }
+
+    // A label in a drawing cannot follow the text size, so at least it is never below the smallest
+    // step of the type ramp on a 412 dp phone (AGENTS.md, "Font size"). The terms at the Deich are
+    // drawn wider than the page for that, and scroll sideways.
+    [AvaloniaFact]
+    public void Every_label_in_a_deichverteidigung_drawing_reads_at_11_dp_or_more()
+    {
+        var phone = new PhoneRender();
+        OpenSandsack(phone).IsDeichverteidigung = true;
+        PhoneRender.Settle();
+        foreach (var header in DeichHeaders(phone))
+        {
+            header.IsChecked = true;
+        }
+
+        PhoneRender.Settle();
+
+        foreach (var drawing in Drawings(phone))
+        {
+            var canvas = drawing.GetVisualDescendants().OfType<Canvas>().Single();
+            var scale = drawing.Bounds.Width / canvas.Bounds.Width;
+            foreach (var label in canvas.Children.OfType<TextBlock>())
+            {
+                Assert.True(label.FontSize * scale >= 11 - 0.05, $"\"{label.Text}\" in {AutomationProperties.GetName(drawing)} reads at {label.FontSize * scale:0.0} dp");
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_quellkade_shows_how_to_build_it_step_by_step()
+    {
+        var phone = new PhoneRender();
+        var page = OpenSandsack(phone);
+        page.IsDeichverteidigung = true;
+        page.QuellkadeOffen = true;
+        PhoneRender.Settle();
+
+        string[] schritte =
+        [
+            Deichverteidigung.Quellkade1, Deichverteidigung.Quellkade2, Deichverteidigung.Quellkade3,
+            Deichverteidigung.Quellkade4, Deichverteidigung.Quellkade5,
+        ];
+        var texts = VisibleTexts(Named(phone, "Quellkade"));
+        Assert.Equal(schritte, texts.Where(schritte.Contains));
+        Assert.Contains(Deichverteidigung.QuellkadeBedarf.Value, texts);
+
+        phone.Capture("41-sandsack-quellkade.png");
+    }
+
+    private static List<ToggleButton> DeichHeaders(PhoneRender phone) =>
+        Named(phone, "Deich").GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Classes.Contains("group-header")).ToList();
+
+    private static List<ContentControl> Drawings(PhoneRender phone) =>
+        Named(phone, "Deich").GetVisualDescendants().OfType<ContentControl>()
+            .Where(c => c is not ScrollViewer && c.GetVisualDescendants().OfType<Canvas>().Any())
+            .ToList();
+
     private static Control Named(PhoneRender phone, string name) =>
         phone.Window.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name);
 

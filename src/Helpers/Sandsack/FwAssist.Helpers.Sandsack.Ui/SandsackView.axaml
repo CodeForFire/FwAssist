@@ -1,12 +1,89 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
              xmlns:vm="clr-namespace:FwAssist.Helpers.Sandsack;assembly=FwAssist.Helpers.Sandsack"
              x:Class="FwAssist.Helpers.Sandsack.Ui.SandsackView"
              x:DataType="vm:SandsackViewModel">
-  <!-- A form scrolls, so the soft keyboard leaves the field being typed into visible. -->
-  <!-- The form is written before the button under it, so a screen reader meets it first (#129). -->
-  <Grid Margin="16" RowDefinitions="*,Auto">
-    <ScrollViewer x:Name="Form" Grid.Row="0">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://FwAssist.Helpers.Sandsack.Ui/Drawings/Deichzeichnungen.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.line">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLine}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
+    <!-- A warning keeps its border and its title, so it reads without the colour. -->
+    <Style Selector="Border.warnung">
+      <Setter Property="BorderBrush" Value="{DynamicResource AmberBrush}" />
+      <Setter Property="BorderThickness" Value="4,0,0,0" />
+    </Style>
+    <!-- A step's number in a ring, as TUIS rings its Stufen: the number carries the meaning. -->
+    <Style Selector="Border.schritt">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="Border.schritt > TextBlock">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource SignalHotBrush}" />
+    </Style>
+    <!-- A drawing keeps its own colours and its own light ground in both themes. -->
+    <Style Selector="Border.zeichnung">
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="StackPanel.abschnitt">
+      <Setter Property="Spacing" Value="12" />
+      <Setter Property="Margin" Value="0,8,0,16" />
+    </Style>
+    <Style Selector="TextBlock.untertitel">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
+    </Style>
+    <Style Selector="TextBlock.zahl">
+      <Setter Property="TextAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.spalte">
+      <Setter Property="TextAlignment" Value="Right" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- The tabs sit at the top, under the title bar, as in every helper with pages (#100). The page is
+       written before the buttons under it, so a screen reader meets it first (#129). -->
+  <Grid Margin="16" RowDefinitions="Auto,*,Auto">
+    <Border x:Name="Tabs" Grid.Row="0" Classes="tabs">
+      <ctl:TabGrid Columns="2">
+        <RadioButton x:Name="RechnerTab" Classes="tab" GroupName="Seite" Content="RECHNER"
+                     IsChecked="{Binding IsRechner}" />
+        <RadioButton x:Name="DeichverteidigungTab" Classes="tab" GroupName="Seite" Content="DEICHVERTEIDIGUNG"
+                     IsChecked="{Binding IsDeichverteidigung}" />
+      </ctl:TabGrid>
+    </Border>
+
+    <!-- RECHNER. A form scrolls, so the soft keyboard leaves the field being typed into visible. -->
+    <ScrollViewer x:Name="Form" Grid.Row="1" IsVisible="{Binding IsRechner}">
       <StackPanel Spacing="12">
         <ContentControl Content="{Binding Laenge}" />
         <ContentControl Content="{Binding Hoehe}" />
@@ -51,8 +128,395 @@
                    Text="{x:Static vm:SandsackViewModel.Quellen}" />
       </StackPanel>
     </ScrollViewer>
+
+    <!-- DEICHVERTEIDIGUNG: the rest of the Taschenkarte, in six sections that start folded, so the
+         tab opens as a short index. Each heading folds its section, as on the home screen (#83).
+         A drawing grows with the text size and scrolls sideways once it is wider than the page:
+         its labels cannot grow on their own (#129). -->
+    <ScrollViewer x:Name="Deich" Grid.Row="1" IsVisible="{Binding IsDeichverteidigung}">
+      <StackPanel Margin="0,0,8,0">
+        <TextBlock Classes="line secondary" Margin="0,0,0,8" Text="{x:Static vm:Deichverteidigung.Einleitung}" />
+
+        <!-- SANDSACK -->
+        <ToggleButton x:Name="SandsackToggle" Classes="group-header" IsChecked="{Binding SandsackOffen, Mode=TwoWay}"
+                      AutomationProperties.Name="{x:Static vm:Deichverteidigung.SandsackTitel}">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+              <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.SandsackTitel}" />
+              <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.SandsackUntertitel}" />
+            </StackPanel>
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding SandsackOffen}"
+                      Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !SandsackOffen}"
+                      Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+          </Grid>
+        </ToggleButton>
+        <StackPanel x:Name="Sandsack" Classes="abschnitt" IsVisible="{Binding SandsackOffen}">
+          <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="300"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung">
+              <ContentControl Template="{StaticResource SandsackFuellgrad}"
+                              AutomationProperties.Name="Sandsack: oben die Blume, die Füllgrenze bei zwei Dritteln" />
+            </Border>
+          </ctl:DrawingScroller>
+          <ItemsControl x:Name="SandsackWerte" ItemsSource="{x:Static vm:Deichverteidigung.SandsackWerte}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ResultLine">
+                <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+                  <TextBlock Grid.Column="0" Classes="secondary" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Label}" />
+                  <TextBlock Grid.Column="1" Classes="display" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding Value}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.Fuellen}" />
+          <TextBlock Classes="line secondary" Text="{x:Static vm:Deichverteidigung.Leistung}" />
+        </StackPanel>
+
+        <!-- SANDSACKDAMM -->
+        <ToggleButton x:Name="DammToggle" Classes="group-header" IsChecked="{Binding DammOffen, Mode=TwoWay}"
+                      AutomationProperties.Name="{x:Static vm:Deichverteidigung.DammTitel}">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+              <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.DammTitel}" />
+              <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.DammUntertitel}" />
+            </StackPanel>
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding DammOffen}"
+                      Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !DammOffen}"
+                      Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+          </Grid>
+        </ToggleButton>
+        <StackPanel x:Name="Damm" Classes="abschnitt" IsVisible="{Binding DammOffen}">
+          <TextBlock Classes="overline" Text="NORMALE STABILITÄT" />
+          <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="520"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung">
+              <ContentControl Template="{StaticResource DammNormal}"
+                              AutomationProperties.Name="Sandsackdamm, normale Stabilität: 10 Lagen, etwa 1,0 m hoch, die Basis mindestens doppelt so breit" />
+            </Border>
+          </ctl:DrawingScroller>
+          <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.DammNormal}" />
+          <TextBlock Classes="overline" Text="ERHÖHTE STABILITÄT" />
+          <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="520"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung">
+              <ContentControl Template="{StaticResource DammErhoeht}"
+                              AutomationProperties.Name="Sandsackdamm, erhöhte Stabilität: 10 Lagen, etwa 1,0 m hoch, die Basis mindestens doppelt so breit, die Säcke quer und längs" />
+            </Border>
+          </ctl:DrawingScroller>
+          <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.DammErhoeht}" />
+          <Border x:Name="Verbund" Classes="card warnung">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="display heading" Text="{x:Static vm:Deichverteidigung.VerbundTitel}" />
+              <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.Verbund}" />
+            </StackPanel>
+          </Border>
+          <TextBlock Classes="overline" Text="BEDARF" />
+          <!-- Star columns, so every row lines up without a shared Auto width. -->
+          <StackPanel x:Name="Dammtabelle" Spacing="2">
+            <Grid ColumnDefinitions="*,*,*,*,*">
+              <TextBlock Grid.Column="0" Classes="secondary spalte" TextAlignment="Left" Text="Länge m" />
+              <TextBlock Grid.Column="1" Classes="secondary spalte" Text="Höhe m" />
+              <TextBlock Grid.Column="2" Classes="secondary spalte" Text="Sand m³" />
+              <TextBlock Grid.Column="3" Classes="secondary spalte" Text="Säcke längs" />
+              <TextBlock Grid.Column="4" Classes="secondary spalte" Text="Säcke quer" />
+            </Grid>
+            <ItemsControl ItemsSource="{x:Static vm:Sandsackvorgaben.Dammtabelle}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:Dammzeile">
+                  <Grid ColumnDefinitions="*,*,*,*,*" MinHeight="28">
+                    <TextBlock Grid.Column="0" Classes="zahl" TextAlignment="Left" Text="{Binding Laenge}" />
+                    <TextBlock Grid.Column="1" Classes="zahl" Text="{Binding Hoehe}" />
+                    <TextBlock Grid.Column="2" Classes="zahl" Text="{Binding Sand}" />
+                    <TextBlock Grid.Column="3" Classes="zahl" Text="{Binding Laengs}" />
+                    <TextBlock Grid.Column="4" Classes="zahl" Text="{Binding Quer}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:Deichverteidigung.DammTabelleHinweis}" />
+        </StackPanel>
+
+        <!-- QUELLKADE -->
+        <ToggleButton x:Name="QuellkadeToggle" Classes="group-header" IsChecked="{Binding QuellkadeOffen, Mode=TwoWay}"
+                      AutomationProperties.Name="{x:Static vm:Deichverteidigung.QuellkadeTitel}">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+              <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.QuellkadeTitel}" />
+              <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.QuellkadeUntertitel}" />
+            </StackPanel>
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding QuellkadeOffen}"
+                      Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !QuellkadeOffen}"
+                      Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+          </Grid>
+        </ToggleButton>
+        <StackPanel x:Name="Quellkade" Classes="abschnitt" IsVisible="{Binding QuellkadeOffen}">
+          <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.QuellkadeWozu}" />
+          <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="520"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung">
+              <ContentControl Template="{StaticResource QuellkadeSchnitt}"
+                              AutomationProperties.Name="Schnitt: Wasser sickert durch den Deich und tritt auf der Landseite an einer Stelle aus. Dort steht die Quellkade." />
+            </Border>
+          </ctl:DrawingScroller>
+          <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="520"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung">
+              <ContentControl Template="{StaticResource QuellkadeFunktion}"
+                              AutomationProperties.Name="Das Wasser in der Quellkade drückt gegen die Quelle." />
+            </Border>
+          </ctl:DrawingScroller>
+          <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.QuellkadeWirkung}" />
+          <TextBlock Classes="overline" Text="SO WIRD SIE GEBAUT" />
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Classes="schritt"><TextBlock Classes="display" Text="1" /></Border>
+            <TextBlock Grid.Column="1" Classes="line" Text="{x:Static vm:Deichverteidigung.Quellkade1}" />
+          </Grid>
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Classes="schritt"><TextBlock Classes="display" Text="2" /></Border>
+            <TextBlock Grid.Column="1" Classes="line" Text="{x:Static vm:Deichverteidigung.Quellkade2}" />
+          </Grid>
+          <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="520"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung">
+              <ContentControl Template="{StaticResource QuellkadeBasis}"
+                              AutomationProperties.Name="Von oben: die Quelle mit einem Sack markiert, etwa 1 m davor die Basis, 4 Säcke breit und 4 bis 5 Säcke lang" />
+            </Border>
+          </ctl:DrawingScroller>
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Classes="schritt"><TextBlock Classes="display" Text="3" /></Border>
+            <TextBlock Grid.Column="1" Classes="line" Text="{x:Static vm:Deichverteidigung.Quellkade3}" />
+          </Grid>
+          <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="520"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung">
+              <ContentControl Template="{StaticResource QuellkadeAnschluss}"
+                              AutomationProperties.Name="Von oben: die Basis links und rechts rund an den Deich angeschlossen" />
+            </Border>
+          </ctl:DrawingScroller>
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Classes="schritt"><TextBlock Classes="display" Text="4" /></Border>
+            <TextBlock Grid.Column="1" Classes="line" Text="{x:Static vm:Deichverteidigung.Quellkade4}" />
+          </Grid>
+          <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="520"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung">
+              <ContentControl Template="{StaticResource QuellkadeVerbund}"
+                              AutomationProperties.Name="Schräg von der Seite: die Säcke der Quellkade im dichten Verbund aufgesetzt" />
+            </Border>
+          </ctl:DrawingScroller>
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Classes="schritt"><TextBlock Classes="display" Text="5" /></Border>
+            <TextBlock Grid.Column="1" Classes="line" Text="{x:Static vm:Deichverteidigung.Quellkade5}" />
+          </Grid>
+          <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="520"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung">
+              <ContentControl Template="{StaticResource QuellkadeGefuellt}"
+                              AutomationProperties.Name="Von oben: ein Ring aus Sandsäcken, darin steht das Wasser" />
+            </Border>
+          </ctl:DrawingScroller>
+          <Grid x:Name="QuellkadeBedarf" ColumnDefinitions="*,Auto" MinHeight="32"
+                DataContext="{x:Static vm:Deichverteidigung.QuellkadeBedarf}" x:DataType="vm:ResultLine">
+            <TextBlock Grid.Column="0" Classes="secondary" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Label}" />
+            <TextBlock Grid.Column="1" Classes="display" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding Value}" />
+          </Grid>
+          <Border Classes="card">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="display heading" Text="{x:Static vm:Deichverteidigung.LeerTitel}" />
+              <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.Leer}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- DEICHFUSSSICHERUNG -->
+        <ToggleButton x:Name="DeichfussToggle" Classes="group-header" IsChecked="{Binding DeichfussOffen, Mode=TwoWay}"
+                      AutomationProperties.Name="{x:Static vm:Deichverteidigung.DeichfussTitel}">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+              <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.DeichfussTitel}" />
+              <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.DeichfussUntertitel}" />
+            </StackPanel>
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding DeichfussOffen}"
+                      Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !DeichfussOffen}"
+                      Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+          </Grid>
+        </ToggleButton>
+        <StackPanel x:Name="Deichfuss" Classes="abschnitt" IsVisible="{Binding DeichfussOffen}">
+          <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.DeichfussWozu}" />
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Classes="schritt"><TextBlock Classes="display" Text="1" /></Border>
+            <TextBlock Grid.Column="1" Classes="line" Text="{x:Static vm:Deichverteidigung.Deichfuss1}" />
+          </Grid>
+          <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="520"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung">
+              <ContentControl Template="{StaticResource DeichfussVlies}"
+                              AutomationProperties.Name="Zuerst ein wasserdurchlässiger Stoff auf der Böschung bis zum Deichfuß" />
+            </Border>
+          </ctl:DrawingScroller>
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Classes="schritt"><TextBlock Classes="display" Text="2" /></Border>
+            <TextBlock Grid.Column="1" Classes="line" Text="{x:Static vm:Deichverteidigung.Deichfuss2}" />
+          </Grid>
+          <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="520"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung">
+              <ContentControl Template="{StaticResource DeichfussFuge}"
+                              AutomationProperties.Name="Von oben: je 2 Säcke nebeneinander, dazwischen eine Fuge von etwa 5 cm" />
+            </Border>
+          </ctl:DrawingScroller>
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Classes="schritt"><TextBlock Classes="display" Text="3" /></Border>
+            <TextBlock Grid.Column="1" Classes="line" Text="{x:Static vm:Deichverteidigung.Deichfuss3}" />
+          </Grid>
+          <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="520"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung">
+              <ContentControl Template="{StaticResource DeichfussBelegt}"
+                              AutomationProperties.Name="Weitere Lagen Sandsäcke als Auflast auf dem Stoff" />
+            </Border>
+          </ctl:DrawingScroller>
+          <Border x:Name="Durchlaessig" Classes="card warnung">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="display heading" Text="{x:Static vm:Deichverteidigung.DurchlaessigTitel}" />
+              <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.Durchlaessig}" />
+            </StackPanel>
+          </Border>
+          <TextBlock Classes="overline" Text="SÄCKE JE M²" />
+          <StackPanel x:Name="Fusstabelle" Spacing="2">
+            <Grid ColumnDefinitions="*,*,*">
+              <TextBlock Grid.Column="0" Classes="secondary spalte" TextAlignment="Left" Text="Lagen" />
+              <TextBlock Grid.Column="1" Classes="secondary spalte" Text="Höhe m" />
+              <TextBlock Grid.Column="2" Classes="secondary spalte" Text="Säcke je m²" />
+            </Grid>
+            <ItemsControl ItemsSource="{x:Static vm:Sandsackvorgaben.Fusslagen}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:Fusslage">
+                  <Grid ColumnDefinitions="*,*,*" MinHeight="28">
+                    <TextBlock Grid.Column="0" Classes="zahl" TextAlignment="Left" Text="{Binding Anzahl}" />
+                    <TextBlock Grid.Column="1" Classes="zahl" Text="{Binding Hoehe}" />
+                    <TextBlock Grid.Column="2" Classes="zahl" Text="{Binding Saecke}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+
+        <!-- AM DEICH -->
+        <ToggleButton x:Name="AmDeichToggle" Classes="group-header" IsChecked="{Binding AmDeichOffen, Mode=TwoWay}"
+                      AutomationProperties.Name="{x:Static vm:Deichverteidigung.AmDeichTitel}">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+              <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.AmDeichTitel}" />
+              <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.AmDeichUntertitel}" />
+            </StackPanel>
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding AmDeichOffen}"
+                      Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !AmDeichOffen}"
+                      Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+          </Grid>
+        </ToggleButton>
+        <StackPanel x:Name="AmDeich" Classes="abschnitt" IsVisible="{Binding AmDeichOffen}">
+          <TextBlock Classes="overline" Text="BEGRIFFE" />
+          <!-- Too many labels to fit a phone: shown wider than the page, it scrolls sideways, and the
+               terms follow as text, where the text size and a screen reader reach them. -->
+          <ctl:DrawingScroller x:Name="BegriffeScroller" Zoom="{DynamicResource DrawingZoom}" FitWidth="520"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung" MinWidth="760">
+              <ContentControl Template="{StaticResource BegriffeAmDeich}"
+                              AutomationProperties.Name="Begriffe am Deich, im Querschnitt von der Wasserseite zur Landseite" />
+            </Border>
+          </ctl:DrawingScroller>
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:Deichverteidigung.BegriffeHinweis}" />
+          <ItemsControl x:Name="Begriffe" ItemsSource="{x:Static vm:Deichverteidigung.Begriffe}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Classes="line" Margin="0,2" Text="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="overline" Text="IDEALAUFBAU" />
+          <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="520"
+                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Border Classes="zeichnung">
+              <ContentControl Template="{StaticResource Idealaufbau}"
+                              AutomationProperties.Name="Idealaufbau eines Deiches, die Teile 1 bis 4" />
+            </Border>
+          </ctl:DrawingScroller>
+          <ItemsControl x:Name="Koerper" ItemsSource="{x:Static vm:Deichverteidigung.Koerper}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:Deichkoerper">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Border Classes="schritt"><TextBlock Classes="display" Text="{Binding Nummer}" /></Border>
+                  <TextBlock Grid.Column="1" Classes="line" VerticalAlignment="Center" Text="{Binding Text}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.Merke}" />
+          <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.FlussUndSee}" />
+          <Border x:Name="Fachmann" Classes="card warnung">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="display heading" Text="{x:Static vm:Deichverteidigung.FachmannTitel}" />
+              <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.Fachmann}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- MATERIAL -->
+        <ToggleButton x:Name="MaterialToggle" Classes="group-header" IsChecked="{Binding MaterialOffen, Mode=TwoWay}"
+                      AutomationProperties.Name="{x:Static vm:Deichverteidigung.MaterialTitel}">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+              <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.MaterialTitel}" />
+              <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.MaterialUntertitel}" />
+            </StackPanel>
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding MaterialOffen}"
+                      Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !MaterialOffen}"
+                      Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+          </Grid>
+        </ToggleButton>
+        <ItemsControl x:Name="Material" Margin="0,8,0,16" IsVisible="{Binding MaterialOffen}"
+                      ItemsSource="{x:Static vm:Deichverteidigung.Materialien}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="12" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:Material">
+              <Border Classes="card" Classes.warnung="{Binding Warnung}">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="display heading" Text="{Binding Name}" />
+                  <TextBlock Classes="line" Text="{Binding Text}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel x:Name="Quelle" Spacing="4" Margin="0,8,0,0">
+          <TextBlock Classes="overline" Text="QUELLE" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:Deichverteidigung.Quelle}" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:Deichverteidigung.SourceNote}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
     <!-- RÜCKGÄNGIG stands above ZURÜCKSETZEN, not in its place: a second tap must not take the reset back (#129). -->
-    <StackPanel Grid.Row="1" Margin="0,12,0,0" Spacing="8">
+    <StackPanel Grid.Row="2" Margin="0,12,0,0" Spacing="8" IsVisible="{Binding IsRechner}">
       <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
               Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
       <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
