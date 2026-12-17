@@ -432,7 +432,10 @@ personal data and is never stored or sent. The camera feeds only the Dokumente h
 (`ScanActivity`, not exported) while it is open: its frames stay in memory and are never written,
 logged or sent, and the decoded text is hostile input, capped at 2048 characters by
 `QrFrameDecoder` and parsed by `NextcloudShareLink` exactly like a typed link. Beyond that the app
-reads no file and receives no intent except its own launcher icons and the scanner's result. A helper that imports a file, shares data or
+reads no file and receives no intent except its own launcher icons and the scanner's result. The
+one intent a helper sends besides the viewer's is the ZMZ's `ACTION_DIAL`: a fixed number from
+`Zmzinhalte`, built by `TelUri` (digits, spaces and a leading `+` only, so no USSD code), through
+`IPhoneDialer`; the user still presses call, so it needs no permission. A helper that imports a file, shares data or
 talks to the network brings the rules below with it. Treat any such input as
 hostile. Data a helper records about people at an Einsatz is personal data, so
 confidentiality is a requirement, not a nice-to-have.

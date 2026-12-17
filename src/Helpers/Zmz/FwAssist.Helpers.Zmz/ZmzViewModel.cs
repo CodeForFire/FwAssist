@@ -15,11 +15,17 @@ public sealed partial class ZmzViewModel : ObservableObject
     private const string LageKey = ZmzModule.HelperId + ".lage";
 
     private readonly IHelperSettings _settings;
+    private readonly IPhoneDialer? _dialer;
 
-    public ZmzViewModel(IHelperSettings settings)
+    /// <param name="settings">Where the tab and the open Taschenkarte are kept.</param>
+    /// <param name="dialer">Opens the dialer for ANRUFEN; without one, ANRUFEN says to dial by hand.</param>
+    /// <param name="screenReader">Says <see cref="Status"/> when it appears; null says nothing.</param>
+    public ZmzViewModel(IHelperSettings settings, IPhoneDialer? dialer = null, IScreenReader? screenReader = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
+        _dialer = dialer;
+        screenReader.AnnounceChanges(this, nameof(Status), () => Status);
         _seite = Enum.TryParse<ZmzSeite>(settings.Get(SeiteKey), out var seite) && Enum.IsDefined(seite)
             ? seite
             : ZmzSeite.Lagen;
@@ -36,6 +42,14 @@ public sealed partial class ZmzViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsLagenListe))]
     [NotifyPropertyChangedFor(nameof(IsLagekarte))]
     private ZmzSeite _seite;
+
+    /// <summary>
+    /// What ANRUFEN could not do, in German, or <see langword="null"/>. Shown under the Feldjäger's
+    /// number and announced; another tab clears it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    private string? _status;
 
     /// <summary>The open Taschenkarte, or <see langword="null"/> while the list of Lagen shows.</summary>
     [ObservableProperty]
@@ -80,6 +94,9 @@ public sealed partial class ZmzViewModel : ObservableObject
     /// <summary>The LAGEN tab with a card open.</summary>
     public bool IsLagekarte => IsLagen && Lage is not null;
 
+    /// <summary>Whether <see cref="Status"/> has something to show.</summary>
+    public bool HasStatus => Status is not null;
+
     [RelayCommand]
     private void ChooseLage(Lagekarte karte)
     {
@@ -90,7 +107,30 @@ public sealed partial class ZmzViewModel : ObservableObject
     [RelayCommand]
     private void ShowAllLagen() => Lage = null;
 
-    partial void OnSeiteChanged(ZmzSeite value) => _settings.Set(SeiteKey, value.ToString());
+    /// <summary>Opens the dialer with the Feldjäger's number; the user still presses call (#199).</summary>
+    [RelayCommand]
+    private void CallFeldjaeger() => Dial(Zmzinhalte.FeldjaegerNummer);
+
+    /// <summary>Opens the dialer with the Unfalldienst's number.</summary>
+    [RelayCommand]
+    private void CallUnfalldienst() => Dial(Zmzinhalte.UnfalldienstNummer);
+
+    // Only the fixed numbers of Zmzinhalte come here, never input. The status is cleared first, so
+    // a second tap without a dialer is announced again.
+    private void Dial(string number)
+    {
+        Status = null;
+        if (_dialer is null || !TelUri.TryCreate(number, out var uri) || !_dialer.TryDial(uri))
+        {
+            Status = Zmzinhalte.KeinTelefon;
+        }
+    }
+
+    partial void OnSeiteChanged(ZmzSeite value)
+    {
+        _settings.Set(SeiteKey, value.ToString());
+        Status = null;
+    }
 
     partial void OnLageChanged(Lagekarte? value) => _settings.Set(LageKey, value?.Lage.ToString() ?? string.Empty);
 

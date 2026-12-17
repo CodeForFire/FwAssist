@@ -30,6 +30,7 @@ namespace FwAssist.AppLogic.Helpers;
 /// <param name="Documents">The copies of up to five Wehren's Nextcloud shares kept on the phone; null where there is none to be had.</param>
 /// <param name="DocumentViewer">Opens a synced file in whatever app handles it; null offers no way to open one.</param>
 /// <param name="QrScanner">Reads a QR code with the camera; null offers no scanning.</param>
+/// <param name="Dialer">Opens the phone's dialer with a fixed number; null offers no dialling.</param>
 public sealed record HelperServices(
     TimeProvider Time,
     ITicker Ticker,
@@ -45,4 +46,5 @@ public sealed record HelperServices(
     IScreenAwake? Awake = null,
     IShareShelf? Documents = null,
     IDocumentViewer? DocumentViewer = null,
-    IQrScanner? QrScanner = null);
+    IQrScanner? QrScanner = null,
+    IPhoneDialer? Dialer = null);

@@ -71,7 +71,23 @@
             <SelectableTextBlock x:Name="FeldjaegerNummer" Classes="mono" FontSize="{DynamicResource FontSizeHeading}"
                                  Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
                                  Text="{x:Static vm:Zmzinhalte.FeldjaegerNummer}" />
+            <!-- Opens the dialer with the number filled in; the call itself is still the user's (#199).
+                 Under the number, full width: at a large text size the number needs the whole card. -->
+            <Button x:Name="FeldjaegerAnrufen" HorizontalAlignment="Stretch" Margin="0,8,0,0" Content="ANRUFEN"
+                    Command="{Binding CallFeldjaegerCommand}"
+                    AutomationProperties.Name="{x:Static vm:Zmzinhalte.FeldjaegerAnrufen}" />
           </StackPanel>
+        </Border>
+
+        <!-- What ANRUFEN could not do, said in words and with a sign, not by colour alone. -->
+        <Border x:Name="AnrufStatusBanner" BorderBrush="{DynamicResource SignalBrush}" BorderThickness="1"
+                CornerRadius="{StaticResource RadiusSm}" Padding="12" IsVisible="{Binding HasStatus}">
+          <Grid ColumnDefinitions="Auto,*">
+            <PathIcon Grid.Column="0" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top"
+                      Foreground="{DynamicResource SignalBrush}"
+                      Data="M12,2.5 L22.5,21 H1.5 Z M11,9 V15 H13 V9 Z M11,16.5 V18.5 H13 V16.5 Z" />
+            <TextBlock x:Name="AnrufStatus" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Status}" />
+          </Grid>
         </Border>
 
         <!-- LAGEN, the list: one button per Taschenkarte. -->
@@ -112,8 +128,11 @@
             <StackPanel Spacing="4">
               <TextBlock Classes="overline" TextWrapping="Wrap" Text="OFFIZIER VOM UNFALLDIENST DER BUNDESWEHR" />
               <SelectableTextBlock x:Name="UnfalldienstNummer" Classes="mono" FontSize="{DynamicResource FontSizeHeading}"
-                                 Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
                                    Text="{x:Static vm:Zmzinhalte.UnfalldienstNummer}" />
+              <Button x:Name="UnfalldienstAnrufen" HorizontalAlignment="Stretch" Margin="0,8,0,0" Content="ANRUFEN"
+                      Command="{Binding CallUnfalldienstCommand}"
+                      AutomationProperties.Name="{x:Static vm:Zmzinhalte.UnfalldienstAnrufen}" />
             </StackPanel>
           </Border>
           <ItemsControl ItemsSource="{x:Static vm:Zmzinhalte.Flugunfall}">
