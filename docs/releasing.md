@@ -83,8 +83,8 @@ assembled.
 - [ ] The APK is signed with the upload key, not a debug key:
       `apksigner verify --print-certs fwassist-<version>.apk` names
       `CN=CodeForFire`.
-- [ ] The Play Console shows a draft on the expected track — closed testing for
-      a prerelease, production for a final release.
+- [ ] The Play Console shows a draft on the expected track — internal testing
+      for a prerelease, closed testing for a final release.
 - [ ] The APK installs over the previous release on a phone, every helper's
       launcher icon opens its helper, and Back and relaunch work. The headless
       tests cannot see the Activity lifecycle.
@@ -252,23 +252,14 @@ first one goes through the Console.
 
 Push the tag as usual. Approve the `google-play` deployment twice: first for
 `android`, then for `play` once the GitHub release exists. A prerelease tag lands
-as a draft on closed testing (the API calls that track `alpha`). A final tag
-lands as a draft on production. In the Play Console, open the draft, add the
+as a draft on internal testing. A final tag lands as a draft on closed testing
+(the API calls that track `alpha`). In the Play Console, open the draft, add the
 German release notes and roll it out.
 
-Until Play grants production access (see *Which track takes what* below), a
-final tag cannot reach production: Play accepts the upload and then refuses the
-release with `Precondition check failed`. For that period the `google-play`
-Environment carries a variable that sends final tags to closed testing instead:
-
-```bash
-gh variable set PLAY_FINAL_TRACK --env google-play --body alpha
-```
-
-Once production access is granted, delete it (`gh variable delete
-PLAY_FINAL_TRACK --env google-play`) and promote the latest final release from
-closed testing to production in the Console. The job accepts `production`,
-`alpha`, `beta` and `internal`, and fails on anything else.
+CI never uploads to open testing or production. A release moves on from there
+by hand: *Promote release* in the Console. Play offers that only for a release
+that has been rolled out on its track, not for a draft, so roll it out first.
+The `versionCode` stays the same, because the bundle is the same.
 
 The `versionCode` is **derived, not typed** —
 [`scripts/android-version-code.sh`](../scripts/android-version-code.sh) computes
@@ -312,10 +303,11 @@ one that exists as a tag and a GitHub release.
 A **prerelease may go to internal or closed testing**, and for this project it
 has to be able to. A *personal* Play developer account cannot reach production
 with a new app until a closed test has run **12 testers opted in for 14
-continuous days** — once per app, which is one reason the helpers share one app, and
-seeding that gate with a release candidate is exactly what a release candidate
-is for — `v0.6.1-rc.1` gives `601301`, which stays below `0.6.1`'s `601999`, so
-the real release still installs over it as an upgrade.
+continuous days** — once per app, which is one reason the helpers share one app.
+Only closed testing counts towards that gate, internal testing does not: a
+release candidate seeds it once it is promoted from internal to closed testing.
+`v0.6.1-rc.1` gives `601301`, which stays below `0.6.1`'s `601999`, so the real
+release still installs over it as an upgrade.
 
 And note the ratchet once more: a build uploaded to *any* track burns its
 `versionCode` forever, so even a throwaway test upload uses the derived number.
