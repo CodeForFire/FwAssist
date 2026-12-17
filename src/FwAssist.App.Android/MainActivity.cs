@@ -79,7 +79,8 @@ public class MainActivity : AvaloniaMainActivity
                 Awake: _awake,
                 Documents: new ShareShelf(DocumentsHttp, Path.Join(files, "documents"), time),
                 DocumentViewer: new AndroidDocumentViewer(context),
-                QrScanner: _qrScanner),
+                QrScanner: _qrScanner,
+                Dialer: new AndroidPhoneDialer(context)),
             new AndroidLauncherIcons(context),
             new AndroidExternalLinks(context),
             AppVersionText.Of(typeof(MainActivity).Assembly));

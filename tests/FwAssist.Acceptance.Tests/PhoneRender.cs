@@ -41,7 +41,7 @@ internal sealed class PhoneRender
     {
         Maps = new RegionPackLibrary(Http, MapRoot.Value);
         Shell = CompositionRoot.CreateShell(
-            new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader, SystemSettings: SystemSettings, Awake: Awake, Documents: Documents, DocumentViewer: DocumentViewer, QrScanner: QrScanner),
+            new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader, SystemSettings: SystemSettings, Awake: Awake, Documents: Documents, DocumentViewer: DocumentViewer, QrScanner: QrScanner, Dialer: Dialer),
             Icons,
             new FakeExternalLinks(),
             "0.1.0");
@@ -78,6 +78,8 @@ internal sealed class PhoneRender
     public FakeDocumentViewer DocumentViewer { get; } = new();
 
     public FakeQrScanner QrScanner { get; } = new();
+
+    public FakePhoneDialer Dialer { get; } = new();
 
     public ManualTicker Ticker { get; } = new();
 

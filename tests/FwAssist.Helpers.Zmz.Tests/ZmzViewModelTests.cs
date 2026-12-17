@@ -1,4 +1,5 @@
 using FwAssist.AppLogic.Services;
+using FwAssist.Testing;
 
 namespace FwAssist.Helpers.Zmz.Tests;
 
@@ -199,6 +200,86 @@ public class ZmzViewModelTests
             new AppLogic.Helpers.HelperServices(TimeProvider.System, new ManualTicker(), Settings: _settings));
 
         Assert.True(Assert.IsType<ZmzViewModel>(page).IsSignale);
+    }
+
+    // ANRUFEN opens the dialer with the number filled in; the user still presses call (#199).
+    [Fact]
+    public void Anrufen_opens_the_dialer_with_the_feldjaeger_number_and_says_nothing()
+    {
+        var dialer = new FakePhoneDialer();
+        var reader = new FakeScreenReader();
+        var vm = new ZmzViewModel(_settings, dialer, reader);
+
+        vm.CallFeldjaegerCommand.Execute(null);
+
+        Assert.Equal(["tel:08001909999"], dialer.Dialled.Select(u => u.OriginalString));
+        Assert.Null(vm.Status);
+        Assert.Empty(reader.Said);
+    }
+
+    [Fact]
+    public void Anrufen_on_flugunfall_opens_the_dialer_with_the_unfalldienst_number()
+    {
+        var dialer = new FakePhoneDialer();
+        var vm = new ZmzViewModel(_settings, dialer);
+
+        vm.CallUnfalldienstCommand.Execute(null);
+
+        Assert.Equal(["tel:022039086666"], dialer.Dialled.Select(u => u.OriginalString));
+        Assert.Null(vm.Status);
+    }
+
+    [Fact]
+    public void Without_a_dialer_the_page_says_to_dial_by_hand_and_the_screen_reader_says_it_too()
+    {
+        var dialer = new FakePhoneDialer { Result = false };
+        var reader = new FakeScreenReader();
+        var vm = new ZmzViewModel(_settings, dialer, reader);
+
+        vm.CallUnfalldienstCommand.Execute(null);
+
+        Assert.Equal("Kein Telefon: Nummer bitte selbst wählen.", vm.Status);
+        Assert.True(vm.HasStatus);
+        Assert.Equal([Zmzinhalte.KeinTelefon], reader.Said);
+    }
+
+    [Fact]
+    public void A_phone_without_the_seam_says_the_same()
+    {
+        var vm = new ZmzViewModel(_settings);
+
+        vm.CallFeldjaegerCommand.Execute(null);
+
+        Assert.Equal(Zmzinhalte.KeinTelefon, vm.Status);
+    }
+
+    [Fact]
+    public void Another_tab_or_a_dial_that_works_clears_the_status()
+    {
+        var dialer = new FakePhoneDialer { Result = false };
+        var vm = new ZmzViewModel(_settings, dialer);
+
+        vm.CallFeldjaegerCommand.Execute(null);
+        vm.IsSignale = true;
+        Assert.Null(vm.Status);
+        Assert.False(vm.HasStatus);
+
+        vm.CallFeldjaegerCommand.Execute(null);
+        dialer.Result = true;
+        vm.CallFeldjaegerCommand.Execute(null);
+        Assert.Null(vm.Status);
+    }
+
+    [Fact]
+    public void The_module_hands_the_view_model_the_phones_dialer()
+    {
+        var dialer = new FakePhoneDialer();
+
+        var page = new ZmzModule().CreateViewModel(
+            new AppLogic.Helpers.HelperServices(TimeProvider.System, new ManualTicker(), Dialer: dialer));
+        Assert.IsType<ZmzViewModel>(page).CallFeldjaegerCommand.Execute(null);
+
+        Assert.Single(dialer.Dialled);
     }
 
     private static bool[] Flags(ZmzViewModel vm) =>

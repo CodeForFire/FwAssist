@@ -1325,7 +1325,69 @@ public class DemoFlowRenderTests
                 $"{name} needs {number.TextLayout.WidthIncludingTrailingWhitespace} but has {number.Bounds.Width}.");
         }
 
+        // ANRUFEN stays inside its card too, under the number.
+        foreach (var (button, card) in new[] { ("FeldjaegerAnrufen", "FeldjaegerCard"), ("UnfalldienstAnrufen", "UnfalldienstCard") })
+        {
+            var b = Named(phone, button);
+            var c = Named(phone, card);
+            var left = b.TranslatePoint(default, c) ?? throw new InvalidOperationException($"{button} is not in {card}.");
+            Assert.True(left.X >= -0.5 && left.X + b.Bounds.Width <= c.Bounds.Width + 0.5, $"{button} runs out of {card}.");
+            Assert.All(
+                b.GetVisualDescendants().OfType<TextBlock>(),
+                t => Assert.True(t.TextLayout.WidthIncludingTrailingWhitespace <= t.Bounds.Width + 0.5, $"{button}: {t.Text} is cut off."));
+        }
+
         phone.Capture("zmz-nummern-320-200.png");
+    }
+
+    // Both numbers have a visible ANRUFEN button, glove-sized, named with its number for a screen
+    // reader, that opens the dialer with that number (#199).
+    [AvaloniaFact]
+    public void Anrufen_opens_the_dialer_with_the_number_above_it()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(ZmzModule.HelperId);
+        PhoneRender.Settle();
+        ((RadioButton)Named(phone, "FlugunfallTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        foreach (var (name, number, tel) in new[]
+        {
+            ("FeldjaegerAnrufen", Zmzinhalte.FeldjaegerNummer, "tel:08001909999"),
+            ("UnfalldienstAnrufen", Zmzinhalte.UnfalldienstNummer, "tel:022039086666"),
+        })
+        {
+            var button = (Button)Named(phone, name);
+            Assert.True(button.IsEffectivelyVisible, $"{name} is hidden.");
+            Assert.True(button.Bounds.Height >= 48 - 0.5, $"{name} is {button.Bounds.Height} high.");
+            Assert.Contains(number, AutomationProperties.GetName(button), StringComparison.Ordinal);
+            Assert.Equal("ANRUFEN", button.Content);
+
+            button.Command?.Execute(button.CommandParameter);
+            Assert.Equal(tel, phone.Dialer.Dialled[^1].OriginalString);
+        }
+
+        Assert.False(Named(phone, "AnrufStatus").IsEffectivelyVisible);
+        phone.Capture("zmz-anrufen.png");
+    }
+
+    [AvaloniaFact]
+    public void Without_a_dialer_the_page_says_to_dial_by_hand_under_the_feldjaeger_number()
+    {
+        var phone = new PhoneRender();
+        phone.Dialer.Result = false;
+        phone.Shell.Open(ZmzModule.HelperId);
+        PhoneRender.Settle();
+
+        var button = (Button)Named(phone, "FeldjaegerAnrufen");
+        button.Command?.Execute(button.CommandParameter);
+        PhoneRender.Settle();
+
+        var status = (TextBlock)Named(phone, "AnrufStatus");
+        Assert.True(status.IsEffectivelyVisible);
+        Assert.Equal(Zmzinhalte.KeinTelefon, status.Text);
+        Assert.Contains(Zmzinhalte.KeinTelefon, phone.ScreenReader.Said);
+        phone.Capture("zmz-kein-telefon.png");
     }
 
     [AvaloniaFact]

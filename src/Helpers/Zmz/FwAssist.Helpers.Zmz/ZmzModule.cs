@@ -23,6 +23,6 @@ public sealed class ZmzModule : IHelperModule
     public ObservableObject CreateViewModel(HelperServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        return new ZmzViewModel(services.Settings ?? new InMemoryHelperSettings());
+        return new ZmzViewModel(services.Settings ?? new InMemoryHelperSettings(), services.Dialer, services.ScreenReader);
     }
 }

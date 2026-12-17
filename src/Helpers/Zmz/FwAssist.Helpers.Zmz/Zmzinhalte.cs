@@ -20,6 +20,15 @@ public static class Zmzinhalte
     /// <summary>The Bundeswehr's Offizier vom Unfalldienst, to be told of every Flugunfall.</summary>
     public const string UnfalldienstNummer = "02203 908 6666";
 
+    /// <summary>What a screen reader hears for the Feldjäger's ANRUFEN button.</summary>
+    public const string FeldjaegerAnrufen = "Feldjäger anrufen, " + FeldjaegerNummer;
+
+    /// <summary>What a screen reader hears for the Unfalldienst's ANRUFEN button.</summary>
+    public const string UnfalldienstAnrufen = "Unfalldienst der Bundeswehr anrufen, " + UnfalldienstNummer;
+
+    /// <summary>Shown and announced when ANRUFEN finds no dialer, such as on a tablet (#199).</summary>
+    public const string KeinTelefon = "Kein Telefon: Nummer bitte selbst wählen.";
+
     public const string SourceNote =
         "Zusammengefasst aus diesen Unterlagen, in eigenen Worten. Keine dieser Stellen hat diese App geprüft oder herausgegeben.";
 
