@@ -28,6 +28,8 @@
       "src/Helpers/Dokumente/FwAssist.Helpers.Dokumente/FwAssist.Helpers.Dokumente.csproj",
       "src/Helpers/Zmz/FwAssist.Helpers.Zmz.Ui/FwAssist.Helpers.Zmz.Ui.csproj",
       "src/Helpers/Zmz/FwAssist.Helpers.Zmz/FwAssist.Helpers.Zmz.csproj",
+      "src/Helpers/Tuis/FwAssist.Helpers.Tuis.Ui/FwAssist.Helpers.Tuis.Ui.csproj",
+      "src/Helpers/Tuis/FwAssist.Helpers.Tuis/FwAssist.Helpers.Tuis.csproj",
       "tests/FwAssist.Acceptance.Tests/FwAssist.Acceptance.Tests.csproj",
       "tests/FwAssist.AppLogic.Tests/FwAssist.AppLogic.Tests.csproj",
       "tests/FwAssist.Core.Tests/FwAssist.Core.Tests.csproj",
@@ -41,7 +43,8 @@
       "tests/FwAssist.Helpers.Strahlenschutz.Tests/FwAssist.Helpers.Strahlenschutz.Tests.csproj",
       "tests/FwAssist.Helpers.Sandsack.Tests/FwAssist.Helpers.Sandsack.Tests.csproj",
       "tests/FwAssist.Helpers.Dokumente.Tests/FwAssist.Helpers.Dokumente.Tests.csproj",
-      "tests/FwAssist.Helpers.Zmz.Tests/FwAssist.Helpers.Zmz.Tests.csproj"
+      "tests/FwAssist.Helpers.Zmz.Tests/FwAssist.Helpers.Zmz.Tests.csproj",
+      "tests/FwAssist.Helpers.Tuis.Tests/FwAssist.Helpers.Tuis.Tests.csproj"
     ]
   }
 }

@@ -219,6 +219,18 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias android:name="de.codeforfire.fwassist.launcher.tuis"
+                        android:targetActivity="de.codeforfire.fwassist.MainActivity"
+                        android:label="TUIS"
+                        android:icon="@drawable/ic_helper_tuis"
+                        android:exported="true"
+                        android:enabled="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Hands one synced document at a time to the viewer app the user picks, by a read grant on
              a content:// URI. Only files/documents/ is exposed (document_paths.xml), and the
              provider is not exported. -->

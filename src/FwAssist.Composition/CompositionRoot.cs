@@ -21,6 +21,8 @@ using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Stoppuhr.Ui;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Strahlenschutz.Ui;
+using FwAssist.Helpers.Tuis;
+using FwAssist.Helpers.Tuis.Ui;
 using FwAssist.Helpers.Zmz;
 using FwAssist.Helpers.Zmz.Ui;
 using FwAssist.Ui;
@@ -45,6 +47,7 @@ public static class CompositionRoot
         new RthLandeplatzModule(),
         new SandsackModule(),
         new KennzeichnungenModule(),
+        new TuisModule(),
         new StrahlenschutzModule(),
         new DekonPlatzModule(),
         new StoppuhrModule(),
@@ -67,6 +70,7 @@ public static class CompositionRoot
         SandsackViews.Register(views);
         DokumenteViews.Register(views);
         ZmzViews.Register(views);
+        TuisViews.Register(views);
     }
 
     public static ShellViewModel CreateShell(
