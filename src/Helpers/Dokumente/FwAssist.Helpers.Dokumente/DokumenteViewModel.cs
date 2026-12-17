@@ -245,7 +245,12 @@ public sealed partial class DokumenteViewModel : ObservableObject
             return;
         }
 
-        if (_viewer.TryOpen(path, row.Name))
+        // The sync never keeps another type, but an index from before that rule still may list one.
+        if (!DocumentTypes.IsAllowed(row.Name))
+        {
+            Say("Nur PDF, Bild und Video werden geöffnet.", isError: true);
+        }
+        else if (_viewer.TryOpen(path, row.Name))
         {
             Say(null);
         }
@@ -264,7 +269,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         {
             var report = await _shelf.SyncAllAsync(progress, token);
             return report.Failed.Count > 0
-                ? (string.Join("\n", report.Failed.Select(f => $"{f.Name}: {f.Message}")) + Skipped(report.Skipped, "\n"), true)
+                ? (string.Join("\n", report.Failed.Select(f => $"{f.Name}: {f.Message}")) + Ignored(report.Ignored, "\n") + Skipped(report.Skipped, "\n"), true)
                 : (Describe(report), false);
         });
 
@@ -382,7 +387,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
             }
 
             Seite = DokumenteSeite.Dokumente;
-            return ($"{name} hinzugefügt.{Skipped(report.Skipped, " ")}", false);
+            return ($"{name} hinzugefügt.{Ignored(report.Ignored, " ")}{Skipped(report.Skipped, " ")}", false);
         });
     }
 
@@ -528,8 +533,12 @@ public sealed partial class DokumenteViewModel : ObservableObject
             text = $"{Files(report.Removed)} entfernt.";
         }
 
-        return text + Skipped(report.Skipped, " ");
+        return text + Ignored(report.Ignored, " ") + Skipped(report.Skipped, " ");
     }
+
+    // The files left out for their type after a separator, or nothing when there were none.
+    private static string Ignored(int count, string separator) =>
+        count > 0 ? $"{separator}{Files(count)} ausgelassen: nur PDF, Bild und Video." : string.Empty;
 
     // The skipped files after a separator, or nothing when none was skipped.
     private static string Skipped(IReadOnlyList<string> skipped, string separator) =>
