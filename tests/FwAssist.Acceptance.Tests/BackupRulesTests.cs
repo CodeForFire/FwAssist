@@ -40,6 +40,16 @@ public class BackupRulesTests
         Assert.Contains(("file", Dokumente), Excluded(cloud));
     }
 
+    // A transfer to a new phone may carry the Kartenpakete and the Dokumente, but not what was typed
+    // at an Einsatz: the TUIS form stays on the phone it was typed on (#205).
+    [Fact]
+    public void A_device_transfer_of_android_12_and_newer_leaves_out_the_device_only_preferences()
+    {
+        var transfer = Assert.Single(Load("data_extraction_rules.xml").Elements("data-extraction-rules").Elements("device-transfer"));
+
+        Assert.Contains(("sharedpref", DeviceOnlyPreferences), Excluded(transfer));
+    }
+
     [Fact]
     public void The_backup_of_android_11_and_older_leaves_out_the_einsatzstelle_the_kartenpakete_and_the_dokumente()
     {
