@@ -112,6 +112,23 @@ public class DokumenteViewModelTests
     }
 
     [Fact]
+    public async Task Adding_a_wehr_counts_the_files_of_a_refused_type()
+    {
+        _shelf.NextAdd = (link, _, _) =>
+        {
+            _shelf.Put(new ShelfWehr("w1", new ShareIndex(link.Text, "FF Musterstadt", new DateTimeOffset(2026, 12, 3, 14, 20, 0, TimeSpan.Zero), [])));
+            return Task.FromResult(new SyncReport(1, 0, ["Ordner/Video.mp4"], Ignored: 1));
+        };
+        var vm = Create();
+        vm.LinkInput = LinkA;
+
+        await vm.AddWehrCommand.ExecuteAsync(null);
+
+        Assert.Equal("FF Musterstadt hinzugefügt. 1 Datei ausgelassen: nur PDF, Bild und Video. Übersprungen: Video.mp4.", vm.Status);
+        Assert.False(vm.IsError);
+    }
+
+    [Fact]
     public async Task Link_typed_while_a_wehr_is_added_stays_in_the_field()
     {
         DokumenteViewModel? vm = null;
@@ -279,6 +296,33 @@ public class DokumenteViewModelTests
 
         Assert.Equal("1 Datei geladen. Übersprungen: Video.mp4, Gross.zip.", vm.Status);
         Assert.False(vm.IsError);
+    }
+
+    [Fact]
+    public async Task Files_of_a_refused_type_are_counted_after_the_result()
+    {
+        var vm = WithShare();
+
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(1, 0, [], [], Ignored: 3));
+        await vm.SyncCommand.ExecuteAsync(null);
+        Assert.Equal("1 Datei geladen. 3 Dateien ausgelassen: nur PDF, Bild und Video.", vm.Status);
+        Assert.False(vm.IsError);
+
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(0, 0, [], [], Ignored: 1));
+        await vm.SyncCommand.ExecuteAsync(null);
+        Assert.Equal("Alles aktuell. 1 Datei ausgelassen: nur PDF, Bild und Video.", vm.Status);
+    }
+
+    [Fact]
+    public async Task Update_with_a_failing_wehr_also_counts_the_refused_files()
+    {
+        var vm = WithShare();
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(1, 0, [], [new ShelfFailure("FF Zweitdorf", "Keine Verbindung.")], Ignored: 2));
+
+        await vm.SyncCommand.ExecuteAsync(null);
+
+        Assert.Equal("FF Zweitdorf: Keine Verbindung.\n2 Dateien ausgelassen: nur PDF, Bild und Video.", vm.Status);
+        Assert.True(vm.IsError);
     }
 
     [Fact]
@@ -493,6 +537,23 @@ public class DokumenteViewModelTests
         Assert.Equal(_shelf.PathOf("a", doc), path);
         Assert.Equal("Hinweis.pdf", name);
         Assert.Null(vm.Status);
+    }
+
+    // An index from before the allowlist may still list such a file until the next update.
+    [Theory]
+    [InlineData("Dienstplan.docx")]
+    [InlineData("Logo.svg")]
+    [InlineData("Update.apk")]
+    public void A_document_of_a_refused_type_is_never_handed_to_the_viewer(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        var vm = WithShare(Doc(name));
+
+        vm.OpenDocumentCommand.Execute(vm.Documents[0]);
+
+        Assert.Empty(_viewer.Opened);
+        Assert.Equal("Nur PDF, Bild und Video werden geöffnet.", vm.Status);
+        Assert.True(vm.IsError);
     }
 
     [Fact]

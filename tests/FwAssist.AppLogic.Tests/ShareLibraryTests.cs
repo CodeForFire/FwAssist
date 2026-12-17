@@ -693,20 +693,81 @@ public sealed class ShareLibraryTests : IDisposable
     }
 
     [Fact]
-    public async Task Extension_outside_the_allowlist_is_dropped()
+    public async Task Local_name_keeps_the_extension_in_lower_case()
     {
-        ShareA["Plan.p d f"] = Text("a", "1");
-        ShareA["x.verylongext"] = Text("b", "2");
         ShareA["PLAN.PDF"] = Text("c", "3");
         Serve();
         var library = Library();
 
         await library.SyncAsync(Link());
 
-        var local = Assert.IsType<ShareIndex>(library.Current).Documents.ToDictionary(d => d.Name, d => d.LocalFile);
-        Assert.Matches("^[0-9a-f]{64}$", local["Plan.p d f"]);
-        Assert.Matches("^[0-9a-f]{64}$", local["x.verylongext"]);
-        Assert.Matches("^[0-9a-f]{64}\\.pdf$", local["PLAN.PDF"]);
+        Assert.Matches("^[0-9a-f]{64}\\.pdf$", Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents).LocalFile);
+    }
+
+    // A share is any Wehr's own server: an app, a web page or a script on it never reaches the
+    // phone, so nothing can hand it to whatever app claims that type.
+    [Fact]
+    public async Task Only_pdf_image_and_video_files_are_downloaded_and_the_rest_counted()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        ShareA["Foto.JPG"] = Text("b", "foto");
+        ShareA["Einweisung.mp4"] = Text("c", "film");
+        ShareA["Update.apk"] = Text("d", "apk");
+        ShareA["Seite.html"] = Text("e", "<script>");
+        ShareA["Logo.svg"] = Text("f", "<svg onload>");
+        ShareA["Dienstplan.docx"] = Text("g", "docx");
+        ShareA["Bericht.pdf.apk"] = Text("h", "apk");
+        ShareA["Plan.p d f"] = Text("i", "1");
+        ShareA["Liesmich"] = Text("j", "2");
+        Serve();
+        var library = Library();
+
+        var report = await library.SyncAsync(Link());
+
+        Assert.Equal(3, report.Downloaded);
+        Assert.Equal(7, report.Ignored);
+        Assert.Empty(report.Skipped);
+        Assert.Equal(["Einweisung.mp4", "Foto.JPG", "Plan.pdf"], Assert.IsType<ShareIndex>(library.Current).Documents.Select(d => d.Name).Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal(["AbCdEf123456789/Einweisung.mp4", "AbCdEf123456789/Foto.JPG", "AbCdEf123456789/Plan.pdf"], _gets.Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal(4, RootFiles().Length); // three documents and index.json
+    }
+
+    [Fact]
+    public async Task Refused_files_do_not_count_against_the_total_cap()
+    {
+        ShareA["Plan.pdf"] = Text("a", new string('p', 40));
+        ShareA["Riesig.zip"] = Text("b", new string('z', 90));
+        Serve();
+        var library = new ShareLibrary(_http, _root, _time, maxFileBytes: 100, maxTotalBytes: 100);
+
+        var report = await library.SyncAsync(Link());
+
+        Assert.Equal(1, report.Ignored);
+        Assert.Equal("Plan.pdf", Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents).Name);
+    }
+
+    // An index written before the allowlist may list such a file; the next sync deletes it.
+    [Fact]
+    public async Task Refused_file_from_an_older_index_is_removed_on_the_next_sync()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        Serve();
+        var library = Library();
+        await library.SyncAsync(Link());
+        var index = Assert.IsType<ShareIndex>(library.Current);
+        var old = new SharedDocument("Dienstplan.docx", "Dienstplan.docx", 4, DateTimeOffset.MinValue, "g", new string('b', 64) + ".docx");
+        await System.IO.File.WriteAllTextAsync(Path.Join(_root, old.LocalFile), "docx");
+        new FwAssist.AppLogic.Services.JsonFileStore<ShareIndex>(Path.Join(_root, "index.json")).Write(index with { Documents = [.. index.Documents, old] });
+        library = Library();
+        Assert.Equal(2, Assert.IsType<ShareIndex>(library.Current).Documents.Count);
+        ShareA["Dienstplan.docx"] = Text("g", "docx");
+
+        var report = await library.SyncAsync(Link());
+
+        Assert.Equal(1, report.Removed);
+        Assert.Equal(1, report.Ignored);
+        Assert.Equal("Plan.pdf", Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents).Name);
+        Assert.False(System.IO.File.Exists(Path.Join(_root, old.LocalFile)));
     }
 
     private async Task<ShareIndex> SyncRootNamed(string? displayName)

@@ -518,6 +518,41 @@ public sealed class ShareShelfTests : IDisposable
         Assert.Equal("{ not json", await File.ReadAllTextAsync(Path.Join(folder.FullName, "index.json")));
     }
 
+    // A refused type is not a file that failed to load: it never will, so it must not block a recovery.
+    [Fact]
+    public async Task Recovery_of_a_share_holding_a_refused_type_succeeds()
+    {
+        var folder = Directory.CreateDirectory(FolderOf(ExpectedId(Link("TokenAlpha0001"))));
+        await File.WriteAllTextAsync(Path.Join(folder.FullName, "index.json"), "{ not json");
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"), ("Dienstplan.docx", "d", "docx"));
+        var shelf = Shelf();
+
+        var report = await shelf.AddAsync(Link("TokenAlpha0001"));
+
+        Assert.Equal(1, report.Ignored);
+        Assert.Empty(report.Skipped);
+        Assert.Equal("Plan.pdf", Assert.Single(Assert.Single(shelf.Wehren).Index.Documents).Name);
+    }
+
+    [Fact]
+    public async Task Refused_types_are_counted_over_every_wehr()
+    {
+        Share("TokenAlpha0001", "Alpha", ("Plan.pdf", "a", "plan"));
+        Share("TokenBeta00002", "Beta", ("Liste.pdf", "b", "liste"));
+        var shelf = Shelf();
+        await shelf.AddAsync(Link("TokenAlpha0001"));
+        await shelf.AddAsync(Link("TokenBeta00002"));
+        _shares["TokenAlpha0001"].Files["Update.apk"] = ("u", "apk");
+        _shares["TokenBeta00002"].Files["Seite.html"] = ("s", "html");
+        _shares["TokenBeta00002"].Files["Logo.svg"] = ("l", "svg");
+
+        var report = await shelf.SyncAllAsync();
+
+        Assert.Equal(3, report.Ignored);
+        Assert.Equal(0, report.Downloaded);
+        Assert.Empty(report.Failed);
+    }
+
     [Fact]
     public async Task Fresh_add_that_skips_a_file_is_added_with_the_skip_reported()
     {

@@ -114,6 +114,7 @@ public sealed partial class ShareShelf : IShareShelf
     {
         var downloaded = 0;
         var removed = 0;
+        var ignored = 0;
         var skipped = new List<string>();
 
         // By id: a Wehr renamed on its server during the update changes how the others are told
@@ -151,6 +152,7 @@ public sealed partial class ShareShelf : IShareShelf
                     any = true;
                     downloaded += report.Downloaded;
                     removed += report.Removed;
+                    ignored += report.Ignored;
                     skipped.AddRange(report.Skipped);
 
                     // Shown at once: the list must not offer this Wehr's old files while the next one loads.
@@ -174,7 +176,7 @@ public sealed partial class ShareShelf : IShareShelf
             }
         }
 
-        return new ShelfSyncReport(downloaded, removed, skipped, failed.Select(f => new ShelfFailure(NameOf(f.Id), f.Message)).ToList());
+        return new ShelfSyncReport(downloaded, removed, skipped, failed.Select(f => new ShelfFailure(NameOf(f.Id), f.Message)).ToList(), ignored);
     }
 
     /// <inheritdoc />

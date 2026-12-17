@@ -54,7 +54,9 @@ address the issue before any public disclosure.
     decoded and confined to the share (a listing with an entry that fails is
     refused as a whole and the previous copy kept), and files are stored under
     names hashed from the share, path, ETag and size, never under a name from the
-    server.
+    server. Only PDF, raster image and video files (`DocumentTypes`, an extension
+    allowlist without SVG) are downloaded or handed to a viewer, and always with
+    the MIME type from that list.
 
   A way past any of those checks is in scope.
 - **`CAMERA`** is asked for only when the Dokumente helper's QR-CODE SCANNEN is

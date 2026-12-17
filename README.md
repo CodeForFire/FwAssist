@@ -51,7 +51,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 | Helfer | Was er tut |
 |---|---|
 | **Stoppuhr** | Zeit messen, zum Beispiel bei einer Übung. Läuft weiter, während ein anderer Helfer offen ist. Für die Leistungsprüfung Brand oder THL (Bayern) mit den Zeitansagen und der Höchstzeit der Richtlinie, oder mit eigenen Zeitmarken: Ton und Vibration an jeder Marke, über der Höchstzeit rot mit ZEIT ÜBERSCHRITTEN. |
-| **Dokumente** | Die Unterlagen einer oder mehrerer eurer Wehren – SER, Alarmpläne, Dienstanweisungen –, einmal im Gerätehaus geladen und dann ohne Netz lesbar. Geöffnet wird im PDF-Betrachter des Telefons. |
+| **Dokumente** | Die Unterlagen einer oder mehrerer eurer Wehren – SER, Alarmpläne, Dienstanweisungen –, einmal im Gerätehaus geladen und dann ohne Netz lesbar. Geladen werden nur PDFs, Bilder und Videos; geöffnet wird im passenden Betrachter des Telefons. |
 | **Buchstabieralphabet** | Wörter für den Funk buchstabieren, wahlweise mit der alten Tafel (Anton, Berta, …), nach DIN 5009:2022 (Aachen, Berlin, …) oder mit dem NATO-Alphabet (Alfa, Bravo, …). |
 | **ZMZ** | Zivil-Militärische Zusammenarbeit nach dem Handbuch von AGBF bund und DFV: die Taschenkarten für Einsätze mit der Bundeswehr – vom Militärfahrzeug und der Kolonne bis zu Truppenübungsplatz, Kaserne und Flugfeld –, die Verhaltensregeln, die militärischen Begriffe und die Rufnummer der Feldjäger. Dazu die allgemeinen Hinweise der Bundeswehr zum Flugunfall und die Warnsignale der INSARAG für Räumen, Ruhe und Weiterarbeiten. |
 

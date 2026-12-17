@@ -138,9 +138,15 @@ public sealed partial class ShareLibrary
 
         var skipped = new List<string>();
         var wanted = new List<ShareEntry>();
+        var ignored = 0;
         foreach (var entry in entries)
         {
-            if (entry.Size > _maxFileBytes)
+            // Never fetched and never kept: a copy from before the allowlist leaves the index here.
+            if (!DocumentTypes.IsAllowed(entry.Name))
+            {
+                ignored++;
+            }
+            else if (entry.Size > _maxFileBytes)
             {
                 skipped.Add(entry.Path);
             }
@@ -281,7 +287,7 @@ public sealed partial class ShareLibrary
             var paths = documents.Select(d => d.Path).ToHashSet(StringComparer.Ordinal);
             var removed = old?.Documents.Count(d => !paths.Contains(d.Path)) ?? 0;
             DeleteLeftovers(referenced);
-            return new SyncReport(done.Count, removed, skipped);
+            return new SyncReport(done.Count, removed, skipped, ignored);
         }
         finally
         {

@@ -1,13 +1,15 @@
 using Android.Content;
-using Android.Webkit;
 using AndroidX.Core.Content;
 using FwAssist.AppLogic.Services;
+using FwAssist.AppLogic.Services.Documents;
 
 namespace FwAssist.App.Android.Services;
 
 /// <summary>
 /// Opens a synced document in whichever app the user has for its type, through a FileProvider
-/// that exposes only <c>files/documents/</c> (document_paths.xml). Needs no permission.
+/// that exposes only <c>files/documents/</c> (document_paths.xml). Needs no permission. Only a PDF,
+/// image or video is handed over, always with its type from <see cref="DocumentTypes"/>, never one
+/// guessed by the system.
 /// </summary>
 internal sealed class AndroidDocumentViewer : IDocumentViewer
 {
@@ -25,6 +27,12 @@ internal sealed class AndroidDocumentViewer : IDocumentViewer
     {
         ArgumentException.ThrowIfNullOrEmpty(localPath);
         ArgumentException.ThrowIfNullOrEmpty(displayName);
+        if (!DocumentTypes.TryGetMimeType(displayName, out var mime))
+        {
+            // Another type never reaches a viewer: the false return surfaces as the view model's error.
+            return false;
+        }
+
         try
         {
             using var file = new Java.IO.File(localPath);
@@ -32,12 +40,8 @@ internal sealed class AndroidDocumentViewer : IDocumentViewer
             // The file on disk has a hashed name; the viewer shows the document's own name instead.
             using var uri = FileProvider.GetUriForFile(_context, Authority, file, displayName)
                 ?? throw new Java.Lang.IllegalArgumentException("The FileProvider gave no URI.");
-            var extension = Path.GetExtension(displayName).TrimStart('.').ToLowerInvariant();
-            var mime = extension.Length == 0
-                ? null
-                : MimeTypeMap.Singleton?.GetMimeTypeFromExtension(extension);
             using var intent = new Intent(Intent.ActionView);
-            intent.SetDataAndType(uri, mime ?? "application/octet-stream");
+            intent.SetDataAndType(uri, mime);
 
             // The application context has no task of its own; the viewer reads the file by this grant.
             intent.AddFlags(ActivityFlags.GrantReadUriPermission | ActivityFlags.NewTask);
