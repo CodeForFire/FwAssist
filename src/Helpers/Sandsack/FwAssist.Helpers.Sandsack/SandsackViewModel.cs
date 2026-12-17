@@ -8,13 +8,17 @@ namespace FwAssist.Helpers.Sandsack;
 
 /// <summary>
 /// What a Sandsackdamm of a given length and height takes: sacks, sand, and with the Helfer at hand,
-/// the time. Everything is kept in <see cref="IHelperSettings"/> as it is typed: an Einsatz does not
-/// wait for a phone that was killed in the background.
+/// the time, on the RECHNER tab; the rest of the Taschenkarte on the DEICHVERTEIDIGUNG tab (#83).
+/// The inputs and the tab are kept in <see cref="IHelperSettings"/> as they change: an Einsatz does
+/// not wait for a phone that was killed in the background. The sections of DEICHVERTEIDIGUNG start
+/// folded every time the helper is created, and that is not stored.
 /// </summary>
 public sealed partial class SandsackViewModel : ObservableObject
 {
     private const string Ratschlag =
         "Dichter Verbund, Folie nur wasserseitig. Fachberater Deichverteidigung hinzuziehen.";
+
+    private const string SeiteKey = SandsackModule.HelperId + ".seite";
 
     private static readonly string MaxHoeheText = Formatting.Number(SandsackRechner.MaxHoeheMeter, 1);
 
@@ -27,11 +31,50 @@ public sealed partial class SandsackViewModel : ObservableObject
         _settings = settings;
         _screenReader = screenReader;
         Undo = new(screenReader);
+        _seite = Enum.TryParse<SandsackSeite>(settings.Get(SeiteKey), out var seite) && Enum.IsDefined(seite)
+            ? seite
+            : SandsackSeite.Rechner;
 
         Laenge = Field(new("laenge", "Länge des Damms in m", 1m, 10000m, "Von 1 bis 10.000 m möglich."));
         Hoehe = Field(new("hoehe", "Höhe des Damms in m", 0.1m, SandsackRechner.MaxHoeheMeter, $"Von 0,1 bis {MaxHoeheText} m möglich."));
         Helfer = Field(new("helfer", "Anzahl Helfer", 1m, 1000m, "Von 1 bis 1.000 möglich."));
         Recalculate();
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRechner))]
+    [NotifyPropertyChangedFor(nameof(IsDeichverteidigung))]
+    private SandsackSeite _seite;
+
+    [ObservableProperty]
+    private bool _sandsackOffen;
+
+    [ObservableProperty]
+    private bool _dammOffen;
+
+    [ObservableProperty]
+    private bool _quellkadeOffen;
+
+    [ObservableProperty]
+    private bool _deichfussOffen;
+
+    [ObservableProperty]
+    private bool _amDeichOffen;
+
+    [ObservableProperty]
+    private bool _materialOffen;
+
+    // A RadioButton also writes false when another one is chosen, and that must not change the tab.
+    public bool IsRechner
+    {
+        get => Seite == SandsackSeite.Rechner;
+        set => Choose(value, SandsackSeite.Rechner);
+    }
+
+    public bool IsDeichverteidigung
+    {
+        get => Seite == SandsackSeite.Deichverteidigung;
+        set => Choose(value, SandsackSeite.Deichverteidigung);
     }
 
     public NumberField Laenge { get; }
@@ -66,6 +109,16 @@ public sealed partial class SandsackViewModel : ObservableObject
         Hoehe.Text = string.Empty;
         Helfer.Text = string.Empty;
     });
+
+    partial void OnSeiteChanged(SandsackSeite value) => _settings.Set(SeiteKey, value.ToString());
+
+    private void Choose(bool isChosen, SandsackSeite seite)
+    {
+        if (isChosen)
+        {
+            Seite = seite;
+        }
+    }
 
     private NumberField Field(NumberFieldRule rule) =>
         new(_settings, rule with { Key = $"{SandsackModule.HelperId}.{rule.Key}" }, Changed);

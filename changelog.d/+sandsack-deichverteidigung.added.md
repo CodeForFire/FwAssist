@@ -1,0 +1,1 @@
+The Sandsack helper has a DEICHVERTEIDIGUNG tab with the rest of the THW Taschenkarte Deichverteidigung in our own words and drawings: the Sandsack, the Sandsackdamm table, the Quellkade, the Deichfußsicherung, the terms at a Deich and the materials (#83).

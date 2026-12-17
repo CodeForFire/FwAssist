@@ -10,6 +10,7 @@ using FwAssist.Helpers.Dokumente;
 using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Kennzeichnungen;
 using FwAssist.Helpers.RthLandeplatz;
+using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Tuis;
@@ -33,6 +34,7 @@ public class TabStripTests
         { DokumenteModule.HelperId, 2 },
         { ZmzModule.HelperId, 5 },
         { TuisModule.HelperId, 3 },
+        { SandsackModule.HelperId, 2 },
     };
 
     [AvaloniaTheory]

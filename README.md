@@ -36,7 +36,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 | Helfer | Was er tut |
 |---|---|
 | **RTH-Landeplatz** | Vorgaben und Ablauf, wenn die Feuerwehr einen Landeplatz für den Rettungshubschrauber vorbereitet, getrennt für Tag und Nacht. |
-| **Sandsack** | Richtwerte für einen Sandsackdamm: aus Länge, Höhe und Zahl der Helfer die Sandsäcke, der Sand in m³ und Tonnen und die Arbeitszeit für Füllen, Tragen und Verlegen, nach der THW-Taschenkarte Deichverteidigung. |
+| **Sandsack** | Richtwerte für einen Sandsackdamm: aus Länge, Höhe und Zahl der Helfer die Sandsäcke, der Sand in m³ und Tonnen und die Arbeitszeit für Füllen, Tragen und Verlegen. Dazu der Rest der THW-Taschenkarte Deichverteidigung in eigenen Worten und mit eigenen Zeichnungen: Sandsack, Sandsackdamm, Quellkade, Deichfußsicherung, Begriffe am Deich und Material. |
 
 ### Gefahrgut / CBRN
 
@@ -156,9 +156,13 @@ weiteren Helfer.
 |---|
 | ![Kennzeichnungen: Suche nach dem Stoff](docs/screenshots/23-kennzeichnungen-stoff.png) |
 
-| Strahlenschutz | Sandsack |
-|---|---|
-| ![Strahlenschutz](docs/screenshots/20-strahlenschutz.png) | ![Sandsack](docs/screenshots/21-sandsack.png) |
+| Strahlenschutz | Sandsack | Sandsack: Deichverteidigung |
+|---|---|---|
+| ![Strahlenschutz](docs/screenshots/20-strahlenschutz.png) | ![Sandsack](docs/screenshots/21-sandsack.png) | ![Sandsack: Deichverteidigung](docs/screenshots/40-sandsack-deichverteidigung.png) |
+
+| Sandsack: Quellkade |
+|---|
+| ![Sandsack: Quellkade](docs/screenshots/41-sandsack-quellkade.png) |
 
 | ZMZ: Taschenkarte Kolonne | ZMZ: Flugunfall | ZMZ: Warnsignale |
 |---|---|---|

@@ -1,3 +1,5 @@
+using FwAssist.Core;
+
 namespace FwAssist.Helpers.Sandsack;
 
 /// <summary>
@@ -29,10 +31,57 @@ public static class Sandsackvorgaben
     ];
 
     /// <summary>
+    /// TK, table "Sandsackdamm", whole: a dam of 1 m, 5 m and 100 m, each at 0,5 to 2,0 m high,
+    /// with the sand as "min - max" and the sacks "längs verlegt" and "quer verlegt". Shown as it
+    /// stands on the DEICHVERTEIDIGUNG tab. Each of <see cref="Dammstufen"/> is the largest per-metre
+    /// figure of its height here, which a test holds.
+    /// </summary>
+    public static IReadOnlyList<Dammzeile> Dammtabelle { get; } =
+    [
+        new(1m, 0.5m, 1m, 1m, 30, 45),
+        new(1m, 1.0m, 2m, 3m, 120, 160),
+        new(1m, 1.5m, 4m, 6m, 260, 350),
+        new(1m, 2.0m, 7m, 9m, 450, 580),
+        new(5m, 0.5m, 3m, 4m, 160, 220),
+        new(5m, 1.0m, 10m, 13m, 600, 800),
+        new(5m, 1.5m, 21m, 28m, 1300, 1750),
+        new(5m, 2.0m, 35m, 48m, 2250, 2900),
+        new(100m, 0.5m, 55m, 70m, 3200, 4300),
+        new(100m, 1.0m, 190m, 260m, 11800, 15800),
+        new(100m, 1.5m, 420m, 560m, 25800, 34500),
+        new(100m, 2.0m, 700m, 930m, 45000, 57500),
+    ];
+
+    /// <summary>
+    /// TK, "Deichfusssicherung", the table "Lagen (m) / Höhe (m) / Sandsäcke / m²": 1 to 5 Lagen,
+    /// 0,1 m each, 8 - 10 sacks per m² and Lage.
+    /// </summary>
+    public static IReadOnlyList<Fusslage> Fusslagen { get; } =
+    [
+        new(1, 0.1m, 8, 10),
+        new(2, 0.2m, 16, 20),
+        new(3, 0.3m, 24, 30),
+        new(4, 0.4m, 32, 40),
+        new(5, 0.5m, 40, 50),
+    ];
+
+    /// <summary>
     /// TK, "Sandsack": "40 - 60 Sandsäcke / Helfer / Stunde (entw. Füllen/Transport od. Verlegen)".
     /// The lower end, so the time errs long.
     /// </summary>
     public const decimal SaeckeJeHelferUndStunde = 40m;
+
+    /// <summary>The upper end of TK's rate; shown on the DEICHVERTEIDIGUNG tab, never planned with.</summary>
+    public const decimal SaeckeJeHelferUndStundeMax = 60m;
+
+    /// <summary>TK, "Bedarf für eine Quellkade": "Höhe von 80cm, etwa 800 - 1000 Sandsäcke".</summary>
+    public const int QuellkadeHoeheZentimeter = 80;
+
+    /// <summary>The lower end of <see cref="QuellkadeHoeheZentimeter"/>'s sacks.</summary>
+    public const int QuellkadeSaeckeMin = 800;
+
+    /// <summary>The upper end of <see cref="QuellkadeHoeheZentimeter"/>'s sacks.</summary>
+    public const int QuellkadeSaeckeMax = 1000;
 
     /// <summary>
     /// The two jobs TK's rate counts separately: a sack is filled and carried once, and laid once.
@@ -69,3 +118,44 @@ public static class Sandsackvorgaben
 /// metre of length.
 /// </summary>
 public sealed record Dammstufe(decimal HoeheMeter, decimal SaeckeJeMeter, decimal SandKubikmeterJeMeter);
+
+/// <summary>
+/// One row of TK's table "Sandsackdamm": a dam <paramref name="LaengeMeter"/> long and
+/// <paramref name="HoeheMeter"/> high takes <paramref name="SandMinKubikmeter"/> to
+/// <paramref name="SandMaxKubikmeter"/> m³ sand, and <paramref name="SaeckeLaengs"/> sacks laid
+/// längs or <paramref name="SaeckeQuer"/> laid quer.
+/// </summary>
+public sealed record Dammzeile(
+    decimal LaengeMeter,
+    decimal HoeheMeter,
+    decimal SandMinKubikmeter,
+    decimal SandMaxKubikmeter,
+    int SaeckeLaengs,
+    int SaeckeQuer)
+{
+    public string Laenge => Formatting.Number(LaengeMeter, 0);
+
+    public string Hoehe => Formatting.Number(HoeheMeter, 1);
+
+    public string Sand => SandMinKubikmeter == SandMaxKubikmeter
+        ? Formatting.Number(SandMinKubikmeter, 0)
+        : $"{Formatting.Number(SandMinKubikmeter, 0)}–{Formatting.Number(SandMaxKubikmeter, 0)}";
+
+    public string Laengs => Formatting.Number(SaeckeLaengs);
+
+    public string Quer => Formatting.Number(SaeckeQuer);
+}
+
+/// <summary>
+/// One row of TK's Deichfußsicherung table: <paramref name="Lagen"/> layers make it
+/// <paramref name="HoeheMeter"/> high and take <paramref name="SaeckeMin"/> to
+/// <paramref name="SaeckeMax"/> sacks per m².
+/// </summary>
+public sealed record Fusslage(int Lagen, decimal HoeheMeter, int SaeckeMin, int SaeckeMax)
+{
+    public string Anzahl => Formatting.Number(Lagen);
+
+    public string Hoehe => Formatting.Number(HoeheMeter, 1);
+
+    public string Saecke => $"{Formatting.Number(SaeckeMin)}–{Formatting.Number(SaeckeMax)}";
+}
