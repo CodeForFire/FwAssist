@@ -347,14 +347,17 @@ the app does.
   the device.
 - **Data safety — no data collected, no data shared.** No account, no server of
   ours, no telemetry, no crash reporting, no ads or analytics SDKs; the vendor
-  receives nothing. Three permissions exist, and none collects anything:
+  receives nothing. Four permissions exist, and none collects anything:
   *Standort* (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`) feeds the
   Hydrantenkarte's Richtungspfeil and Mein Standort on the device only, and the
-  position is never stored or sent; *Internet* downloads a Kartenpaket when the
-  user asks for one, over https, sending nothing but the request; *Vibrieren*
-  signals the arrival at a hydrant. *Encrypted in transit: yes. Data deletion:
-  everything is app-private and removed on uninstall.* If Play ever queries the
-  location permission, that is the answer.
+  position is never stored or sent; *Internet* downloads a Kartenpaket, or the
+  documents of a Wehr's Nextcloud public share, when the user asks for them,
+  over https, sending nothing but the request; *Vibrieren* signals the arrival
+  at a hydrant; *Kamera* (`CAMERA`) reads a Wehr's QR code in the Dokumente
+  helper while the scanner is open, and its frames stay in memory, never stored
+  or sent. *Encrypted in transit: yes. Data deletion: everything is app-private
+  and removed on uninstall.* If Play ever queries the location or camera
+  permission, that is the answer.
 - **Content rating** (IARC): Utility; no violence, sexual content, language,
   substances, gambling or horror; no interaction between users; does not share
   the user's location with anyone. Expected outcome USK 0 / PEGI 3.
