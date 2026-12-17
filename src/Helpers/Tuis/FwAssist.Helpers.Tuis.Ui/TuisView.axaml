@@ -1,0 +1,215 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Tuis;assembly=FwAssist.Helpers.Tuis"
+             x:Class="FwAssist.Helpers.Tuis.Ui.TuisView"
+             x:DataType="vm:TuisViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.line">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLine}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
+    <!-- The Stufe's number in a ring: the number carries the meaning, the ring only frames it. -->
+    <Style Selector="Border.stufe">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <!-- UN-Nummer and Rückrufnummer open the digit keypad. -->
+    <Style Selector="TextBox.ziffern">
+      <Setter Property="TextInputOptions.ContentType" Value="Digits" />
+    </Style>
+    <!-- A label that wraps inside a button keeps the button's own lettering. -->
+    <Style Selector="Button > TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="CheckBox.haken">
+      <Setter Property="MinWidth" Value="{StaticResource ControlHeight}" />
+      <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- The pages are tabs at the top, under the title bar, as in every helper with pages (#100). -->
+  <DockPanel Margin="16">
+    <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
+      <ctl:TabGrid Columns="3">
+        <RadioButton x:Name="StufenTab" Classes="tab" GroupName="Seite" Content="STUFEN"
+                     IsChecked="{Binding IsStufen}" IsCheckedChanged="OnSeiteChanged" />
+        <RadioButton x:Name="AnfordernTab" Classes="tab" GroupName="Seite" Content="ANFORDERN"
+                     IsChecked="{Binding IsAnfordern}" IsCheckedChanged="OnSeiteChanged" />
+        <RadioButton x:Name="BereithaltenTab" Classes="tab" GroupName="Seite" Content="BEREITHALTEN"
+                     IsChecked="{Binding IsBereithalten}" IsCheckedChanged="OnSeiteChanged" />
+      </ctl:TabGrid>
+    </Border>
+
+    <ScrollViewer x:Name="Scroller">
+      <StackPanel Spacing="20">
+
+        <!-- STUFEN -->
+        <StackPanel x:Name="Stufen" Spacing="12" IsVisible="{Binding IsStufen}">
+          <TextBlock Classes="line secondary" Text="{x:Static vm:Tuisinhalte.Einleitung}" />
+          <TextBlock Classes="overline" Margin="0,8,0,0" Text="DREI STUFEN" />
+          <ItemsControl x:Name="StufenList" ItemsSource="{x:Static vm:Tuisinhalte.Stufen}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="12" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:Stufe">
+                <Border Classes="card">
+                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                    <Border Grid.RowSpan="2" Classes="stufe" Margin="0,0,12,0">
+                      <TextBlock Classes="display" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource SignalHotBrush}" Text="{Binding Nummer}"
+                                 AutomationProperties.Name="{Binding Nummer, StringFormat='Stufe {0}'}" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Classes="display heading" Text="{Binding Titel}" />
+                    <TextBlock Grid.Column="1" Grid.Row="1" Classes="line" Margin="0,4,0,0" Text="{Binding Text}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="line" Text="{x:Static vm:Tuisinhalte.Einsatzleitung}" />
+        </StackPanel>
+
+        <!-- ANFORDERN: the National Response Center always, the others on request (#205). -->
+        <StackPanel x:Name="Anfordern" Spacing="12" IsVisible="{Binding IsAnfordern}">
+          <TextBlock Classes="line secondary" Text="{x:Static vm:Tuisinhalte.AnfordernEinleitung}" />
+          <TextBlock Classes="overline" Margin="0,8,0,0" Text="NATIONAL RESPONSE CENTER" />
+          <Border x:Name="NrcCard" Classes="card" BorderBrush="{DynamicResource SignalBrush}" BorderThickness="4,0,0,0"
+                  DataContext="{x:Static vm:Tuisinhalte.NationalResponseCenter}" x:DataType="vm:Notrufzentrale">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="display heading" Text="{Binding Name}" />
+              <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Ort}" />
+              <SelectableTextBlock x:Name="NrcNummer" Classes="mono" FontSize="{DynamicResource FontSizeHeading}"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
+                                   Text="{Binding Nummer}" />
+              <!-- Under the number, full width: at a large text size the number needs the whole card. -->
+              <Button x:Name="NrcAnrufen" Classes="signal" HorizontalAlignment="Stretch" Margin="0,8,0,0" Content="ANRUFEN"
+                      Command="{Binding $parent[UserControl].((vm:TuisViewModel)DataContext).CallCommand}"
+                      CommandParameter="{Binding}"
+                      AutomationProperties.Name="{Binding AnrufenName}" />
+            </StackPanel>
+          </Border>
+
+          <!-- What ANRUFEN could not do, said in words and with a sign, not by colour alone. -->
+          <Border x:Name="AnrufStatusBanner" BorderBrush="{DynamicResource SignalBrush}" BorderThickness="1"
+                  CornerRadius="{StaticResource RadiusSm}" Padding="12" IsVisible="{Binding HasStatus}">
+            <Grid ColumnDefinitions="Auto,*">
+              <PathIcon Grid.Column="0" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top"
+                        Foreground="{DynamicResource SignalBrush}"
+                        Data="M12,2.5 L22.5,21 H1.5 Z M11,9 V15 H13 V9 Z M11,16.5 V18.5 H13 V16.5 Z" />
+              <TextBlock x:Name="AnrufStatus" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Status}" />
+            </Grid>
+          </Border>
+
+          <Grid x:Name="WeitereHinweis" ColumnDefinitions="Auto,*">
+            <PathIcon Grid.Column="0" Width="20" Height="20" Margin="0,2,10,0" VerticalAlignment="Top"
+                      Foreground="{DynamicResource IncomingBrush}"
+                      Data="F0 M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 Z M12,4 A8,8 0 1 1 12,20 A8,8 0 1 1 12,4 Z M11,10 H13 V17 H11 Z M11,6.5 H13 V8.5 H11 Z" />
+            <TextBlock Grid.Column="1" Classes="line secondary" Text="{x:Static vm:Tuisinhalte.WeitereHinweis}" />
+          </Grid>
+
+          <Button x:Name="WeitereToggle" HorizontalAlignment="Stretch" Command="{Binding ToggleWeitereCommand}">
+            <TextBlock TextWrapping="Wrap" TextAlignment="Center" Text="{Binding WeitereLabel}" />
+          </Button>
+
+          <ItemsControl x:Name="WeitereList" ItemsSource="{x:Static vm:Tuisinhalte.WeitereLeitstellen}"
+                        IsVisible="{Binding WeitereSichtbar}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:Notrufzentrale">
+                <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,10">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                      <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Name}" />
+                      <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Ort}" />
+                      <SelectableTextBlock Classes="mono" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
+                                           Text="{Binding Nummer}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" VerticalAlignment="Center" Content="ANRUFEN"
+                            Command="{Binding $parent[ItemsControl].((vm:TuisViewModel)DataContext).CallCommand}"
+                            CommandParameter="{Binding}"
+                            AutomationProperties.Name="{Binding AnrufenName}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- A note, not a warning: it keeps its border and title, so it reads without the colour. -->
+          <Border x:Name="UeberLeitstelle" Classes="card" BorderBrush="{DynamicResource AmberBrush}" BorderThickness="4,0,0,0">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="display heading" Text="{x:Static vm:Tuisinhalte.UeberLeitstelleTitel}" />
+              <TextBlock Classes="line" Text="{x:Static vm:Tuisinhalte.UeberLeitstelle}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- BEREITHALTEN: kept on this device only, written on every change (#205). -->
+        <StackPanel x:Name="Bereithalten" Spacing="12" IsVisible="{Binding IsBereithalten}">
+          <TextBlock Classes="line secondary" Text="{x:Static vm:Tuisinhalte.BereithaltenEinleitung}" />
+          <TextBlock Classes="overline" Margin="0,8,0,0" Text="ANGABEN FÜR DIE ANFORDERUNG" />
+          <ItemsControl x:Name="AngabenList" ItemsSource="{Binding Angaben}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AngabeFeld">
+                <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,10">
+                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                    <TextBlock Grid.Column="1" Classes="overline label" Margin="0,0,0,6" TextWrapping="Wrap" Text="{Binding Ueberschrift}" />
+                    <CheckBox Grid.Row="1" Classes="haken" Margin="0,0,8,0" IsChecked="{Binding Durchgegeben}"
+                              AutomationProperties.Name="{Binding HakenName}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Classes.ziffern="{Binding IsZiffern}"
+                             Text="{Binding Text}" MaxLength="{x:Static vm:AngabeFeld.MaxLength}" TextWrapping="Wrap"
+                             AutomationProperties.Name="{Binding Label}"
+                             TextInputOptions.ShowSuggestions="False" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- The primary action at the bottom, in thumb reach. It asks before it clears anything. -->
+          <Button x:Name="ZuruecksetzenButton" HorizontalAlignment="Stretch" Content="ZURÜCKSETZEN"
+                  Command="{Binding ZuruecksetzenCommand}" IsVisible="{Binding IsNichtFragend}" />
+          <Border x:Name="LoeschenFrage" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1"
+                  CornerRadius="{StaticResource RadiusMd}" Padding="12" IsVisible="{Binding FragtLoeschen}">
+            <StackPanel Spacing="8">
+              <TextBlock TextWrapping="Wrap" Text="{x:Static vm:Tuisinhalte.LoeschenFrage}" />
+              <Grid ColumnDefinitions="*,12,*">
+                <Button x:Name="WirklichLoeschenButton" Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch"
+                        Command="{Binding WirklichLoeschenCommand}">
+                  <TextBlock TextWrapping="Wrap" TextAlignment="Center" Text="WIRKLICH LÖSCHEN" />
+                </Button>
+                <Button x:Name="BehaltenButton" Grid.Column="2" HorizontalAlignment="Stretch" Content="BEHALTEN"
+                        Command="{Binding BehaltenCommand}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <StackPanel x:Name="SourceList" Spacing="4">
+          <TextBlock Classes="overline" Text="QUELLE" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:Tuisinhalte.Quelle}" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:Tuisinhalte.SourceNote}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

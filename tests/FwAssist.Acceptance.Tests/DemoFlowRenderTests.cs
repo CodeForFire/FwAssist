@@ -30,6 +30,7 @@ using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
 using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Strahlenschutz;
+using FwAssist.Helpers.Tuis;
 using FwAssist.Helpers.Zmz;
 using FwAssist.Ui.Controls;
 
@@ -1413,6 +1414,196 @@ public class DemoFlowRenderTests
             Assert.All(Zmzinhalte.Sources, source => Assert.Contains(source, texts));
             Assert.Contains(Zmzinhalte.FeldjaegerNummer, texts);
             phone.Capture(shot);
+        }
+    }
+
+    private static TuisViewModel OpenTuis(PhoneRender phone)
+    {
+        phone.Shell.Open(TuisModule.HelperId);
+        PhoneRender.Settle();
+        return phone.Window.GetVisualDescendants().OfType<Control>()
+            .Select(c => c.DataContext).OfType<TuisViewModel>().First();
+    }
+
+    private static void Click(PhoneRender phone, string name)
+    {
+        var button = (Button)Named(phone, name);
+        Assert.True(button.IsEffectivelyVisible, $"{name} is hidden.");
+        button.Command?.Execute(button.CommandParameter);
+        PhoneRender.Settle();
+    }
+
+    // The three tabs a crew sees, with the README's screenshots: the Stufen, the National Response
+    // Center with the others folded away, and the form partly filled in (#205).
+    [AvaloniaFact]
+    public void The_tuis_shows_the_stufen_the_national_response_center_and_the_form()
+    {
+        var phone = new PhoneRender();
+        OpenTuis(phone);
+
+        var stufen = VisibleTexts(phone.Window);
+        Assert.All(Tuisinhalte.Stufen, s => Assert.Contains(s.Titel, stufen));
+        Assert.DoesNotContain(Tuisinhalte.NationalResponseCenter.Nummer, stufen);
+        phone.Capture("37-tuis-stufen.png");
+
+        ((RadioButton)Named(phone, "AnfordernTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        var anfordern = VisibleTexts(phone.Window);
+        Assert.Contains(Tuisinhalte.NationalResponseCenter.Nummer, anfordern);
+        Assert.Contains(Tuisinhalte.WeitereHinweis, anfordern);
+        Assert.Contains(Tuisinhalte.WeitereZeigen, anfordern);
+        Assert.Contains(Tuisinhalte.UeberLeitstelle, anfordern);
+        Assert.All(Tuisinhalte.WeitereLeitstellen, z => Assert.DoesNotContain(z.Nummer, anfordern));
+        phone.Capture("38-tuis-anfordern.png");
+
+        ((RadioButton)Named(phone, "BereithaltenTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        var boxes = phone.Window.GetVisualDescendants().OfType<TextBox>().Where(t => t.IsEffectivelyVisible).ToList();
+        Assert.Equal(Tuisinhalte.Angaben.Count, boxes.Count);
+        boxes[0].Text = "1203";
+        boxes[1].Text = "33";
+        boxes[2].Text = "Benzin";
+        boxes[3].Text = "Tankfahrzeug, 3 Kammern, eine undicht";
+        var haken = phone.Window.GetVisualDescendants().OfType<CheckBox>().Where(c => c.IsEffectivelyVisible).ToList();
+        Assert.Equal(Tuisinhalte.Angaben.Count, haken.Count);
+        haken[0].IsChecked = true;
+        haken[1].IsChecked = true;
+        haken[2].IsChecked = true;
+        PhoneRender.Settle();
+        Assert.True(Named(phone, "ZuruecksetzenButton").IsEffectivelyVisible);
+        Assert.False(Named(phone, "LoeschenFrage").IsEffectivelyVisible);
+        phone.Capture("39-tuis-bereithalten.png");
+    }
+
+    // The other Leitstellen fold out behind a visible button and back again, each with its own
+    // ANRUFEN, glove-sized and named for a screen reader (#205).
+    [AvaloniaFact]
+    public void The_tuis_folds_the_other_leitstellen_out_and_every_anrufen_dials_its_number()
+    {
+        var phone = new PhoneRender();
+        OpenTuis(phone).IsAnfordern = true;
+        PhoneRender.Settle();
+
+        Assert.False(Named(phone, "WeitereList").IsEffectivelyVisible);
+        Click(phone, "NrcAnrufen");
+        Assert.Equal("tel:+496216043333", phone.Dialer.Dialled[^1].OriginalString);
+
+        Click(phone, "WeitereToggle");
+        Assert.True(Named(phone, "WeitereList").IsEffectivelyVisible);
+        Assert.Contains(Tuisinhalte.WeitereAusblenden, VisibleTexts(phone.Window));
+
+        var buttons = Named(phone, "WeitereList").GetVisualDescendants().OfType<Button>().ToList();
+        Assert.Equal(Tuisinhalte.WeitereLeitstellen.Count, buttons.Count);
+        foreach (var (button, zentrale) in buttons.Zip(Tuisinhalte.WeitereLeitstellen))
+        {
+            Assert.True(button.Bounds.Height >= 48 - 0.5, $"{zentrale.Name}: ANRUFEN is {button.Bounds.Height} high.");
+            Assert.Equal(zentrale.AnrufenName, AutomationProperties.GetName(button));
+            button.Command?.Execute(button.CommandParameter);
+            Assert.Equal(
+                "tel:" + zentrale.Nummer.Replace(" ", string.Empty, StringComparison.Ordinal),
+                phone.Dialer.Dialled[^1].OriginalString);
+        }
+
+        phone.Capture("tuis-anfordern-alle.png");
+
+        Click(phone, "WeitereToggle");
+        Assert.False(Named(phone, "WeitereList").IsEffectivelyVisible);
+        Assert.False(Named(phone, "AnrufStatus").IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    public void Without_a_dialer_the_tuis_says_to_dial_by_hand_under_the_national_response_center()
+    {
+        var phone = new PhoneRender();
+        phone.Dialer.Result = false;
+        OpenTuis(phone).IsAnfordern = true;
+        PhoneRender.Settle();
+
+        Click(phone, "NrcAnrufen");
+
+        var status = (TextBlock)Named(phone, "AnrufStatus");
+        Assert.True(status.IsEffectivelyVisible);
+        Assert.Equal(Tuisinhalte.KeinTelefon, status.Text);
+        Assert.Contains(Tuisinhalte.KeinTelefon, phone.ScreenReader.Said);
+    }
+
+    // ZURÜCKSETZEN asks first; BEHALTEN keeps the form, WIRKLICH LÖSCHEN empties it (#205).
+    [AvaloniaFact]
+    public void Zuruecksetzen_asks_before_the_tuis_form_is_cleared()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenTuis(phone);
+        vm.IsBereithalten = true;
+        PhoneRender.Settle();
+        var box = phone.Window.GetVisualDescendants().OfType<TextBox>().First(t => t.IsEffectivelyVisible);
+        box.Text = "1203";
+        PhoneRender.Settle();
+        Assert.Equal("1203", vm.Angaben[0].Text);
+
+        Click(phone, "ZuruecksetzenButton");
+        Assert.True(Named(phone, "LoeschenFrage").IsEffectivelyVisible);
+        Assert.False(Named(phone, "ZuruecksetzenButton").IsEffectivelyVisible);
+        Assert.Contains(Tuisinhalte.LoeschenFrage, VisibleTexts(phone.Window));
+        phone.Capture("tuis-loeschen-frage.png");
+
+        Click(phone, "BehaltenButton");
+        Assert.Equal("1203", box.Text);
+        Assert.False(Named(phone, "LoeschenFrage").IsEffectivelyVisible);
+
+        Click(phone, "ZuruecksetzenButton");
+        Click(phone, "WirklichLoeschenButton");
+        Assert.True(string.IsNullOrEmpty(box.Text));
+        Assert.True(Named(phone, "ZuruecksetzenButton").IsEffectivelyVisible);
+        Assert.Contains(Tuisinhalte.Geloescht, phone.ScreenReader.Said);
+    }
+
+    // At 200 % on a 320 dp phone, every number and every ANRUFEN stays whole (#198's lesson).
+    [AvaloniaFact]
+    public void The_tuis_numbers_wrap_rather_than_clip_at_the_largest_text_on_a_320_dp_phone()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.Selected = TextSize.Gross;
+        phone.Shell.TextSize.SystemScale = 2.0;
+        phone.Window.Width = 320;
+        var vm = OpenTuis(phone);
+        vm.IsAnfordern = true;
+        vm.WeitereSichtbar = true;
+        PhoneRender.Settle();
+
+        // Width, not WidthIncludingTrailingWhitespace: a wrapped line ends in the space it broke at,
+        // which takes room but draws nothing.
+        var page = Named(phone, "Anfordern");
+        Assert.All(
+            page.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible),
+            t => Assert.True(
+                t.TextLayout.Width <= t.Bounds.Width + 0.5,
+                $"{t.Text} needs {t.TextLayout.Width} but has {t.Bounds.Width}."));
+        Assert.All(
+            page.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible),
+            b =>
+            {
+                var at = b.TranslatePoint(default, page) ?? throw new InvalidOperationException("A button is not on the page.");
+                Assert.True(at.X >= -0.5 && at.X + b.Bounds.Width <= page.Bounds.Width + 0.5, $"{AutomationProperties.GetName(b)} runs off the page.");
+            });
+        phone.Capture("tuis-320-200.png");
+    }
+
+    [AvaloniaFact]
+    public void Every_tuis_page_names_its_source()
+    {
+        var phone = new PhoneRender();
+        OpenTuis(phone);
+
+        foreach (var tab in new[] { "StufenTab", "AnfordernTab", "BereithaltenTab" })
+        {
+            ((RadioButton)Named(phone, tab)).IsChecked = true;
+            PhoneRender.Settle();
+
+            var texts = VisibleTexts(phone.Window);
+            Assert.Contains(Tuisinhalte.Quelle, texts);
+            Assert.Contains(Tuisinhalte.SourceNote, texts);
         }
     }
 

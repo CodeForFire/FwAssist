@@ -12,6 +12,7 @@ using FwAssist.Helpers.Kennzeichnungen;
 using FwAssist.Helpers.RthLandeplatz;
 using FwAssist.Helpers.Schaummittel;
 using FwAssist.Helpers.Strahlenschutz;
+using FwAssist.Helpers.Tuis;
 using FwAssist.Helpers.Zmz;
 using FwAssist.Ui.Controls;
 
@@ -31,6 +32,7 @@ public class TabStripTests
         { RthLandeplatzModule.HelperId, 2 },
         { DokumenteModule.HelperId, 2 },
         { ZmzModule.HelperId, 5 },
+        { TuisModule.HelperId, 3 },
     };
 
     [AvaloniaTheory]

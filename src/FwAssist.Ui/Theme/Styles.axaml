@@ -466,6 +466,18 @@
     <Setter Property="Fill" Value="{DynamicResource AppBgBrush}" />
   </Style>
 
+  <!-- =========================================================
+       CHECKBOX, ticked — the same ActiveColor green, not Fluent's accent blue. The tick itself
+       carries the meaning; the colour only echoes it. CheckBoxThemeTests holds the part names.
+       ========================================================= -->
+  <Style Selector="CheckBox:checked /template/ Border#NormalRectangle">
+    <Setter Property="Background" Value="{DynamicResource ActiveBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ActiveBrush}" />
+  </Style>
+  <Style Selector="CheckBox:checked /template/ Path#CheckGlyph">
+    <Setter Property="Fill" Value="{DynamicResource AppBgBrush}" />
+  </Style>
+
   <Style Selector="ScrollBar">
     <Setter Property="Background" Value="Transparent" />
   </Style>
