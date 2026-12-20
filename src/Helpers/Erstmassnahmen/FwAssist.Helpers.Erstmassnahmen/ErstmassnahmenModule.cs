@@ -6,7 +6,7 @@ namespace FwAssist.Helpers.Erstmassnahmen;
 
 public sealed class ErstmassnahmenModule : IHelperModule
 {
-    public const string HelperId = "erstmassnahmen";
+    public const string HelperId = "ggerstmassnahmen";
 
     public string Id => HelperId;
 

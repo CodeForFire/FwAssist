@@ -6,7 +6,7 @@ namespace FwAssist.Helpers.Erstmassnahmen.Tests;
 
 public class ErstmassnahmenViewModelTests
 {
-    private const string SeiteKey = "erstmassnahmen.seite";
+    private const string SeiteKey = "ggerstmassnahmen.seite";
 
     private readonly InMemoryHelperSettings _settings = new();
 
@@ -90,7 +90,7 @@ public class ErstmassnahmenViewModelTests
     {
         var module = new ErstmassnahmenModule();
 
-        Assert.Equal("erstmassnahmen", module.Id);
+        Assert.Equal("ggerstmassnahmen", module.Id);
         Assert.Equal("Gefahrgut - Erstmaßnahmen", module.Title);
         Assert.Same(HelperCategory.Gefahrgut, module.Category);
     }

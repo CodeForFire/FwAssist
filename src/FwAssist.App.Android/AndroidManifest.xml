@@ -231,10 +231,10 @@
             </intent-filter>
         </activity-alias>
 
-        <activity-alias android:name="de.codeforfire.fwassist.launcher.erstmassnahmen"
+        <activity-alias android:name="de.codeforfire.fwassist.launcher.ggerstmassnahmen"
                         android:targetActivity="de.codeforfire.fwassist.MainActivity"
                         android:label="Gefahrgut - Erstmaßnahmen"
-                        android:icon="@drawable/ic_helper_erstmassnahmen"
+                        android:icon="@drawable/ic_helper_ggerstmassnahmen"
                         android:exported="true"
                         android:enabled="true">
             <intent-filter>
