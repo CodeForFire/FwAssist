@@ -1991,9 +1991,37 @@ public class DemoFlowRenderTests
         phone.Capture("hydrantenkarte-banner-kartenpakete.png");
 
         Tap(phone, action);
+        PhoneRender.Settle();
 
+        // The button lands on what it names, not at SCHRIFTGRÖSSE at the top of the page (#215).
         Assert.IsType<SettingsViewModel>(phone.Shell.Current);
+        var scroller = (ScrollViewer)Named(phone, "Scroller");
+        Assert.True(scroller.Offset.Y > 0, "Einstellungen opened at the top.");
+        Assert.True(OnScreen(scroller, Named(phone, "LoadCatalog")), "LISTE LADEN is not on the screen.");
+        phone.Capture("einstellungen-kartenpakete-einsprung.png");
+
+        // System Back returns to the map, the Einsatzstelle still set.
+        Assert.True(phone.Shell.HandleSystemBack());
+        PhoneRender.Settle();
+        Assert.Same(vm, phone.Shell.Current);
+        Assert.True(vm.HasEinsatzstelle);
     }
+
+    [AvaloniaFact]
+    public void Einstellungen_from_the_overview_still_open_at_the_top()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Home.OpenSettingsCommand.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.Equal(0, ((ScrollViewer)Named(phone, "Scroller")).Offset.Y, precision: 0);
+    }
+
+    // Whether the whole of a control lies within what the scroller shows.
+    private static bool OnScreen(ScrollViewer scroller, Control control) =>
+        control.TranslatePoint(default, scroller) is { } top
+        && top.Y >= 0
+        && top.Y + control.Bounds.Height <= scroller.Viewport.Height + 0.5;
 
     // Refused for good, the page said "in den Android-Einstellungen erteilen" and had no way there (#129).
     [AvaloniaFact]

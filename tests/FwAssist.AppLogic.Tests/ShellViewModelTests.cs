@@ -10,9 +10,9 @@ public class ShellViewModelTests
     private readonly TestModule _stoppuhr = new("stoppuhr", "Stoppuhr");
     private readonly TestModule _other = new("other", "Anderes");
 
-    private ShellViewModel Shell() => new(
+    private ShellViewModel Shell(IScreenReader? screenReader = null) => new(
         [_stoppuhr, _other],
-        new HelperServices(new FakeTimeProvider(), new ManualTicker()),
+        new HelperServices(new FakeTimeProvider(), new ManualTicker(), ScreenReader: screenReader),
         new FakeLauncherIcons(),
         new FakeExternalLinks(),
         "1.2.3");
@@ -274,20 +274,59 @@ public class ShellViewModelTests
         Assert.Equal(2, page.Entered);
     }
 
-    // A helper that needs a Kartenpaket leads to Einstellungen, where they are loaded (#129).
+    // A helper that needs a Kartenpaket leads to Einstellungen, where they are loaded (#129), at
+    // the KARTENPAKETE, and system Back takes the user back to it with the pack (#215).
     [Fact]
-    public void A_helper_is_handed_the_way_to_einstellungen_and_back_then_goes_to_the_overview()
+    public void A_helper_leads_to_the_kartenpakete_and_system_back_returns_to_it()
+    {
+        var reader = new FakeScreenReader();
+        var shell = Shell(reader);
+        shell.Open("stoppuhr");
+        var page = shell.Current;
+        Assert.NotNull(_stoppuhr.Services?.OpenMapPacks);
+
+        _stoppuhr.Services.OpenMapPacks();
+
+        var settings = Assert.IsType<SettingsViewModel>(shell.Current);
+        Assert.True(settings.StartsAtMapPacks);
+        Assert.Equal(SettingsViewModel.PageTitle, shell.Title);
+        Assert.Equal(1, Assert.IsType<TestModule.Page>(page).Left);
+        Assert.Equal([ShellViewModel.MapPacksAnnouncement], reader.Said);
+
+        Assert.True(shell.HandleSystemBack());
+        Assert.Same(page, shell.Current);
+        Assert.Equal("Stoppuhr", shell.Title);
+
+        // Back from the helper then goes on as before: to the overview, it was opened there.
+        Assert.True(shell.HandleSystemBack());
+        Assert.True(shell.IsHome);
+    }
+
+    [Fact]
+    public void A_helper_opened_by_its_icon_still_leaves_the_app_after_the_way_through_the_kartenpakete()
     {
         var shell = Shell();
         shell.OpenFromLauncher("stoppuhr");
         var page = shell.Current;
-        Assert.NotNull(_stoppuhr.Services?.OpenSettings);
 
-        _stoppuhr.Services.OpenSettings();
+        Assert.IsType<Action>(_stoppuhr.Services?.OpenMapPacks)();
 
-        Assert.IsType<SettingsViewModel>(shell.Current);
-        Assert.Equal(SettingsViewModel.PageTitle, shell.Title);
-        Assert.Equal(1, Assert.IsType<TestModule.Page>(page).Left);
+        Assert.True(shell.HandleSystemBack());
+        Assert.Same(page, shell.Current);
+        Assert.False(shell.HandleSystemBack());
+    }
+
+    [Fact]
+    public void The_arrow_goes_from_the_kartenpakete_to_the_overview_and_forgets_the_helper()
+    {
+        var shell = Shell();
+        shell.Open("stoppuhr");
+        Assert.IsType<Action>(_stoppuhr.Services?.OpenMapPacks)();
+
+        shell.GoHome();
+        shell.Home.OpenSettingsCommand.Execute(null);
+
+        Assert.False(Assert.IsType<SettingsViewModel>(shell.Current).StartsAtMapPacks);
         Assert.True(shell.HandleSystemBack());
         Assert.True(shell.IsHome);
     }
@@ -305,7 +344,7 @@ public class ShellViewModelTests
         Assert.Equal(1, _stoppuhr.Created);
         Assert.Equal(0, _other.Created);
         Assert.True(shell.IsHome);
-        Assert.NotNull(_stoppuhr.Services?.OpenSettings);
+        Assert.NotNull(_stoppuhr.Services?.OpenMapPacks);
 
         shell.Open("stoppuhr");
 

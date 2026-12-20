@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.ViewModels;
 
@@ -36,7 +37,21 @@ public partial class SettingsView : UserControl
                 EndDrag();
             }
         };
+
+        // Each visit makes a new view, so where it starts is decided once, when it is shown (#215).
+        Loaded += (_, _) =>
+        {
+            if (DataContext is SettingsViewModel { StartsAtMapPacks: true })
+            {
+                Dispatcher.UIThread.Post(ShowMapPacks, DispatcherPriority.Loaded);
+            }
+        };
     }
+
+    // The KARTENPAKETE heading as high as the page goes: a screen's height from it is asked for, so
+    // the section's top comes to the top, or the page ends under it when it is the last one.
+    private void ShowMapPacks() =>
+        MapPacks.BringIntoView(new Rect(0, 0, MapPacks.Bounds.Width, Scroller.Viewport.Height));
 
     private void OnOrderPressed(object? sender, PointerPressedEventArgs e)
     {

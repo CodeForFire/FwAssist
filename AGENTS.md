@@ -175,6 +175,8 @@ first and checked on a tablet second (`make emulator-tablet`).
 - **Back.** The arrow in the title bar goes to the overview. The system Back
   gesture returns to the overview from a helper opened there, and leaves the
   app from a helper opened by its own icon (`ShellViewModel.HandleSystemBack`).
+  From Einstellungen opened by a helper at the KARTENPAKETE (`HelperServices.OpenMapPacks`), it
+  returns to that helper (#215).
   The app's own icon always lands on the overview.
 - **Process death.** Android kills a background app without warning. State the
   user would miss is persisted, never only held in a view model.
