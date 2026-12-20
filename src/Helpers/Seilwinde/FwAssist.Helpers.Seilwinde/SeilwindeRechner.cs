@@ -54,6 +54,24 @@ public static class SeilwindeRechner
     public static decimal Aufrichten(decimal gewichtskraft) =>
         RoundUp(gewichtskraft * Seilwindevorgaben.AufrichtenAnteil);
 
+    /// <summary>The Tragfähigkeit a force asks for: kN ÷ 9,81 kN/t, rounded up to 0,1 t.</summary>
+    public static decimal Tragfaehigkeit(decimal kilonewton) =>
+        RoundUp(kilonewton / Seilwindevorgaben.TragfaehigkeitKilonewtonJeTonne);
+
+    /// <summary>
+    /// The smallest Rundschlinge that carries <paramref name="tonnen"/> put on as <paramref name="art"/>,
+    /// or <see langword="null"/> when not even the largest does.
+    /// </summary>
+    public static Rundschlinge? KleinsteRundschlinge(decimal tonnen, Anschlagart art)
+    {
+        ArgumentNullException.ThrowIfNull(art);
+        return Seilwindevorgaben.Rundschlingen.FirstOrDefault(r => r.Tonnen * art.Lastfaktor >= tonnen);
+    }
+
+    /// <summary>The smallest Rundschlinge for each <see cref="Seilwindevorgaben.Anschlagarten"/>.</summary>
+    public static IReadOnlyList<Rundschlingenwahl> Rundschlingen(decimal tonnen) =>
+        Seilwindevorgaben.Anschlagarten.Select(a => new Rundschlingenwahl(a, KleinsteRundschlinge(tonnen, a))).ToList();
+
     /// <summary>
     /// Works a whole case through. The fewest strands whose <see cref="Leistung"/> reaches the
     /// Zugkraft decide the <see cref="Umlenkung"/>; past one lose Rolle, that is a hint, not a setup.
@@ -156,3 +174,8 @@ public sealed record Seilwindeergebnis(
         _ => null,
     };
 }
+
+/// <summary>
+/// One Anschlagart and the smallest Rundschlinge for it, <see langword="null"/> when none is enough.
+/// </summary>
+public sealed record Rundschlingenwahl(Anschlagart Art, Rundschlinge? Schlinge);

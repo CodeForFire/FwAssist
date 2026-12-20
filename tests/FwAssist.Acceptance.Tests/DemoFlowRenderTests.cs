@@ -1712,6 +1712,36 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
+    public void The_seilwinde_names_a_rundschlinge_for_each_anschlagmittel_and_lists_the_festpunkte()
+    {
+        var phone = new PhoneRender();
+        var page = FilledSeilwinde(phone);
+
+        var schlingen = VisibleTexts(Named(phone, "RundschlingenPanel"));
+        Assert.Contains("16,6 kN = 1,7 t", schlingen);
+        Assert.Equal(2, schlingen.Count(t => t == "9,3 kN = 1,0 t"));
+        Assert.Contains("GRÜN", schlingen);
+        Assert.Contains("GELB", schlingen);
+        Assert.Contains(SeilwindeViewModel.Kanten, schlingen);
+        Assert.Contains(SeilwindeViewModel.UFoermigHinweis, schlingen);
+
+        ScrollSeilwindeTo(phone, "RundschlingenPanel");
+        phone.Capture("seilwinde-rundschlinge.png");
+
+        page.IsUmlenkungen = true;
+        PhoneRender.Settle();
+        var festpunkte = VisibleTexts(Named(phone, "Festpunkte"));
+        Assert.All(SeilwindeViewModel.Festpunkte, f => Assert.Contains(f.Label, festpunkte));
+        Assert.Contains(SeilwindeViewModel.UmlenkrolleText, VisibleTexts(Named(phone, "Umlenkungen")));
+
+        var umlenkungen = (ScrollViewer)Named(phone, "Umlenkungen");
+        var top = Named(phone, "Festpunkte").TranslatePoint(default, umlenkungen)?.Y ?? 0;
+        umlenkungen.Offset = new Vector(0, umlenkungen.Offset.Y + top - 60);
+        PhoneRender.Settle();
+        phone.Capture("seilwinde-festpunkte.png");
+    }
+
+    [AvaloniaFact]
     public void The_seilwinde_result_bar_keeps_the_zugkraft_in_sight_and_leads_to_the_result()
     {
         var phone = new PhoneRender();

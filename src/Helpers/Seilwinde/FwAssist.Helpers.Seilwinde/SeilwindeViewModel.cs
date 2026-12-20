@@ -67,6 +67,22 @@ public sealed partial class SeilwindeViewModel : ObservableObject
 
     public static string Sicherheitsabstand => Seilwindevorgaben.Sicherheitsabstand;
 
+    /// <summary>The Festpunkte on UMLENKUNGEN and what each holds.</summary>
+    public static IReadOnlyList<ErgebnisZeile> Festpunkte { get; } = Seilwindevorgaben.Festpunkte
+        .Select(f => new ErgebnisZeile(f.Label, f.Untertitel, $"{SeilwindeRechenweg.Wie(f.Kilonewton)} kN"))
+        .ToList();
+
+    public static string FestpunkteHinweis => Seilwindevorgaben.FestpunkteHinweis;
+
+    /// <summary>The Umlenkrolle's card on UMLENKUNGEN.</summary>
+    public static string UmlenkrolleText => "Ändert die Richtung, nicht die Kraft. " + Seilwindevorgaben.Umlenkrolle;
+
+    /// <summary>Under the Rundschlingen on ZUGKRAFT.</summary>
+    public static string Kanten => Seilwindevorgaben.Kanten;
+
+    /// <summary>Under the Rundschlingen on ZUGKRAFT: U-förmig × 2 only with parallel strands.</summary>
+    public static string UFoermigHinweis => Seilwindevorgaben.UFoermigHinweis;
+
     public NumberField Gewicht { get; }
 
     public NumberField Neigung { get; }
@@ -178,7 +194,14 @@ public sealed partial class SeilwindeViewModel : ObservableObject
     [ObservableProperty]
     private IReadOnlyList<ErgebnisZeile> _results = [];
 
-    /// <summary>The hints that apply to this case only: Heben, Windenfahrzeug.</summary>
+    /// <summary>The smallest Rundschlinge for each Anschlagmittel of the result, by Anschlagart.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRundschlingen))]
+    private IReadOnlyList<RundschlingenZeile> _rundschlingen = [];
+
+    public bool HasRundschlingen => Rundschlingen.Count > 0;
+
+    /// <summary>The hints that apply to this case only: Heben, Fahrzeug als Festpunkt.</summary>
     [ObservableProperty]
     private IReadOnlyList<string> _hinweise = [];
 
@@ -341,6 +364,7 @@ public sealed partial class SeilwindeViewModel : ObservableObject
                 new("Anschlagmittel an der Last", string.Empty, Zugkraft),
                 Aufrichten(SeilwindeRechner.Aufrichten(gewichtskraft)),
             ];
+            Rundschlingen = [Schlinge("An der Last", string.Empty, zugkraft)];
             Hinweise = neigung > Seilwindevorgaben.HebenAbGrad ? [Seilwindevorgaben.HebenHinweis] : [];
             return;
         }
@@ -368,6 +392,7 @@ public sealed partial class SeilwindeViewModel : ObservableObject
             : string.Empty;
 
         List<ErgebnisZeile> zeilen = [];
+        List<RundschlingenZeile> schlingen = [Schlinge("An der Last", string.Empty, e.Zugkraft)];
         List<string> hinweise = [];
         if (e.Seilkraft is { } s)
         {
@@ -378,13 +403,16 @@ public sealed partial class SeilwindeViewModel : ObservableObject
             if (e.Umlenkung == Seilwinde.Umlenkung.LoseRolle)
             {
                 zeilen.Add(new("Anschlagmittel am Festpunkt", "Seilende", seil));
+                schlingen.Add(Schlinge("Am Festpunkt", "Seilende", s));
             }
             else if (e.Festpunkt is { } feste)
             {
                 zeilen.Add(new("Anschlagmittel an der festen Rolle", string.Empty, SeilwindeRechenweg.Kraft(feste)));
+                schlingen.Add(Schlinge("An der festen Rolle", string.Empty, feste));
             }
 
             zeilen.Add(new("Anschlagmittel am Gerät", string.Empty, seil));
+            schlingen.Add(Schlinge("Am Gerät", string.Empty, s));
             StrangKraft = seil;
             LastKraft = last;
             FesteRolleKraft = e.Festpunkt is { } f ? SeilwindeRechenweg.Kraft(f) : string.Empty;
@@ -400,9 +428,9 @@ public sealed partial class SeilwindeViewModel : ObservableObject
                 Seilwinde.Umlenkung.ZweiRollen => $"Liegen Gerät und feste Rolle am selben Festpunkt, trägt er {SeilwindeRechenweg.Kraft(3m * s)}.",
                 _ => string.Empty,
             };
-            if (s > Seilwindevorgaben.WindenfahrzeugHaeltKilonewton)
+            if (s > Seilwindevorgaben.FahrzeugHaeltSeitlichKilonewton)
             {
-                hinweise.Add(Seilwindevorgaben.WindenfahrzeugHinweis);
+                hinweise.Add(Seilwindevorgaben.FahrzeugHinweis);
             }
         }
         else
@@ -418,6 +446,7 @@ public sealed partial class SeilwindeViewModel : ObservableObject
         }
 
         Results = zeilen;
+        Rundschlingen = schlingen;
         Hinweise = hinweise;
         Umlenkung = e.Umlenkung;
     }
@@ -425,11 +454,22 @@ public sealed partial class SeilwindeViewModel : ObservableObject
     private static ErgebnisZeile Aufrichten(decimal kraft) =>
         new("Aufrichten aus der Seitenlage", "halbe Gewichtskraft, Faustwert", SeilwindeRechenweg.Kraft(kraft));
 
+    private static RundschlingenZeile Schlinge(string label, string untertitel, decimal kilonewton)
+    {
+        var tonnen = SeilwindeRechner.Tragfaehigkeit(kilonewton);
+        var felder = SeilwindeRechner.Rundschlingen(tonnen).Select(w => w.Schlinge is { } s
+                ? new RundschlingenFeld(w.Art.Name, s.Farbe, s.Name.ToUpperInvariant(), $"{w.Art.Name} {s.Name}")
+                : new RundschlingenFeld(w.Art.Name, null, "KEINE", $"{w.Art.Name} reicht keine Rundschlinge"))
+            .ToList();
+        return new(label, untertitel, $"{SeilwindeRechenweg.Kraft(kilonewton)} = {SeilwindeRechenweg.Tonnen(tonnen)}", felder);
+    }
+
     private void Clear()
     {
         Zugkraft = Marke = Satz = ZweiRollenText = string.Empty;
         StrangKraft = LastKraft = FesteRolleKraft = GemeinsamText = ZeichnungName = string.Empty;
         Results = [];
+        Rundschlingen = [];
         Hinweise = [];
         Umlenkung = null;
     }
@@ -439,4 +479,26 @@ public sealed partial class SeilwindeViewModel : ObservableObject
 public sealed record ErgebnisZeile(string Label, string Untertitel, string Value)
 {
     public bool HasUntertitel => Untertitel.Length > 0;
+}
+
+/// <summary>
+/// One Anschlagmittel of the result: where, a smaller second line or empty, its force and
+/// Tragfähigkeit ("16,6 kN = 1,7 t"), and the smallest Rundschlinge for each Anschlagart.
+/// </summary>
+public sealed record RundschlingenZeile(string Label, string Untertitel, string Wert, IReadOnlyList<RundschlingenFeld> Felder)
+{
+    public bool HasUntertitel => Untertitel.Length > 0;
+
+    /// <summary>What a screen reader says for the row.</summary>
+    public string Name => $"{Label}{(HasUntertitel ? $", {Untertitel}" : string.Empty)}, {Wert}: "
+        + string.Join(", ", Felder.Select(f => f.Name));
+}
+
+/// <summary>
+/// One Anschlagart's Rundschlinge: the Anschlagart, the colour or <see langword="null"/> when none
+/// is enough, the colour's name in capitals, and what a screen reader says.
+/// </summary>
+public sealed record RundschlingenFeld(string Art, Rundschlingenfarbe? Farbe, string Text, string Name)
+{
+    public bool HasFarbe => Farbe is not null;
 }
