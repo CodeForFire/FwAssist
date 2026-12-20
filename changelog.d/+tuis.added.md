@@ -1,1 +1,0 @@
-A new helper, TUIS, shows the three Stufen of the chemical industry's Transport-Unfall-Informations- und Hilfeleistungssystem, the National Response Center and the other TUIS-Leitstellen with ANRUFEN, and a form for the call that stays on the phone only and survives the app being closed (#205).
