@@ -183,17 +183,90 @@ public class SeilwindeViewModelTests
     }
 
     [Fact]
-    public void Above_50_kN_at_the_device_the_Windenfahrzeug_hint_appears()
+    public void Above_20_kN_at_the_device_the_Fahrzeug_hint_appears()
     {
         var vm = Pkw();
         vm.Nennzugkraft.Text = "100";
         vm.Neigung.Text = "0";
-        vm.Gewicht.Text = "5";
-        Assert.Equal("50,0 kN", Line(vm, "Anschlagmittel am Gerät"));
-        Assert.DoesNotContain(Seilwindevorgaben.WindenfahrzeugHinweis, vm.Hinweise);
+        vm.Gewicht.Text = "2";
+        Assert.Equal("20,0 kN", Line(vm, "Anschlagmittel am Gerät"));
+        Assert.DoesNotContain(Seilwindevorgaben.FahrzeugHinweis, vm.Hinweise);
 
-        vm.Gewicht.Text = "5,1";
-        Assert.Contains(Seilwindevorgaben.WindenfahrzeugHinweis, vm.Hinweise);
+        vm.Gewicht.Text = "2,1";
+        Assert.Contains(Seilwindevorgaben.FahrzeugHinweis, vm.Hinweise);
+    }
+
+    [Fact]
+    public void The_Fahrzeug_hint_names_HRGs_Haltekraefte_not_PWTs_50_kN()
+    {
+        Assert.Contains("Feststellbremse 40 kN", Seilwindevorgaben.FahrzeugHinweis, StringComparison.Ordinal);
+        Assert.Contains("Betriebsbremse 80 kN", Seilwindevorgaben.FahrzeugHinweis, StringComparison.Ordinal);
+        Assert.Contains("Hinterachse nur 20 kN", Seilwindevorgaben.FahrzeugHinweis, StringComparison.Ordinal);
+        Assert.DoesNotContain("50 kN", Seilwindevorgaben.FahrzeugHinweis, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Each_Anschlagmittel_of_the_worked_example_gets_the_smallest_Rundschlinge()
+    {
+        var vm = Pkw();
+
+        Assert.Equal(["An der Last", "Am Festpunkt", "Am Gerät"], vm.Rundschlingen.Select(r => r.Label));
+        var last = vm.Rundschlingen[0];
+        Assert.Equal("16,6 kN = 1,7 t", last.Wert);
+        Assert.Equal(["direkt", "geschnürt", "U-förmig"], last.Felder.Select(f => f.Art));
+        Assert.Equal(["GRÜN", "GELB", "VIOLETT"], last.Felder.Select(f => f.Text));
+        Assert.Equal(
+            [Rundschlingenfarbe.Gruen, Rundschlingenfarbe.Gelb, Rundschlingenfarbe.Violett],
+            last.Felder.Select(f => f.Farbe));
+        Assert.Equal("An der Last, 16,6 kN = 1,7 t: direkt grün, geschnürt gelb, U-förmig violett", last.Name);
+        Assert.Equal(["VIOLETT", "GRÜN", "VIOLETT"], vm.Rundschlingen[2].Felder.Select(f => f.Text));
+    }
+
+    [Fact]
+    public void Every_Rundschlinge_on_screen_is_worked_through_in_the_Rechenweg()
+    {
+        var vm = Pkw();
+        var rechenweg = string.Join("\n", vm.Rechenweg);
+
+        Assert.All(vm.Rundschlingen, r =>
+        {
+            Assert.Contains(r.Wert.Replace(" = ", " ÷ 9,81 kN/t = ", StringComparison.Ordinal), rechenweg, StringComparison.Ordinal);
+            Assert.All(r.Felder, f => Assert.Contains(
+                $"{f.Art} {f.Text}", rechenweg, StringComparison.OrdinalIgnoreCase));
+        });
+    }
+
+    [Fact]
+    public void Without_a_device_only_the_Last_gets_a_Rundschlinge_and_without_a_Gewicht_none()
+    {
+        var vm = Pkw();
+        vm.Nennzugkraft.Text = string.Empty;
+        Assert.Equal("An der Last", Assert.Single(vm.Rundschlingen).Label);
+
+        vm.Gewicht.Text = string.Empty;
+        Assert.False(vm.HasRundschlingen);
+    }
+
+    [Fact]
+    public void A_load_no_Rundschlinge_carries_says_KEINE_without_a_colour()
+    {
+        var vm = Pkw();
+        vm.Nennzugkraft.Text = "500";
+        vm.Gewicht.Text = "15";
+
+        var felder = vm.Rundschlingen[0].Felder;
+        Assert.Equal(["KEINE", "KEINE", "ORANGE"], felder.Select(f => f.Text));
+        Assert.False(felder[0].HasFarbe);
+        Assert.Equal("direkt reicht keine Rundschlinge", felder[0].Name);
+    }
+
+    [Fact]
+    public void UMLENKUNGEN_lists_HRGs_Festpunkte()
+    {
+        Assert.Contains(SeilwindeViewModel.Festpunkte, f => f.Label == "Baum Ø 40 cm" && f.Value == "53 kN");
+        Assert.Contains(SeilwindeViewModel.Festpunkte, f => f.Untertitel == "Feststellbremse" && f.Value == "40 kN");
+        Assert.Contains(SeilwindeViewModel.Festpunkte, f => f.Label == "HLF 14 t, seitlich" && f.Value == "20 kN");
+        Assert.Contains(SeilwindeViewModel.Festpunkte, f => f.Label == "Leitplankenpfosten" && f.Value == "20 kN");
     }
 
     [Fact]

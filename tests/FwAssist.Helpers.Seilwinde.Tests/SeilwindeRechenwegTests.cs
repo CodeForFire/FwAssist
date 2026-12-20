@@ -29,6 +29,10 @@ public class SeilwindeRechenwegTests
                 "Benötigte Zugkraft: 15,0 kN + 1,6 kN = 16,6 kN.",
                 "Direkt: 16 kN, zu wenig. Mit 1 loser Rolle: 16 kN × 2 × 90 % = 28,8 kN, reicht.",
                 "Seilkraft am Gerät: 16,6 kN ÷ (2 × 90 %) = 9,3 kN.",
+                "Rundschlinge für 16,6 kN: 16,6 kN ÷ 9,81 kN/t = 1,7 t. "
+                    + "Direkt grün 2 t × 1 = 2,0 t, geschnürt gelb 3 t × 0,8 = 2,4 t, U-förmig violett 1 t × 2 = 2,0 t.",
+                "Rundschlinge für 9,3 kN: 9,3 kN ÷ 9,81 kN/t = 1,0 t. "
+                    + "Direkt violett 1 t × 1 = 1,0 t, geschnürt grün 2 t × 0,8 = 1,6 t, U-förmig violett 1 t × 2 = 2,0 t.",
                 SeilwindeRechenweg.Umlenkrolle,
                 "Aufrichten aus der Seitenlage: 15,0 kN ÷ 2 = 7,5 kN. " + SeilwindeRechenweg.AufrichtenGenauer,
                 SeilwindeRechenweg.SichereSeite,
@@ -102,5 +106,40 @@ public class SeilwindeRechenwegTests
         }
 
         Assert.NotEmpty(vm.Results);
+    }
+
+    [Fact]
+    public void Before_the_Gewicht_is_typed_the_Rundschlinge_rule_names_every_colour_and_Anschlagart()
+    {
+        var text = Text(SeilwindeRechenweg.Zeilen(null, Klasse(Untergrund.Wiese), Lastart.Rollt, null, null));
+
+        Assert.Contains(
+            "Rundschlinge: Kraft ÷ 9,81 kN/t, dann die kleinste, die das trägt, direkt × 1, geschnürt × 0,8, U-förmig × 2. "
+                + "Violett 1 t, grün 2 t, gelb 3 t, grau 4 t, rot 5 t, braun 6 t, blau 8 t, orange 10 t.",
+            text,
+            StringComparison.Ordinal);
+        Assert.Contains(SeilwindeRechenweg.Umlenkrolle, text, StringComparison.Ordinal);
+        Assert.Contains("bis 90° 2 × Seilkraft, bis 120° 1,5 ×, ab 120° 1 ×", SeilwindeRechenweg.Umlenkrolle, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_force_no_Rundschlinge_carries_says_so()
+    {
+        Assert.Equal(
+            "Rundschlinge für 250,0 kN: 250,0 kN ÷ 9,81 kN/t = 25,5 t. "
+                + "Direkt keine, orange 10 t × 1 = 10,0 t reicht nicht, geschnürt keine, orange 10 t × 0,8 = 8,0 t reicht nicht, "
+                + "U-förmig keine, orange 10 t × 2 = 20,0 t reicht nicht.",
+            SeilwindeRechenweg.Rundschlinge(250m));
+    }
+
+    [Fact]
+    public void Two_Rollen_work_the_feste_Rolle_through_as_its_own_Rundschlinge()
+    {
+        var zeilen = SeilwindeRechenweg.Zeilen(1.7m, Klasse(Untergrund.SchlammRaeder), Lastart.Rollt, 6m, 16m);
+
+        Assert.Equal(
+            ["35,8 kN", "29,6 kN", "14,8 kN"],
+            zeilen.Where(z => z.StartsWith("Rundschlinge für ", StringComparison.Ordinal))
+                .Select(z => z["Rundschlinge für ".Length..z.IndexOf(':', StringComparison.Ordinal)]));
     }
 }

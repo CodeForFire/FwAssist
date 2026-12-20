@@ -13,7 +13,8 @@ public static class SeilwindeRechenweg
     /// <summary>Why every result errs towards too much.</summary>
     public const string SichereSeite =
         "Zur sicheren Seite gerechnet: 10 kN je t statt 9,81, der Widerstand mit der vollen Gewichtskraft "
-        + "auch am Hang, je Rolle 10 % Verlust, Kräfte aufgerundet, die Leistung des Geräts abgerundet.";
+        + "auch am Hang, je Rolle 10 % Verlust, Kräfte aufgerundet, die Leistung des Geräts abgerundet. "
+        + "Für die Tragfähigkeit umgekehrt 9,81 kN je t.";
 
     /// <summary>The Aufrichten rule is a Faustwert, and says where it stops holding.</summary>
     public const string AufrichtenGenauer =
@@ -21,11 +22,13 @@ public static class SeilwindeRechenweg
         + "Seils über der Kippkante. Bei Tankfahrzeugen kann das deutlich mehr als die Hälfte sein.";
 
     /// <summary>What an Umlenkrolle's Anschlagmittel carries, by the angle between the strands.</summary>
-    public const string Umlenkrolle =
-        "Umlenkrolle: ihr Anschlagmittel trägt bis 2 × Seilkraft, je nach Winkel zwischen den Strängen: "
-        + "0° 2,0 ×, 90° 1,4 ×, 120° 1,0 ×.";
+    public const string Umlenkrolle = Seilwindevorgaben.Umlenkrolle;
 
     private static readonly string Kn = Formatting.Number(Seilwindevorgaben.KilonewtonJeTonne, 0);
+
+    private static readonly string TragfaehigkeitJeTonne = Wie(Seilwindevorgaben.TragfaehigkeitKilonewtonJeTonne);
+
+    private static readonly Rundschlinge Groesste = Seilwindevorgaben.Rundschlingen[^1];
 
     private static readonly string Verlust =
         Formatting.Number((1m - Seilwindevorgaben.WirkungsgradJeRolle) * 100m, 0);
@@ -54,6 +57,7 @@ public static class SeilwindeRechenweg
                 $"Lose Rollen: 1 lose Rolle 2 Stränge, 2 Rollen 3 Stränge, je Rolle {Verlust} % Verlust. "
                     + "Gerechnet wird mit so wenig Rollen wie möglich.",
                 "Seilkraft am Gerät: benötigte Zugkraft ÷ (Stränge × verbleibende Kraft).",
+                RundschlingenRegel(),
                 Umlenkrolle,
                 "Aufrichten aus der Seitenlage: halbe Gewichtskraft. " + AufrichtenGenauer,
                 SichereSeite,
@@ -78,11 +82,14 @@ public static class SeilwindeRechenweg
 
         if (nennzugkraft is { } nenn)
         {
-            zeilen.AddRange(Umlenken(SeilwindeRechner.Rechne(t, untergrund, last, neigungGrad, nenn)));
+            var e = SeilwindeRechner.Rechne(t, untergrund, last, neigungGrad, nenn);
+            zeilen.AddRange(Umlenken(e));
+            zeilen.AddRange(Kraefte(e).Distinct().Select(Rundschlinge));
         }
         else
         {
             zeilen.Add($"Lose Rollen: so wenig wie möglich, je Rolle {Verlust} % Verlust.");
+            zeilen.Add(Rundschlinge(zugkraft));
         }
 
         zeilen.Add(Umlenkrolle);
@@ -91,6 +98,24 @@ public static class SeilwindeRechenweg
         zeilen.Add(SichereSeite);
         return zeilen;
     }
+
+    /// <summary>
+    /// The smallest Rundschlinge for <paramref name="kilonewton"/>, worked through: "Rundschlinge für
+    /// 16,6 kN: 16,6 kN ÷ 9,81 kN/t = 1,7 t. Direkt grün 2 t × 1 = 2 t, …".
+    /// </summary>
+    public static string Rundschlinge(decimal kilonewton)
+    {
+        var tonnen = SeilwindeRechner.Tragfaehigkeit(kilonewton);
+        var wahlen = SeilwindeRechner.Rundschlingen(tonnen).Select(w => w.Schlinge is { } s
+            ? $"{w.Art.Name} {s.Name} {Wie(s.Tonnen)} t × {Wie(w.Art.Lastfaktor)} = {Tonnen(s.Tonnen * w.Art.Lastfaktor)}"
+            : $"{w.Art.Name} keine, {Groesste.Name} {Wie(Groesste.Tonnen)} t × {Wie(w.Art.Lastfaktor)} = "
+                + $"{Tonnen(Groesste.Tonnen * w.Art.Lastfaktor)} reicht nicht");
+        return $"Rundschlinge für {Kraft(kilonewton)}: {Kraft(kilonewton)} ÷ {TragfaehigkeitJeTonne} kN/t = {Tonnen(tonnen)}. "
+            + Gross(string.Join(", ", wahlen)) + ".";
+    }
+
+    /// <summary>A Tragfähigkeit as the screen shows it: "1,7 t".</summary>
+    public static string Tonnen(decimal tonnen) => $"{Formatting.Number(tonnen, 1)} t";
 
     /// <summary>A force as the screen shows it: "16,6 kN".</summary>
     public static string Kraft(decimal kilonewton) => $"{Formatting.Number(kilonewton, 1)} kN";
@@ -134,6 +159,28 @@ public static class SeilwindeRechenweg
             }
         }
     }
+
+    /// <summary>The forces an Anschlagmittel carries, in the order of the result: Last, Festpunkt, Gerät.</summary>
+    private static IEnumerable<decimal> Kraefte(Seilwindeergebnis e)
+    {
+        yield return e.Zugkraft;
+        if (e.Festpunkt is { } festpunkt)
+        {
+            yield return festpunkt;
+        }
+
+        if (e.Seilkraft is { } s)
+        {
+            yield return s;
+        }
+    }
+
+    private static string RundschlingenRegel() =>
+        $"Rundschlinge: Kraft ÷ {TragfaehigkeitJeTonne} kN/t, dann die kleinste, die das trägt, "
+        + string.Join(", ", Seilwindevorgaben.Anschlagarten.Select(a => $"{a.Name} × {Wie(a.Lastfaktor)}")) + ". "
+        + Gross(string.Join(", ", Seilwindevorgaben.Rundschlingen.Select(r => $"{r.Name} {Wie(r.Tonnen)} t"))) + ".";
+
+    private static string Gross(string text) => char.ToUpperInvariant(text[0]) + text[1..];
 
     /// <summary>The strands and what is left of each after the Rollen: "2 × 90 %", "3 × 81 %".</summary>
     private static string Strangfaktor(int straenge) =>

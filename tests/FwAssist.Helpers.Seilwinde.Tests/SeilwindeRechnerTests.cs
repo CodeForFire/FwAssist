@@ -184,4 +184,37 @@ public class SeilwindeRechnerTests
         Assert.Null(e.Seilkraft);
         Assert.Null(e.Festpunkt);
     }
+
+    [Theory]
+    [InlineData("9,81", "1,0")]
+    [InlineData("9,82", "1,1")]
+    [InlineData("16,6", "1,7")]
+    public void A_force_asks_for_its_Tragfaehigkeit_at_9_81_kN_per_t_rounded_up(string kilonewton, string tonnen) =>
+        Assert.Equal(
+            decimal.Parse(tonnen, System.Globalization.CultureInfo.GetCultureInfo("de-DE")),
+            SeilwindeRechner.Tragfaehigkeit(decimal.Parse(kilonewton, System.Globalization.CultureInfo.GetCultureInfo("de-DE"))));
+
+    [Theory]
+    [InlineData(0, "1,0", Rundschlingenfarbe.Violett)]
+    [InlineData(0, "1,1", Rundschlingenfarbe.Gruen)]
+    [InlineData(1, "1,6", Rundschlingenfarbe.Gruen)]
+    [InlineData(1, "1,7", Rundschlingenfarbe.Gelb)]
+    [InlineData(2, "2,0", Rundschlingenfarbe.Violett)]
+    [InlineData(2, "20,0", Rundschlingenfarbe.Orange)]
+    public void The_smallest_Rundschlinge_that_carries_it_is_chosen(int art, string tonnen, Rundschlingenfarbe farbe)
+    {
+        var t = decimal.Parse(tonnen, System.Globalization.CultureInfo.GetCultureInfo("de-DE"));
+
+        Assert.Equal(farbe, SeilwindeRechner.KleinsteRundschlinge(t, Seilwindevorgaben.Anschlagarten[art])?.Farbe);
+    }
+
+    [Fact]
+    public void Past_an_orange_Rundschlinge_there_is_none() =>
+        Assert.Null(SeilwindeRechner.KleinsteRundschlinge(10.1m, Seilwindevorgaben.Anschlagarten[0]));
+
+    [Fact]
+    public void The_Rundschlingen_climb_in_Tragfaehigkeit_as_DIN_EN_1492_2_lists_them() =>
+        Assert.Equal(
+            [1m, 2m, 3m, 4m, 5m, 6m, 8m, 10m],
+            Seilwindevorgaben.Rundschlingen.Select(r => r.Tonnen));
 }

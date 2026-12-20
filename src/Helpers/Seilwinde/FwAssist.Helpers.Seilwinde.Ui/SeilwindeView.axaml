@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
              xmlns:vm="clr-namespace:FwAssist.Helpers.Seilwinde;assembly=FwAssist.Helpers.Seilwinde"
+             xmlns:ui="clr-namespace:FwAssist.Helpers.Seilwinde.Ui"
              x:Class="FwAssist.Helpers.Seilwinde.Ui.SeilwindeView"
              x:DataType="vm:SeilwindeViewModel">
   <UserControl.Resources>
@@ -73,6 +74,16 @@
     </Style>
     <Style Selector="Border.marke.rot > TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+    </Style>
+    <!-- A Rundschlinge's colour as a swatch beside its name; the edge keeps yellow visible on white. -->
+    <Style Selector="Border.farbe">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Margin" Value="0,0,6,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.zeichnung">
       <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
@@ -342,6 +353,51 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
+          <!-- RUNDSCHLINGE: for each Anschlagmittel above, the smallest Rundschlinge by how it is put on. -->
+          <StackPanel x:Name="RundschlingenPanel" Spacing="8" Margin="0,8,0,0" IsVisible="{Binding HasRundschlingen}">
+            <TextBlock Classes="overline" Text="RUNDSCHLINGE" />
+            <ItemsControl x:Name="Rundschlingen" ItemsSource="{Binding Rundschlingen}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="12" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RundschlingenZeile">
+                  <StackPanel Spacing="4" AutomationProperties.Name="{Binding Name}">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Label}" />
+                        <TextBlock Classes="secondary untertitel" Text="{Binding Untertitel}" IsVisible="{Binding HasUntertitel}" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Classes="secondary" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding Wert}" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Felder}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <UniformGrid Columns="3" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RundschlingenFeld">
+                          <StackPanel Margin="0,0,8,0">
+                            <TextBlock Classes="secondary untertitel" Text="{Binding Art}" />
+                            <StackPanel Orientation="Horizontal">
+                              <Border Classes="farbe" IsVisible="{Binding HasFarbe}"
+                                      Background="{Binding Farbe, Converter={x:Static ui:Rundschlingenfarben.Swatch}}" />
+                              <TextBlock Classes="display" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
+                            </StackPanel>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:SeilwindeViewModel.Kanten}" />
+          </StackPanel>
+
           <ItemsControl x:Name="Hinweise" ItemsSource="{Binding Hinweise}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
@@ -515,13 +571,33 @@
                 </Viewbox>
               </Border>
             </ctl:DrawingScroller>
-            <TextBlock Classes="line" Text="Ändert die Richtung, nicht die Kraft. Ihr Anschlagmittel trägt je nach Winkel zwischen den Strängen bis 2 × Seilkraft: 0° 2,0 ×, 90° 1,4 ×, 120° 1,0 ×." />
+            <TextBlock Classes="line" Text="{x:Static vm:SeilwindeViewModel.UmlenkrolleText}" />
           </StackPanel>
         </Border>
 
         <Border Classes="card">
           <StackPanel Spacing="8">
-            <TextBlock Classes="display heading" Text="Anschlagmittel und Festpunkt" />
+            <TextBlock Classes="display heading" Text="Festpunkte" />
+            <ItemsControl x:Name="Festpunkte" ItemsSource="{x:Static vm:SeilwindeViewModel.Festpunkte}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ErgebnisZeile">
+                  <Grid ColumnDefinitions="*,Auto" MinHeight="40">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                      <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Label}" />
+                      <TextBlock Classes="secondary untertitel" Text="{Binding Untertitel}" IsVisible="{Binding HasUntertitel}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Classes="display" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding Value}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:SeilwindeViewModel.FestpunkteHinweis}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="display heading" Text="Anschlagmittel" />
             <ItemsControl x:Name="AnschlagRegeln" ItemsSource="{x:Static vm:SeilwindeViewModel.AnschlagRegeln}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
