@@ -20,6 +20,7 @@ using FwAssist.Composition;
 using FwAssist.Core.Map;
 using FwAssist.Helpers.DekonPlatz;
 using FwAssist.Helpers.Dokumente;
+using FwAssist.Helpers.Erstmassnahmen;
 using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Hydranten;
 using FwAssist.Helpers.Hydranten.Ui;
@@ -1521,6 +1522,65 @@ public class DemoFlowRenderTests
             Assert.Contains(Zmzinhalte.FeldjaegerNummer, texts);
             phone.Capture(shot);
         }
+    }
+
+    private static ErstmassnahmenViewModel OpenErstmassnahmen(PhoneRender phone)
+    {
+        phone.Shell.Open(ErstmassnahmenModule.HelperId);
+        PhoneRender.Settle();
+        return phone.Window.GetVisualDescendants().OfType<Control>()
+            .Select(c => c.DataContext).OfType<ErstmassnahmenViewModel>().First();
+    }
+
+    // The three tabs a crew sees, with the README's screenshots: GAMS with the Aufstellung, the
+    // Bereiche, and the questions of the Erkundung (#117).
+    [AvaloniaFact]
+    public void The_erstmassnahmen_show_gams_the_bereiche_and_the_erkundung()
+    {
+        var phone = new PhoneRender();
+        OpenErstmassnahmen(phone);
+
+        var tabs = new[]
+        {
+            ("GamsTab", Erstmassnahmeninhalte.Gams, "42-erstmassnahmen-gams.png"),
+            ("AbsperrenTab", Erstmassnahmeninhalte.Absperren, "43-erstmassnahmen-absperren.png"),
+            ("ErkundenTab", Erstmassnahmeninhalte.Erkunden, "44-erstmassnahmen-erkunden.png"),
+        };
+        foreach (var (tab, abschnitte, shot) in tabs)
+        {
+            ((RadioButton)Named(phone, tab)).IsChecked = true;
+            PhoneRender.Settle();
+
+            var texts = VisibleTexts(phone.Window);
+            Assert.All(abschnitte, a =>
+            {
+                Assert.Contains(a.Titel, texts);
+                Assert.Contains(a.Quelle, texts);
+                Assert.All(a.Zeilen, z => Assert.Contains(z.Text, texts));
+            });
+            Assert.All(Erstmassnahmeninhalte.Quellen, q => Assert.Contains(q, texts));
+            Assert.Contains(Erstmassnahmeninhalte.SourceNote, texts);
+            phone.Capture(shot);
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_erstmassnahmen_show_only_the_chosen_tab_and_start_it_at_the_top()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenErstmassnahmen(phone);
+        var scroller = (ScrollViewer)Named(phone, "Scroller");
+        scroller.Offset = new Vector(0, 400);
+        PhoneRender.Settle();
+
+        ((RadioButton)Named(phone, "ErkundenTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        Assert.Equal(ErstmassnahmenSeite.Erkunden, vm.Seite);
+        Assert.True(Math.Abs(scroller.Offset.Y) <= 0.5, $"The tab starts {scroller.Offset.Y} px down.");
+        var texts = VisibleTexts(phone.Window);
+        Assert.DoesNotContain(Erstmassnahmeninhalte.Gams[0].Titel, texts);
+        Assert.DoesNotContain(Erstmassnahmeninhalte.Absperren[0].Titel, texts);
     }
 
     private static TuisViewModel OpenTuis(PhoneRender phone)

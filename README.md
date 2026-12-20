@@ -42,6 +42,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 
 | Helfer | Was er tut |
 |---|---|
+| **Gefahrgut - Erstmaßnahmen** | Die ersten Schritte, solange der Stoff noch nicht bekannt ist, nach FwDV 500: die GAMS-Regel, Anfahrt und Aufstellung, Menschenrettung, Sofort-Dekon und ergänzende Maßnahmen; Gefahren-, Absperr- und Übergangsbereich mit ihren Abständen, auch bei Explosionsgefahr; die Fragen der Erkundung, die Informationsquellen Stufe für Stufe und das Beförderungspapier, auch wenn es nur elektronisch mitgeführt wird. |
 | **Kennzeichnungen** | Orange Warntafeln, A-Schild für Abfall, LQ-Kennzeichen für begrenzte Mengen, Warnkennzeichen für Begasung, Gefahrzettel nach ADR samt den Kennzeichen für umweltgefährdende Stoffe und Batterien, GHS-Piktogramme, die Farben von Rohrleitungen und die Schulterfarben von Gasflaschen mit Bild und Bedeutung, offline und durchsuchbar. Die obere Nummer einer Warntafel wird Ziffer für Ziffer erklärt, das X für die Gefahr mit Wasser eingeschlossen. Die untere, die UN-Nummer, nennt den Stoff mit Klasse, Gefahrzettel und passender oberer Nummer nach Tabelle A des ADR 2025; auch die Suche nach dem Namen des Stoffs geht. |
 | **Strahlenschutz** | Die Dosisleistung aus der Transportkennzahl (TKZ) eines Versandstücks als Richtwert, dazu die Kategorien der Versandstücke. Zum Nachschlagen nach FwDV 500 und Bundesamt für Strahlenschutz: Referenzwerte, 4A-Regel, Gefahrengruppen, Grundsätze, Sonderausrüstung, Strahlenarten, Abstandsgesetz und Wirkung. Ersetzt keine Messung. |
 | **Dekon-Platz** | Dekon-Stufen I bis III: Sofortmaßnahmen, Aufbau und Plan für Stufe II, Technik und Ablauf für Stufe III. |
@@ -171,6 +172,10 @@ weiteren Helfer.
 | TUIS: Stufen | TUIS: Anfordern | TUIS: Bereithalten |
 |---|---|---|
 | ![TUIS: Stufen](docs/screenshots/37-tuis-stufen.png) | ![TUIS: Anfordern](docs/screenshots/38-tuis-anfordern.png) | ![TUIS: Bereithalten](docs/screenshots/39-tuis-bereithalten.png) |
+
+| Gefahrgut - Erstmaßnahmen: GAMS | Gefahrgut - Erstmaßnahmen: Absperren | Gefahrgut - Erstmaßnahmen: Erkunden |
+|---|---|---|
+| ![Gefahrgut - Erstmaßnahmen: GAMS](docs/screenshots/42-erstmassnahmen-gams.png) | ![Gefahrgut - Erstmaßnahmen: Absperren](docs/screenshots/43-erstmassnahmen-absperren.png) | ![Gefahrgut - Erstmaßnahmen: Erkunden](docs/screenshots/44-erstmassnahmen-erkunden.png) |
 
 ## Mitmachen & Kontakt
 

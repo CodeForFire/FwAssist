@@ -15,6 +15,7 @@
     <ProjectReference Include="..\Helpers\DekonPlatz\FwAssist.Helpers.DekonPlatz.Ui\FwAssist.Helpers.DekonPlatz.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Zmz\FwAssist.Helpers.Zmz.Ui\FwAssist.Helpers.Zmz.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Tuis\FwAssist.Helpers.Tuis.Ui\FwAssist.Helpers.Tuis.Ui.csproj" />
+    <ProjectReference Include="..\Helpers\Erstmassnahmen\FwAssist.Helpers.Erstmassnahmen.Ui\FwAssist.Helpers.Erstmassnahmen.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Hydranten\FwAssist.Helpers.Hydranten.Ui\FwAssist.Helpers.Hydranten.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Kennzeichnungen\FwAssist.Helpers.Kennzeichnungen.Ui\FwAssist.Helpers.Kennzeichnungen.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Strahlenschutz\FwAssist.Helpers.Strahlenschutz.Ui\FwAssist.Helpers.Strahlenschutz.Ui.csproj" />
