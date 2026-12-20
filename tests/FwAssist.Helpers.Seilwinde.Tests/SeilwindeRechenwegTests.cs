@@ -33,6 +33,7 @@ public class SeilwindeRechenwegTests
                     + "Direkt grün 2 t × 1 = 2,0 t, geschnürt gelb 3 t × 0,8 = 2,4 t, U-förmig violett 1 t × 2 = 2,0 t.",
                 "Rundschlinge für 9,3 kN: 9,3 kN ÷ 9,81 kN/t = 1,0 t. "
                     + "Direkt violett 1 t × 1 = 1,0 t, geschnürt grün 2 t × 0,8 = 1,6 t, U-förmig violett 1 t × 2 = 2,0 t.",
+                Seilwindevorgaben.UFoermigHinweis,
                 SeilwindeRechenweg.Umlenkrolle,
                 "Aufrichten aus der Seitenlage: 15,0 kN ÷ 2 = 7,5 kN. " + SeilwindeRechenweg.AufrichtenGenauer,
                 SeilwindeRechenweg.SichereSeite,
@@ -115,7 +116,8 @@ public class SeilwindeRechenwegTests
 
         Assert.Contains(
             "Rundschlinge: Kraft ÷ 9,81 kN/t, dann die kleinste, die das trägt, direkt × 1, geschnürt × 0,8, U-förmig × 2. "
-                + "Violett 1 t, grün 2 t, gelb 3 t, grau 4 t, rot 5 t, braun 6 t, blau 8 t, orange 10 t.",
+                + "Violett 1 t, grün 2 t, gelb 3 t, grau 4 t, rot 5 t, braun 6 t, blau 8 t, orange 10 t. "
+                + Seilwindevorgaben.UFoermigHinweis,
             text,
             StringComparison.Ordinal);
         Assert.Contains(SeilwindeRechenweg.Umlenkrolle, text, StringComparison.Ordinal);
@@ -123,10 +125,24 @@ public class SeilwindeRechenwegTests
     }
 
     [Fact]
-    public void Without_a_device_the_Rundschlinge_for_the_Last_is_still_worked_through() =>
-        Assert.Contains(
-            SeilwindeRechenweg.Rundschlinge(16.6m),
-            SeilwindeRechenweg.Zeilen(1.5m, Klasse(Untergrund.SchlammAchse), Lastart.Rollt, 6m, null));
+    public void Without_a_device_the_Rundschlinge_for_the_Last_is_still_worked_through()
+    {
+        var zeilen = SeilwindeRechenweg.Zeilen(1.5m, Klasse(Untergrund.SchlammAchse), Lastart.Rollt, 6m, null);
+
+        Assert.Contains(SeilwindeRechenweg.Rundschlinge(16.6m), zeilen);
+        Assert.DoesNotContain(
+            SeilwindeRechenweg.Zeilen(1.5m, Klasse(Untergrund.SchlammAchse), Lastart.Rollt, null, null),
+            z => z.StartsWith("Rundschlinge für", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_refused_Neigung_names_no_Rundschlinge()
+    {
+        var zeilen = SeilwindeRechenweg.Zeilen(1.5m, Klasse(Untergrund.SchlammAchse), Lastart.Rollt, null, 16m);
+
+        Assert.DoesNotContain(zeilen, z => z.StartsWith("Rundschlinge", StringComparison.Ordinal));
+        Assert.DoesNotContain(Seilwindevorgaben.UFoermigHinweis, zeilen);
+    }
 
     [Fact]
     public void A_force_no_Rundschlinge_carries_says_so()

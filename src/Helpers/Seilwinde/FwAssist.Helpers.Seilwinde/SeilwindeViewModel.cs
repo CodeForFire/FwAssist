@@ -80,6 +80,9 @@ public sealed partial class SeilwindeViewModel : ObservableObject
     /// <summary>Under the Rundschlingen on ZUGKRAFT.</summary>
     public static string Kanten => Seilwindevorgaben.Kanten;
 
+    /// <summary>Under the Rundschlingen on ZUGKRAFT: U-förmig × 2 only with parallel strands.</summary>
+    public static string UFoermigHinweis => Seilwindevorgaben.UFoermigHinweis;
+
     public NumberField Gewicht { get; }
 
     public NumberField Neigung { get; }

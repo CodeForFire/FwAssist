@@ -1718,6 +1718,7 @@ public class DemoFlowRenderTests
         Assert.Contains("GRÜN", schlingen);
         Assert.Contains("GELB", schlingen);
         Assert.Contains(SeilwindeViewModel.Kanten, schlingen);
+        Assert.Contains(SeilwindeViewModel.UFoermigHinweis, schlingen);
 
         ScrollSeilwindeTo(phone, "RundschlingenPanel");
         phone.Capture("seilwinde-rundschlinge.png");

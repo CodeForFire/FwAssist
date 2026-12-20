@@ -84,12 +84,12 @@ public static class SeilwindeRechenweg
         {
             var e = SeilwindeRechner.Rechne(t, untergrund, last, neigungGrad, nenn);
             zeilen.AddRange(Umlenken(e));
-            zeilen.AddRange(Kraefte(e).Distinct().Select(Rundschlinge));
+            zeilen.AddRange(Rundschlingen(grad, Kraefte(e)));
         }
         else
         {
             zeilen.Add($"Lose Rollen: so wenig wie möglich, je Rolle {Verlust} % Verlust.");
-            zeilen.Add(Rundschlinge(zugkraft));
+            zeilen.AddRange(Rundschlingen(grad, [zugkraft]));
         }
 
         zeilen.Add(Umlenkrolle);
@@ -160,6 +160,11 @@ public static class SeilwindeRechenweg
         }
     }
 
+    // A Rundschlinge is named only for the case the screen shows: a Neigung that was typed and
+    // refused leaves the result empty, so it must not be read as level ground here.
+    private static IEnumerable<string> Rundschlingen(decimal? grad, IEnumerable<decimal> kraefte) =>
+        grad is null ? [] : kraefte.Distinct().Select(Rundschlinge).Append(Seilwindevorgaben.UFoermigHinweis);
+
     /// <summary>The forces an Anschlagmittel carries, in the order of the result: Last, Festpunkt, Gerät.</summary>
     private static IEnumerable<decimal> Kraefte(Seilwindeergebnis e)
     {
@@ -178,7 +183,8 @@ public static class SeilwindeRechenweg
     private static string RundschlingenRegel() =>
         $"Rundschlinge: Kraft ÷ {TragfaehigkeitJeTonne} kN/t, dann die kleinste, die das trägt, "
         + string.Join(", ", Seilwindevorgaben.Anschlagarten.Select(a => $"{a.Name} × {Wie(a.Lastfaktor)}")) + ". "
-        + Gross(string.Join(", ", Seilwindevorgaben.Rundschlingen.Select(r => $"{r.Name} {Wie(r.Tonnen)} t"))) + ".";
+        + Gross(string.Join(", ", Seilwindevorgaben.Rundschlingen.Select(r => $"{r.Name} {Wie(r.Tonnen)} t"))) + ". "
+        + Seilwindevorgaben.UFoermigHinweis;
 
     private static string Gross(string text) => char.ToUpperInvariant(text[0]) + text[1..];
 

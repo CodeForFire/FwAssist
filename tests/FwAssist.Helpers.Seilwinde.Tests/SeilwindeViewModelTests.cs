@@ -242,6 +242,16 @@ public class SeilwindeViewModelTests
     }
 
     [Fact]
+    public void A_refused_Neigung_names_no_Rundschlinge_anywhere()
+    {
+        var vm = Pkw();
+        vm.Neigung.Text = "95";
+
+        Assert.False(vm.HasRundschlingen);
+        Assert.DoesNotContain(vm.Rechenweg, z => z.StartsWith("Rundschlinge für", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Two_Rollen_give_the_feste_Rolle_its_own_Rundschlinge()
     {
         var vm = Pkw();

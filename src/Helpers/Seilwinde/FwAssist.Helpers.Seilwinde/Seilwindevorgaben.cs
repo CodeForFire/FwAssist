@@ -81,6 +81,13 @@ public static class Seilwindevorgaben
         + "Bei einem Kantenradius von 5-facher Dicke trägt es noch 85 %, 4-fach 80 %, 3-fach 75 %, "
         + "2-fach 62 %, 1-fach 50 %.";
 
+    /// <summary>
+    /// HRG, Taschenkarte Anschlagmittel: the U-förmig Lastfaktor of 2 holds for parallel strands only;
+    /// spread, the two strands carry 1,4 times up to 45° and 1 time up to 60°.
+    /// </summary>
+    public const string UFoermigHinweis =
+        "U-förmig × 2 nur mit parallelen Strängen. Gespreizt bis 45° nur × 1,4, bis 60° × 1.";
+
     /// <summary>Under the Festpunkte on UMLENKUNGEN: where the numbers hold.</summary>
     public const string FestpunkteHinweis =
         "Bäume: Laubbäume mit tiefen Wurzeln, Werte aus der Forstwirtschaft in Großbritannien. "
