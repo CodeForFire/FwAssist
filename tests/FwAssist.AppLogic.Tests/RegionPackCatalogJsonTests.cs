@@ -42,6 +42,36 @@ public class RegionPackCatalogJsonTests
         Assert.Equal("Karte, Wasserentnahmestellen, Adressen: © OpenStreetMap-Mitwirkende (ODbL).", pack.Attribution);
     }
 
+    [Fact]
+    public void An_entry_without_a_road_graph_has_none() =>
+        Assert.Null(Assert.Single(Catalogue($"[{Ffb}]")).Roads);
+
+    [Fact]
+    public void The_road_graph_announced_with_a_pack_is_read()
+    {
+        var pack = Assert.Single(Catalogue($"[{WithRoads(Roads)}]"));
+
+        Assert.Equal(
+            new RegionPackRoads("https://github.com/CodeForFire/lagebuch-geodata/releases/download/ffb-v8/ffb-roads-v8.zip", 15799377, new string('b', 64)),
+            pack.Roads);
+    }
+
+    // The road graph is optional: a broken announcement of it must not cost the map.
+    [Theory]
+    [InlineData("\"roads\"")]
+    [InlineData("[]")]
+    [InlineData("""{"sizeBytes": 15799377, "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}""")]
+    [InlineData("""{"downloadUrl": "https://example.org/r.zip", "sizeBytes": 0, "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}""")]
+    [InlineData("""{"downloadUrl": "https://example.org/r.zip", "sizeBytes": "15799377", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}""")]
+    [InlineData("""{"downloadUrl": "https://example.org/r.zip", "sizeBytes": 15799377, "sha256": "BBBB"}""")]
+    public void A_road_graph_announced_wrongly_is_left_out_and_the_pack_kept(string roads)
+    {
+        var pack = Assert.Single(Catalogue($"[{WithRoads(roads)}]"));
+
+        Assert.Equal("ffb", pack.Slug);
+        Assert.Null(pack.Roads);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(3)]
@@ -172,6 +202,17 @@ public class RegionPackCatalogJsonTests
 
         Assert.Equal(RegionPackCatalogJson.MaxEntries, Catalogue($"[{string.Join(',', entries)}]").Count);
     }
+
+    private const string Roads = """
+        {
+          "downloadUrl": "https://github.com/CodeForFire/lagebuch-geodata/releases/download/ffb-v8/ffb-roads-v8.zip",
+          "sizeBytes": 15799377,
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+        """;
+
+    // The published entry with its "roads" object as the catalogue writes it, last.
+    private static string WithRoads(string roads) => Ffb.TrimEnd()[..^1] + $", \"roads\": {roads}}}";
 
     private static IReadOnlyList<RegionPackInfo> Catalogue(string packs) =>
         RegionPackCatalogJson.Parse($"{{\"formatVersion\": 2, \"packs\": {packs}}}") ?? throw new InvalidOperationException("Not a catalogue.");

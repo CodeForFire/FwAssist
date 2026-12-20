@@ -96,6 +96,7 @@ public sealed partial class MapPacksSection : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoadCatalogCommand))]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
+    [NotifyCanExecuteChangedFor(nameof(InstallRoadsCommand))]
     [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
     [NotifyCanExecuteChangedFor(nameof(ConfirmRemoveCommand))]
     private bool _isBusy;
@@ -147,18 +148,68 @@ public sealed partial class MapPacksSection : ObservableObject
 
     private bool CanInstall(MapPackRow? row) => !IsBusy && row is { ActionLabel: not null };
 
+    /// <summary>
+    /// Downloads the pack. A pack whose road graph was loaded gets the graph of the new edition
+    /// too: the old one does not fit the new map, and whoever loaded it routes with it.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanInstall))]
-    private async Task Install(MapPackRow? row)
+    private Task Install(MapPackRow? row)
     {
         if (row?.Offered is not { } offered)
         {
-            return;
+            return Task.CompletedTask;
         }
 
+        var hadRoads = row.HasRoads;
+        return Download(row, offered.SizeBytes, async (progress, cancellationToken) =>
+        {
+            var installed = await _library.InstallAsync(offered, progress, cancellationToken);
+            if (hadRoads && offered.Roads is { } roads)
+            {
+                row.DownloadBytes = roads.SizeBytes;
+                row.Progress = 0;
+                try
+                {
+                    await _library.InstallRoadsAsync(installed, roads, progress, cancellationToken);
+                }
+                catch (RegionPackException e)
+                {
+                    Say($"„{offered.Name}“ ist installiert, das Straßennetz nicht: {e.Message}", isError: true);
+                    return;
+                }
+            }
+
+            Say($"„{offered.Name}“ ist installiert.");
+        });
+    }
+
+    private bool CanInstallRoads(MapPackRow? row) => !IsBusy && row is { RoadsActionLabel: not null };
+
+    /// <summary>Downloads the road graph of an installed pack, for routes on the device.</summary>
+    [RelayCommand(CanExecute = nameof(CanInstallRoads))]
+    private Task InstallRoads(MapPackRow? row)
+    {
+        if (row is not { Installed: { } installed, RoadsOffered: { } roads })
+        {
+            return Task.CompletedTask;
+        }
+
+        return Download(row, roads.SizeBytes, async (progress, cancellationToken) =>
+        {
+            await _library.InstallRoadsAsync(installed, roads, progress, cancellationToken);
+            Say($"Das Straßennetz für „{row.Name}“ ist geladen.");
+        });
+    }
+
+    // Runs one download in the row's place: its progress in the row and in the summary, ABBRECHEN
+    // to stop it, and the list rebuilt from the device once it ends, however it ends.
+    private async Task Download(MapPackRow row, long bytes, Func<IProgress<double>, CancellationToken, Task> work)
+    {
         using var cancel = new CancellationTokenSource();
         _installCancel = cancel;
         IsBusy = true;
         Say(null);
+        row.DownloadBytes = bytes;
         row.Progress = 0;
         row.IsDownloading = true;
         OnPropertyChanged(nameof(Summary));
@@ -169,8 +220,7 @@ public sealed partial class MapPacksSection : ObservableObject
                 row.Progress = p;
                 OnPropertyChanged(nameof(Summary));
             });
-            await _library.InstallAsync(offered, progress, cancel.Token);
-            Say($"„{offered.Name}“ ist installiert.");
+            await work(progress, cancel.Token);
         }
         catch (OperationCanceledException)
         {
@@ -264,6 +314,7 @@ public sealed partial class MapPacksSection : ObservableObject
         OnPropertyChanged(nameof(HasInstalled));
         OnPropertyChanged(nameof(Summary));
         InstallCommand.NotifyCanExecuteChanged();
+        InstallRoadsCommand.NotifyCanExecuteChanged();
         RemoveCommand.NotifyCanExecuteChanged();
         ConfirmRemoveCommand.NotifyCanExecuteChanged();
     }
@@ -346,6 +397,30 @@ public sealed partial class MapPackRow : ObservableObject
 
     public bool ShowsAction => ActionLabel is not null && !IsDownloading;
 
+    /// <summary>The road graph of this edition lies beside the pack.</summary>
+    public bool HasRoads => Installed?.HasRoads == true;
+
+    /// <summary>
+    /// The road graph this row can load: the one the installed edition was announced with, or the
+    /// catalogue's for that very edition. Null for a pack not installed, and while an update waits
+    /// whose graph would not fit the map on the device.
+    /// </summary>
+    public RegionPackRoads? RoadsOffered =>
+        Installed is null ? null : Installed.Info.Roads ?? (IsCurrent ? Offered?.Roads : null);
+
+    /// <summary>The label of the road graph's download button, or null when there is nothing to load.</summary>
+    public string? RoadsActionLabel => !HasRoads && RoadsOffered is not null ? "STRASSENNETZ LADEN" : null;
+
+    public bool ShowsRoadsAction => RoadsActionLabel is not null && !IsDownloading;
+
+    /// <summary>Whether the road graph is here, or how large it is to fetch; null when there is none to speak of.</summary>
+    public string? RoadsText =>
+        HasRoads ? "Straßennetz für Routen geladen." :
+        RoadsOffered is { } roads ? $"Straßennetz für Routen: {MapPacksSection.Size(roads.SizeBytes)}" :
+        null;
+
+    public bool ShowsRoadsText => RoadsText is not null && !IsDownloading;
+
     public bool ShowsRemove => Installed is not null && !IsDownloading;
 
     public bool ShowsDetail => !IsDownloading;
@@ -358,9 +433,16 @@ public sealed partial class MapPackRow : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsAction))]
+    [NotifyPropertyChangedFor(nameof(ShowsRoadsAction))]
+    [NotifyPropertyChangedFor(nameof(ShowsRoadsText))]
     [NotifyPropertyChangedFor(nameof(ShowsRemove))]
     [NotifyPropertyChangedFor(nameof(ShowsDetail))]
     private bool _isDownloading;
+
+    /// <summary>The size of what downloads now, the pack or its road graph; 0 before any download.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ProgressText))]
+    private long _downloadBytes;
 
     /// <summary>0..1 while this pack downloads.</summary>
     [ObservableProperty]
@@ -371,7 +453,7 @@ public sealed partial class MapPackRow : ObservableObject
     public int Percent => (int)Math.Floor(Math.Clamp(Progress, 0, 1) * 100);
 
     /// <summary>"41 % von 109 MB" while the pack downloads.</summary>
-    public string ProgressText => $"{Percent} % von {MapPacksSection.Size((Offered ?? _shown).SizeBytes)}";
+    public string ProgressText => $"{Percent} % von {MapPacksSection.Size(DownloadBytes > 0 ? DownloadBytes : (Offered ?? _shown).SizeBytes)}";
 
     // Exactly this edition: the same version and the same file.
     private static bool IsSameEdition(RegionPackInfo installed, RegionPackInfo offered) =>

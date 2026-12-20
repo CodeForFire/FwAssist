@@ -8,6 +8,7 @@ public class MapPacksSectionTests
     private static readonly RegionPackInfo Ffb = FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck");
     private static readonly RegionPackInfo Sta = FakeRegionPackLibrary.Pack("sta", "Landkreis Starnberg");
     private static readonly RegionPackInfo Ll = FakeRegionPackLibrary.Pack("ll", "Landkreis Landsberg am Lech");
+    private static readonly RegionPackInfo FfbWithRoads = FakeRegionPackLibrary.PackWithRoads("ffb", "Landkreis Fürstenfeldbruck");
 
     private static MapPackRow Row(MapPacksSection section, string slug) => section.Packs.Single(p => p.Slug == slug);
 
@@ -525,5 +526,191 @@ public class MapPacksSectionTests
         Assert.True(section.IsError);
         Assert.True(section.HasError);
         Assert.Empty(section.Packs);
+    }
+
+    // Installed by an app that did not read the road graph yet: the catalogue's entry for the same
+    // edition announces it.
+    [Fact]
+    public async Task An_installed_pack_whose_catalogue_entry_announces_a_road_graph_offers_it()
+    {
+        var library = new FakeRegionPackLibrary { Catalogue = [FfbWithRoads] };
+        library.Preinstall(Ffb);
+        var section = new MapPacksSection(library);
+
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+
+        var row = Row(section, "ffb");
+        Assert.Equal("STRASSENNETZ LADEN", row.RoadsActionLabel);
+        Assert.True(row.ShowsRoadsAction);
+        Assert.Equal("Straßennetz für Routen: 15 MB", row.RoadsText);
+    }
+
+    [Fact]
+    public void A_pack_installed_with_its_road_graph_announced_offers_it_without_the_catalogue()
+    {
+        var library = new FakeRegionPackLibrary();
+        library.Preinstall(FfbWithRoads);
+
+        var section = new MapPacksSection(library);
+
+        Assert.Equal("STRASSENNETZ LADEN", Row(section, "ffb").RoadsActionLabel);
+    }
+
+    [Fact]
+    public async Task A_pack_whose_catalogue_announces_no_road_graph_says_nothing_about_one()
+    {
+        var library = new FakeRegionPackLibrary { Catalogue = [Ffb] };
+        library.Preinstall(Ffb);
+        var section = new MapPacksSection(library);
+
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+
+        var row = Row(section, "ffb");
+        Assert.Null(row.RoadsActionLabel);
+        Assert.False(row.ShowsRoadsAction);
+        Assert.Null(row.RoadsText);
+    }
+
+    [Fact]
+    public async Task A_pack_on_offer_but_not_installed_offers_no_road_graph()
+    {
+        var library = new FakeRegionPackLibrary { Catalogue = [FfbWithRoads] };
+        var section = new MapPacksSection(library);
+
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+
+        Assert.Null(Row(section, "ffb").RoadsActionLabel);
+        Assert.Null(Row(section, "ffb").RoadsText);
+    }
+
+    // The graph of the next edition would not fit the map on the device, and the one of this
+    // edition is no longer in the catalogue.
+    [Fact]
+    public async Task A_pack_with_an_update_waiting_offers_its_road_graph_only_after_the_update()
+    {
+        var library = new FakeRegionPackLibrary { Catalogue = [FfbWithRoads with { Version = 2 }] };
+        library.Preinstall(Ffb);
+        var section = new MapPacksSection(library);
+
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+
+        Assert.Null(Row(section, "ffb").RoadsActionLabel);
+    }
+
+    [Fact]
+    public async Task Loading_the_road_graph_installs_it_beside_the_pack_and_says_so()
+    {
+        var library = new FakeRegionPackLibrary { Catalogue = [FfbWithRoads] };
+        library.Preinstall(FfbWithRoads);
+        var section = new MapPacksSection(library);
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+
+        await section.InstallRoadsCommand.ExecuteAsync(Row(section, "ffb"));
+
+        Assert.Equal(["ffb"], library.RoadsInstalls);
+        var row = Row(section, "ffb");
+        Assert.True(row.HasRoads);
+        Assert.Null(row.RoadsActionLabel);
+        Assert.Equal("Straßennetz für Routen geladen.", row.RoadsText);
+        Assert.Equal("Das Straßennetz für „Landkreis Fürstenfeldbruck“ ist geladen.", section.Status);
+        Assert.True(section.HasNotice);
+    }
+
+    [Fact]
+    public async Task The_road_graph_download_shows_its_own_size_in_the_row()
+    {
+        var library = new FakeRegionPackLibrary { RoadsGate = new TaskCompletionSource() };
+        library.Preinstall(FfbWithRoads);
+        var section = new MapPacksSection(library);
+        var row = Row(section, "ffb");
+
+        var running = section.InstallRoadsCommand.ExecuteAsync(row);
+
+        Assert.True(row.IsDownloading);
+        Assert.False(row.ShowsRoadsAction);
+        Assert.False(row.ShowsRemove);
+        Assert.Equal("50 % von 15 MB", row.ProgressText);
+        Assert.False(section.InstallCommand.CanExecute(row));
+        library.RoadsGate.SetResult();
+        await running;
+    }
+
+    [Fact]
+    public async Task A_failed_road_graph_download_is_a_failure_and_the_pack_stays()
+    {
+        var library = new FakeRegionPackLibrary { RoadsFailure = new RegionPackException("Das Straßennetz ist nicht erreichbar. Internetverbindung prüfen.") };
+        library.Preinstall(FfbWithRoads);
+        var section = new MapPacksSection(library);
+
+        await section.InstallRoadsCommand.ExecuteAsync(Row(section, "ffb"));
+
+        Assert.Equal("Das Straßennetz ist nicht erreichbar. Internetverbindung prüfen.", section.Status);
+        Assert.True(section.HasError);
+        Assert.Equal(MapPackState.Installed, Row(section, "ffb").State);
+        Assert.Equal("STRASSENNETZ LADEN", Row(section, "ffb").RoadsActionLabel);
+    }
+
+    [Fact]
+    public async Task A_cancelled_road_graph_download_says_so()
+    {
+        var library = new FakeRegionPackLibrary { RoadsGate = new TaskCompletionSource() };
+        library.Preinstall(FfbWithRoads);
+        var section = new MapPacksSection(library);
+
+        var running = section.InstallRoadsCommand.ExecuteAsync(Row(section, "ffb"));
+        section.CancelInstallCommand.Execute(null);
+        await running;
+
+        Assert.Equal("Download abgebrochen.", section.Status);
+        Assert.False(Row(section, "ffb").HasRoads);
+    }
+
+    // Who loaded the road graph routes with it: an update must not quietly take it away.
+    [Fact]
+    public async Task Updating_a_pack_whose_road_graph_was_loaded_loads_the_new_one_too()
+    {
+        var library = new FakeRegionPackLibrary { Catalogue = [FfbWithRoads with { Version = 2 }] };
+        library.Preinstall(new InstalledRegionPack(FfbWithRoads, Path.Join("regions", "ffb"), HasRoads: true));
+        var section = new MapPacksSection(library);
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+
+        await section.InstallCommand.ExecuteAsync(Row(section, "ffb"));
+
+        Assert.Equal(["ffb"], library.RoadsInstalls);
+        Assert.True(Row(section, "ffb").HasRoads);
+        Assert.Equal("„Landkreis Fürstenfeldbruck“ ist installiert.", section.Status);
+    }
+
+    [Fact]
+    public async Task Updating_a_pack_without_a_road_graph_fetches_none()
+    {
+        var library = new FakeRegionPackLibrary { Catalogue = [FfbWithRoads with { Version = 2 }] };
+        library.Preinstall(Ffb);
+        var section = new MapPacksSection(library);
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+
+        await section.InstallCommand.ExecuteAsync(Row(section, "ffb"));
+
+        Assert.Empty(library.RoadsInstalls);
+    }
+
+    [Fact]
+    public async Task An_updated_pack_whose_new_road_graph_fails_is_installed_and_says_what_is_missing()
+    {
+        var library = new FakeRegionPackLibrary
+        {
+            Catalogue = [FfbWithRoads with { Version = 2 }],
+            RoadsFailure = new RegionPackException("Das Straßennetz ist nicht erreichbar. Internetverbindung prüfen."),
+        };
+        library.Preinstall(new InstalledRegionPack(FfbWithRoads, Path.Join("regions", "ffb"), HasRoads: true));
+        var section = new MapPacksSection(library);
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+
+        await section.InstallCommand.ExecuteAsync(Row(section, "ffb"));
+
+        Assert.Equal(MapPackState.Installed, Row(section, "ffb").State);
+        Assert.Equal("„Landkreis Fürstenfeldbruck“ ist installiert, das Straßennetz nicht: Das Straßennetz ist nicht erreichbar. Internetverbindung prüfen.", section.Status);
+        Assert.True(section.HasError);
+        Assert.Equal("STRASSENNETZ LADEN", Row(section, "ffb").RoadsActionLabel);
     }
 }

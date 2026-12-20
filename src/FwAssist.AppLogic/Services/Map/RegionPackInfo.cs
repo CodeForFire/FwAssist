@@ -15,7 +15,8 @@ namespace FwAssist.AppLogic.Services.Map;
 /// refused, and one whose SHA-256 is not <see cref="Sha256"/> (lower-case hex) is never unpacked.
 /// <see cref="Version"/> rises with every rebuild. <see cref="BuiltAt"/> is the build time as the
 /// catalogue writes it; <see cref="Attribution"/> is the licence line every map drawn from the
-/// pack has to show.
+/// pack has to show. <see cref="Roads"/> is the road graph of the same build, null for a pack built
+/// before road graphs existed or announced in a way that could not be trusted.
 /// </remarks>
 [SuppressMessage("Design", "CA1054", Justification = "Catalogue data, kept as the string it arrived as; RegionPackLibrary parses and checks it before any request.")]
 [SuppressMessage("Design", "CA1056", Justification = "Catalogue data, kept as the string it arrived as; RegionPackLibrary parses and checks it before any request.")]
@@ -33,7 +34,8 @@ public sealed record RegionPackInfo(
     int MinZoom,
     int MaxZoom,
     string BuiltAt,
-    string Attribution)
+    string Attribution,
+    RegionPackRoads? Roads = null)
 {
     /// <summary>Whether <paramref name="point"/> lies inside the pack's bounding box, edges included.</summary>
     public bool Covers(GeoPoint point)
