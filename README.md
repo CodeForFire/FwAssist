@@ -37,6 +37,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 |---|---|
 | **RTH-Landeplatz** | Vorgaben und Ablauf, wenn die Feuerwehr einen Landeplatz für den Rettungshubschrauber vorbereitet, getrennt für Tag und Nacht. |
 | **Sandsack** | Richtwerte für einen Sandsackdamm: aus Länge, Höhe und Zahl der Helfer die Sandsäcke, der Sand in m³ und Tonnen und die Arbeitszeit für Füllen, Tragen und Verlegen. Dazu der Rest der THW-Taschenkarte Deichverteidigung in eigenen Worten und mit eigenen Zeichnungen: Sandsack, Sandsackdamm, Quellkade, Deichfußsicherung, Begriffe am Deich und Material. |
+| **Seilwinde** | Richtwerte für das Ziehen mit Seilwinde oder Mehrzweckzug: aus Gewicht, Untergrund, ob die Last rollt oder rutscht, und Neigung die benötigte Zugkraft nach der Bergetabelle des Landesfeuerwehrverbands Kärnten. Dazu, ob das Gerät direkt reicht oder eine lose Rolle braucht – gelb, wenn eine Rolle nötig ist, rot, wenn sie nicht reicht, mit dem Hinweis, wenn zwei Rollen reichen würden –, die Kräfte an Seil und Anschlagmitteln, eine Zeichnung mit den Kräften und die gängigen Umlenkungen. Nur ein Hinweis, keine amtliche Vorgabe. |
 
 ### Gefahrgut / CBRN
 
@@ -176,6 +177,14 @@ weiteren Helfer.
 | Gefahrgut - Erstmaßnahmen: GAMS | Gefahrgut - Erstmaßnahmen: Absperren | Gefahrgut - Erstmaßnahmen: Erkunden |
 |---|---|---|
 | ![Gefahrgut - Erstmaßnahmen: GAMS](docs/screenshots/42-erstmassnahmen-gams.png) | ![Gefahrgut - Erstmaßnahmen: Absperren](docs/screenshots/43-erstmassnahmen-absperren.png) | ![Gefahrgut - Erstmaßnahmen: Erkunden](docs/screenshots/44-erstmassnahmen-erkunden.png) |
+
+| Seilwinde: Eingaben | Seilwinde: eine lose Rolle | Seilwinde: zwei Rollen nötig |
+|---|---|---|
+| ![Seilwinde: Eingaben](docs/screenshots/45-seilwinde-zugkraft.png) | ![Seilwinde: eine lose Rolle](docs/screenshots/46-seilwinde-umgelenkt.png) | ![Seilwinde: zwei Rollen nötig](docs/screenshots/47-seilwinde-zwei-rollen.png) |
+
+| Seilwinde: Umlenkungen |
+|---|
+| ![Seilwinde: Umlenkungen](docs/screenshots/48-seilwinde-umlenkungen.png) |
 
 ## Mitmachen & Kontakt
 

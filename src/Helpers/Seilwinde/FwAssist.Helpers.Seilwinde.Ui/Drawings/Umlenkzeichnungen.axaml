@@ -1,0 +1,86 @@
+<!-- The Seilwinde's setups (#17), drawn for this app: the device on the left, the Last on the
+     right, the Festpunkt as a brown ring, a Rolle as a white wheel. Each template is the geometry
+     and the names of its parts only, on a fixed Canvas; the view lays the forces over it, fixed
+     ones on UMLENKUNGEN and the worked ones under SO UMGELENKT, on a Canvas of the same size. The
+     pictures keep their own colours and light ground in both themes. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Direkt: Gerät, one strand, Last. 360 × 110. -->
+  <ControlTemplate x:Key="Direkt">
+    <Canvas Width="360" Height="110" ClipToBounds="True">
+      <Path Data="M0,0 L360,0 L360,110 L0,110 Z" Fill="#FFFFFF" />
+      <Path Data="M56,49 L318,49" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M8,34 L56,34 L56,64 L8,64 Z" Fill="#C9372C" Stroke="#5A1510" StrokeThickness="2" />
+      <Path Data="M32,41 A8,8 0 1 0 32,57 A8,8 0 1 0 32,41 Z" Fill="#FFFFFF" Stroke="#5A1510" StrokeThickness="2" />
+      <Path Data="M318,29 L352,29 L352,69 L318,69 Z" Fill="#8A94A6" Stroke="#2F3542" StrokeThickness="2" />
+      <TextBlock Canvas.Left="8" Canvas.Top="68" FontSize="14" Foreground="#1F2329" Text="Gerät" />
+      <TextBlock Canvas.Left="318" Canvas.Top="72" FontSize="14" Foreground="#1F2329" Text="Last" />
+    </Canvas>
+  </ControlTemplate>
+
+  <!-- 1 lose Rolle, 2 Stränge: Gerät to the Rolle at the Last, back to the Festpunkt. 360 × 120. -->
+  <ControlTemplate x:Key="LoseRolle">
+    <Canvas Width="360" Height="120" ClipToBounds="True">
+      <Path Data="M0,0 L360,0 L360,120 L0,120 Z" Fill="#FFFFFF" />
+      <Path Data="M56,29 L290,29" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M290,69 L46,69" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M310,49 L318,49" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M290,29 A20,20 0 1 1 290,69 A20,20 0 1 1 290,29 Z" Fill="#FFFFFF" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M290,45 A4,4 0 1 0 290,53 A4,4 0 1 0 290,45 Z" Fill="#1F2329" />
+      <Path Data="M8,14 L56,14 L56,44 L8,44 Z" Fill="#C9372C" Stroke="#5A1510" StrokeThickness="2" />
+      <Path Data="M32,21 A8,8 0 1 0 32,37 A8,8 0 1 0 32,21 Z" Fill="#FFFFFF" Stroke="#5A1510" StrokeThickness="2" />
+      <Path Data="M34,57 A12,12 0 1 0 34,81 A12,12 0 1 0 34,57 Z" Fill="#7A5216" Stroke="#4A3210" StrokeThickness="2" />
+      <Path Data="M318,24 L352,24 L352,74 L318,74 Z" Fill="#8A94A6" Stroke="#2F3542" StrokeThickness="2" />
+      <TextBlock Canvas.Left="62" Canvas.Top="2" FontSize="14" Foreground="#1F2329" Text="Gerät" />
+      <TextBlock Canvas.Left="8" Canvas.Top="84" FontSize="14" Foreground="#1F2329" Text="Festpunkt" />
+      <TextBlock Canvas.Left="226" Canvas.Top="74" FontSize="14" Foreground="#1F2329" Text="lose Rolle" />
+      <TextBlock Canvas.Left="318" Canvas.Top="78" FontSize="14" Foreground="#1F2329" Text="Last" />
+    </Canvas>
+  </ControlTemplate>
+
+  <!-- 2 Rollen, 3 Stränge: Gerät to the lose Rolle at the Last, to the feste Rolle at the
+       Festpunkt, and the Seilende to the Last. 360 × 140. -->
+  <ControlTemplate x:Key="ZweiRollen">
+    <Canvas Width="360" Height="140" ClipToBounds="True">
+      <Path Data="M0,0 L360,0 L360,140 L0,140 Z" Fill="#FFFFFF" />
+      <Path Data="M56,21 L290,21" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M290,51 L110,51" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M110,81 L318,81" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M305,36 L318,36" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M44,90 L98,70" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M290,21 A15,15 0 1 1 290,51 A15,15 0 1 1 290,21 Z" Fill="#FFFFFF" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M290,33 A3,3 0 1 0 290,39 A3,3 0 1 0 290,33 Z" Fill="#1F2329" />
+      <Path Data="M110,51 A15,15 0 1 1 110,81 A15,15 0 1 1 110,51 Z" Fill="#FFFFFF" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M110,63 A3,3 0 1 0 110,69 A3,3 0 1 0 110,63 Z" Fill="#1F2329" />
+      <Path Data="M8,6 L56,6 L56,36 L8,36 Z" Fill="#C9372C" Stroke="#5A1510" StrokeThickness="2" />
+      <Path Data="M32,13 A8,8 0 1 0 32,29 A8,8 0 1 0 32,13 Z" Fill="#FFFFFF" Stroke="#5A1510" StrokeThickness="2" />
+      <Path Data="M34,84 A12,12 0 1 0 34,108 A12,12 0 1 0 34,84 Z" Fill="#7A5216" Stroke="#4A3210" StrokeThickness="2" />
+      <Path Data="M318,10 L352,10 L352,92 L318,92 Z" Fill="#8A94A6" Stroke="#2F3542" StrokeThickness="2" />
+      <TextBlock Canvas.Left="8" Canvas.Top="40" FontSize="14" Foreground="#1F2329" Text="Gerät" />
+      <TextBlock Canvas.Left="8" Canvas.Top="112" FontSize="14" Foreground="#1F2329" Text="Festpunkt" />
+      <TextBlock Canvas.Left="86" Canvas.Top="86" FontSize="14" Foreground="#1F2329" Text="feste Rolle" />
+      <TextBlock Canvas.Left="248" Canvas.Top="56" FontSize="14" Foreground="#1F2329" Text="lose Rolle" />
+      <TextBlock Canvas.Left="318" Canvas.Top="96" FontSize="14" Foreground="#1F2329" Text="Last" />
+    </Canvas>
+  </ControlTemplate>
+
+  <!-- Umlenkrolle: the Seil changes direction at a Rolle slung to a Festpunkt. 360 × 150. -->
+  <ControlTemplate x:Key="Umlenkrolle">
+    <Canvas Width="360" Height="150" ClipToBounds="True">
+      <Path Data="M0,0 L360,0 L360,150 L0,150 Z" Fill="#FFFFFF" />
+      <Path Data="M56,30 L290,30" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M279,56 L200,112" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M305,45 L328,45" Stroke="#1F2329" StrokeThickness="3" StrokeDashArray="2,1" />
+      <Path Data="M290,30 A15,15 0 1 1 290,60 A15,15 0 1 1 290,30 Z" Fill="#FFFFFF" Stroke="#1F2329" StrokeThickness="3" />
+      <Path Data="M290,42 A3,3 0 1 0 290,48 A3,3 0 1 0 290,42 Z" Fill="#1F2329" />
+      <Path Data="M8,15 L56,15 L56,45 L8,45 Z" Fill="#C9372C" Stroke="#5A1510" StrokeThickness="2" />
+      <Path Data="M32,22 A8,8 0 1 0 32,38 A8,8 0 1 0 32,22 Z" Fill="#FFFFFF" Stroke="#5A1510" StrokeThickness="2" />
+      <Path Data="M340,33 A12,12 0 1 0 340,57 A12,12 0 1 0 340,33 Z" Fill="#7A5216" Stroke="#4A3210" StrokeThickness="2" />
+      <Path Data="M150,104 L210,104 L210,140 L150,140 Z" Fill="#8A94A6" Stroke="#2F3542" StrokeThickness="2" />
+      <TextBlock Canvas.Left="8" Canvas.Top="48" FontSize="14" Foreground="#1F2329" Text="Gerät" />
+      <TextBlock Canvas.Left="250" Canvas.Top="4" FontSize="14" Foreground="#1F2329" Text="Umlenkrolle" />
+      <TextBlock Canvas.Left="290" Canvas.Top="62" FontSize="14" Foreground="#1F2329" Text="Festpunkt" />
+      <TextBlock Canvas.Left="108" Canvas.Top="112" FontSize="14" Foreground="#1F2329" Text="Last" />
+    </Canvas>
+  </ControlTemplate>
+</ResourceDictionary>

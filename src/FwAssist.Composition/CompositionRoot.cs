@@ -19,6 +19,8 @@ using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Sandsack.Ui;
 using FwAssist.Helpers.Schaummittel;
 using FwAssist.Helpers.Schaummittel.Ui;
+using FwAssist.Helpers.Seilwinde;
+using FwAssist.Helpers.Seilwinde.Ui;
 using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Stoppuhr.Ui;
 using FwAssist.Helpers.Strahlenschutz;
@@ -48,6 +50,7 @@ public static class CompositionRoot
         new HydrantenModule(),
         new RthLandeplatzModule(),
         new SandsackModule(),
+        new SeilwindeModule(),
         new ErstmassnahmenModule(),
         new KennzeichnungenModule(),
         new TuisModule(),
@@ -75,6 +78,7 @@ public static class CompositionRoot
         ZmzViews.Register(views);
         TuisViews.Register(views);
         ErstmassnahmenViews.Register(views);
+        SeilwindeViews.Register(views);
     }
 
     public static ShellViewModel CreateShell(
