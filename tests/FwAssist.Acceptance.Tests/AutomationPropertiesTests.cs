@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.Services.Documents;
@@ -81,6 +82,18 @@ public class AutomationPropertiesTests
         AutomationControlType.ToolBar, AutomationControlType.Tree,
     ];
 
+    // Hit testing sees what the last frame drew; a headless window draws only when asked to.
+    private static void Render(Control root)
+    {
+        if (root is TopLevel top)
+        {
+            using (top.CaptureRenderedFrame())
+            {
+                // Only the frame is wanted, not its picture.
+            }
+        }
+    }
+
     // What TalkBack reads under a finger, found as Avalonia's Android backend finds it: the control
     // GetVisualAt hits, its parent when that is no container, then up to the first node TalkBack can
     // focus.
@@ -111,7 +124,7 @@ public class AutomationPropertiesTests
     // the node under a finger with GetVisualAt; it ignores AccessibilityView and IsHitTestVisible
     // (checked up to 12.2.1). A text inside a named control was therefore a stop of its own that
     // said the name again (#225). Walks the peers and touches every such text as Android does.
-    private static List<string> ReadTwice(Control root)
+    private static List<string> ReadTwice(Control root, ref int touches)
     {
         var problems = new List<string>();
 
@@ -132,15 +145,16 @@ public class AutomationPropertiesTests
 
         Walk(ControlAutomationPeer.CreatePeerForElement(root), null);
 
+        Render(root);
         foreach (var named in root.GetVisualDescendants().OfType<Control>()
             .Where(c => c is not TextBox && c.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(AutomationProperties.GetName(c))))
         {
-            foreach (var text in named.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(t.Text)))
+            var labels = named.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(t.Text));
+            foreach (var text in labels)
             {
-                if (Touched(root, text) == text)
-                {
-                    problems.Add($"{named.GetType().Name} \"{AutomationProperties.GetName(named)}\": \"{text.Text}\" can be touched on its own");
-                }
+                var touched = Touched(root, text);
+                touches += touched is null ? 0 : 1;
+                problems.AddRange(touched == text ? [$"{named.GetType().Name} \"{AutomationProperties.GetName(named)}\": \"{text.Text}\" can be touched on its own"] : []);
             }
         }
 
@@ -152,13 +166,14 @@ public class AutomationPropertiesTests
     {
         var phone = new PhoneRender();
         var problems = new List<string>();
+        var touches = 0;
 
-        problems.AddRange(ReadTwice(phone.Window).Select(p => "Übersicht: " + p));
+        problems.AddRange(ReadTwice(phone.Window, ref touches).Select(p => "Übersicht: " + p));
         foreach (var module in CompositionRoot.Modules)
         {
             phone.Shell.Open(module.Id);
             PhoneRender.Settle();
-            problems.AddRange(ReadTwice(phone.Window).Select(p => module.Title + ": " + p));
+            problems.AddRange(ReadTwice(phone.Window, ref touches).Select(p => module.Title + ": " + p));
 
             // Every tab of the helper, as a tab shows other controls.
             var tabs = phone.Window.GetVisualDescendants().OfType<RadioButton>().Where(r => r.Classes.Contains("tab")).ToList();
@@ -166,7 +181,7 @@ public class AutomationPropertiesTests
             {
                 tab.IsChecked = true;
                 PhoneRender.Settle();
-                problems.AddRange(ReadTwice(phone.Window).Select(p => $"{module.Title}, {AutomationProperties.GetName(tab)}: {p}"));
+                problems.AddRange(ReadTwice(phone.Window, ref touches).Select(p => $"{module.Title}, {AutomationProperties.GetName(tab)}: {p}"));
             }
 
             tabs.FirstOrDefault()?.IsChecked = true;
@@ -175,9 +190,12 @@ public class AutomationPropertiesTests
         phone.Shell.GoHome();
         phone.Shell.Home.OpenSettingsCommand.Execute(null);
         PhoneRender.Settle();
-        problems.AddRange(ReadTwice(phone.Window).Select(p => "Einstellungen: " + p));
+        problems.AddRange(ReadTwice(phone.Window, ref touches).Select(p => "Einstellungen: " + p));
 
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems.Distinct()));
+
+        // Without a rendered frame nothing is hit, and every touch above would pass.
+        Assert.True(touches > 100, $"Only {touches} labels could be touched.");
     }
 
     // A finger on a tile's title or on a drawing's label reads the tile or the drawing (#225).
@@ -187,6 +205,7 @@ public class AutomationPropertiesTests
         var phone = new PhoneRender();
 
         var tile = phone.Window.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("tile"));
+        Render(phone.Window);
         Assert.Same(tile, Touched(phone.Window, tile.GetVisualDescendants().OfType<TextBlock>().First()));
 
         phone.Shell.Open("rthlandeplatz");
@@ -194,6 +213,7 @@ public class AutomationPropertiesTests
         var drawing = phone.Window.GetVisualDescendants().OfType<Control>()
             .First(c => c.GetType().Name.EndsWith("Drawing", StringComparison.Ordinal) && c.IsEffectivelyVisible);
         var label = drawing.GetVisualDescendants().OfType<TextBlock>().First(t => t.IsEffectivelyVisible && t.Bounds.Width > 0);
+        Render(phone.Window);
         Assert.Same(drawing, Touched(phone.Window, label));
     }
 
