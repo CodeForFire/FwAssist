@@ -31,6 +31,13 @@ public interface IHelperModule
     string IconPathData { get; }
 
     /// <summary>
+    /// The keys this helper keeps in <see cref="HelperServices.DeviceOnlySettings"/> that an older
+    /// version kept in <see cref="HelperServices.Settings"/>, which Android backs up. The composition
+    /// root moves them over at every start, before any page opens (#226, #237). None by default.
+    /// </summary>
+    IReadOnlyList<string> DeviceOnlyKeys => [];
+
+    /// <summary>
     /// Creates the helper's view model. Called once per process: the shell keeps the instance, so
     /// a stopwatch keeps running while the user looks at another helper.
     /// </summary>

@@ -17,4 +17,12 @@ public interface IHelperSettings
     /// Rechner's ZURÜCKSETZEN must not come back half done (#230).
     /// </summary>
     void Set(IReadOnlyList<KeyValuePair<string, string>> values);
+
+    /// <summary>
+    /// Sets every key in one write, as <see cref="Set(IReadOnlyList{KeyValuePair{string, string}})"/>
+    /// does, and waits until it is stored. <see langword="false"/> when it could not be. This holds
+    /// up the calling thread, so it is for a one-time move that must not lose a value (#237), never
+    /// for what is typed.
+    /// </summary>
+    bool TrySetNow(IReadOnlyList<KeyValuePair<string, string>> values);
 }

@@ -141,4 +141,37 @@ public class HelperRegistrationTests
         Assert.Equal(0, ticker.SubscriberCount);
         Assert.False(awake.IsOn);
     }
+
+    // A phone updated from before #228 still has the measurements in the settings Android backs up.
+    // They have to leave it when the app starts, not when their Rechner is first opened (#237).
+    [Fact]
+    public void Measurements_left_in_the_backup_move_to_the_phone_at_startup_without_opening_a_rechner()
+    {
+        var rechner = CompositionRoot.Modules.Where(m => m.DeviceOnlyKeys.Count > 0).Select(m => m.Id).ToList();
+        Assert.Equal(["schaummittel", "baustoffe", "sandsack", "seilwinde", "strahlenschutz"], rechner);
+
+        var keys = CompositionRoot.Modules.SelectMany(m => m.DeviceOnlyKeys).ToList();
+        Assert.Contains("sandsack.laenge", keys);
+        var backedUp = new InMemoryHelperSettings();
+        var deviceOnly = new InMemoryHelperSettings();
+        foreach (var key in keys)
+        {
+            backedUp.Set(key, "12");
+        }
+
+        backedUp.Set("seilwinde.nennzugkraft", "50");
+        deviceOnly.Set("baustoffe.breite", "9");
+
+        var shell = CompositionRoot.CreateShell(
+            new HelperServices(new FakeTimeProvider(), new ManualTicker(), backedUp, DeviceOnlySettings: deviceOnly),
+            new FakeLauncherIcons(),
+            new FakeExternalLinks(),
+            "0.1.0");
+
+        Assert.True(shell.IsHome);
+        Assert.All(keys, key => Assert.Equal(string.Empty, backedUp.Get(key)));
+        Assert.All(keys.Where(k => k != "baustoffe.breite"), key => Assert.Equal("12", deviceOnly.Get(key)));
+        Assert.Equal("9", deviceOnly.Get("baustoffe.breite"));
+        Assert.Equal("50", backedUp.Get("seilwinde.nennzugkraft"));
+    }
 }

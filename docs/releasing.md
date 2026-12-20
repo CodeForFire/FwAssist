@@ -349,7 +349,9 @@ the app does.
   helper while the scanner is open, and its frames stay in memory, never stored
   or sent. What a user types into the TUIS helper's BEREITHALTEN form, and the
   measurements typed into a Rechner, stay in the device-only store, outside Android's backup, until the user clears them; neither
-  is ever sent, so neither is collected. *Encrypted in transit: yes. Data deletion: everything is app-private
+  is ever sent, so neither is collected. A version before #228 kept the measurements in the backed-up store: the first start
+  after the update moves them out, before any page opens, so only a backup Android makes between the update and that start
+  can still carry them (#237). *Encrypted in transit: yes. Data deletion: everything is app-private
   and removed on uninstall.* If Play ever queries the location or camera
   permission, that is the answer.
 - **Content rating** (IARC): Utility; no violence, sexual content, language,

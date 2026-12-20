@@ -156,5 +156,11 @@ public class NumberFieldWriteTests
             Writes.Add($"[{string.Join(", ", values.Select(v => $"{v.Key}={v.Value}"))}]");
             _values.Set(values);
         }
+
+        public bool TrySetNow(IReadOnlyList<KeyValuePair<string, string>> values)
+        {
+            Set(values);
+            return true;
+        }
     }
 }

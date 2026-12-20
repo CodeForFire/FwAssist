@@ -123,8 +123,10 @@ Hydrantenkarte's Einsatzstelle or what is measured into a Rechner, goes through
 `HelperServices.DeviceOnlySettings` instead: Android's backup copies `Settings`
 into the user's Google account, and `BackupRulesTests` holds the line that it
 never copies the device-only file. A Rechner names its measured fields in
-`DeviceOnlyKeys`. Its module moves them out of `Settings` with
-`HelperSettingsMigration`, and the crew's own equipment, such as a Nennzugkraft,
+`DeviceOnlyKeys`, and its module passes them on as `IHelperModule.DeviceOnlyKeys`.
+`CompositionRoot.CreateShell` moves them out of `Settings` with
+`HelperSettingsMigration` at every start, before any page opens, not when the
+Rechner is opened (#237). The crew's own equipment, such as a Nennzugkraft,
 stays in `Settings` (#226).
 
 ## Mobile
