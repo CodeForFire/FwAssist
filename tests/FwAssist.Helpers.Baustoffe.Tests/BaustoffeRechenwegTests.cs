@@ -14,6 +14,7 @@ public class BaustoffeRechenwegTests
                 "Höhe, Brand nur von unten: 24 cm − 3,1 cm = 20,9 cm.",
                 "Restfläche: 7,8 cm × 20,9 cm = 163 cm², von 336 cm² sind das 48 %.",
                 "Rest-Biegewiderstand, Breite × Höhe²: 7,8 × 20,9² = 3.407, von 14 × 24² = 8.064 sind das 42 %.",
+                BaustoffeRechenweg.Brenndauer,
                 BaustoffeRechenweg.SichereSeite,
             ],
             BaustoffeRechenweg.Holz(Holzart.Vollholz, Brandseiten.UntenUndSeiten, 14m, 24m, 30m));
@@ -31,6 +32,7 @@ public class BaustoffeRechenwegTests
                 "Höhe, Brand nur von unten: Höhe − Tiefe.",
                 "Restfläche: Rest der Breite × Rest der Höhe, im Verhältnis zu Breite × Höhe.",
                 "Rest-Biegewiderstand, Breite × Höhe²: Rest der Breite × Rest der Höhe², im Verhältnis zu Breite × Höhe².",
+                BaustoffeRechenweg.Brenndauer,
                 BaustoffeRechenweg.SichereSeite,
             ],
             BaustoffeRechenweg.Holz(Holzart.Brettschichtholz, Brandseiten.UntenUndSeiten, null, null, null));
@@ -141,6 +143,17 @@ public class BaustoffeRechenwegTests
         Assert.Equal("2,4 cm", BaustoffeRechenweg.Cm(24m));
         Assert.Equal("14,0", BaustoffeRechenweg.Rest(14m));
     }
+
+    [Theory]
+    [InlineData(Brandseiten.UntenUndSeiten, "Balken")]
+    [InlineData(Brandseiten.AlleSeiten, "Stütze")]
+    [InlineData(Brandseiten.EineSeite, "Decke")]
+    public void Each_choice_of_sides_is_named_in_full(Brandseiten seiten, string bauteil) =>
+        Assert.Contains(bauteil, BaustoffeRechenweg.Name(seiten), StringComparison.Ordinal);
+
+    [Fact]
+    public void Unknown_sides_have_no_name() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => BaustoffeRechenweg.Name((Brandseiten)99));
 
     [Fact]
     public void An_unknown_wood_has_no_name() =>

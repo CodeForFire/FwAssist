@@ -15,10 +15,41 @@
       <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="TextWrapping" Value="NoWrap" />
     </Style>
-    <Style Selector="RadioButton.choice">
+    <!-- A choice of one, as a row of connected buttons (Material's button group): short enough
+         that the results stay near the top of a phone. RadioButtons, so a screen reader still hears
+         which one is chosen; each carries its full name. -->
+    <Style Selector="RadioButton.segment">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Margin" Value="2,0" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Segment" Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                  CornerRadius="{StaticResource RadiusSm}" Padding="4,0"
+                  MinHeight="{StaticResource ControlHeight}">
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
     </Style>
-    <Style Selector="RadioButton.choice TextBlock">
+    <Style Selector="RadioButton.segment:checked">
+      <Setter Property="Background" Value="{DynamicResource SignalWashBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
+    </Style>
+    <Style Selector="RadioButton.segment:focus-visible /template/ Border#Segment">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+    </Style>
+    <Style Selector="RadioButton.segment TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="TextAlignment" Value="Center" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="Border.swatch">
@@ -55,28 +86,35 @@
           <StackPanel x:Name="HolzRechner" Spacing="12" IsVisible="{Binding IsHolz}">
             <StackPanel Spacing="4">
               <TextBlock Classes="overline label" Text="Holz" />
-              <RadioButton x:Name="Vollholz" Classes="choice" AutomationProperties.Name="Vollholz, Nadelholz" GroupName="Holzart" IsChecked="{Binding IsVollholz}">
-                <TextBlock Text="VOLLHOLZ, NADELHOLZ" />
-              </RadioButton>
-              <RadioButton x:Name="Brettschichtholz" Classes="choice" AutomationProperties.Name="Brettschichtholz" GroupName="Holzart" IsChecked="{Binding IsBrettschichtholz}">
-                <TextBlock Text="BRETTSCHICHTHOLZ" />
-              </RadioButton>
-              <RadioButton x:Name="Laubholz" Classes="choice" AutomationProperties.Name="Eiche, Laubholz" GroupName="Holzart" IsChecked="{Binding IsLaubholz}">
-                <TextBlock Text="EICHE, LAUBHOLZ" />
-              </RadioButton>
+              <!-- A label too long for a third of the row takes a row of its own, never breaking a word. -->
+              <ctl:TabGrid Columns="3">
+                <RadioButton x:Name="Vollholz" Classes="segment" GroupName="Holzart" AutomationProperties.Name="Vollholz, Nadelholz" IsChecked="{Binding IsVollholz}">
+                  <TextBlock Text="VOLLHOLZ" />
+                </RadioButton>
+                <RadioButton x:Name="Brettschichtholz" Classes="segment" GroupName="Holzart" AutomationProperties.Name="Brettschichtholz" IsChecked="{Binding IsBrettschichtholz}">
+                  <TextBlock Text="BSH" />
+                </RadioButton>
+                <RadioButton x:Name="Laubholz" Classes="segment" GroupName="Holzart" AutomationProperties.Name="Eiche, Laubholz" IsChecked="{Binding IsLaubholz}">
+                  <TextBlock Text="EICHE" />
+                </RadioButton>
+              </ctl:TabGrid>
+              <TextBlock x:Name="HolzartText" Classes="secondary" TextWrapping="Wrap" Text="{Binding HolzartText}" />
             </StackPanel>
 
             <StackPanel Spacing="4">
               <TextBlock Classes="overline label" Text="Brand von" />
-              <RadioButton x:Name="UntenUndSeiten" Classes="choice" AutomationProperties.Name="Brand von unten und den Seiten: Balken" GroupName="Brandseiten" IsChecked="{Binding IsUntenUndSeiten}">
-                <TextBlock Text="UNTEN UND SEITEN: BALKEN" />
-              </RadioButton>
-              <RadioButton x:Name="AlleSeiten" Classes="choice" AutomationProperties.Name="Brand von allen 4 Seiten: Stütze" GroupName="Brandseiten" IsChecked="{Binding IsAlleSeiten}">
-                <TextBlock Text="ALLEN 4 SEITEN: STÜTZE" />
-              </RadioButton>
-              <RadioButton x:Name="EineSeite" Classes="choice" AutomationProperties.Name="Brand nur von unten: Decke, Wand" GroupName="Brandseiten" IsChecked="{Binding IsEineSeite}">
-                <TextBlock Text="NUR UNTEN: DECKE, WAND" />
-              </RadioButton>
+              <ctl:TabGrid Columns="3">
+                <RadioButton x:Name="UntenUndSeiten" Classes="segment" GroupName="Brandseiten" AutomationProperties.Name="Brand von unten und den Seiten: Balken" IsChecked="{Binding IsUntenUndSeiten}">
+                  <TextBlock Text="BALKEN" />
+                </RadioButton>
+                <RadioButton x:Name="AlleSeiten" Classes="segment" GroupName="Brandseiten" AutomationProperties.Name="Brand von allen 4 Seiten: Stütze" IsChecked="{Binding IsAlleSeiten}">
+                  <TextBlock Text="STÜTZE" />
+                </RadioButton>
+                <RadioButton x:Name="EineSeite" Classes="segment" GroupName="Brandseiten" AutomationProperties.Name="Brand nur von unten: Decke, Wand" IsChecked="{Binding IsEineSeite}">
+                  <TextBlock Text="DECKE, WAND" />
+                </RadioButton>
+              </ctl:TabGrid>
+              <TextBlock x:Name="BrandseitenText" Classes="secondary" TextWrapping="Wrap" Text="{Binding BrandseitenText}" />
             </StackPanel>
 
             <!-- The measurements of the member side by side, the time in a field of its own below. -->

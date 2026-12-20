@@ -1616,6 +1616,13 @@ public class DemoFlowRenderTests
         Assert.Contains(BaustoffeViewModel.ZeitHinweis, texts);
         Assert.True(Named(phone, "Zeichnung").IsEffectivelyVisible);
         Assert.True(Named(phone, "ResetButton").IsEffectivelyVisible);
+
+        // The choices are rows of buttons, so the results start on the first screen of a phone.
+        var heading = Named(phone, "ResultHeading");
+        var scroller = Named(phone, "Scroller");
+        var top = heading.TranslatePoint(default, scroller);
+        Assert.NotNull(top);
+        Assert.True(top.Value.Y + heading.Bounds.Height <= scroller.Bounds.Height, $"The results start {top.Value.Y} px down a {scroller.Bounds.Height} px page.");
         phone.Capture("45-baustoffe-holz.png");
 
         var rechenweg = Named(phone, "RechenwegPanel");

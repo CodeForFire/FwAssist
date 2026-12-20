@@ -14,6 +14,10 @@ public static class BaustoffeRechenweg
     public const string SichereSeite =
         "Zur sicheren Seite gerechnet: Abbrand aufgerundet, was übrig bleibt, abgerundet.";
 
+    /// <summary>What the minutes mean, which the short hint under the field leaves out.</summary>
+    public const string Brenndauer =
+        "Die Minuten zählen als Vollbrand an diesem Bauteil. Ab Alarm gezählt sind sie ein Mindestwert: Der Brand lief vorher schon.";
+
     /// <summary>Where the rates and the method come from.</summary>
     public const string Quelle = "Quelle: DIN EN 1995-1-2, Tabelle 3.1 und 4.2.2";
 
@@ -48,6 +52,7 @@ public static class BaustoffeRechenweg
             Hoehe(seiten, hoeheCm, wirksam, ergebnis),
             Flaeche(breiteCm, hoeheCm, ergebnis),
             Biegung(seiten, breiteCm, hoeheCm, ergebnis),
+            Brenndauer,
             SichereSeite,
         };
         return lines;
@@ -74,6 +79,15 @@ public static class BaustoffeRechenweg
         Holzart.Brettschichtholz => "Brettschichtholz aus Nadelholz",
         Holzart.Laubholz => "Laubholz wie Eiche",
         _ => throw new ArgumentOutOfRangeException(nameof(holz), holz, "Unbekannte Holzart."),
+    };
+
+    /// <summary>How the screen names the sides in the fire.</summary>
+    public static string Name(Brandseiten seiten) => seiten switch
+    {
+        Brandseiten.UntenUndSeiten => "Von unten und beiden Seiten, wie ein Balken unter der Decke",
+        Brandseiten.AlleSeiten => "Von allen 4 Seiten, wie eine Stütze",
+        Brandseiten.EineSeite => "Nur von unten, wie eine Decke oder eine Wand",
+        _ => throw new ArgumentOutOfRangeException(nameof(seiten), seiten, "Unbekannte Brandseiten."),
     };
 
     private static string Abbrand(decimal rate, decimal? minuten, decimal? abbrandMm)

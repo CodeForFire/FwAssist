@@ -21,9 +21,8 @@ public sealed partial class BaustoffeViewModel : ObservableObject
     public const string Geltung =
         "Gilt für ungeschütztes Holz im Vollbrand. Nicht für Brettsperrholz und nicht für Holz hinter einer Bekleidung.";
 
-    /// <summary>The hint under the time field.</summary>
-    public const string ZeitHinweis =
-        "Minuten im Vollbrand an diesem Bauteil. Brandbeginn unbekannt? Mindestens ab Alarm zählen, der Brand lief vorher schon.";
+    /// <summary>The hint under the time field, short enough for one or two lines.</summary>
+    public const string ZeitHinweis = "Vollbrand an diesem Bauteil. Unbekannt? Ab Alarm zählen.";
 
     /// <summary>The note once nothing that carries is left.</summary>
     public const string Durchgebrannt = "Kein tragendes Holz mehr im Querschnitt.";
@@ -76,12 +75,14 @@ public sealed partial class BaustoffeViewModel : ObservableObject
     private BaustoffeSeite _seite;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HolzartText))]
     [NotifyPropertyChangedFor(nameof(IsVollholz))]
     [NotifyPropertyChangedFor(nameof(IsBrettschichtholz))]
     [NotifyPropertyChangedFor(nameof(IsLaubholz))]
     private Holzart _holzart;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BrandseitenText))]
     [NotifyPropertyChangedFor(nameof(IsUntenUndSeiten))]
     [NotifyPropertyChangedFor(nameof(IsAlleSeiten))]
     [NotifyPropertyChangedFor(nameof(IsEineSeite))]
@@ -147,6 +148,12 @@ public sealed partial class BaustoffeViewModel : ObservableObject
         get => Brandseiten == Brandseiten.EineSeite;
         set => Choose(value, () => Brandseiten = Brandseiten.EineSeite);
     }
+
+    /// <summary>The chosen wood in full, under its short buttons: "Brettschichtholz aus Nadelholz".</summary>
+    public string HolzartText => BaustoffeRechenweg.Name(Holzart);
+
+    /// <summary>The chosen sides in full, under their short buttons.</summary>
+    public string BrandseitenText => BaustoffeRechenweg.Name(Brandseiten);
 
     /// <summary>The sections of the chosen tab; on HOLZ, those under the Rechner.</summary>
     public IReadOnlyList<Abschnitt> Abschnitte => Baustoffinhalte.Of(Seite);

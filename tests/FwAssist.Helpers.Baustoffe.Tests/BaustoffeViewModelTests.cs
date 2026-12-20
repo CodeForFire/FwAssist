@@ -36,7 +36,9 @@ public class BaustoffeViewModelTests
         Assert.False(vm.HasResults);
         Assert.Equal(string.Empty, vm.ResultHeading);
         Assert.Null(vm.Zeichnung);
-        Assert.Equal(8, vm.Rechenweg.Count);
+        Assert.Equal(9, vm.Rechenweg.Count);
+        Assert.Equal("Vollholz aus Nadelholz", vm.HolzartText);
+        Assert.Equal(BaustoffeRechenweg.Name(Brandseiten.UntenUndSeiten), vm.BrandseitenText);
     }
 
     [Fact]
@@ -116,6 +118,7 @@ public class BaustoffeViewModelTests
         vm.IsAlleSeiten = true;
 
         Assert.DoesNotContain("Rest-Biegewiderstand", Shown(vm));
+        Assert.Equal(BaustoffeRechenweg.Name(Brandseiten.AlleSeiten), vm.BrandseitenText);
         Assert.Equal(BaustoffeViewModel.Stuetze, vm.ResultNote);
         Assert.True(vm.HasResultNote);
     }
@@ -142,6 +145,7 @@ public class BaustoffeViewModelTests
 
         vm.IsBrettschichtholz = true;
         Assert.Equal("2,1 cm", vm.Results[0].Value);
+        Assert.Equal("Brettschichtholz aus Nadelholz", vm.HolzartText);
     }
 
     [Fact]
