@@ -13,7 +13,8 @@ namespace FwAssist.AppLogic.ViewModels;
 /// Two ways back, on purpose. The arrow in the title bar always goes to the home screen. The
 /// system Back gesture leaves the app when the helper was opened from its own launcher icon:
 /// someone who tapped "Stoppuhr" on their home screen expects Back to return there, not to a list
-/// of tools they never saw.
+/// of tools they never saw. From Einstellungen a helper opened at its KARTENPAKETE, system Back
+/// returns to that helper, which then goes on as it was opened (#215).
 /// </para>
 /// </summary>
 public sealed partial class ShellViewModel : ObservableObject
@@ -24,6 +25,11 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly SettingsViewModel _settings;
     private readonly AboutViewModel _about;
     private bool _openedFromLauncher;
+
+    // The helper that opened Einstellungen at the Kartenpakete, for system Back, and whether that
+    // helper had been opened from its own launcher icon; null when Einstellungen came from the overview.
+    private string? _returnTo;
+    private bool _returnToFromLauncher;
 
     public ShellViewModel(
         IReadOnlyList<IHelperModule> modules,
@@ -157,14 +163,39 @@ public sealed partial class ShellViewModel : ObservableObject
             return false;
         }
 
+        if (ReferenceEquals(Current, _settings) && _returnTo is { } helperId && TryShow(helperId))
+        {
+            _openedFromLauncher = _returnToFromLauncher;
+            _returnTo = null;
+            return true;
+        }
+
         GoHome();
         return true;
     }
 
+    /// <summary>Spoken when a helper opens Einstellungen at the Kartenpakete.</summary>
+    public const string MapPacksAnnouncement = "Einstellungen, Kartenpakete";
+
     private void OpenSettings()
     {
+        _returnTo = null;
+        ShowSettings(atMapPacks: false);
+    }
+
+    private void OpenMapPacks(string helperId)
+    {
+        var fromLauncher = _openedFromLauncher;
+        ShowSettings(atMapPacks: true);
+        _returnTo = helperId;
+        _returnToFromLauncher = fromLauncher;
+        _services.ScreenReader?.Announce(MapPacksAnnouncement);
+    }
+
+    private void ShowSettings(bool atMapPacks)
+    {
         _openedFromLauncher = false;
-        _settings.Refresh();
+        _settings.Refresh(atMapPacks);
         Current = _settings;
         Title = SettingsViewModel.PageTitle;
     }
@@ -193,7 +224,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         if (!_opened.TryGetValue(helperId, out var page))
         {
-            page = module.CreateViewModel(_services with { OpenSettings = OpenSettings });
+            page = module.CreateViewModel(_services with { OpenMapPacks = () => OpenMapPacks(helperId) });
             _opened.Add(helperId, page);
         }
 

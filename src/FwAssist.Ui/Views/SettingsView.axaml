@@ -3,7 +3,7 @@
              xmlns:vm="clr-namespace:FwAssist.AppLogic.ViewModels;assembly=FwAssist.AppLogic"
              x:Class="FwAssist.Ui.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
-  <ScrollViewer>
+  <ScrollViewer x:Name="Scroller">
     <StackPanel Margin="16" Spacing="12">
       <!-- SCHRIFTGRÖSSE, for every page at once. RadioButtons: a screen reader hears which one is
            chosen. -->

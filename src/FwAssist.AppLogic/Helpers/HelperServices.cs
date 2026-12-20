@@ -22,9 +22,10 @@ namespace FwAssist.AppLogic.Helpers;
 /// </param>
 /// <param name="ScreenReader">Says a change through TalkBack; null says nothing.</param>
 /// <param name="SystemSettings">Android's settings pages for a permission or location; null offers no way there.</param>
-/// <param name="OpenSettings">
-/// Shows the app's own Einstellungen. The shell fills it in for every helper it creates, so a
-/// helper that needs a Kartenpaket can lead there; null offers no way there.
+/// <param name="OpenMapPacks">
+/// Shows the app's own Einstellungen at the KARTENPAKETE, and system Back from there returns to the
+/// helper. The shell fills it in for every helper it creates, so a helper that needs a Kartenpaket
+/// can lead there (#215); null offers no way there.
 /// </param>
 /// <param name="Awake">Keeps the screen on while a helper needs it seen; null lets it switch off as usual.</param>
 /// <param name="Documents">The copies of up to five Wehren's Nextcloud shares kept on the phone; null where there is none to be had.</param>
@@ -42,7 +43,7 @@ public sealed record HelperServices(
     IHelperSettings? DeviceOnlySettings = null,
     IScreenReader? ScreenReader = null,
     ISystemSettings? SystemSettings = null,
-    Action? OpenSettings = null,
+    Action? OpenMapPacks = null,
     IScreenAwake? Awake = null,
     IShareShelf? Documents = null,
     IDocumentViewer? DocumentViewer = null,

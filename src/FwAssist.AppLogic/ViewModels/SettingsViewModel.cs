@@ -41,13 +41,23 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// </summary>
     public MapPacksSection? Maps { get; }
 
+    /// <summary>
+    /// The page opens at the KARTENPAKETE, not at the top: a helper that needs a Kartenpaket sent
+    /// the user here for one (#215).
+    /// </summary>
+    public bool StartsAtMapPacks { get; private set; }
+
     /// <summary>Why the last switch did not take, in German; <see langword="null"/> when it did.</summary>
     [ObservableProperty]
     private string? _error;
 
-    /// <summary>Reads the icons' state again: the launcher may have changed it while we were away.</summary>
-    public void Refresh()
+    /// <summary>
+    /// Reads the icons' state again: the launcher may have changed it while we were away. The page
+    /// opens at the KARTENPAKETE when <paramref name="atMapPacks"/>, otherwise at the top.
+    /// </summary>
+    public void Refresh(bool atMapPacks = false)
     {
+        StartsAtMapPacks = atMapPacks;
         Error = null;
         foreach (var toggle in LauncherIcons)
         {
