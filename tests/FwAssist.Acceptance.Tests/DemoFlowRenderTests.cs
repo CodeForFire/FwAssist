@@ -1845,9 +1845,9 @@ public class DemoFlowRenderTests
         PhoneRender.Settle();
 
         var legend = phone.Window.GetVisualDescendants().OfType<TextBlock>()
-            .Where(t => t.Text is { } text && (text.StartsWith("verkohlt", StringComparison.Ordinal) || text.StartsWith("durchwärmt", StringComparison.Ordinal) || text == "Seite im Feuer"))
+            .Where(t => t.Text is { } text && (text.StartsWith("verkohlt", StringComparison.Ordinal) || text.StartsWith("durchwärmt", StringComparison.Ordinal) || text == "trägt noch" || text == "Seite im Feuer"))
             .ToList();
-        Assert.Equal(3, legend.Count);
+        Assert.Equal(4, legend.Count);
         Assert.All(legend, label =>
         {
             var right = label.TranslatePoint(new Point(label.Bounds.Width, 0), phone.Window);
