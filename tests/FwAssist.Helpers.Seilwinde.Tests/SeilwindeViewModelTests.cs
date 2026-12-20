@@ -503,8 +503,9 @@ public class SeilwindeViewModelTests
         Assert.Equal(["MZ 16", "MZ 32", "WINDE 50"], vm.Geraete.Select(g => g.Name));
     }
 
-    // What is measured at an Einsatz never goes into Android's backup: the module moves an old value
-    // out of it once, a newer one on the phone wins, and what is typed stays on the phone (#226).
+    // What is measured at an Einsatz never goes into Android's backup: the module names the keys, the
+    // shell moves an old value out of it at startup, a newer one on the phone wins, and what is typed
+    // stays on the phone (#226, #237).
     [Fact]
     public void The_measurements_move_out_of_the_backup_and_stay_on_the_phone()
     {
@@ -513,6 +514,7 @@ public class SeilwindeViewModelTests
         _settings.Set("seilwinde.neigung", "7");
         _deviceOnly.Set("seilwinde.neigung", "9");
 
+        HelperSettingsMigration.MoveOutOfBackup(_settings, _deviceOnly, new SeilwindeModule().DeviceOnlyKeys);
         var vm = Assert.IsType<SeilwindeViewModel>(new SeilwindeModule().CreateViewModel(
             new HelperServices(TimeProvider.System, new NoTicker(), _settings, DeviceOnlySettings: _deviceOnly)));
 

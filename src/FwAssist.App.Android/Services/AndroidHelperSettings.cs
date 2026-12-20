@@ -67,4 +67,20 @@ internal sealed class AndroidHelperSettings : IHelperSettings
 
         editor.Apply();
     }
+
+    public bool TrySetNow(IReadOnlyList<KeyValuePair<string, string>> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+
+        // Commit, not Apply: Apply reports no failure, and a move out of the backup must know the
+        // value arrived before it blanks the old one (#237).
+        using var editor = _preferences.Edit()
+            ?? throw new InvalidOperationException("Android returned no SharedPreferences editor.");
+        foreach (var (key, value) in values)
+        {
+            editor.PutString(key, value);
+        }
+
+        return editor.Commit();
+    }
 }

@@ -478,5 +478,11 @@ public class TuisViewModelTests
                 Values[key] = value;
             }
         }
+
+        public bool TrySetNow(IReadOnlyList<KeyValuePair<string, string>> values)
+        {
+            Set(values);
+            return true;
+        }
     }
 }

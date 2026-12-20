@@ -17,4 +17,10 @@ public sealed class InMemoryHelperSettings : IHelperSettings
             _values[key] = value;
         }
     }
+
+    public bool TrySetNow(IReadOnlyList<KeyValuePair<string, string>> values)
+    {
+        Set(values);
+        return true;
+    }
 }

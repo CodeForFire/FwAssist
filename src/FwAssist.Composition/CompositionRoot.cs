@@ -92,6 +92,14 @@ public static class CompositionRoot
         string appVersion)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        // Before any page opens: a measurement an older version left in the backed-up settings must
+        // not wait there until its Rechner is opened (#237).
+        if (services.Settings is { } backedUp && services.DeviceOnlySettings is { } deviceOnly)
+        {
+            HelperSettingsMigration.MoveOutOfBackup(backedUp, deviceOnly, Modules.SelectMany(m => m.DeviceOnlyKeys));
+        }
+
         var shell = new ShellViewModel(Modules, services, launcherIcons, externalLinks, appVersion);
 
         // A Stoppuhr that was running when Android killed the process runs on from the start, not
