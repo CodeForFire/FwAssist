@@ -6,7 +6,8 @@ namespace FwAssist.Helpers.Hydranten;
 /// <summary>One hydrant in the list of the nearest, with how far it is from the Einsatzstelle.</summary>
 /// <param name="Point">The hydrant.</param>
 /// <param name="Metres">The Luftlinie from the Einsatzstelle, in whole metres.</param>
-public sealed record HydrantRow(WaterPoint Point, int Metres)
+/// <param name="Nummer">Its place in the list, 1 for the nearest; its flag on the map carries it too (#213).</param>
+public sealed record HydrantRow(WaterPoint Point, int Metres, int Nummer)
 {
     /// <summary>
     /// How many B-Schläuche the Luftlinie takes, by <see cref="Schlauchbedarf.BSchlaeuche"/>. The

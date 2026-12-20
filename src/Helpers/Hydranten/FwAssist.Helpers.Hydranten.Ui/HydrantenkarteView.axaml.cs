@@ -1,5 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
+using Avalonia.Media;
+using FwAssist.AppLogic.Services.Map;
+using FwAssist.Ui.Map;
 
 namespace FwAssist.Helpers.Hydranten.Ui;
 
@@ -26,6 +29,9 @@ public partial class HydrantenkarteView : UserControl
         var (page, actions) = heights.ToArray() is [var first, var second] ? (first, second) : (0, 0);
         return Math.Max(LeastPanel, page - actions - Around - MapShare);
     });
+
+    /// <summary>A hydrant's colour on the map, for the frame of its number in the list (#213).</summary>
+    public static readonly IValueConverter SourceColour = new FuncValueConverter<WaterPoint?, IBrush?>(point => point is null ? null : WaterPointMarkers.SourceBrush(point));
 
     public HydrantenkarteView() => InitializeComponent();
 }

@@ -172,6 +172,22 @@ public class WaterPointLayerTests
         Assert.Same(hydrant, WaterPointLayer.At([hydrant], onBody, zoom));
     }
 
+    [Theory]
+    [InlineData(17)]
+    [InlineData(18)]
+    public void A_numbered_flag_is_wider_and_a_tap_on_its_far_end_still_means_it(int zoom)
+    {
+        var hydrant = new WaterPoint(Marktplatz, WaterPointKind.Hydrant, "UH 100");
+        var level = WaterPointLayer.LevelAt(zoom) ?? throw new InvalidOperationException("No marker at this zoom.");
+        var flag = WaterPointLayer.FlagFor(level) ?? throw new InvalidOperationException("No flag at this zoom.");
+
+        // Past where an unnumbered flag ends, still on one that carries a number (#213).
+        var beyond = Offset(Marktplatz, zoom, flag.NominalWidth + flag.NumberWidth - 2, -(flag.MastLength + (flag.BodyHeight / 2)));
+
+        Assert.Null(WaterPointLayer.At([hydrant], beyond, zoom));
+        Assert.Same(hydrant, WaterPointLayer.At([hydrant], beyond, zoom, numbers: new Dictionary<WaterPoint, int> { [hydrant] = 1 }));
+    }
+
     [Fact]
     public void A_tap_left_of_the_mast_or_under_the_body_means_none()
     {

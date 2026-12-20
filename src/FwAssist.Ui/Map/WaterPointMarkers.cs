@@ -43,8 +43,11 @@ public static class WaterPointMarkers
     private const double SignFontSize = 19;
     private const double ShaftWidth = 9;
 
+    // A flag's number: bold and as large as the first line, so it reads before the DN.
+    private const double NumberFontSize = 14;
+    private const double FullNumberFontSize = 17;
+
     private static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
-    private static readonly IImmutableBrush Ink = new ImmutableSolidColorBrush(Color.FromRgb(0x21, 0x21, 0x21));
     private static readonly IPen HaloPen = new ImmutablePen(Brushes.White, Halo, lineJoin: PenLineJoin.Round);
     private static readonly IPen GlyphPen = new ImmutablePen(Brushes.White, 1.4, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
     private static readonly IPen BlockingBar = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromRgb(0xD3, 0x2F, 0x2F)), 2, lineCap: PenLineCap.Round);
@@ -54,6 +57,15 @@ public static class WaterPointMarkers
 
     /// <summary>A hydrant: fed from the Trinkwassernetz. 5.6:1 against the white body.</summary>
     public static IImmutableBrush MainsBrush { get; } = Solid(0xC6, 0x28, 0x28);
+
+    /// <summary>
+    /// The ink of a flag's text. With <see cref="Face"/> it is also the list's number badge, so the
+    /// badge looks like the field it matches on the map, in the light and the dark theme alike (#213).
+    /// </summary>
+    public static IImmutableBrush Ink { get; } = Solid(0x21, 0x21, 0x21);
+
+    /// <summary>The white of a flag's body.</summary>
+    public static IImmutableBrush Face { get; } = Solid(0xFF, 0xFF, 0xFF);
 
     /// <summary>A Saugstelle, Brunnen, Behälter or Teich: independent of the mains. 5.7:1 against white.</summary>
     public static IImmutableBrush IndependentBrush { get; } = Solid(0x15, 0x65, 0xC0);
@@ -122,7 +134,7 @@ public static class WaterPointMarkers
     /// drawn: by <see cref="WaterPointLayer.StackRank"/>, and the one whose card is open last.
     /// Below <see cref="WaterPointLayer.MinZoom"/> only the one whose card is open.
     /// </summary>
-    internal static List<Marker> LayOut(IReadOnlyList<WaterPoint> points, GeoPoint center, int zoom, Size size, WaterPoint? selected, double rotation)
+    internal static List<Marker> LayOut(IReadOnlyList<WaterPoint> points, GeoPoint center, int zoom, Size size, WaterPoint? selected, double rotation, IReadOnlyDictionary<WaterPoint, int>? numbers = null)
     {
         var markers = new List<Marker>();
         if (WaterPointLayer.LevelAt(zoom) is null)
@@ -154,7 +166,8 @@ public static class WaterPointMarkers
             }
 
             var at = MapDrawing.ToScreen(center, zoom, size, p, rotation);
-            markers.Add(Marker.For(point, level, at, ReferenceEquals(point, selected)));
+            int? number = numbers is not null && numbers.TryGetValue(point, out var n) ? n : null;
+            markers.Add(Marker.For(point, level, at, ReferenceEquals(point, selected), number));
         }
 
         return [.. markers.OrderBy(m => WaterPointLayer.StackRank(m.Point, selected))];
@@ -228,7 +241,7 @@ public static class WaterPointMarkers
         context.DrawGeometry(null, HaloPen, mast);
 
         var field = new Rect(body.Left, body.Top, marker.FieldWidth, body.Height);
-        context.DrawRectangle(Brushes.White, null, body, 2, 2);
+        context.DrawRectangle(Face, null, body, 2, 2);
         context.DrawRectangle(colour, null, field, 2, 2);
         context.DrawRectangle(colour, null, new Rect(field.Right - 2, field.Top, 2, field.Height));
         context.DrawRectangle(null, marker.IsSelected ? selected : new ImmutablePen(colour, marker.Level == WaterPointDetailLevel.Voll ? 2 : 1.5), body, 2, 2);
@@ -236,6 +249,15 @@ public static class WaterPointMarkers
 
         var glyph = Math.Min(field.Width, field.Height) * 0.62;
         DrawGlyph(context, marker.Point.Symbol, new Rect(field.Center.X - (glyph / 2), field.Center.Y - (glyph / 2), glyph, glyph));
+
+        if (marker.Number is { } number)
+        {
+            // The number's own field after the glyph's, closed off from the text by a line in the
+            // marker's colour, so "1" and "DN 100" never read as one figure.
+            var cell = new Rect(field.Right, body.Top, marker.NumberWidth, body.Height);
+            context.DrawText(number, new Point(cell.Center.X - (number.Width / 2), cell.Center.Y - (number.Height / 2)));
+            context.DrawLine(new ImmutablePen(colour, 1.5), new Point(cell.Right, body.Top + 3), new Point(cell.Right, body.Bottom - 3));
+        }
 
         var text = marker.TextLeft;
         if (marker.Secondary is { } secondary)
@@ -268,9 +290,10 @@ public static class WaterPointMarkers
 
     /// <summary>
     /// A water point's marker as laid out on the screen: the anchor <see cref="At"/>, and for a
-    /// flag its <see cref="Body"/>, as wide as its longest line of text.
+    /// flag its <see cref="Body"/>, as wide as its longest line of text, and its
+    /// <see cref="Number"/> when it carries one.
     /// </summary>
-    internal sealed record Marker(WaterPoint Point, WaterPointDetailLevel Level, Point At, bool IsSelected, Rect Body, double FieldWidth, FormattedText Primary, FormattedText? Secondary, FormattedText? SignText)
+    internal sealed record Marker(WaterPoint Point, WaterPointDetailLevel Level, Point At, bool IsSelected, Rect Body, double FieldWidth, FormattedText Primary, FormattedText? Secondary, FormattedText? SignText, FormattedText? Number = null, double NumberWidth = 0)
     {
         /// <summary>Whether the marker carries text a map name must keep clear of: every flag, no disc.</summary>
         public bool HasText => Level != WaterPointDetailLevel.Punkt;
@@ -278,8 +301,8 @@ public static class WaterPointMarkers
         /// <summary>The marker's colour: its source's, or grey out of service.</summary>
         public IImmutableBrush Colour => SourceBrush(Point);
 
-        /// <summary>Where the text starts, right of the coloured field.</summary>
-        public double TextLeft => Body.Left + FieldWidth + 5;
+        /// <summary>Where the text starts, right of the coloured field and the number's.</summary>
+        public double TextLeft => Body.Left + FieldWidth + NumberWidth + 5;
 
         /// <summary>
         /// The chosen marker's Hydrantenschild: centred over the water point and clear above the
@@ -338,7 +361,7 @@ public static class WaterPointMarkers
 
         private double Reach => IsSelected ? SelectedReach : DiscReach;
 
-        public static Marker For(WaterPoint point, WaterPointDetailLevel level, Point at, bool isSelected)
+        public static Marker For(WaterPoint point, WaterPointDetailLevel level, Point at, bool isSelected, int? number = null)
         {
             var primaryText = WaterPointMarking.PrimaryText(point);
             var sign = isSelected ? Text(WaterPointMarking.SignCode(point), SignFontSize, SignBrush, Bold) : null;
@@ -352,10 +375,12 @@ public static class WaterPointMarkers
             var primary = Text(primaryText, full ? 14 : 13, Ink);
             var secondaryText = full ? WaterPointMarking.SecondaryText(point) : string.Empty;
             var secondary = secondaryText.Length > 0 ? Text(secondaryText, 10, Ink) : null;
+            var numberText = number is { } n ? Text(n.ToString(De), full ? FullNumberFontSize : NumberFontSize, Ink, Bold) : null;
+            var numberWidth = numberText is null ? 0 : flag.NumberWidth;
             var textWidth = Math.Max(primary.Width, secondary?.Width ?? 0);
-            var width = textWidth > 0 ? Math.Ceiling(fieldWidth + 5 + textWidth + 6) : fieldWidth + EmptyTextWidth;
+            var width = textWidth > 0 ? Math.Ceiling(fieldWidth + numberWidth + 5 + textWidth + 6) : fieldWidth + numberWidth + EmptyTextWidth;
             var body = new Rect(at.X, at.Y - flag.MastLength - flag.BodyHeight, width, flag.BodyHeight);
-            return new Marker(point, level, at, isSelected, body, fieldWidth, primary, secondary, sign);
+            return new Marker(point, level, at, isSelected, body, fieldWidth, primary, secondary, sign, numberText, numberWidth);
         }
 
         private static FormattedText Text(string text, double size, IImmutableBrush ink, Typeface? typeface = null) =>
