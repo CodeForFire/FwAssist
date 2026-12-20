@@ -1,0 +1,354 @@
+using FwAssist.AppLogic.Services;
+using FwAssist.Testing;
+
+namespace FwAssist.Helpers.Seilwinde.Tests;
+
+public class SeilwindeViewModelTests
+{
+    private readonly InMemoryHelperSettings _settings = new();
+
+    private static string? Line(SeilwindeViewModel vm, string label) =>
+        vm.Results.SingleOrDefault(r => r.Label == label)?.Value;
+
+    private static void Choose(SeilwindeViewModel vm, Untergrund untergrund) =>
+        vm.Untergruende.Single(u => Equals(u.Wert, untergrund)).IsSelected = true;
+
+    private static void Choose(SeilwindeViewModel vm, Lastart last) =>
+        vm.Lasten.Single(l => Equals(l.Wert, last)).IsSelected = true;
+
+    // The worked example of #17: a PKW in Schlamm bis über Achse, 6°, MZ 16.
+    private SeilwindeViewModel Pkw(IScreenReader? reader = null)
+    {
+        var vm = new SeilwindeViewModel(_settings, reader);
+        vm.SetGewichtCommand.Execute(Seilwindevorgaben.Gewichte[0]);
+        Choose(vm, Untergrund.SchlammAchse);
+        vm.Neigung.Text = "6";
+        vm.SetNennzugkraftCommand.Execute(Seilwindevorgaben.Geraete[0]);
+        return vm;
+    }
+
+    [Fact]
+    public void Starts_on_ZUGKRAFT_on_Wiese_with_a_rolling_load_and_no_result()
+    {
+        var vm = new SeilwindeViewModel(_settings);
+
+        Assert.True(vm.IsZugkraft);
+        Assert.False(vm.IsUmlenkungen);
+        Assert.True(vm.Untergruende.Single(u => Equals(u.Wert, Untergrund.Wiese)).IsSelected);
+        Assert.Single(vm.Untergruende, u => u.IsSelected);
+        Assert.True(vm.Lasten.Single(l => Equals(l.Wert, Lastart.Rollt)).IsSelected);
+        Assert.False(vm.HasZugkraft);
+        Assert.False(vm.HasUmlenkung);
+        Assert.Empty(vm.Results);
+        Assert.NotEmpty(vm.Rechenweg);
+    }
+
+    [Fact]
+    public void The_worked_example_needs_one_lose_Rolle_and_is_yellow()
+    {
+        var vm = Pkw();
+
+        Assert.Equal("16,6 kN", vm.Zugkraft);
+        Assert.Equal(Umlenkung.LoseRolle, vm.Umlenkung);
+        Assert.True(vm.IsGelb);
+        Assert.False(vm.IsRot);
+        Assert.Equal("1 LOSE ROLLE", vm.Marke);
+        Assert.Equal("Direkt: 16 kN, zu wenig. Mit 1 loser Rolle: 28,8 kN an der Last.", vm.Satz);
+        Assert.Equal("9,3 kN", Line(vm, "Seilkraft am Gerät"));
+        Assert.Equal("16,6 kN", Line(vm, "Anschlagmittel an der Last"));
+        Assert.Equal("9,3 kN", Line(vm, "Anschlagmittel am Festpunkt"));
+        Assert.Equal("9,3 kN", Line(vm, "Anschlagmittel am Gerät"));
+        Assert.Equal("7,5 kN", Line(vm, "Aufrichten aus der Seitenlage"));
+        Assert.Equal("Liegen Gerät und Seilende am selben Festpunkt, trägt er 18,6 kN.", vm.GemeinsamText);
+        Assert.True(vm.IsLoseRolleGezeichnet);
+        Assert.Equal("9,3 kN", vm.StrangKraft);
+        Assert.Equal("16,6 kN", vm.LastKraft);
+        Assert.True(vm.IsSchlamm);
+    }
+
+    [Fact]
+    public void A_strong_enough_device_pulls_directly_in_the_normal_colour()
+    {
+        var vm = Pkw();
+        vm.SetNennzugkraftCommand.Execute(Seilwindevorgaben.Geraete[2]);
+
+        Assert.Equal(Umlenkung.Direkt, vm.Umlenkung);
+        Assert.False(vm.IsGelb);
+        Assert.False(vm.IsRot);
+        Assert.Equal("DIREKT", vm.Marke);
+        Assert.Equal("Direkt: 50 kN an der Last.", vm.Satz);
+        Assert.Null(Line(vm, "Anschlagmittel am Festpunkt"));
+        Assert.Equal(string.Empty, vm.GemeinsamText);
+        Assert.True(vm.IsDirektGezeichnet);
+    }
+
+    [Fact]
+    public void When_one_Rolle_is_not_enough_but_two_would_be_it_is_red_with_the_hint()
+    {
+        var vm = Pkw();
+        vm.SetGewichtCommand.Execute(Seilwindevorgaben.Gewichte[1]);
+        Choose(vm, Untergrund.SchlammRaeder);
+
+        Assert.Equal("35,8 kN", vm.Zugkraft);
+        Assert.True(vm.IsRot);
+        Assert.True(vm.IsZweiRollen);
+        Assert.False(vm.IsReichtNicht);
+        Assert.Equal("REICHT NICHT", vm.Marke);
+        Assert.Equal("Mit 1 loser Rolle höchstens 28,8 kN an der Last. Es fehlen 7,0 kN.", vm.Satz);
+        Assert.Equal("2 Rollen, 3 Stränge: höchstens 38,8 kN an der Last. Dafür wird eine zweite Rolle gebraucht.", vm.ZweiRollenText);
+        Assert.Equal("14,8 kN", Line(vm, "Seilkraft am Gerät"));
+        Assert.Equal("mit 2 Rollen, von 16 kN", vm.Results[0].Untertitel);
+        Assert.Equal("29,6 kN", Line(vm, "Anschlagmittel an der festen Rolle"));
+        Assert.Equal("Liegen Gerät und feste Rolle am selben Festpunkt, trägt er 44,4 kN.", vm.GemeinsamText);
+        Assert.True(vm.IsZweiRollenGezeichnet);
+    }
+
+    [Fact]
+    public void When_even_two_Rollen_are_not_enough_it_is_red_without_the_hint_and_only_the_Last_stays()
+    {
+        var vm = Pkw();
+        Choose(vm, Untergrund.SchlammAufbau);
+        vm.Neigung.Text = "10";
+
+        Assert.Equal("47,7 kN", vm.Zugkraft);
+        Assert.True(vm.IsRot);
+        Assert.True(vm.IsReichtNicht);
+        Assert.False(vm.IsZweiRollen);
+        Assert.Equal(string.Empty, vm.ZweiRollenText);
+        Assert.Equal("Mit 1 loser Rolle höchstens 28,8 kN an der Last, auch mit 2 Rollen nur 38,8 kN. Es fehlen 8,9 kN.", vm.Satz);
+        Assert.Equal(["Anschlagmittel an der Last", "Aufrichten aus der Seitenlage"], vm.Results.Select(r => r.Label));
+        Assert.False(vm.HasZeichnung);
+    }
+
+    [Fact]
+    public void A_stronger_device_takes_the_red_back_at_once()
+    {
+        var vm = Pkw();
+        Choose(vm, Untergrund.SchlammAufbau);
+        vm.Neigung.Text = "10";
+        vm.SetNennzugkraftCommand.Execute(Seilwindevorgaben.Geraete[1]);
+
+        Assert.Equal(Umlenkung.LoseRolle, vm.Umlenkung);
+        Assert.False(vm.IsRot);
+        Assert.True(vm.IsGelb);
+    }
+
+    [Fact]
+    public void Without_a_device_the_Zugkraft_shows_without_a_colour()
+    {
+        var vm = Pkw();
+        vm.Nennzugkraft.Text = string.Empty;
+
+        Assert.Equal("16,6 kN", vm.Zugkraft);
+        Assert.False(vm.HasUmlenkung);
+        Assert.False(vm.IsGelb);
+        Assert.False(vm.IsRot);
+        Assert.Equal(["Anschlagmittel an der Last", "Aufrichten aus der Seitenlage"], vm.Results.Select(r => r.Label));
+    }
+
+    [Fact]
+    public void An_empty_Neigung_counts_as_level_ground_and_a_wrong_one_shows_nothing()
+    {
+        var vm = Pkw();
+        vm.Neigung.Text = string.Empty;
+        Assert.Equal("15,0 kN", vm.Zugkraft);
+
+        vm.Neigung.Text = "95";
+        Assert.False(vm.HasZugkraft);
+        Assert.Equal("Von 0 bis 90° möglich.", vm.Neigung.Error);
+    }
+
+    [Fact]
+    public void A_sliding_load_on_firm_ground_takes_far_more_than_a_rolling_one()
+    {
+        var vm = Pkw();
+        Choose(vm, Untergrund.FesterGrund);
+        vm.Neigung.Text = "0";
+        Assert.Equal("0,6 kN", vm.Zugkraft);
+        Assert.False(vm.IsSchlamm);
+
+        Choose(vm, Lastart.Rutscht);
+        Assert.Equal("10,5 kN", vm.Zugkraft);
+    }
+
+    [Fact]
+    public void Above_45_degrees_the_Heben_hint_appears()
+    {
+        var vm = Pkw();
+        vm.Neigung.Text = "45";
+        Assert.DoesNotContain(Seilwindevorgaben.HebenHinweis, vm.Hinweise);
+
+        vm.Neigung.Text = "46";
+        Assert.Contains(Seilwindevorgaben.HebenHinweis, vm.Hinweise);
+    }
+
+    [Fact]
+    public void Above_50_kN_at_the_device_the_Windenfahrzeug_hint_appears()
+    {
+        var vm = Pkw();
+        vm.Nennzugkraft.Text = "100";
+        vm.Neigung.Text = "0";
+        vm.Gewicht.Text = "5";
+        Assert.Equal("50,0 kN", Line(vm, "Anschlagmittel am Gerät"));
+        Assert.DoesNotContain(Seilwindevorgaben.WindenfahrzeugHinweis, vm.Hinweise);
+
+        vm.Gewicht.Text = "5,1";
+        Assert.Contains(Seilwindevorgaben.WindenfahrzeugHinweis, vm.Hinweise);
+    }
+
+    [Fact]
+    public void Inputs_choices_and_tab_survive_a_new_view_model()
+    {
+        var vm = Pkw();
+        Choose(vm, Lastart.Rutscht);
+        vm.IsUmlenkungen = true;
+
+        var again = new SeilwindeViewModel(_settings);
+
+        Assert.True(again.IsUmlenkungen);
+        Assert.Equal("1,5", again.Gewicht.Text);
+        Assert.Equal("6", again.Neigung.Text);
+        Assert.Equal("16", again.Nennzugkraft.Text);
+        Assert.True(again.Untergruende.Single(u => Equals(u.Wert, Untergrund.SchlammAchse)).IsSelected);
+        Assert.True(again.Lasten.Single(l => Equals(l.Wert, Lastart.Rutscht)).IsSelected);
+        Assert.Equal("16,6 kN", again.Zugkraft);
+    }
+
+    [Fact]
+    public void A_stored_value_that_is_not_a_choice_opens_the_defaults()
+    {
+        _settings.Set("seilwinde.untergrund", "Moor");
+        _settings.Set("seilwinde.last", "99");
+        _settings.Set("seilwinde.seite", "Karte");
+
+        var vm = new SeilwindeViewModel(_settings);
+
+        Assert.Equal(Untergrund.Wiese, vm.Untergrund);
+        Assert.Equal(Lastart.Rollt, vm.Last);
+        Assert.Equal(SeilwindeSeite.Zugkraft, vm.Seite);
+    }
+
+    [Fact]
+    public void A_RadioButton_writing_false_changes_nothing()
+    {
+        var vm = new SeilwindeViewModel(_settings) { IsZugkraft = false };
+        Assert.True(vm.IsZugkraft);
+
+        vm.Untergruende[0].IsSelected = false;
+        Assert.Equal(Untergrund.Wiese, vm.Untergrund);
+    }
+
+    [Fact]
+    public void Reset_clears_Gewicht_and_Neigung_keeps_the_device_and_can_be_undone()
+    {
+        var vm = Pkw();
+
+        vm.ResetCommand.Execute(null);
+
+        Assert.Empty(vm.Gewicht.Text);
+        Assert.Empty(vm.Neigung.Text);
+        Assert.Equal("16", vm.Nennzugkraft.Text);
+        Assert.False(vm.HasZugkraft);
+        Assert.True(vm.Undo.CanUndo);
+
+        vm.Undo.UndoCommand.Execute(null);
+        Assert.Equal("16,6 kN", vm.Zugkraft);
+    }
+
+    [Fact]
+    public void A_screen_reader_hears_the_state_in_words_not_only_its_colour()
+    {
+        var reader = new FakeScreenReader();
+        var vm = Pkw(reader);
+        reader.Said.Clear();
+
+        vm.Neigung.Text = "7";
+
+        var said = Assert.Single(reader.Said);
+        Assert.StartsWith("Benötigte Zugkraft 16,9 kN. 1 LOSE ROLLE. Direkt: 16 kN, zu wenig. Mit 1 loser Rolle: 28,8 kN an der Last. Seilkraft", said, StringComparison.Ordinal);
+        Assert.Equal("16,9 kN", vm.Zugkraft);
+    }
+
+    [Fact]
+    public void A_screen_reader_hears_the_two_Rollen_hint()
+    {
+        var reader = new FakeScreenReader();
+        var vm = Pkw(reader);
+        vm.SetGewichtCommand.Execute(Seilwindevorgaben.Gewichte[1]);
+        reader.Said.Clear();
+
+        Choose(vm, Untergrund.SchlammRaeder);
+
+        Assert.Contains("Dafür wird eine zweite Rolle gebraucht.", Assert.Single(reader.Said), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_NUR_EIN_HINWEIS_text_says_it_is_no_official_rule() =>
+        Assert.Equal(
+            "Keine amtliche Vorgabe. Ob die Werte an dieser Einsatzstelle gelten, vor Ort selbst prüfen.",
+            SeilwindeViewModel.NurEinHinweis);
+
+    [Fact]
+    public void The_Heben_hint_shows_before_a_device_is_chosen_too()
+    {
+        var vm = Pkw();
+        vm.Nennzugkraft.Text = string.Empty;
+        vm.Neigung.Text = "45";
+        Assert.Empty(vm.Hinweise);
+
+        vm.Neigung.Text = "46";
+        Assert.Equal([Seilwindevorgaben.HebenHinweis], vm.Hinweise);
+    }
+
+    [Fact]
+    public void A_choice_set_in_the_view_model_checks_its_button()
+    {
+        var vm = new SeilwindeViewModel(_settings) { Untergrund = Untergrund.Acker, Last = Lastart.Rutscht };
+
+        Assert.Equal([Untergrund.Acker], vm.Untergruende.Where(u => u.IsSelected).Select(u => u.Wert));
+        Assert.Equal([Lastart.Rutscht], vm.Lasten.Where(l => l.IsSelected).Select(l => l.Wert));
+        Assert.Equal("Acker", _settings.Get("seilwinde.untergrund"));
+        Assert.Equal("Rutscht", _settings.Get("seilwinde.last"));
+    }
+
+    [Fact]
+    public void Only_a_button_with_a_second_line_shows_it()
+    {
+        var vm = new SeilwindeViewModel(_settings);
+
+        Assert.False(vm.Untergruende[0].HasUntertitel);
+        Assert.True(vm.Untergruende.Single(u => Equals(u.Wert, Untergrund.SchlammAchse)).HasUntertitel);
+        Assert.Equal("Schlamm bis über Achse", vm.Untergruende.Single(u => Equals(u.Wert, Untergrund.SchlammAchse)).Name);
+    }
+
+    [Fact]
+    public void A_result_line_shows_its_second_line_only_when_it_has_one()
+    {
+        var vm = Pkw();
+
+        Assert.Equal("von 16 kN Nennzugkraft", vm.Results[0].Untertitel);
+        Assert.True(vm.Results[0].HasUntertitel);
+        Assert.False(vm.Results.Single(r => r.Label == "Anschlagmittel an der Last").HasUntertitel);
+    }
+
+    [Fact]
+    public void Typing_after_a_reset_ends_the_offer_to_undo_it()
+    {
+        var vm = Pkw();
+        vm.ResetCommand.Execute(null);
+
+        vm.Gewicht.Text = "2";
+
+        Assert.False(vm.Undo.CanUndo);
+    }
+
+    [Fact]
+    public void The_presets_fill_their_field_as_typed()
+    {
+        Assert.Equal(["1,5", "1,7", "3", "18", "26", "32"], SeilwindeViewModel.Gewichte.Select(g => g.Eingabe));
+        Assert.Equal("PKW, 1,5 t", SeilwindeViewModel.Gewichte[0].Name);
+        Assert.Equal(["16", "32", "50"], SeilwindeViewModel.Geraete.Select(g => g.Eingabe));
+        Assert.Equal(string.Empty, SeilwindeViewModel.Geraete[0].Untertitel);
+        Assert.Equal("MZ 16", SeilwindeViewModel.Geraete[0].Name);
+    }
+}

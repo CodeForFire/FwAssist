@@ -29,6 +29,7 @@ using FwAssist.Helpers.Kennzeichnungen.Ui;
 using FwAssist.Helpers.RthLandeplatz;
 using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
+using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Tuis;
@@ -623,13 +624,16 @@ public class DemoFlowRenderTests
         phone.Shell.GoHome();
         PhoneRender.Settle();
 
-        // The third helper's group moves up with it, and its other helper follows it there.
+        // The third helper's group moves up with it, and its other helpers follow it there.
         var group = CompositionRoot.Modules[2].Category;
-        var partner = CompositionRoot.Modules.First(m => m.Category == group && !string.Equals(m.Id, CompositionRoot.Modules[2].Id, StringComparison.Ordinal)).Title;
+        var partners = CompositionRoot.Modules
+            .Where(m => m.Category == group && !string.Equals(m.Id, CompositionRoot.Modules[2].Id, StringComparison.Ordinal))
+            .Select(m => m.Title)
+            .ToList();
         Assert.NotEqual(group, CompositionRoot.Modules[0].Category);
         var tiles = Named(phone, "Groups").GetVisualDescendants().OfType<Button>()
             .Where(b => b.Classes.Contains("tile")).Select(b => (b.DataContext as HelperTileViewModel)?.Title).ToList();
-        Assert.Equal([third, partner, first], tiles.Take(3));
+        Assert.Equal<string?>([third, .. partners, first], tiles.Take(partners.Count + 2));
         Assert.Equal(group.Title, AutomationProperties.GetName(GroupHeaders(phone)[0]));
     }
 
@@ -1581,6 +1585,141 @@ public class DemoFlowRenderTests
         var texts = VisibleTexts(phone.Window);
         Assert.DoesNotContain(Erstmassnahmeninhalte.Gams[0].Titel, texts);
         Assert.DoesNotContain(Erstmassnahmeninhalte.Absperren[0].Titel, texts);
+    }
+
+    private static SeilwindeViewModel OpenSeilwinde(PhoneRender phone)
+    {
+        phone.Shell.Open(SeilwindeModule.HelperId);
+        PhoneRender.Settle();
+        return phone.Window.GetVisualDescendants().OfType<Control>()
+            .Select(c => c.DataContext).OfType<SeilwindeViewModel>().First();
+    }
+
+    // The worked example of #17: a PKW in Schlamm bis über Achse, 6° bergauf, with a MZ 16.
+    private static SeilwindeViewModel FilledSeilwinde(PhoneRender phone)
+    {
+        var page = OpenSeilwinde(phone);
+        page.Gewicht.Text = "1,5";
+        page.Untergruende.Single(u => Equals(u.Wert, Untergrund.SchlammAchse)).IsSelected = true;
+        page.Neigung.Text = "6";
+        page.Nennzugkraft.Text = "16";
+        PhoneRender.Settle();
+        return page;
+    }
+
+    // Scrolls ZUGKRAFT so that the named control stands at the top of the page.
+    private static void ScrollSeilwindeTo(PhoneRender phone, string name)
+    {
+        var form = (ScrollViewer)Named(phone, "Form");
+        var top = Named(phone, name).TranslatePoint(default, form)?.Y ?? 0;
+        form.Offset = new Vector(0, form.Offset.Y + top);
+        PhoneRender.Settle();
+    }
+
+    [AvaloniaFact]
+    public void The_seilwinde_shows_one_lose_rolle_in_yellow_for_the_worked_example()
+    {
+        var phone = new PhoneRender();
+        FilledSeilwinde(phone);
+
+        string[] expected =
+        [
+            "Seilkraft am Gerät", "von 16 kN Nennzugkraft", "9,3 kN", "Anschlagmittel an der Last", "16,6 kN",
+            "Anschlagmittel am Festpunkt", "Seilende", "9,3 kN", "Anschlagmittel am Gerät", "9,3 kN",
+            "Aufrichten aus der Seitenlage", "halbe Gewichtskraft, Faustwert", "7,5 kN",
+        ];
+        Assert.Equal(expected, ResultTexts(phone.Window).Where(t => !string.IsNullOrEmpty(t)));
+        var zugkraft = (TextBlock)Named(phone, "Zugkraft");
+        Assert.Equal("16,6 kN", zugkraft.Text);
+        Assert.Contains("gelb", zugkraft.Classes);
+        Assert.DoesNotContain("rot", zugkraft.Classes);
+        Assert.Contains("1 LOSE ROLLE", VisibleTexts(Named(phone, "Marke")));
+
+        phone.Capture("45-seilwinde-zugkraft.png");
+    }
+
+    [AvaloniaFact]
+    public void The_seilwinde_draws_the_setup_and_explains_its_calculation()
+    {
+        var phone = new PhoneRender();
+        var page = FilledSeilwinde(phone);
+
+        var lines = Named(phone, "Rechenweg").GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.IsEffectivelyVisible)
+            .Select(t => t.Text ?? string.Empty)
+            .ToList();
+        Assert.Equal(page.Rechenweg, lines);
+        var drawing = VisibleTexts(Named(phone, "SoUmgelenkt"));
+        Assert.Equal(2, drawing.Count(t => t == "9,3 kN"));
+        Assert.Contains("16,6 kN", drawing);
+        Assert.Contains("Liegen Gerät und Seilende am selben Festpunkt, trägt er 18,6 kN.", drawing);
+
+        ScrollSeilwindeTo(phone, "HinweisOben");
+        phone.Capture("46-seilwinde-umgelenkt.png");
+    }
+
+    [AvaloniaFact]
+    public void The_seilwinde_turns_red_when_one_rolle_is_not_enough_and_hints_at_two()
+    {
+        var phone = new PhoneRender();
+        var page = FilledSeilwinde(phone);
+        page.Gewicht.Text = "1,7";
+        page.Untergruende.Single(u => Equals(u.Wert, Untergrund.SchlammRaeder)).IsSelected = true;
+        PhoneRender.Settle();
+
+        var zugkraft = (TextBlock)Named(phone, "Zugkraft");
+        Assert.Equal("35,8 kN", zugkraft.Text);
+        Assert.Contains("rot", zugkraft.Classes);
+        Assert.True(Named(phone, "ZweiRollen").IsEffectivelyVisible);
+        Assert.False(Named(phone, "Rat").IsEffectivelyVisible);
+        Assert.Contains("REICHT NICHT", VisibleTexts(Named(phone, "Marke")));
+
+        ScrollSeilwindeTo(phone, "HinweisOben");
+        phone.Capture("47-seilwinde-zwei-rollen.png");
+
+        page.Untergruende.Single(u => Equals(u.Wert, Untergrund.SchlammAufbau)).IsSelected = true;
+        page.Gewicht.Text = "1,5";
+        page.Neigung.Text = "10";
+        PhoneRender.Settle();
+        Assert.Equal("47,7 kN", zugkraft.Text);
+        Assert.False(Named(phone, "ZweiRollen").IsEffectivelyVisible);
+        Assert.True(Named(phone, "Rat").IsEffectivelyVisible);
+        Assert.False(Named(phone, "SoUmgelenkt").IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    public void The_seilwinde_says_nur_ein_hinweis_on_both_tabs()
+    {
+        var phone = new PhoneRender();
+        var page = OpenSeilwinde(phone);
+
+        Assert.Equal(2, VisibleTexts(phone.Window).Count(t => t == SeilwindeViewModel.NurEinHinweis));
+
+        page.IsUmlenkungen = true;
+        PhoneRender.Settle();
+        var texts = VisibleTexts(phone.Window);
+        Assert.Single(texts, t => t == SeilwindeViewModel.NurEinHinweis);
+        Assert.All(SeilwindeViewModel.AnschlagRegeln, r => Assert.Contains(r, texts));
+        Assert.False(Named(phone, "ResetButton").IsEffectivelyVisible);
+
+        phone.Capture("48-seilwinde-umlenkungen.png");
+    }
+
+    [AvaloniaFact]
+    public void The_seilwinde_choices_and_presets_stay_glove_sized_on_a_320_dp_phone()
+    {
+        var phone = new PhoneRender();
+        phone.Window.Width = 320;
+        OpenSeilwinde(phone);
+
+        var controls = phone.Window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("preset")).Cast<Control>()
+            .Concat(phone.Window.GetVisualDescendants().OfType<RadioButton>().Where(r => r.Classes.Contains("wahl")))
+            .ToList();
+        Assert.Equal(Seilwindevorgaben.Gewichte.Count + Seilwindevorgaben.Geraete.Count + Seilwindevorgaben.Untergruende.Count + 2, controls.Count);
+        foreach (var control in controls)
+        {
+            Assert.True(control.Bounds.Height >= 48, $"{control.GetType().Name} is {control.Bounds.Height} high");
+        }
     }
 
     private static TuisViewModel OpenTuis(PhoneRender phone)

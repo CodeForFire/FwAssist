@@ -1,0 +1,13 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- The forces laid over a drawing of Umlenkzeichnungen.axaml. Fixed sizes on purpose, not the
+       type ramp: each label stands at a fixed place in its Canvas, and the Viewbox scales the whole
+       drawing to the page. The drawing grows as a whole with SCHRIFTGRÖSSE instead: DrawingScroller
+       (#129). The colour is the drawing's own, on its light ground in both themes. -->
+  <Style Selector="Canvas.kraefte > TextBlock">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="#1F2329" />
+  </Style>
+</Styles>

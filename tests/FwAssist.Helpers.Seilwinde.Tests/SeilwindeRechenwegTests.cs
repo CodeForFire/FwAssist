@@ -1,0 +1,106 @@
+namespace FwAssist.Helpers.Seilwinde.Tests;
+
+public class SeilwindeRechenwegTests
+{
+    private static Untergrundklasse Klasse(Untergrund id) => Seilwindevorgaben.Untergruende.Single(u => u.Id == id);
+
+    private static string Text(IReadOnlyList<string> zeilen) => string.Join("\n", zeilen);
+
+    [Fact]
+    public void Before_the_Gewicht_is_typed_every_Faktor_of_both_Lastarten_is_named()
+    {
+        var text = Text(SeilwindeRechenweg.Zeilen(null, Klasse(Untergrund.Wiese), Lastart.Rollt, null, null));
+
+        Assert.Contains("Rollwiderstand, die Last rollt: Gewichtskraft × Faktor. fester Grund 0,04, Wiese 0,15, Schotter 0,2, Acker 0,25.", text, StringComparison.Ordinal);
+        Assert.Contains("Gleitwiderstand, die Last rutscht: fester Grund 0,7, Wiese 0,6, Schotter 0,7, Acker 0,8.", text, StringComparison.Ordinal);
+        Assert.Contains("Schlamm, ob die Last rollt oder rutscht: bis über Achse 1,0, über Räder 2,0, bis Aufbau 3,0.", text, StringComparison.Ordinal);
+        Assert.Contains("je Rolle 10 % Verlust", text, StringComparison.Ordinal);
+        Assert.Contains(SeilwindeRechenweg.AufrichtenGenauer, text, StringComparison.Ordinal);
+        Assert.EndsWith(SeilwindeRechenweg.SichereSeite, text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_worked_example_shows_the_users_numbers() =>
+        Assert.Equal(
+            [
+                "Gewichtskraft: 1,5 t × 10 kN/t = 15,0 kN.",
+                "Rollwiderstand: 15,0 kN × 1,0 (Schlamm bis über Achse) = 15,0 kN.",
+                "Neigung: 15,0 kN × sin(6°) = 1,6 kN.",
+                "Benötigte Zugkraft: 15,0 kN + 1,6 kN = 16,6 kN.",
+                "Direkt: 16 kN, zu wenig. Mit 1 loser Rolle: 16 kN × 2 × 90 % = 28,8 kN, reicht.",
+                "Seilkraft am Gerät: 16,6 kN ÷ (2 × 90 %) = 9,3 kN.",
+                SeilwindeRechenweg.Umlenkrolle,
+                "Aufrichten aus der Seitenlage: 15,0 kN ÷ 2 = 7,5 kN. " + SeilwindeRechenweg.AufrichtenGenauer,
+                SeilwindeRechenweg.SichereSeite,
+            ],
+            SeilwindeRechenweg.Zeilen(1.5m, Klasse(Untergrund.SchlammAchse), Lastart.Rollt, 6m, 16m));
+
+    [Fact]
+    public void A_sliding_load_names_the_Gleitwiderstand()
+    {
+        var text = Text(SeilwindeRechenweg.Zeilen(1.5m, Klasse(Untergrund.FesterGrund), Lastart.Rutscht, null, 50m));
+
+        Assert.Contains("Gleitwiderstand: 15,0 kN × 0,7 (fester Grund) = 10,5 kN.", text, StringComparison.Ordinal);
+        Assert.Contains("Neigung: 15,0 kN × sin(0°) = 0,0 kN.", text, StringComparison.Ordinal);
+        Assert.Contains("Direkt: 50 kN, reicht.", text, StringComparison.Ordinal);
+        Assert.Contains("Seilkraft am Gerät: 10,5 kN ÷ 1 = 10,5 kN.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Two_Rollen_name_the_missing_force_and_the_feste_Rolle()
+    {
+        var text = Text(SeilwindeRechenweg.Zeilen(1.7m, Klasse(Untergrund.SchlammRaeder), Lastart.Rollt, 6m, 16m));
+
+        Assert.Contains(
+            "Direkt: 16 kN, zu wenig. Mit 1 loser Rolle: 16 kN × 2 × 90 % = 28,8 kN, zu wenig, es fehlen 7,0 kN. "
+                + "Mit 2 Rollen: 16 kN × 3 × 81 % = 38,8 kN, reicht.",
+            text,
+            StringComparison.Ordinal);
+        Assert.Contains("Seilkraft am Gerät: 35,8 kN ÷ (3 × 81 %) = 14,8 kN.", text, StringComparison.Ordinal);
+        Assert.Contains("Feste Rolle: 2 Stränge × 14,8 kN = 29,6 kN.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Nothing_reaching_names_the_gap_and_no_Seilkraft()
+    {
+        var text = Text(SeilwindeRechenweg.Zeilen(1.5m, Klasse(Untergrund.SchlammAufbau), Lastart.Rollt, 10m, 16m));
+
+        Assert.Contains("Mit 2 Rollen: 16 kN × 3 × 81 % = 38,8 kN, zu wenig, es fehlen 8,9 kN.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Seilkraft am Gerät", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Without_a_device_the_Zugkraft_is_worked_out_and_the_Rollen_show_their_rule()
+    {
+        var text = Text(SeilwindeRechenweg.Zeilen(1.5m, Klasse(Untergrund.Wiese), Lastart.Rollt, 6m, null));
+
+        Assert.Contains("Benötigte Zugkraft: 2,3 kN + 1,6 kN = 3,9 kN.", text, StringComparison.Ordinal);
+        Assert.Contains("Lose Rollen: so wenig wie möglich, je Rolle 10 % Verlust.", text, StringComparison.Ordinal);
+    }
+
+    // Every result on the screen appears in the explanation, so each can be recomputed by hand.
+    [Theory]
+    [InlineData(1.5, Untergrund.SchlammAchse, Lastart.Rollt, 6, 16)]
+    [InlineData(1.7, Untergrund.SchlammRaeder, Lastart.Rollt, 6, 16)]
+    [InlineData(1.5, Untergrund.SchlammAufbau, Lastart.Rollt, 10, 16)]
+    [InlineData(18, Untergrund.Acker, Lastart.Rutscht, 50, 50)]
+    [InlineData(3, Untergrund.Wiese, Lastart.Rollt, 0, 32)]
+    public void Every_result_appears_in_the_explanation(double tonnen, Untergrund untergrund, Lastart last, int grad, int nenn)
+    {
+        var vm = new SeilwindeViewModel(new FwAssist.AppLogic.Services.InMemoryHelperSettings());
+        vm.Gewicht.Text = ((decimal)tonnen).ToString(System.Globalization.CultureInfo.GetCultureInfo("de-DE"));
+        vm.Untergruende.Single(u => Equals(u.Wert, untergrund)).IsSelected = true;
+        vm.Lasten.Single(l => Equals(l.Wert, last)).IsSelected = true;
+        vm.Neigung.Text = grad.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        vm.Nennzugkraft.Text = nenn.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var text = Text(vm.Rechenweg);
+
+        Assert.Contains($"= {vm.Zugkraft}.", text, StringComparison.Ordinal);
+        foreach (var zeile in vm.Results)
+        {
+            Assert.Contains(zeile.Value, text, StringComparison.Ordinal);
+        }
+
+        Assert.NotEmpty(vm.Results);
+    }
+}

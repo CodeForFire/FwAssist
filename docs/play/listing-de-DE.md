@@ -34,7 +34,7 @@ Jeder Helfer kann ein eigenes Symbol auf dem Startbildschirm bekommen und öffne
 
 DIE HELFER
 
-In der Übersicht sind die Helfer nach Bereichen sortiert; jeden Bereich klappst du mit einem Tipp zu und wieder auf.
+In der Übersicht sind die Helfer nach Bereichen sortiert, die sich zuklappen lassen.
 
 BRAND
 • Schaummittel — Schaum aus dem Vorrat und Bedarf für einen Raum berechnen
@@ -43,10 +43,11 @@ BRAND
 THL
 • RTH-Landeplatz — Vorgaben und Ablauf für den Landeplatz, bei Tag und bei Nacht
 • Sandsack — Richtwerte für einen Sandsackdamm, dazu Quellkade, Deichfuß und Material
+• Seilwinde — Zugkraft als Richtwert, lose Rolle, Kräfte an Anschlagmitteln
 
 GEFAHRGUT / CBRN
 • Gefahrgut - Erstmaßnahmen — GAMS, Absperren, Erkunden
-• Kennzeichnungen — Warntafeln, A-Schild, LQ, Begasung, Gefahrzettel, Batterie-Kennzeichen, GHS-Piktogramme, Rohrleitungen und Gasflaschen erkennen; die obere Nummer der Warntafel Ziffer für Ziffer erklärt, die untere, die UN-Nummer, mit Stoff, Klasse und Gefahrzettel nach ADR nachgeschlagen
+• Kennzeichnungen — Warntafeln, A-Schild, LQ, Begasung, Gefahrzettel, Batterie-Kennzeichen, GHS-Piktogramme, Rohrleitungen und Gasflaschen erkennen; die Nummer zur Gefahr Ziffer für Ziffer erklärt, die UN-Nummer mit Stoff, Klasse und Gefahrzettel nach ADR
 • Strahlenschutz — Dosisleistung aus der TKZ als Richtwert; Referenzwerte, 4A-Regel, Gefahrengruppen und Strahlenarten nach FwDV 500 zum Nachschlagen
 • Dekon-Platz — Sofortmaßnahmen, Aufbau und Technik für die Dekon-Stufen I bis III
 • TUIS — Hilfe der Chemie-Werkfeuerwehren nach dem Faltblatt des VCI: die drei Stufen, die TUIS-Zentralen zum Anrufen und die Angaben für den Anruf
@@ -57,7 +58,7 @@ ALLGEMEIN
 • Dokumente — die Unterlagen einer oder mehrerer deiner Wehren, einmal geladen und dann ohne Netz lesbar
 • ZMZ — Zivil-Militärische Zusammenarbeit: Taschenkarten für Einsätze mit der Bundeswehr, Flugunfall, Feldjäger und Warnsignale
 
-Weitere Helfer folgen. Ideen dafür sammeln wir offen auf GitHub.
+Weitere Helfer folgen. Ideen sammeln wir offen auf GitHub.
 
 DATENSCHUTZ
 
