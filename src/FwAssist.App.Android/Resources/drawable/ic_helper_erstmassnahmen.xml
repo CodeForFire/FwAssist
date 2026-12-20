@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon below API 26: a round signal disc with the glyph. API 26+ uses the adaptive icon
+     in drawable-anydpi-v26 with the same glyph. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="48dp" android:height="48dp"
+        android:viewportWidth="24" android:viewportHeight="24">
+  <path android:fillColor="@color/icon_dark" android:pathData="M12,0 A12,12 0 1 0 12,24 A12,12 0 1 0 12,0 Z" />
+  <group android:scaleX="0.6" android:scaleY="0.6" android:translateX="4.8" android:translateY="4.8">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M10,4 A2,2 0 1 0 14,4 A2,2 0 1 0 10,4 Z M2,7 H22 V12 H2 Z M6,7 H9 L6,12 H3 Z M12,7 H15 L12,12 H9 Z M18,7 H21 L18,12 H15 Z M4,12 H6 V20 H4 Z M18,12 H20 V20 H18 Z M2,20 H8 V22 H2 Z M16,20 H22 V22 H16 Z" />
+  </group>
+</vector>

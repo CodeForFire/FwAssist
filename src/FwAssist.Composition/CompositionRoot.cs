@@ -5,6 +5,8 @@ using FwAssist.Helpers.DekonPlatz;
 using FwAssist.Helpers.DekonPlatz.Ui;
 using FwAssist.Helpers.Dokumente;
 using FwAssist.Helpers.Dokumente.Ui;
+using FwAssist.Helpers.Erstmassnahmen;
+using FwAssist.Helpers.Erstmassnahmen.Ui;
 using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Funkalphabet.Ui;
 using FwAssist.Helpers.Hydranten;
@@ -46,6 +48,7 @@ public static class CompositionRoot
         new HydrantenModule(),
         new RthLandeplatzModule(),
         new SandsackModule(),
+        new ErstmassnahmenModule(),
         new KennzeichnungenModule(),
         new TuisModule(),
         new StrahlenschutzModule(),
@@ -71,6 +74,7 @@ public static class CompositionRoot
         DokumenteViews.Register(views);
         ZmzViews.Register(views);
         TuisViews.Register(views);
+        ErstmassnahmenViews.Register(views);
     }
 
     public static ShellViewModel CreateShell(

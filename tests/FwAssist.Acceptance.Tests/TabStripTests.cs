@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Helpers.DekonPlatz;
 using FwAssist.Helpers.Dokumente;
+using FwAssist.Helpers.Erstmassnahmen;
 using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Kennzeichnungen;
 using FwAssist.Helpers.RthLandeplatz;
@@ -34,6 +35,7 @@ public class TabStripTests
         { DokumenteModule.HelperId, 2 },
         { ZmzModule.HelperId, 5 },
         { TuisModule.HelperId, 3 },
+        { ErstmassnahmenModule.HelperId, 3 },
         { SandsackModule.HelperId, 2 },
     };
 
