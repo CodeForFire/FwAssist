@@ -12,7 +12,7 @@ public sealed class SchaummittelModule : IHelperModule
 
     public string Title => "Schaummittel";
 
-    public string Summary => "Schaum aus dem Vorrat, Bedarf für einen Raum.";
+    public string Summary => "Menge Schaum aus Vorrat; Bedarf für Volumen.";
 
     public HelperCategory Category => HelperCategory.Brand;
 

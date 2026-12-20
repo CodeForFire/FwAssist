@@ -12,7 +12,7 @@ public sealed class StrahlenschutzModule : IHelperModule
 
     public string Title => "Strahlenschutz";
 
-    public string Summary => "Dosisleistung aus TKZ und Abstand, Absperrgrenze.";
+    public string Summary => "Einsatzhilfen, Begriffe, TKZ-Rechner.";
 
     public HelperCategory Category => HelperCategory.Gefahrgut;
 

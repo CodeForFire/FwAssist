@@ -12,7 +12,7 @@ public sealed class KennzeichnungenModule : IHelperModule
 
     public string Title => "Kennzeichnungen";
 
-    public string Summary => "Warntafeln und UN-Nummern, Gefahrzettel, GHS, Rohrleitungen und Gasflaschen erkennen.";
+    public string Summary => "UN-Nummern-Suche, Kennzeichnungen (Gefahrzettel, GHS, Rohrleitungen, Gasflaschen).";
 
     public HelperCategory Category => HelperCategory.Gefahrgut;
 
