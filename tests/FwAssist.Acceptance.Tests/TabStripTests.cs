@@ -14,6 +14,7 @@ using FwAssist.Helpers.Kennzeichnungen;
 using FwAssist.Helpers.RthLandeplatz;
 using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
+using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Tuis;
 using FwAssist.Helpers.Zmz;
@@ -39,6 +40,7 @@ public class TabStripTests
         { ErstmassnahmenModule.HelperId, 3 },
         { BaustoffeModule.HelperId, 4 },
         { SandsackModule.HelperId, 2 },
+        { SeilwindeModule.HelperId, 2 },
     };
 
     [AvaloniaTheory]

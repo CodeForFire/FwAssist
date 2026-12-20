@@ -300,6 +300,7 @@
           "FwAssist.Helpers.RthLandeplatz.Ui": "[1.0.0, )",
           "FwAssist.Helpers.Sandsack.Ui": "[1.0.0, )",
           "FwAssist.Helpers.Schaummittel.Ui": "[1.0.0, )",
+          "FwAssist.Helpers.Seilwinde.Ui": "[1.0.0, )",
           "FwAssist.Helpers.Stoppuhr.Ui": "[1.0.0, )",
           "FwAssist.Helpers.Strahlenschutz.Ui": "[1.0.0, )",
           "FwAssist.Helpers.Tuis.Ui": "[1.0.0, )",
@@ -467,6 +468,22 @@
         "dependencies": {
           "Avalonia": "[12.2.1, )",
           "FwAssist.Helpers.Schaummittel": "[1.0.0, )",
+          "FwAssist.Ui": "[1.0.0, )"
+        }
+      },
+      "fwassist.helpers.seilwinde": {
+        "type": "Project",
+        "dependencies": {
+          "CommunityToolkit.Mvvm": "[8.4.2, )",
+          "FwAssist.AppLogic": "[1.0.0, )",
+          "FwAssist.Core": "[1.0.0, )"
+        }
+      },
+      "fwassist.helpers.seilwinde.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Avalonia": "[12.2.1, )",
+          "FwAssist.Helpers.Seilwinde": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
       },

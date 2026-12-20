@@ -1,0 +1,1 @@
+A new helper, Seilwinde, works out the Zugkraft a load needs from the Bergetabelle of the Landesfeuerwehrverband Kärnten, shows it in yellow when one lose Rolle is needed and in red when that is not enough, with a hint when 2 Rollen would do, and lists the forces on the Seil and the Anschlagmittel, the common Umlenkungen and a NUR EIN HINWEIS card on both tabs (#17).
