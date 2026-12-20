@@ -155,11 +155,45 @@
     <Style Selector="RadioButton.wahl TextBlock">
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
+    <!-- Upright, the bar, RÜCKGÄNGIG and ZURÜCKSETZEN are stacked. Their places are styles, not
+         attributes, so that the query below can move them. -->
+    <Style Selector="Grid#Unten > Button#Ergebnisleiste">
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="Grid#Unten > Button#UndoButton">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+    <Style Selector="Grid#Unten > Button#ResetButton">
+      <Setter Property="Grid.Row" Value="2" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+    <!-- A phone held sideways leaves the page about 330 dp high, and the bar and ZURÜCKSETZEN stacked
+         would take half of it: there they share one row. The bar and RÜCKGÄNGIG never show together,
+         as ZURÜCKSETZEN empties the Gewicht, so they take turns on the left. A tablet held sideways is
+         taller than 500 dp and keeps them stacked. -->
+    <ContainerQuery Name="seite" Query="max-height:500">
+      <Style Selector="Grid#Unten > Button#Ergebnisleiste, Grid#Unten > Button#UndoButton">
+        <Setter Property="Grid.Row" Value="0" />
+        <Setter Property="Grid.ColumnSpan" Value="1" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+      </Style>
+      <Style Selector="Grid#Unten > Button#ResetButton">
+        <Setter Property="Grid.Row" Value="0" />
+        <Setter Property="Grid.Column" Value="1" />
+        <Setter Property="Grid.ColumnSpan" Value="1" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="MinWidth" Value="160" />
+      </Style>
+    </ContainerQuery>
   </UserControl.Styles>
 
   <!-- The tabs sit at the top, under the title bar, as in every helper with pages (#100). The page is
        written before the buttons under it, so a screen reader meets it first (#129). -->
-  <Grid Margin="16" RowDefinitions="Auto,*,Auto">
+  <!-- The page is a container, so the bar under it can follow the height it has (see Unten). -->
+  <Grid x:Name="Seite" Margin="16" RowDefinitions="Auto,*,Auto" Container.Name="seite" Container.Sizing="Height">
     <Border x:Name="Tabs" Grid.Row="0" Classes="tabs">
       <ctl:TabGrid Columns="2">
         <RadioButton x:Name="ZugkraftTab" Classes="tab" GroupName="Seite" Content="ZUGKRAFT"
@@ -515,7 +549,8 @@
     </ScrollViewer>
 
     <!-- RÜCKGÄNGIG stands above ZURÜCKSETZEN, not in its place: a second tap must not take the reset back (#129). -->
-    <StackPanel Grid.Row="2" Margin="0,12,0,0" Spacing="8" IsVisible="{Binding IsZugkraft}">
+    <Grid x:Name="Unten" Grid.Row="2" Margin="0,12,0,0" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto"
+          IsVisible="{Binding IsZugkraft}">
       <!-- Tapping the bar scrolls to the whole result. -->
       <Button x:Name="Ergebnisleiste" Classes="leiste" IsVisible="{Binding HasZugkraft}"
               AutomationProperties.Name="{Binding LeisteName}" Click="ZumErgebnis">
@@ -532,10 +567,10 @@
                      FontSize="{DynamicResource FontSizeLarge}" Text="{Binding Zugkraft}" />
         </Grid>
       </Button>
-      <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
-              Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
+      <Button x:Name="UndoButton" HorizontalAlignment="Stretch"
+              Content="RÜCKGÄNGIG" Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
       <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
               Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
-    </StackPanel>
+    </Grid>
   </Grid>
 </UserControl>

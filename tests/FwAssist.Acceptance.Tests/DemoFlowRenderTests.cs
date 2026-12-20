@@ -1737,6 +1737,30 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
+    public void The_seilwinde_result_bar_shares_a_row_with_zuruecksetzen_on_a_phone_held_sideways()
+    {
+        var phone = new PhoneRender();
+        FilledSeilwinde(phone);
+        var bar = Named(phone, "Ergebnisleiste");
+        var reset = Named(phone, "ResetButton");
+
+        var upright = (Bar: TopLeft(phone, bar), Reset: TopLeft(phone, reset));
+        Assert.True(upright.Reset.Y >= upright.Bar.Y + bar.Bounds.Height, "upright, ZURÜCKSETZEN is under the bar");
+
+        phone.Window.Width = 915;
+        phone.Window.Height = 412;
+        PhoneRender.Settle();
+
+        var sideways = (Bar: TopLeft(phone, bar), Reset: TopLeft(phone, reset));
+        Assert.True(Math.Abs(sideways.Reset.Y - sideways.Bar.Y) <= 1.0, $"the bar is at {sideways.Bar.Y}, ZURÜCKSETZEN at {sideways.Reset.Y}");
+        Assert.True(sideways.Reset.X >= sideways.Bar.X + bar.Bounds.Width, "ZURÜCKSETZEN is right of the bar");
+        Assert.True(reset.Bounds.Height >= 48, $"ZURÜCKSETZEN is {reset.Bounds.Height} high");
+
+        static Point TopLeft(PhoneRender phone, Control control) =>
+            control.TranslatePoint(default, phone.Window) ?? new Point(double.NaN, double.NaN);
+    }
+
+    [AvaloniaFact]
     public void The_seilwinde_choices_and_presets_stay_glove_sized_on_a_320_dp_phone()
     {
         var phone = new PhoneRender();
