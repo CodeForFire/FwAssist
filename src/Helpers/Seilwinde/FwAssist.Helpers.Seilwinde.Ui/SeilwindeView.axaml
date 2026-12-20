@@ -147,9 +147,10 @@
       <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
       <Setter Property="Padding" Value="12,4" />
     </Style>
+    <!-- The Untergrund is a vertical list, one class per row, as Material 3 lays out radio buttons:
+         the eye runs down one column, from the firmest ground to the deepest Schlamm. -->
     <Style Selector="RadioButton.wahl">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="Margin" Value="0,0,8,8" />
     </Style>
     <Style Selector="RadioButton.wahl TextBlock">
       <Setter Property="TextWrapping" Value="Wrap" />
@@ -195,12 +196,7 @@
 
         <StackPanel Spacing="8">
           <TextBlock Classes="overline label" Text="Untergrund" />
-          <ItemsControl x:Name="Untergruende" ItemsSource="{Binding Untergruende}" Margin="0,0,-8,0">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <ctl:TabGrid Columns="2" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
+          <ItemsControl x:Name="Untergruende" ItemsSource="{Binding Untergruende}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:Auswahl">
                 <RadioButton Classes="wahl" GroupName="Untergrund" AutomationProperties.Name="{Binding Name}"
