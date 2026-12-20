@@ -46,6 +46,8 @@ public sealed partial class SeilwindeViewModel : ObservableObject
         Untergruende = Seilwindevorgaben.Untergruende
             .Select(u => new Auswahl(u.Id, u.Label, u.Untertitel, u.Name, Choose))
             .ToList();
+        Gewichte = Seilwindevorgaben.Gewichte.Select(v => new Schnellwahl(v, w => Fill(Gewicht, w))).ToList();
+        Geraete = Seilwindevorgaben.Geraete.Select(v => new Schnellwahl(v, w => Fill(Nennzugkraft, w))).ToList();
         Lasten =
         [
             new(Lastart.Rollt, "ROLLT", "Räder drehen", "Last rollt, Räder drehen", Choose),
@@ -54,10 +56,6 @@ public sealed partial class SeilwindeViewModel : ObservableObject
         Mark();
         Recalculate();
     }
-
-    public static IReadOnlyList<Voreinstellung> Gewichte => Seilwindevorgaben.Gewichte;
-
-    public static IReadOnlyList<Voreinstellung> Geraete => Seilwindevorgaben.Geraete;
 
     public static IReadOnlyList<string> AnschlagRegeln => Seilwindevorgaben.AnschlagRegeln;
 
@@ -74,6 +72,12 @@ public sealed partial class SeilwindeViewModel : ObservableObject
     public NumberField Neigung { get; }
 
     public NumberField Nennzugkraft { get; }
+
+    /// <summary>The Fahrzeuggewichte of the Bergetabelle, as filter chips under the Gewicht.</summary>
+    public IReadOnlyList<Schnellwahl> Gewichte { get; }
+
+    /// <summary>MZ 16, MZ 32 and WINDE 50, as filter chips under the Nennzugkraft.</summary>
+    public IReadOnlyList<Schnellwahl> Geraete { get; }
 
     public IReadOnlyList<Auswahl> Untergruende { get; }
 
@@ -112,9 +116,18 @@ public sealed partial class SeilwindeViewModel : ObservableObject
     /// <summary>The benötigte Zugkraft, "16,6 kN", or empty before the Gewicht is typed.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasZugkraft))]
+    [NotifyPropertyChangedFor(nameof(LeisteName))]
     private string _zugkraft = string.Empty;
 
     public bool HasZugkraft => Zugkraft.Length > 0;
+
+    /// <summary>
+    /// What a screen reader says for the result bar at the bottom, which keeps the Zugkraft and the
+    /// mark in sight while the inputs above are changed.
+    /// </summary>
+    public string LeisteName => Marke.Length == 0
+        ? $"Benötigte Zugkraft {Zugkraft}. Zum Ergebnis."
+        : $"Benötigte Zugkraft {Zugkraft}, {Marke}. Zum Ergebnis.";
 
     /// <summary>The setup named, once the device is known too; <see langword="null"/> before.</summary>
     [ObservableProperty]
@@ -151,6 +164,7 @@ public sealed partial class SeilwindeViewModel : ObservableObject
 
     /// <summary>The mark beside the Zugkraft, in words: DIREKT, 1 LOSE ROLLE, REICHT NICHT.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LeisteName))]
     private string _marke = string.Empty;
 
     /// <summary>Why: "Direkt: 16 kN, zu wenig. Mit 1 loser Rolle: 28,8 kN an der Last."</summary>
@@ -196,20 +210,6 @@ public sealed partial class SeilwindeViewModel : ObservableObject
 
     private NumberField[] Fields => [Gewicht, Neigung, Nennzugkraft];
 
-    [RelayCommand]
-    private void SetGewicht(Voreinstellung wert)
-    {
-        ArgumentNullException.ThrowIfNull(wert);
-        Gewicht.Text = wert.Eingabe;
-    }
-
-    [RelayCommand]
-    private void SetNennzugkraft(Voreinstellung wert)
-    {
-        ArgumentNullException.ThrowIfNull(wert);
-        Nennzugkraft.Text = wert.Eingabe;
-    }
-
     /// <summary>The next load starts here: Gewicht and Neigung go, the device in use stays.</summary>
     [RelayCommand]
     private void Reset() => Undo.Reset([Gewicht, Neigung], () =>
@@ -232,6 +232,25 @@ public sealed partial class SeilwindeViewModel : ObservableObject
         _settings.Set(LastKey, value.ToString());
         Mark();
         Changed();
+    }
+
+    // A chip was tapped. One that only follows a typed value leaves the text as it was typed: "1,50"
+    // stays "1,50".
+    private static void Fill(NumberField field, Schnellwahl wahl)
+    {
+        if (field.Value != wahl.Vorgabe.Wert)
+        {
+            field.Text = wahl.Vorgabe.Eingabe;
+        }
+    }
+
+    // A chip is selected while its field holds its value, whichever way the value got there.
+    private static void Follow(NumberField field, IReadOnlyList<Schnellwahl> chips)
+    {
+        foreach (var chip in chips)
+        {
+            chip.IsSelected = field.Value == chip.Vorgabe.Wert;
+        }
     }
 
     private static T Read<T>(IHelperSettings settings, string key, T fallback)
@@ -299,6 +318,8 @@ public sealed partial class SeilwindeViewModel : ObservableObject
 
     private void Recalculate()
     {
+        Follow(Gewicht, Gewichte);
+        Follow(Nennzugkraft, Geraete);
         var klasse = Klasse;
         var grad = Neigung.IsValid ? Neigung.Value ?? 0m : (decimal?)null;
         Rechenweg = SeilwindeRechenweg.Zeilen(Gewicht.Value, klasse, Last, grad, Nennzugkraft.Value);

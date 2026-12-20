@@ -7,6 +7,7 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.Helpers;
@@ -1706,14 +1707,45 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
+    public void The_seilwinde_result_bar_keeps_the_zugkraft_in_sight_and_leads_to_the_result()
+    {
+        var phone = new PhoneRender();
+        var page = OpenSeilwinde(phone);
+        var bar = (Button)Named(phone, "Ergebnisleiste");
+        Assert.False(bar.IsEffectivelyVisible);
+
+        page.Gewicht.Text = "1,5";
+        page.Untergruende.Single(u => Equals(u.Wert, Untergrund.SchlammAchse)).IsSelected = true;
+        page.Neigung.Text = "6";
+        page.Geraete[0].IsSelected = true;
+        PhoneRender.Settle();
+
+        Assert.True(bar.IsEffectivelyVisible);
+        Assert.Equal("Benötigte Zugkraft 16,6 kN, 1 LOSE ROLLE. Zum Ergebnis.", AutomationProperties.GetName(bar));
+        var zugkraft = (TextBlock)Named(phone, "LeisteZugkraft");
+        Assert.Equal("16,6 kN", zugkraft.Text);
+        Assert.Contains("gelb", Named(phone, "LeisteMarke").Classes);
+        Assert.Equal(["PKW, 1,5 t"], page.Gewichte.Where(g => g.IsSelected).Select(g => g.Name));
+        Assert.Equal(["MZ 16"], page.Geraete.Where(g => g.IsSelected).Select(g => g.Name));
+
+        bar.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        PhoneRender.Settle();
+
+        var form = (ScrollViewer)Named(phone, "Form");
+        var top = Named(phone, "ResultPanel").TranslatePoint(default, form)?.Y ?? double.NaN;
+        Assert.True(Math.Abs(top) <= 1.0, $"the result starts {top} below the top of the page");
+    }
+
+    [AvaloniaFact]
     public void The_seilwinde_choices_and_presets_stay_glove_sized_on_a_320_dp_phone()
     {
         var phone = new PhoneRender();
         phone.Window.Width = 320;
         OpenSeilwinde(phone);
 
-        var controls = phone.Window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("preset")).Cast<Control>()
-            .Concat(phone.Window.GetVisualDescendants().OfType<RadioButton>().Where(r => r.Classes.Contains("wahl")))
+        string[] kinds = ["chip", "segment", "wahl"];
+        var controls = phone.Window.GetVisualDescendants().OfType<RadioButton>()
+            .Where(r => kinds.Any(r.Classes.Contains))
             .ToList();
         Assert.Equal(Seilwindevorgaben.Gewichte.Count + Seilwindevorgaben.Geraete.Count + Seilwindevorgaben.Untergruende.Count + 2, controls.Count);
         foreach (var control in controls)

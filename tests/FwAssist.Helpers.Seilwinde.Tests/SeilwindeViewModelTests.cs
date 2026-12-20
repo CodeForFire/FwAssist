@@ -20,10 +20,10 @@ public class SeilwindeViewModelTests
     private SeilwindeViewModel Pkw(IScreenReader? reader = null)
     {
         var vm = new SeilwindeViewModel(_settings, reader);
-        vm.SetGewichtCommand.Execute(Seilwindevorgaben.Gewichte[0]);
+        vm.Gewichte[0].IsSelected = true;
         Choose(vm, Untergrund.SchlammAchse);
         vm.Neigung.Text = "6";
-        vm.SetNennzugkraftCommand.Execute(Seilwindevorgaben.Geraete[0]);
+        vm.Geraete[0].IsSelected = true;
         return vm;
     }
 
@@ -70,7 +70,7 @@ public class SeilwindeViewModelTests
     public void A_strong_enough_device_pulls_directly_in_the_normal_colour()
     {
         var vm = Pkw();
-        vm.SetNennzugkraftCommand.Execute(Seilwindevorgaben.Geraete[2]);
+        vm.Geraete[2].IsSelected = true;
 
         Assert.Equal(Umlenkung.Direkt, vm.Umlenkung);
         Assert.False(vm.IsGelb);
@@ -86,7 +86,7 @@ public class SeilwindeViewModelTests
     public void When_one_Rolle_is_not_enough_but_two_would_be_it_is_red_with_the_hint()
     {
         var vm = Pkw();
-        vm.SetGewichtCommand.Execute(Seilwindevorgaben.Gewichte[1]);
+        vm.Gewichte[1].IsSelected = true;
         Choose(vm, Untergrund.SchlammRaeder);
 
         Assert.Equal("35,8 kN", vm.Zugkraft);
@@ -126,7 +126,7 @@ public class SeilwindeViewModelTests
         var vm = Pkw();
         Choose(vm, Untergrund.SchlammAufbau);
         vm.Neigung.Text = "10";
-        vm.SetNennzugkraftCommand.Execute(Seilwindevorgaben.Geraete[1]);
+        vm.Geraete[1].IsSelected = true;
 
         Assert.Equal(Umlenkung.LoseRolle, vm.Umlenkung);
         Assert.False(vm.IsRot);
@@ -274,7 +274,7 @@ public class SeilwindeViewModelTests
     {
         var reader = new FakeScreenReader();
         var vm = Pkw(reader);
-        vm.SetGewichtCommand.Execute(Seilwindevorgaben.Gewichte[1]);
+        vm.Gewichte[1].IsSelected = true;
         reader.Said.Clear();
 
         Choose(vm, Untergrund.SchlammRaeder);
@@ -343,12 +343,62 @@ public class SeilwindeViewModelTests
     }
 
     [Fact]
-    public void The_presets_fill_their_field_as_typed()
+    public void A_chip_stays_checked_while_its_field_holds_its_value()
     {
-        Assert.Equal(["1,5", "1,7", "3", "18", "26", "32"], SeilwindeViewModel.Gewichte.Select(g => g.Eingabe));
-        Assert.Equal("PKW, 1,5 t", SeilwindeViewModel.Gewichte[0].Name);
-        Assert.Equal(["16", "32", "50"], SeilwindeViewModel.Geraete.Select(g => g.Eingabe));
-        Assert.Equal(string.Empty, SeilwindeViewModel.Geraete[0].Untertitel);
-        Assert.Equal("MZ 16", SeilwindeViewModel.Geraete[0].Name);
+        var vm = new SeilwindeViewModel(_settings);
+
+        vm.Gewicht.Text = "1,50";
+        Assert.Equal(["PKW"], vm.Gewichte.Where(g => g.IsSelected).Select(g => g.Label));
+        Assert.Equal("1,50", vm.Gewicht.Text);
+
+        vm.Gewicht.Text = "1,6";
+        Assert.DoesNotContain(vm.Gewichte, g => g.IsSelected);
+
+        vm.Geraete[2].IsSelected = true;
+        Assert.Equal("50", vm.Nennzugkraft.Text);
+        Assert.Equal([false, false, true], vm.Geraete.Select(g => g.IsSelected));
+
+        vm.Geraete[0].IsSelected = true;
+        Assert.Equal("16", vm.Nennzugkraft.Text);
+        Assert.Equal([true, false, false], vm.Geraete.Select(g => g.IsSelected));
+    }
+
+    [Fact]
+    public void A_reset_clears_the_checked_weight_chip_and_keeps_the_device()
+    {
+        var vm = Pkw();
+        vm.Gewichte[0].IsSelected = true;
+
+        vm.ResetCommand.Execute(null);
+
+        Assert.DoesNotContain(vm.Gewichte, g => g.IsSelected);
+        Assert.True(vm.Geraete[0].IsSelected);
+    }
+
+    [Fact]
+    public void The_result_bar_names_the_zugkraft_and_the_mark()
+    {
+        var vm = Pkw();
+        Assert.Equal($"Benötigte Zugkraft {vm.Zugkraft}, {vm.Marke}. Zum Ergebnis.", vm.LeisteName);
+
+        vm.Nennzugkraft.Text = string.Empty;
+        Assert.Equal($"Benötigte Zugkraft {vm.Zugkraft}. Zum Ergebnis.", vm.LeisteName);
+    }
+
+    [Fact]
+    public void The_chips_fill_their_field_as_typed()
+    {
+        var vm = new SeilwindeViewModel(_settings);
+        foreach (var (chip, text) in vm.Gewichte.Zip(["1,5", "1,7", "3", "18", "26", "32"]))
+        {
+            chip.IsSelected = true;
+            Assert.Equal(text, vm.Gewicht.Text);
+        }
+
+        Assert.Equal("PKW, 1,5 t", vm.Gewichte[0].Name);
+        Assert.Equal("1,5 t", vm.Gewichte[0].Untertitel);
+        Assert.True(vm.Gewichte[0].HasUntertitel);
+        Assert.False(vm.Geraete[0].HasUntertitel);
+        Assert.Equal(["MZ 16", "MZ 32", "WINDE 50"], vm.Geraete.Select(g => g.Name));
     }
 }

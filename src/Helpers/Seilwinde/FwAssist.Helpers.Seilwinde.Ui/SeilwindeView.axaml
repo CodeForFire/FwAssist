@@ -47,10 +47,10 @@
     <!-- The Zugkraft is large text: yellow while one lose Rolle is needed, red while it is not
          enough. ThemeContrastTests holds both colours against the page at 3:1, the measure for
          large text, and the mark beside it says the same in words. -->
-    <Style Selector="TextBlock#Zugkraft.gelb">
+    <Style Selector="TextBlock.zugkraft.gelb">
       <Setter Property="Foreground" Value="{DynamicResource AmberBrush}" />
     </Style>
-    <Style Selector="TextBlock#Zugkraft.rot">
+    <Style Selector="TextBlock.zugkraft.rot">
       <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
     </Style>
     <!-- The mark: amber filled with dark ink, red as an outline with red text. -->
@@ -78,19 +78,81 @@
       <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
       <Setter Property="ClipToBounds" Value="True" />
     </Style>
-    <Style Selector="Button.preset, RadioButton.wahl">
+    <!-- Filter chips (Gewicht, Nennzugkraft) and the segmented button (Last), as Material 3 draws
+         them: a choice shows a check mark and a heavier edge, so it does not depend on colour. Both
+         are RadioButtons, so a screen reader says whether one is chosen. -->
+    <Style Selector="RadioButton.chip, RadioButton.segment">
+      <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Rahmen" Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+            <Grid ColumnDefinitions="Auto,*" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <PathIcon Name="Haken" Width="16" Height="16" Margin="0,0,6,0" IsVisible="False"
+                        Foreground="{TemplateBinding Foreground}"
+                        Data="M9,16.2 L4.8,12 L3.4,13.4 L9,19 L21,7 L19.6,5.6 Z" />
+              <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.chip">
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+    </Style>
+    <Style Selector="RadioButton.chip:checked, RadioButton.segment:checked">
+      <Setter Property="Background" Value="{DynamicResource SurfaceTopBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="RadioButton.chip:checked">
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="RadioButton.chip:checked /template/ PathIcon#Haken, RadioButton.segment:checked /template/ PathIcon#Haken">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="RadioButton.chip:pressed, RadioButton.segment:pressed">
+      <Setter Property="Background" Value="{DynamicResource PressedBrush}" />
+    </Style>
+    <Style Selector="RadioButton.chip:focus-visible, RadioButton.segment:focus-visible">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+    </Style>
+    <Style Selector="RadioButton.chip TextBlock, RadioButton.segment TextBlock">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- The segments share one outline: only the outer corners are round. -->
+    <Style Selector="ItemsControl#Lasten ContentPresenter:nth-child(1) > RadioButton.segment">
+      <Setter Property="CornerRadius" Value="8,0,0,8" />
+    </Style>
+    <Style Selector="ItemsControl#Lasten ContentPresenter:nth-last-child(1) > RadioButton.segment">
+      <Setter Property="CornerRadius" Value="0,8,8,0" />
+    </Style>
+    <Style Selector="ItemsControl#Lasten ContentPresenter:nth-child(n+2) > RadioButton.segment">
+      <Setter Property="Margin" Value="-1,0,0,0" />
+    </Style>
+    <!-- The result bar over ZURÜCKSETZEN: the Zugkraft stays in sight while the inputs change. -->
+    <Style Selector="Button.leiste">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+      <Setter Property="Padding" Value="12,4" />
+    </Style>
+    <Style Selector="RadioButton.wahl">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="Margin" Value="0,0,8,8" />
     </Style>
-    <Style Selector="Button.preset">
-      <Setter Property="Padding" Value="4,2" />
-    </Style>
-    <Style Selector="Button.preset TextBlock, RadioButton.wahl TextBlock">
+    <Style Selector="RadioButton.wahl TextBlock">
       <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-    <Style Selector="Button.preset TextBlock">
-      <Setter Property="HorizontalAlignment" Value="Center" />
-      <Setter Property="TextAlignment" Value="Center" />
     </Style>
   </UserControl.Styles>
 
@@ -111,22 +173,21 @@
       <StackPanel Spacing="12" Margin="0,0,8,0">
         <StackPanel Spacing="8">
           <ContentControl Content="{Binding Gewicht}" />
-          <ItemsControl x:Name="Gewichte" ItemsSource="{x:Static vm:SeilwindeViewModel.Gewichte}" Margin="0,0,-8,0">
+          <ItemsControl x:Name="Gewichte" ItemsSource="{Binding Gewichte}" Margin="0,0,-8,0">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <ctl:TabGrid Columns="3" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:Voreinstellung">
-                <Button Classes="preset" AutomationProperties.Name="{Binding Name}"
-                        Command="{Binding $parent[ItemsControl].((vm:SeilwindeViewModel)DataContext).SetGewichtCommand}"
-                        CommandParameter="{Binding}">
+              <DataTemplate x:DataType="vm:Schnellwahl">
+                <RadioButton Classes="chip" GroupName="Gewicht" AutomationProperties.Name="{Binding Name}"
+                             IsChecked="{Binding IsSelected}">
                   <StackPanel>
                     <TextBlock Text="{Binding Label}" />
                     <TextBlock Classes="secondary untertitel" Text="{Binding Untertitel}" />
                   </StackPanel>
-                </Button>
+                </RadioButton>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -156,15 +217,15 @@
 
         <StackPanel Spacing="8">
           <TextBlock Classes="overline label" Text="Last" />
-          <ItemsControl x:Name="Lasten" ItemsSource="{Binding Lasten}" Margin="0,0,-8,0">
+          <ItemsControl x:Name="Lasten" ItemsSource="{Binding Lasten}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <ctl:TabGrid Columns="2" />
+                <UniformGrid Columns="2" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:Auswahl">
-                <RadioButton Classes="wahl" GroupName="Last" AutomationProperties.Name="{Binding Name}"
+                <RadioButton Classes="segment" GroupName="Last" AutomationProperties.Name="{Binding Name}"
                              IsChecked="{Binding IsSelected}">
                   <StackPanel>
                     <TextBlock Text="{Binding Label}" />
@@ -182,19 +243,18 @@
 
         <StackPanel Spacing="8">
           <ContentControl Content="{Binding Nennzugkraft}" />
-          <ItemsControl x:Name="Geraete" ItemsSource="{x:Static vm:SeilwindeViewModel.Geraete}" Margin="0,0,-8,0">
+          <ItemsControl x:Name="Geraete" ItemsSource="{Binding Geraete}" Margin="0,0,-8,0">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <ctl:TabGrid Columns="3" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:Voreinstellung">
-                <Button Classes="preset" AutomationProperties.Name="{Binding Name}"
-                        Command="{Binding $parent[ItemsControl].((vm:SeilwindeViewModel)DataContext).SetNennzugkraftCommand}"
-                        CommandParameter="{Binding}">
+              <DataTemplate x:DataType="vm:Schnellwahl">
+                <RadioButton Classes="chip" GroupName="Geraet" AutomationProperties.Name="{Binding Name}"
+                             IsChecked="{Binding IsSelected}">
                   <TextBlock Text="{Binding Label}" />
-                </Button>
+                </RadioButton>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -213,7 +273,7 @@
           <Grid ColumnDefinitions="*,Auto" MinHeight="48">
             <TextBlock Grid.Column="0" Classes="secondary" VerticalAlignment="Center" TextWrapping="Wrap"
                        Text="Benötigte Zugkraft" />
-            <TextBlock x:Name="Zugkraft" Grid.Column="1" Classes="display" VerticalAlignment="Center"
+            <TextBlock x:Name="Zugkraft" Grid.Column="1" Classes="display zugkraft" VerticalAlignment="Center"
                        FontSize="{DynamicResource FontSizeHero}"
                        Classes.gelb="{Binding IsGelb}" Classes.rot="{Binding IsRot}"
                        Text="{Binding Zugkraft}" />
@@ -460,6 +520,22 @@
 
     <!-- RÜCKGÄNGIG stands above ZURÜCKSETZEN, not in its place: a second tap must not take the reset back (#129). -->
     <StackPanel Grid.Row="2" Margin="0,12,0,0" Spacing="8" IsVisible="{Binding IsZugkraft}">
+      <!-- Tapping the bar scrolls to the whole result. -->
+      <Button x:Name="Ergebnisleiste" Classes="leiste" IsVisible="{Binding HasZugkraft}"
+              AutomationProperties.Name="{Binding LeisteName}" Click="ZumErgebnis">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBlock Grid.Column="0" Classes="secondary" VerticalAlignment="Center" TextWrapping="Wrap"
+                     Text="Benötigte Zugkraft" />
+          <!-- At this size the number is not large text, so yellow on white would fall short of
+               4.5:1: the number keeps the text colour and the badge beside it carries the state. -->
+          <Border x:Name="LeisteMarke" Grid.Column="1" Classes="marke" Margin="8,0" VerticalAlignment="Center"
+                  Classes.gelb="{Binding IsGelb}" Classes.rot="{Binding IsRot}" IsVisible="{Binding HasUmlenkung}">
+            <TextBlock Classes="display" FontSize="{DynamicResource FontSizeLabel}" Text="{Binding Marke}" />
+          </Border>
+          <TextBlock x:Name="LeisteZugkraft" Grid.Column="2" Classes="display" VerticalAlignment="Center"
+                     FontSize="{DynamicResource FontSizeLarge}" Text="{Binding Zugkraft}" />
+        </Grid>
+      </Button>
       <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
               Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
       <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
