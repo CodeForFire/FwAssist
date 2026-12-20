@@ -116,4 +116,66 @@ public sealed class RoadGraphFileTests : IDisposable
         Assert.Equal(before, File.ReadAllBytes(Path_));
         Assert.Equal(["roads.gpkg"], Directory.GetFiles(_dir).Select(Path.GetFileName));
     }
+
+    // A bollard at the end of a way, where no other way begins, is still a bollard.
+    [Fact]
+    public void A_bollard_at_the_far_end_of_a_way_is_read_as_one()
+    {
+        WriteGraph(Path_, [Way(1, 10, 11, (0, 0), (100, 0)), Way(2, 11, 12, (100, 0), (200, 0))], blocked: [12]);
+
+        var network = RoadGraphFile.Read(Path_, Window, Fortbewegung.Fahrzeug);
+
+        Assert.True(network.Blocked[network.NodeOf(12)]);
+        Assert.False(network.Blocked[network.NodeOf(11)]);
+    }
+
+    [Theory]
+    [InlineData("UPDATE edges SET length_m = 0 WHERE fid = 2")]
+    [InlineData("UPDATE edges SET length_m = -5 WHERE fid = 2")]
+    [InlineData("UPDATE edges SET length_m = 100001 WHERE fid = 2")]
+    [InlineData("UPDATE edges SET length_m = 'lang' WHERE fid = 2")]
+    [InlineData("UPDATE edges SET from_node = 'elf' WHERE fid = 2")]
+    [InlineData("UPDATE edges SET to_node = 'zwölf' WHERE fid = 2")]
+    [InlineData("UPDATE edges SET walk_fwd = 2 WHERE fid = 2")]
+    [InlineData("UPDATE edges SET walk_bwd = 'ja' WHERE fid = 2")]
+    [InlineData("UPDATE edges SET drive_fwd = -1 WHERE fid = 2")]
+    [InlineData("UPDATE edges SET drive_bwd = 3 WHERE fid = 2")]
+    [InlineData("UPDATE edges SET geom = 'GP' WHERE fid = 2")]
+    [InlineData("UPDATE edges SET geom = NULL WHERE fid = 2")]
+    [InlineData("UPDATE edges SET geom = zeroblob(400000) WHERE fid = 2")]
+    public void A_way_whose_values_make_no_sense_is_left_out_and_the_rest_read(string damage)
+    {
+        WriteGraph(Path_, [Way(1, 10, 11, (0, 0), (100, 0)), Way(2, 11, 12, (100, 0), (200, 0))]);
+        Damage(damage);
+
+        Assert.Equal([1L], RoadGraphFile.Read(Path_, Window, Fortbewegung.ZuFuss).Edges.Select(e => e.Id));
+    }
+
+    [Fact]
+    public void A_way_up_to_the_longest_an_edge_may_be_is_read()
+    {
+        WriteGraph(Path_, [Way(1, 10, 11, (0, 0), (100, 0))]);
+        Damage("UPDATE edges SET length_m = 100000 WHERE fid = 1");
+
+        Assert.Equal(RoadGraphFile.MaxEdgeMetres, Assert.Single(RoadGraphFile.Read(Path_, Window, Fortbewegung.ZuFuss).Edges).Metres, precision: 0);
+    }
+
+    [Fact]
+    public void A_name_too_long_for_a_street_is_read_as_none()
+    {
+        WriteGraph(Path_, [Way(1, 10, 11, (0, 0), (100, 0), name: new string('a', 201))]);
+
+        Assert.Null(Assert.Single(RoadGraphFile.Read(Path_, Window, Fortbewegung.ZuFuss).Edges).Name);
+    }
+
+    // Applies one damage to the test's file, as a broken or hostile build of the graph would.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA2100", Justification = "Test: the SQL is an InlineData constant of this file.")]
+    private void Damage(string sql)
+    {
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path_};Pooling=False");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
 }

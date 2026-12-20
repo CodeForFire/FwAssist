@@ -23,8 +23,13 @@ public static class Router
     // Below this a turn is straight on.
     private const double StraightDegrees = 20;
 
-    // Metres per degree of latitude; with the cosine of the latitude for longitude.
-    private const double MetresPerDegree = 111_320;
+    // Two points of a course closer than this are one: where two ways meet, the end of one,
+    // interpolated, and the start of the next differ only by rounding.
+    private const double SamePointMetres = 0.01;
+
+    // Metres per degree of latitude on GeoMath's sphere, so a distance here is one by GeoMath too;
+    // with the cosine of the latitude for longitude.
+    private const double MetresPerDegree = GeoMath.EarthRadiusMetres * Math.PI / 180;
 
     /// <summary>The shortest route from <paramref name="from"/> to <paramref name="to"/>, or null when there is none.</summary>
     public static Route? Find(RoadNetwork network, GeoPoint from, GeoPoint to, Fortbewegung mode)
@@ -126,7 +131,7 @@ public static class Router
             var slice = Slice(edge, leg.From, leg.To);
             for (var i = 0; i < slice.Count; i++)
             {
-                if (!slice[i].Equals(points[^1]))
+                if (GeoMath.Metres(slice[i], points[^1]) > SamePointMetres)
                 {
                     points.Add(slice[i]);
                 }

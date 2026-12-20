@@ -5,8 +5,8 @@ namespace FwAssist.AppLogic.Services.Map.Routing;
 /// <summary>The window of the road graph a route is computed in, in WGS84 degrees.</summary>
 public sealed record GeoBox(double West, double South, double East, double North)
 {
-    // Metres per degree of latitude, near enough everywhere a Kartenpaket lies.
-    private const double MetresPerDegree = 111_320;
+    // Metres per degree of latitude on the sphere GeoMath measures on, so a box of 2 km is 2 km by it.
+    private const double MetresPerDegree = GeoMath.EarthRadiusMetres * Math.PI / 180;
 
     /// <summary>The square of <paramref name="metres"/> to every side of <paramref name="centre"/>.</summary>
     public static GeoBox Around(GeoPoint centre, double metres)

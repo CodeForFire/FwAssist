@@ -102,4 +102,37 @@ public class GeoPackageGeometryTests
     [Fact]
     public void An_envelope_larger_than_the_blob_is_refused() =>
         Assert.False(GeoPackageGeometry.TryReadLineString(RoadFixtures.LineString(Course, envelopeCode: 4).AsSpan(0, 40), out _));
+
+    [Fact]
+    public void A_blob_of_the_header_alone_is_refused() =>
+        Assert.False(GeoPackageGeometry.TryReadLineString(RoadFixtures.LineString(Course).AsSpan(0, 8), out _));
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    public void An_envelope_code_the_standard_does_not_know_is_refused(int code)
+    {
+        var blob = RoadFixtures.LineString(Course, envelopeCode: 4);
+        blob[3] = (byte)(1 | (code << 1));
+
+        Assert.False(GeoPackageGeometry.TryReadLineString(blob, out _));
+    }
+
+    [Fact]
+    public void A_linestring_of_a_dimension_wkb_does_not_know_is_refused() =>
+        Assert.False(GeoPackageGeometry.TryReadLineString(RoadFixtures.LineString(Course, type: 5002, dimensions: 2), out _));
+
+    [Fact]
+    public void A_linestring_of_exactly_the_cap_is_read()
+    {
+        var many = Enumerable.Range(0, GeoPackageGeometry.MaxPoints).Select(i => RoadFixtures.At(i * 0.01, 0)).ToList();
+
+        Assert.True(GeoPackageGeometry.TryReadLineString(RoadFixtures.LineString(many), out var points));
+        Assert.Equal(GeoPackageGeometry.MaxPoints, points.Count);
+    }
+
+    [Fact]
+    public void An_envelope_that_fills_the_blob_exactly_leaves_no_wkb_and_is_refused() =>
+        Assert.False(GeoPackageGeometry.TryReadLineString(RoadFixtures.LineString(Course, envelopeCode: 1).AsSpan(0, 8 + 32), out _));
 }

@@ -173,6 +173,8 @@ public class RouterTests
     [InlineData(200, 60, Abbiegung.LeichtLinks)]
     [InlineData(200, -60, Abbiegung.LeichtRechts)]
     [InlineData(0, 30, Abbiegung.ScharfLinks)]
+    [InlineData(0, -30, Abbiegung.ScharfRechts)]
+    [InlineData(0, 1, Abbiegung.Wenden)]
     [InlineData(200, 1, Abbiegung.Geradeaus)]
     public void Each_turn_is_named_by_its_angle(double x, double y, Abbiegung expected)
     {
@@ -253,4 +255,132 @@ public class RouterTests
         Assert.True(box.Contains(At(5490, 3490)));
         Assert.True(Math.Abs(box.SpanMetres - 6000) <= 10);
     }
+
+    private static void SameCourse(IReadOnlyList<GeoPoint> expected, IReadOnlyList<GeoPoint> actual)
+    {
+        Assert.Equal(expected.Count, actual.Count);
+        for (var i = 0; i < expected.Count; i++)
+        {
+            Assert.True(GeoMath.Metres(expected[i], actual[i]) < 0.1, $"Point {i} is {GeoMath.Metres(expected[i], actual[i]):F1} m off.");
+        }
+    }
+
+    // The second way is drawn from its far end, so it is walked backwards, bends and all.
+    [Fact]
+    public void The_course_runs_point_by_point_in_the_order_walked_whichever_way_each_way_is_drawn()
+    {
+        var network = new RoadNetwork([
+            Way(1, 1, 2, [(0, 0), (40, 10), (100, 0)]),
+            Way(2, 3, 2, [(100, 120), (130, 80), (110, 40), (100, 0)]),
+        ]);
+
+        var route = Router.Find(network, At(20, 5), At(115, 100), Fortbewegung.ZuFuss);
+
+        Assert.NotNull(route);
+        SameCourse([At(20, 5), At(40, 10), At(100, 0), At(110, 40), At(130, 80), At(115, 100)], route.Points);
+    }
+
+    [Fact]
+    public void Part_of_a_way_with_bends_is_cut_at_both_ends_and_keeps_the_bends_between()
+    {
+        var network = new RoadNetwork([Way(1, 1, 2, [(0, 0), (30, 0), (60, 0), (90, 0)])]);
+
+        var forward = Router.Find(network, At(15, 0), At(75, 0), Fortbewegung.ZuFuss);
+        var back = Router.Find(network, At(75, 0), At(15, 0), Fortbewegung.ZuFuss);
+
+        Assert.NotNull(forward);
+        Assert.NotNull(back);
+        SameCourse([At(15, 0), At(30, 0), At(60, 0), At(75, 0)], forward.Points);
+        SameCourse([At(75, 0), At(60, 0), At(30, 0), At(15, 0)], back.Points);
+        Assert.Equal(60, back.Metres, precision: 1);
+    }
+
+    // The destination lies on a way whose near end is its To node.
+    [Fact]
+    public void A_destination_reached_from_the_far_end_of_its_way_counts_only_the_part_walked()
+    {
+        var network = new RoadNetwork([
+            Way(1, 1, 2, (0, 0), (100, 0)),
+            Way(2, 3, 2, (100, 100), (100, 0)),
+        ]);
+
+        Assert.Equal(130, Router.Find(network, At(0, 0), At(100, 30), Fortbewegung.ZuFuss)?.Metres ?? 0, precision: 1);
+    }
+
+    // The start lies on a way that has to be walked back to its From node.
+    [Fact]
+    public void A_start_walked_back_to_the_beginning_of_its_way_counts_only_the_part_walked()
+    {
+        var network = new RoadNetwork([
+            Way(1, 1, 2, (0, 0), (100, 0)),
+            Way(2, 1, 3, (0, 0), (0, 50)),
+        ]);
+
+        Assert.Equal(120, Router.Find(network, At(70, 0), At(0, 50), Fortbewegung.ZuFuss)?.Metres ?? 0, precision: 1);
+    }
+
+    [Fact]
+    public void A_destination_behind_the_start_on_the_same_way_is_walked_back()
+    {
+        var route = Router.Find(new RoadNetwork([Way(1, 1, 2, (0, 0), (100, 0))]), At(70, 0), At(20, 0), Fortbewegung.ZuFuss);
+
+        Assert.Equal(50, route?.Metres ?? 0, precision: 1);
+        SameCourse([At(70, 0), At(20, 0)], route?.Points ?? []);
+    }
+
+    [Fact]
+    public void The_stretch_from_the_start_to_its_way_counts_against_the_limit()
+    {
+        var network = new RoadNetwork([Way(1, 1, 2, (0, 0), (200, 0))]);
+
+        Assert.Null(Router.FindMany(network, At(0, 40), [At(90, 0)], Fortbewegung.ZuFuss, maxMetres: 120)[0]);
+        Assert.Equal(130, Router.FindMany(network, At(0, 40), [At(90, 0)], Fortbewegung.ZuFuss, maxMetres: 140)[0]?.Metres ?? 0, precision: 1);
+    }
+
+    // On foot a hydrant further than MaxSnapMetres from every way has no route; by vehicle the crew
+    // gets out where the road comes closest, however far that is.
+    [Fact]
+    public void A_vehicle_reaches_a_destination_far_from_every_road_as_close_as_the_road_comes()
+    {
+        var network = new RoadNetwork([Way(1, 1, 2, (0, 0), (100, 0))]);
+
+        var route = Router.Find(network, At(0, 0), At(50, 400), Fortbewegung.Fahrzeug);
+
+        Assert.NotNull(route);
+        Assert.Equal(50, route.Metres, precision: 1);
+        Assert.Equal(400, route.RestMetres, precision: 0);
+    }
+
+    [Fact]
+    public void A_vehicle_starts_on_the_nearest_road_not_on_a_nearer_footway()
+    {
+        var network = new RoadNetwork([
+            Way(1, 1, 2, (0, 5), (100, 5), driveForward: false, driveBackward: false),
+            Way(2, 3, 4, (0, -30), (100, -30)),
+        ]);
+
+        var route = Router.Find(network, At(50, 0), At(90, -30), Fortbewegung.Fahrzeug);
+
+        Assert.NotNull(route);
+        Assert.Equal(70, route.Metres, precision: 1);
+    }
+
+    [Fact]
+    public void A_way_walkable_one_way_only_is_walked_that_way_only()
+    {
+        var edge = new RoadEdge(1, 1, 2, 100, [At(0, 0), At(100, 0)], WalkForward: true, WalkBackward: false, DriveForward: false, DriveBackward: true);
+
+        Assert.True(edge.Allows(Fortbewegung.ZuFuss, forward: true));
+        Assert.False(edge.Allows(Fortbewegung.ZuFuss, forward: false));
+        Assert.False(edge.Allows(Fortbewegung.Fahrzeug, forward: true));
+        Assert.True(edge.Allows(Fortbewegung.Fahrzeug, forward: false));
+    }
+
+    [Theory]
+    [InlineData(-2001, 0)]
+    [InlineData(2001, 0)]
+    [InlineData(0, -2001)]
+    [InlineData(0, 2001)]
+    public void A_point_beyond_any_side_of_a_box_is_outside_it(double x, double y) =>
+        Assert.False(GeoBox.Around(At(0, 0), 2000).Contains(At(x, y)));
 }

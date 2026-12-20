@@ -15,7 +15,9 @@ internal static class RoadFixtures
     // The grid's origin. One unit of X is a metre east, one of Y a metre north.
     private const double OriginLatitude = 48.17;
     private const double OriginLongitude = 11.25;
-    private const double MetresPerDegree = 111_320;
+
+    // On GeoMath's sphere, so a metre of the grid is a metre by every distance the code measures.
+    private const double MetresPerDegree = GeoMath.EarthRadiusMetres * Math.PI / 180;
 
     /// <summary>The point <paramref name="x"/> metres east and <paramref name="y"/> metres north of the origin.</summary>
     public static GeoPoint At(double x, double y) =>
