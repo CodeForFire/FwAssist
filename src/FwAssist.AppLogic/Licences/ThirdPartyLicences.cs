@@ -39,6 +39,9 @@ public static class ThirdPartyLicences
             ["CommunityToolkit.Mvvm"],
             [new("License.md", "CommunityToolkit.Mvvm-License.md", "License.md"), new("ThirdPartyNotices.txt", "CommunityToolkit.Mvvm-ThirdPartyNotices.txt", "ThirdPartyNotices.txt")]),
         new("ZXing.Net", Apache, ["ZXing.Net"], [new("COPYING", "ZXing.Net-LICENSE.txt")]),
+        new("Microsoft.Data.Sqlite", Mit, ["Microsoft.Data.Sqlite", "Microsoft.Data.Sqlite.Core"], [new("LICENSE.txt", "Microsoft.Data.Sqlite-LICENSE.txt")]),
+        new("SQLitePCLRaw", Apache, ["SQLitePCLRaw.*"], [new("LICENSE.TXT", "SQLitePCLRaw-LICENSE.TXT")]),
+        new("SQLite", "Gemeinfrei (Public Domain)", ["SQLite"], [new("copyright.html", "SQLite-copyright.txt")]),
         new(
             "SkiaSharp und HarfBuzzSharp, mit Skia, HarfBuzz und weiteren Bibliotheken",
             MitAndNotices,

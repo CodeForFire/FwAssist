@@ -1,6 +1,7 @@
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
+using FwAssist.AppLogic.Services.Map.Routing;
 using FwAssist.AppLogic.Tests;
 using FwAssist.Core.Map;
 using FwAssist.Helpers.Stoppuhr.Tests;
@@ -1225,6 +1226,9 @@ public class HydrantenkarteViewModelTests
         public Task<InstalledRegionPack> InstallRoadsAsync(InstalledRegionPack pack, RegionPackRoads roads, IProgress<double>? progress = null, CancellationToken cancellationToken = default) =>
             inner.InstallRoadsAsync(pack, roads, progress, cancellationToken);
 
+        public Task<RoadNetwork> GetRoadsAsync(InstalledRegionPack pack, GeoBox window, Fortbewegung mode, CancellationToken cancellationToken = default) =>
+            inner.GetRoadsAsync(pack, window, mode, cancellationToken);
+
         public Task<IReadOnlyList<WaterPoint>> GetWaterPointsAsync(InstalledRegionPack pack, CancellationToken cancellationToken = default) =>
             Gate ?? inner.GetWaterPointsAsync(pack, cancellationToken);
 
@@ -1246,6 +1250,8 @@ public class HydrantenkarteViewModelTests
         public Task<InstalledRegionPack> InstallAsync(RegionPackInfo pack, IProgress<double>? progress = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task<InstalledRegionPack> InstallRoadsAsync(InstalledRegionPack pack, RegionPackRoads roads, IProgress<double>? progress = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<RoadNetwork> GetRoadsAsync(InstalledRegionPack pack, GeoBox window, Fortbewegung mode, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<WaterPoint>> GetWaterPointsAsync(InstalledRegionPack pack, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 

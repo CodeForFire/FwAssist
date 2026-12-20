@@ -1,3 +1,5 @@
+using FwAssist.AppLogic.Services.Map.Routing;
+
 namespace FwAssist.AppLogic.Services.Map;
 
 /// <summary>
@@ -35,6 +37,13 @@ public interface IRegionPackLibrary
     /// installation failed; the pack stays as it was.
     /// </exception>
     Task<InstalledRegionPack> InstallRoadsAsync(InstalledRegionPack pack, RegionPackRoads roads, IProgress<double>? progress = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The ways of an installed pack's road graph inside <paramref name="window"/> that
+    /// <paramref name="mode"/> may use, read off the UI thread.
+    /// </summary>
+    /// <exception cref="RegionPackException">The pack has no road graph, it is damaged, or the window holds too many ways.</exception>
+    Task<RoadNetwork> GetRoadsAsync(InstalledRegionPack pack, GeoBox window, Fortbewegung mode, CancellationToken cancellationToken = default);
 
     /// <summary>The Hydranten and other Wasserentnahmestellen of an installed pack, read off the UI thread.</summary>
     /// <exception cref="RegionPackException">The pack's <c>water.geojson</c> is missing, too large or no FeatureCollection.</exception>

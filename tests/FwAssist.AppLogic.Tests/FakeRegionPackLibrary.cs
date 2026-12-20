@@ -1,4 +1,5 @@
 using FwAssist.AppLogic.Services.Map;
+using FwAssist.AppLogic.Services.Map.Routing;
 
 namespace FwAssist.AppLogic.Tests;
 
@@ -26,6 +27,15 @@ internal sealed class FakeRegionPackLibrary : IRegionPackLibrary
     public Action? Removing { get; set; }
 
     public int InstallCount { get; private set; }
+
+    /// <summary>Every pack's road graph, as one network whatever window is asked for; a pack missing here has none.</summary>
+    public Dictionary<string, RoadNetwork> Roads { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Every window a road graph was read in, in order.</summary>
+    public List<(GeoBox Window, Fortbewegung Mode)> RoadReads { get; } = [];
+
+    /// <summary>When set, reading a road graph waits for it.</summary>
+    public TaskCompletionSource? RoadsReadGate { get; set; }
 
     /// <summary>Every road graph download, by the slug of its pack, in order.</summary>
     public List<string> RoadsInstalls { get; } = [];
@@ -109,6 +119,19 @@ internal sealed class FakeRegionPackLibrary : IRegionPackLibrary
         _installed[index] = installed;
         InstalledChanged?.Invoke(this, EventArgs.Empty);
         return installed;
+    }
+
+    public async Task<RoadNetwork> GetRoadsAsync(InstalledRegionPack pack, GeoBox window, Fortbewegung mode, CancellationToken cancellationToken = default)
+    {
+        RoadReads.Add((window, mode));
+        if (RoadsReadGate is { } gate)
+        {
+            await gate.Task.WaitAsync(cancellationToken);
+        }
+
+        return Roads.TryGetValue(pack.Info.Slug, out var network)
+            ? network
+            : throw new RegionPackException(RegionPackLibrary.NoRoadsText(pack.Info.Name));
     }
 
     public Task<IReadOnlyList<WaterPoint>> GetWaterPointsAsync(InstalledRegionPack pack, CancellationToken cancellationToken = default) =>
