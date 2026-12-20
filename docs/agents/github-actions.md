@@ -1,6 +1,8 @@
 # GitHub Actions workflows
 
-Moved from `AGENTS.md`; loads when working under `.github/`.
+[AGENTS.md › GitHub Actions workflows](../../AGENTS.md#github-actions-workflows) holds the rule:
+third-party actions are SHA-pinned and every workflow passes `zizmor`. This
+file is how.
 
 - Pin third-party actions to a full 40-char commit SHA, never a movable tag
   (`uses: owner/action@<sha> # vX.Y.Z`). First-party internal reusable

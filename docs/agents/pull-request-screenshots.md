@@ -1,11 +1,8 @@
----
-name: pr-screenshots
-description: Use when opening or updating a pull request that touches the UI (.axaml or a view), or when regenerating README or Play listing screenshots - renders phone-size PNGs and attaches them with gh.
----
+# Pull request screenshots
 
-# PR screenshots
-
-Moved from `AGENTS.md`, which keeps the one-line rule.
+[AGENTS.md › Pull requests](../../AGENTS.md#pull-requests) holds the rule:
+every PR that touches the UI carries a before/after screenshot pair. This file
+is how to produce and attach it.
 
 Every PR that touches the UI must include screenshots. The flow is:
 

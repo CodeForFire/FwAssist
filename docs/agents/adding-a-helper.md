@@ -1,11 +1,8 @@
----
-name: add-helper
-description: Use when adding a new helper (a new module under src/Helpers/<Name>/) - lists every place a helper must be registered, from CompositionRoot to the launcher alias, tests and listings.
----
-
 # Adding a helper
 
-Moved from `AGENTS.md`, which keeps the one-line rule.
+[AGENTS.md › Helpers](../../AGENTS.md#helpers) holds the rule:
+each helper is its own module with a permanent `Id`. This file lists every
+place a new helper is registered.
 
 **Adding a helper** touches exactly these places:
 

@@ -1,11 +1,8 @@
----
-name: changelog-entry
-description: Use when a pull request touches src/ and needs its changelog.d fragment, or when writing or fixing a changelog entry - file name, type, wording and what never goes in it.
----
-
 # Changelog entries
 
-Moved from `AGENTS.md`, which keeps the one-line rule.
+[AGENTS.md › Changelog entries](../../AGENTS.md#changelog-entries) holds the rule:
+a PR touching `src/` adds exactly one English, one-sentence fragment. This file
+is the detail.
 
 Any PR touching `src/` must add **exactly one** changelog entry, as its own
 file in `changelog.d/`, named `+<slug>.<type>.md`, where `<type>` is one of

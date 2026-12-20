@@ -34,11 +34,14 @@ in front of the person who found the bug.
 
 ## Pull requests
 
-Every PR that touches the UI must include a before/after pair of phone-size
-screenshots, attached with `gh --attach` and linked as `[![alt](U)](U)`. The
-`pr-screenshots` skill (`.claude/skills/pr-screenshots/SKILL.md`) has the flow;
-README and Play screenshots come from `DemoFlowRenderTests` (`make screenshots`,
-`make play-screenshots`).
+Every PR that touches the UI includes a before/after screenshot pair in its
+body, rendered at phone size with the headless harness in
+`tests/FwAssist.Acceptance.Tests`. The README's screenshots come from
+`DemoFlowRenderTests` (`make screenshots`, `make play-screenshots`). **Before
+rendering or attaching screenshots, read
+[docs/agents/pull-request-screenshots.md](docs/agents/pull-request-screenshots.md)**:
+it has the harness settings, the `gh --attach` commands and the link wrapping
+that keeps images from 404ing.
 
 ## Helpers
 
@@ -46,11 +49,12 @@ The app is one Play listing with one helper per job. Each helper is its own
 module, so it can be split into a standalone app later by packaging alone, and
 each can have its own launcher icon on the phone's home screen.
 
-**Adding a helper** touches a fixed list of places: the module, its views,
-`CompositionRoot`, the `<activity-alias>` and icons, the tests and mutation lists,
-and the demo flow and listings. Follow the `add-helper` skill
-(`.claude/skills/add-helper/SKILL.md`). A helper's `Id` is lower-case ASCII and
-permanent: renaming it removes the icon from every home screen it was placed on.
+**Adding a helper** touches a fixed list of places, from the module and its
+views to the launcher alias, the tests and the listings. Its `Id` is lower-case
+ASCII and permanent: it names the launcher alias, and renaming it removes the
+icon from every home screen it was placed on. The applicationId,
+`de.codeforfire.fwassist`, is permanent too. **Before adding a helper, read
+[docs/agents/adding-a-helper.md](docs/agents/adding-a-helper.md).**
 
 `HelperRegistrationTests` fails when the module list, the views and the
 manifest disagree. `AutomationPropertiesTests` walks every helper's page.
@@ -179,8 +183,10 @@ open a PR. Absolute rule, no exceptions.
 
 ## GitHub Actions workflows
 
-Rules for `.github/` (SHA-pinned actions, Dependabot, zizmor) live in
-`.github/CLAUDE.md` and load when a workflow is edited.
+Third-party actions are pinned to the full commit SHA of their latest release,
+never a movable tag, and every workflow passes `zizmor`. **Before editing a
+workflow or composite action, read
+[docs/agents/github-actions.md](docs/agents/github-actions.md).**
 
 ## Avalonia docs MCP
 
@@ -610,10 +616,10 @@ remove them and add to `.gitignore`.
 ## Changelog entries
 
 Any PR touching `src/` adds **exactly one** English, one-sentence entry as
-`changelog.d/+<slug>.<type>.md` (`added`, `changed`, `deprecated`, `removed`,
-`fixed`, `security`). Never write a pull request link into it, and never edit
-`CHANGELOG.md` directly. The `changelog-entry` skill
-(`.claude/skills/changelog-entry/SKILL.md`) has the details.
+`changelog.d/+<slug>.<type>.md`; CI's `towncrier check` enforces that one
+exists. Never write a pull request link into it, and never edit
+`CHANGELOG.md` directly. **Before writing the entry, read
+[docs/agents/changelog-entries.md](docs/agents/changelog-entries.md).**
 
 ## Lagebuch
 

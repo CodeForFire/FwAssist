@@ -21,9 +21,8 @@ artifacts/
 docs/superpowers/
 .superpowers/
 
-# Local AI agent state; the project's skills are shared
-.claude/*
-!.claude/skills/
+# Local AI agent state
+.claude/
 .opencode/
 
 # git worktrees
