@@ -73,9 +73,13 @@
                                  Text="{x:Static vm:Zmzinhalte.FeldjaegerNummer}" />
             <!-- Opens the dialer with the number filled in; the call itself is still the user's (#199).
                  Under the number, full width: at a large text size the number needs the whole card. -->
-            <Button x:Name="FeldjaegerAnrufen" HorizontalAlignment="Stretch" Margin="0,8,0,0" Content="ANRUFEN"
+            <Button x:Name="FeldjaegerAnrufen" HorizontalAlignment="Stretch" Margin="0,8,0,0"
                     Command="{Binding CallFeldjaegerCommand}"
-                    AutomationProperties.Name="{x:Static vm:Zmzinhalte.FeldjaegerAnrufen}" />
+                    AutomationProperties.Name="{x:Static vm:Zmzinhalte.FeldjaegerAnrufen}">
+              <ctl:SilentContent>
+                <TextBlock Text="ANRUFEN" />
+              </ctl:SilentContent>
+            </Button>
           </StackPanel>
         </Border>
 
@@ -99,8 +103,9 @@
                 <Button Classes="entry" Margin="0,0,0,8" Click="OnLageChanged"
                         Command="{Binding $parent[ItemsControl].((vm:ZmzViewModel)DataContext).ChooseLageCommand}"
                         CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}">
-                  <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Left" Text="{Binding Title}"
-                             AutomationProperties.AccessibilityView="Raw" />
+                  <ctl:SilentContent>
+                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Left" Text="{Binding Title}" />
+                  </ctl:SilentContent>
                 </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -130,9 +135,13 @@
               <SelectableTextBlock x:Name="UnfalldienstNummer" Classes="mono" FontSize="{DynamicResource FontSizeHeading}"
                                    Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
                                    Text="{x:Static vm:Zmzinhalte.UnfalldienstNummer}" />
-              <Button x:Name="UnfalldienstAnrufen" HorizontalAlignment="Stretch" Margin="0,8,0,0" Content="ANRUFEN"
+              <Button x:Name="UnfalldienstAnrufen" HorizontalAlignment="Stretch" Margin="0,8,0,0"
                       Command="{Binding CallUnfalldienstCommand}"
-                      AutomationProperties.Name="{x:Static vm:Zmzinhalte.UnfalldienstAnrufen}" />
+                      AutomationProperties.Name="{x:Static vm:Zmzinhalte.UnfalldienstAnrufen}">
+                <ctl:SilentContent>
+                  <TextBlock Text="ANRUFEN" />
+                </ctl:SilentContent>
+              </Button>
             </StackPanel>
           </Border>
           <ItemsControl ItemsSource="{x:Static vm:Zmzinhalte.Flugunfall}">

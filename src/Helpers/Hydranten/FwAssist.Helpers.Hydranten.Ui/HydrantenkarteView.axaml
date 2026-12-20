@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
              xmlns:vm="clr-namespace:FwAssist.Helpers.Hydranten;assembly=FwAssist.Helpers.Hydranten"
              xmlns:geo="clr-namespace:FwAssist.Core.Map;assembly=FwAssist.Core"
              xmlns:wp="clr-namespace:FwAssist.AppLogic.Services.Map;assembly=FwAssist.AppLogic"
@@ -230,10 +231,18 @@
                 IsVisible="{Binding CanGuide}" AutomationProperties.Name="Mein Standort">
           <PathIcon Data="F0 M12,5 A7,7 0 1 0 12,19 A7,7 0 1 0 12,5 Z M12,7 A5,5 0 1 1 12,17 A5,5 0 1 1 12,7 Z M11,1 H13 V5 H11 Z M11,19 H13 V23 H11 Z M1,11 H5 V13 H1 Z M19,11 H23 V13 H19 Z M12,10 A2,2 0 1 0 12,14 A2,2 0 1 0 12,10 Z" />
         </Button>
-        <Button x:Name="ZoomIn" Classes="zoom" Content="+" Command="{Binding Map.ZoomInCommand}"
-                AutomationProperties.Name="Vergrößern" />
-        <Button x:Name="ZoomOut" Classes="zoom" Content="−" Command="{Binding Map.ZoomOutCommand}"
-                AutomationProperties.Name="Verkleinern" />
+        <Button x:Name="ZoomIn" Classes="zoom" Command="{Binding Map.ZoomInCommand}"
+                AutomationProperties.Name="Vergrößern">
+          <ctl:SilentContent>
+            <TextBlock Text="+" />
+          </ctl:SilentContent>
+        </Button>
+        <Button x:Name="ZoomOut" Classes="zoom" Command="{Binding Map.ZoomOutCommand}"
+                AutomationProperties.Name="Verkleinern">
+          <ctl:SilentContent>
+            <TextBlock Text="−" />
+          </ctl:SilentContent>
+        </Button>
       </StackPanel>
 
       <Border x:Name="Attribution" VerticalAlignment="Bottom" HorizontalAlignment="Left" Padding="4,1"

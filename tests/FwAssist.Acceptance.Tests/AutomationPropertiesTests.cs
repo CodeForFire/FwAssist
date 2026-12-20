@@ -1,12 +1,16 @@
+using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.Services.Documents;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
 using FwAssist.Helpers.Dokumente;
+using FwAssist.Ui.Controls;
 
 namespace FwAssist.Acceptance.Tests;
 
@@ -24,7 +28,7 @@ public class AutomationPropertiesTests
             .Where(c => c is ToggleSwitch or TextBox or ProgressBar
                 || c.Classes.Contains("drag-handle")
                 || (c is Button b && (b.Content is not string text || string.IsNullOrWhiteSpace(text))))
-            .Where(c => AutomationProperties.GetAccessibilityView(c) != AccessibilityView.Raw)
+            .Where(c => !c.GetVisualAncestors().OfType<SilentContent>().Any())
             .Where(c => (c.IsEffectivelyVisible || c is ProgressBar) && string.IsNullOrWhiteSpace(AutomationProperties.GetName(c)))
             .Select(c => $"{c.GetType().Name} {c.Name}");
 
@@ -62,6 +66,178 @@ public class AutomationPropertiesTests
         problems.AddRange(Unnamed(phone.Window).Select(p => "Info, Lizenzen: " + p));
 
         Assert.Empty(problems);
+    }
+
+    // The control types Avalonia's Android backend does not hand a finger on to (AvaloniaAccessHelper,
+    // 12.2.1): a hit on a child of one of these stays on the child.
+    private static readonly HashSet<AutomationControlType> ContainerTypes =
+    [
+        AutomationControlType.Calendar, AutomationControlType.ComboBoxItem, AutomationControlType.Custom,
+        AutomationControlType.DataGrid, AutomationControlType.DataItem, AutomationControlType.Document,
+        AutomationControlType.Expander, AutomationControlType.Group, AutomationControlType.List,
+        AutomationControlType.ListItem, AutomationControlType.Menu, AutomationControlType.MenuBar,
+        AutomationControlType.MenuItem, AutomationControlType.None, AutomationControlType.Pane,
+        AutomationControlType.ScrollViewer, AutomationControlType.SplitButton, AutomationControlType.Tab,
+        AutomationControlType.TabItem, AutomationControlType.Table, AutomationControlType.TitleBar,
+        AutomationControlType.ToolBar, AutomationControlType.Tree,
+    ];
+
+    // Hit testing sees what the last frame drew; a headless window draws only when asked to.
+    private static void Render(Control root)
+    {
+        if (root is TopLevel top)
+        {
+            using (top.CaptureRenderedFrame())
+            {
+                // Only the frame is wanted, not its picture.
+            }
+        }
+    }
+
+    // What TalkBack reads under a finger, found as Avalonia's Android backend finds it: the control
+    // GetVisualAt hits, its parent when that is no container, then up to the first node TalkBack can
+    // focus.
+    private static Control? Touched(Visual root, Control target)
+    {
+        var centre = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), root);
+        var hit = centre is null ? null : root.GetVisualAt(centre.Value)?.FindAncestorOfType<Control>(includeSelf: true);
+        if (hit is null)
+        {
+            return null;
+        }
+
+        var peer = ControlAutomationPeer.CreatePeerForElement(hit);
+        if (peer.GetParent() is { } parent && !ContainerTypes.Contains(parent.GetAutomationControlType()))
+        {
+            peer = parent;
+        }
+
+        while (!peer.IsControlElement() && peer.GetParent() is { } up)
+        {
+            peer = up;
+        }
+
+        return (peer as ControlAutomationPeer)?.Owner;
+    }
+
+    // Avalonia's Android backend builds TalkBack's tree from AutomationPeer.GetChildren() and finds
+    // the node under a finger with GetVisualAt; it ignores AccessibilityView and IsHitTestVisible
+    // (checked up to 12.2.1). A text inside a named control was therefore a stop of its own that
+    // said the name again (#225). Walks the peers and touches every such text as Android does.
+    private static List<string> ReadTwice(Control root, ref int touches)
+    {
+        var problems = new List<string>();
+
+        void Walk(AutomationPeer peer, Control? named)
+        {
+            var owner = (peer as ControlAutomationPeer)?.Owner;
+            if (named is not null && owner is TextBlock { IsEffectivelyVisible: true } text && !string.IsNullOrWhiteSpace(text.Text))
+            {
+                problems.Add($"{named.GetType().Name} \"{AutomationProperties.GetName(named)}\" has the node \"{text.Text}\"");
+            }
+
+            var inside = named ?? (owner is not null and not TextBox && !string.IsNullOrWhiteSpace(AutomationProperties.GetName(owner)) ? owner : null);
+            foreach (var child in peer.GetChildren())
+            {
+                Walk(child, inside);
+            }
+        }
+
+        Walk(ControlAutomationPeer.CreatePeerForElement(root), null);
+
+        Render(root);
+        foreach (var named in root.GetVisualDescendants().OfType<Control>()
+            .Where(c => c is not TextBox && c.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(AutomationProperties.GetName(c))))
+        {
+            var labels = named.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(t.Text));
+            foreach (var text in labels)
+            {
+                var touched = Touched(root, text);
+                touches += touched is null ? 0 : 1;
+                problems.AddRange(touched == text ? [$"{named.GetType().Name} \"{AutomationProperties.GetName(named)}\": \"{text.Text}\" can be touched on its own"] : []);
+            }
+        }
+
+        return problems;
+    }
+
+    [AvaloniaFact]
+    public void No_page_gives_a_screen_reader_the_texts_inside_a_named_control()
+    {
+        var phone = new PhoneRender();
+        var problems = new List<string>();
+        var touches = 0;
+
+        problems.AddRange(ReadTwice(phone.Window, ref touches).Select(p => "Übersicht: " + p));
+        foreach (var module in CompositionRoot.Modules)
+        {
+            phone.Shell.Open(module.Id);
+            PhoneRender.Settle();
+            problems.AddRange(ReadTwice(phone.Window, ref touches).Select(p => module.Title + ": " + p));
+
+            // Every tab of the helper, as a tab shows other controls.
+            var tabs = phone.Window.GetVisualDescendants().OfType<RadioButton>().Where(r => r.Classes.Contains("tab")).ToList();
+            foreach (var tab in tabs)
+            {
+                tab.IsChecked = true;
+                PhoneRender.Settle();
+                problems.AddRange(ReadTwice(phone.Window, ref touches).Select(p => $"{module.Title}, {AutomationProperties.GetName(tab)}: {p}"));
+            }
+
+            tabs.FirstOrDefault()?.IsChecked = true;
+        }
+
+        phone.Shell.GoHome();
+        phone.Shell.Home.OpenSettingsCommand.Execute(null);
+        PhoneRender.Settle();
+        problems.AddRange(ReadTwice(phone.Window, ref touches).Select(p => "Einstellungen: " + p));
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems.Distinct()));
+
+        // Without a rendered frame nothing is hit, and every touch above would pass.
+        Assert.True(touches > 100, $"Only {touches} labels could be touched.");
+    }
+
+    // A finger on a tile's title or on a drawing's label reads the tile or the drawing (#225).
+    [AvaloniaFact]
+    public void A_finger_on_a_label_reads_the_named_control_around_it()
+    {
+        var phone = new PhoneRender();
+
+        var tile = phone.Window.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("tile"));
+        Render(phone.Window);
+        Assert.Same(tile, Touched(phone.Window, tile.GetVisualDescendants().OfType<TextBlock>().First()));
+
+        phone.Shell.Open("rthlandeplatz");
+        PhoneRender.Settle();
+        var drawing = phone.Window.GetVisualDescendants().OfType<Control>()
+            .First(c => c.GetType().Name.EndsWith("Drawing", StringComparison.Ordinal) && c.IsEffectivelyVisible);
+        var label = drawing.GetVisualDescendants().OfType<TextBlock>().First(t => t.IsEffectivelyVisible && t.Bounds.Width > 0);
+        Render(phone.Window);
+        Assert.Same(drawing, Touched(phone.Window, label));
+    }
+
+    // Fluent names the parts of a scroll bar "Line up", "Page up", "Position": TalkBack read them on
+    // every page that scrolls (#225).
+    [AvaloniaTheory]
+    [InlineData(Avalonia.Layout.Orientation.Vertical, "Nach oben", "Seite nach oben", "Seite nach unten", "Nach unten")]
+    [InlineData(Avalonia.Layout.Orientation.Horizontal, "Nach links", "Seite nach links", "Seite nach rechts", "Nach rechts")]
+    public void A_scroll_bar_names_its_parts_in_german(Avalonia.Layout.Orientation orientation, string lineUp, string pageUp, string pageDown, string lineDown)
+    {
+        var bar = new ScrollBar { Orientation = orientation, Width = 200, Height = 200, Maximum = 100, ViewportSize = 20, Value = 50, AllowAutoHide = false };
+        var window = new Window { Width = 300, Height = 300, Content = bar };
+        window.Show();
+        PhoneRender.Settle();
+
+        string? Name(string part) =>
+            AutomationProperties.GetName(bar.GetVisualDescendants().OfType<RepeatButton>().Single(b => b.Name == part));
+
+        Assert.Equal(lineUp, Name("PART_LineUpButton"));
+        Assert.Equal(pageUp, Name("PART_PageUpButton"));
+        Assert.Equal(pageDown, Name("PART_PageDownButton"));
+        Assert.Equal(lineDown, Name("PART_LineDownButton"));
+        Assert.Equal("Bildlaufposition", AutomationProperties.GetName(bar.GetVisualDescendants().OfType<Thumb>().Single()));
+        window.Close();
     }
 
     // A screen reader jumps from heading to heading: the page title, then each section. The label
@@ -140,7 +316,7 @@ public class AutomationPropertiesTests
             Assert.Equal($"{vm.Title}. {vm.Summary}", AutomationProperties.GetName(tile));
             Assert.All(
                 tile.GetVisualDescendants().OfType<TextBlock>(),
-                line => Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(line)));
+                line => Assert.Contains(line.GetVisualAncestors(), a => a is SilentContent));
         });
     }
 
@@ -175,7 +351,7 @@ public class AutomationPropertiesTests
                 Assert.Equal(expected, AutomationProperties.GetName(row));
                 Assert.All(
                     row.GetVisualDescendants().OfType<TextBlock>(),
-                    line => Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(line)));
+                    line => Assert.Contains(line.GetVisualAncestors(), a => a is SilentContent));
                 checkedRows.Add(expected);
             }
         }

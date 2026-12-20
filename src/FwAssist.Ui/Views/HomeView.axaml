@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls"
              xmlns:vm="clr-namespace:FwAssist.AppLogic.ViewModels;assembly=FwAssist.AppLogic"
              xmlns:conv="clr-namespace:FwAssist.Ui.Converters"
              x:Class="FwAssist.Ui.Views.HomeView"
@@ -30,14 +31,16 @@
                    is; the toggle state tells a screen reader. -->
               <ToggleButton Classes="group-header" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
                             AutomationProperties.Name="{Binding Title}">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Grid.Column="0" Classes="display group-title" VerticalAlignment="Center"
-                             Text="{Binding Title}" />
-                  <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding IsExpanded}"
-                            Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
-                  <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !IsExpanded}"
-                            Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
-                </Grid>
+                <ctl:SilentContent>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="display group-title" VerticalAlignment="Center"
+                               Text="{Binding Title}" />
+                    <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding IsExpanded}"
+                              Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+                    <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !IsExpanded}"
+                              Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+                  </Grid>
+                </ctl:SilentContent>
               </ToggleButton>
               <ItemsControl ItemsSource="{Binding Tiles}" IsVisible="{Binding IsExpanded}">
                 <ItemsControl.ItemsPanel>
@@ -51,17 +54,17 @@
                          taken out of the screen reader's tree, or each would be a stop of its own. -->
                     <Button Classes="tile" Command="{Binding OpenCommand}"
                             AutomationProperties.Name="{Binding AccessibleName}">
-                      <Grid ColumnDefinitions="Auto,*">
-                        <PathIcon Grid.Column="0" Width="32" Height="32" Margin="0,0,16,0"
-                                  Foreground="{DynamicResource SignalBrush}"
-                                  Data="{Binding IconPathData, Converter={x:Static conv:PathDataConverter.Instance}}" />
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                          <TextBlock Classes="display tile-title" Text="{Binding Title}"
-                                     AutomationProperties.AccessibilityView="Raw" />
-                          <TextBlock Classes="secondary" Text="{Binding Summary}" TextWrapping="Wrap"
-                                     AutomationProperties.AccessibilityView="Raw" />
-                        </StackPanel>
-                      </Grid>
+                      <ctl:SilentContent>
+                        <Grid ColumnDefinitions="Auto,*">
+                          <PathIcon Grid.Column="0" Width="32" Height="32" Margin="0,0,16,0"
+                                    Foreground="{DynamicResource SignalBrush}"
+                                    Data="{Binding IconPathData, Converter={x:Static conv:PathDataConverter.Instance}}" />
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Classes="display tile-title" Text="{Binding Title}" />
+                            <TextBlock Classes="secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
+                          </StackPanel>
+                        </Grid>
+                      </ctl:SilentContent>
                     </Button>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>

@@ -29,12 +29,16 @@
         <RadioButton x:Name="RaumMode" Classes="tab" GroupName="Mode"
                      AutomationProperties.Name="Benötigtes Material"
                      IsChecked="{Binding IsRaum}">
-          <TextBlock Text="BENÖTIGTES MATERIAL" />
+          <ctl:SilentContent>
+            <TextBlock Text="BENÖTIGTES MATERIAL" />
+          </ctl:SilentContent>
         </RadioButton>
         <RadioButton x:Name="VorratMode" Classes="tab" GroupName="Mode"
                      AutomationProperties.Name="Max. mögliches Volumen"
                      IsChecked="{Binding IsVorrat}">
-          <TextBlock Text="MAX. MÖGLICHES VOLUMEN" />
+          <ctl:SilentContent>
+            <TextBlock Text="MAX. MÖGLICHES VOLUMEN" />
+          </ctl:SilentContent>
         </RadioButton>
       </ctl:TabGrid>
     </Border>

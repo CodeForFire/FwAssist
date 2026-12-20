@@ -402,6 +402,11 @@ memory. The rules below are the ones this app has learned the hard way.
     The label of a field looks the same and is none: give it `Classes="overline label"`.
   - **Order.** A screen reader walks the tree as written, so the page is written before a bar
     under it: a `Grid` with rows, not a `DockPanel` with the bar docked first.
+  - **One stop per control.** The content of a control with an `AutomationProperties.Name`, such as a
+    chip, a row, a tile or a drawing, goes into a `ctl:SilentContent`. Otherwise TalkBack stops on
+    each text inside and says it again. `AccessibilityView="Raw"` does not reach Android. A named
+    control that is not a button needs a `Background`; `Transparent` will do.
+    `AutomationPropertiesTests` walks every page and touches every label the way Android does (#225).
 - **Layout traps that have shipped before:**
   - **Content-sized columns over virtualized lists.** A column with
     `MaxWidth` and `HorizontalAlignment="Center"` that contains a

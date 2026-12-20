@@ -89,13 +89,19 @@
               <!-- A label too long for a third of the row takes a row of its own, never breaking a word. -->
               <ctl:TabGrid Columns="3">
                 <RadioButton x:Name="Vollholz" Classes="segment" GroupName="Holzart" AutomationProperties.Name="Vollholz, Nadelholz" IsChecked="{Binding IsVollholz}">
-                  <TextBlock Text="VOLLHOLZ" />
+                  <ctl:SilentContent>
+                    <TextBlock Text="VOLLHOLZ" />
+                  </ctl:SilentContent>
                 </RadioButton>
                 <RadioButton x:Name="Brettschichtholz" Classes="segment" GroupName="Holzart" AutomationProperties.Name="Brettschichtholz" IsChecked="{Binding IsBrettschichtholz}">
-                  <TextBlock Text="BSH" />
+                  <ctl:SilentContent>
+                    <TextBlock Text="BSH" />
+                  </ctl:SilentContent>
                 </RadioButton>
                 <RadioButton x:Name="Laubholz" Classes="segment" GroupName="Holzart" AutomationProperties.Name="Eiche, Laubholz" IsChecked="{Binding IsLaubholz}">
-                  <TextBlock Text="EICHE" />
+                  <ctl:SilentContent>
+                    <TextBlock Text="EICHE" />
+                  </ctl:SilentContent>
                 </RadioButton>
               </ctl:TabGrid>
               <TextBlock x:Name="HolzartText" Classes="secondary" TextWrapping="Wrap" Text="{Binding HolzartText}" />
@@ -105,13 +111,19 @@
               <TextBlock Classes="overline label" Text="Brand von" />
               <ctl:TabGrid Columns="3">
                 <RadioButton x:Name="UntenUndSeiten" Classes="segment" GroupName="Brandseiten" AutomationProperties.Name="Brand von unten und den Seiten: Balken" IsChecked="{Binding IsUntenUndSeiten}">
-                  <TextBlock Text="BALKEN" />
+                  <ctl:SilentContent>
+                    <TextBlock Text="BALKEN" />
+                  </ctl:SilentContent>
                 </RadioButton>
                 <RadioButton x:Name="AlleSeiten" Classes="segment" GroupName="Brandseiten" AutomationProperties.Name="Brand von allen 4 Seiten: Stütze" IsChecked="{Binding IsAlleSeiten}">
-                  <TextBlock Text="STÜTZE" />
+                  <ctl:SilentContent>
+                    <TextBlock Text="STÜTZE" />
+                  </ctl:SilentContent>
                 </RadioButton>
                 <RadioButton x:Name="EineSeite" Classes="segment" GroupName="Brandseiten" AutomationProperties.Name="Brand nur von unten: Decke, Wand" IsChecked="{Binding IsEineSeite}">
-                  <TextBlock Text="DECKE, WAND" />
+                  <ctl:SilentContent>
+                    <TextBlock Text="DECKE, WAND" />
+                  </ctl:SilentContent>
                 </RadioButton>
               </ctl:TabGrid>
               <TextBlock x:Name="BrandseitenText" Classes="secondary" TextWrapping="Wrap" Text="{Binding BrandseitenText}" />
