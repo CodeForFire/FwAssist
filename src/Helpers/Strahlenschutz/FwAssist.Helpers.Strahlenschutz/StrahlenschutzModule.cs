@@ -23,6 +23,11 @@ public sealed class StrahlenschutzModule : IHelperModule
     public ObservableObject CreateViewModel(HelperServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        return new StrahlenschutzViewModel(services.Settings ?? new InMemoryHelperSettings(), services.ScreenReader);
+        var settings = services.Settings ?? new InMemoryHelperSettings();
+        var deviceOnly = services.DeviceOnlySettings ?? new InMemoryHelperSettings();
+
+        // The measurements used to sit in the settings Android backs up (#226).
+        HelperSettingsMigration.MoveOutOfBackup(settings, deviceOnly, StrahlenschutzViewModel.DeviceOnlyKeys);
+        return new StrahlenschutzViewModel(settings, deviceOnly, services.ScreenReader);
     }
 }

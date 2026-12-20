@@ -7,13 +7,14 @@ namespace FwAssist.Helpers.Schaummittel.Tests;
 public class SchaummittelViewModelTests
 {
     private readonly InMemoryHelperSettings _settings = new();
+    private readonly InMemoryHelperSettings _deviceOnly = new();
 
     private static string? Line(SchaummittelViewModel vm, string label) =>
         vm.Results.SingleOrDefault(r => r.Label == label)?.Value;
 
     private SchaummittelViewModel FilledVorrat()
     {
-        var vm = new SchaummittelViewModel(_settings) { IsVorrat = true };
+        var vm = new SchaummittelViewModel(_settings, _deviceOnly) { IsVorrat = true };
         vm.Verschaeumungszahl.Text = "10";
         vm.SchaummittelVorrat.Text = "100";
         return vm;
@@ -21,7 +22,7 @@ public class SchaummittelViewModelTests
 
     private SchaummittelViewModel FilledRaum()
     {
-        var vm = new SchaummittelViewModel(_settings) { IsRaum = true };
+        var vm = new SchaummittelViewModel(_settings, _deviceOnly) { IsRaum = true };
         vm.Verschaeumungszahl.Text = "10";
         vm.Laenge.Text = "10";
         vm.Breite.Text = "5";
@@ -32,7 +33,7 @@ public class SchaummittelViewModelTests
     [Fact]
     public void Starts_on_the_room_at_three_percent_with_no_result()
     {
-        var vm = new SchaummittelViewModel(_settings);
+        var vm = new SchaummittelViewModel(_settings, _deviceOnly);
 
         Assert.True(vm.IsRaum);
         Assert.False(vm.IsVorrat);
@@ -59,7 +60,7 @@ public class SchaummittelViewModelTests
     public void Before_anything_is_typed_the_explanation_shows_the_rules_at_the_zumischrate_set() =>
         Assert.Equal(
             SchaumRechenweg.Raum(null, null, null, 0m, 3m, null),
-            new SchaummittelViewModel(_settings).Rechenweg);
+            new SchaummittelViewModel(_settings, _deviceOnly).Rechenweg);
 
     [Fact]
     public void Every_vorrat_result_is_worked_through_in_the_explanation()
@@ -309,7 +310,7 @@ public class SchaummittelViewModelTests
     [Fact]
     public void The_quick_buttons_fill_the_fields()
     {
-        var vm = new SchaummittelViewModel(_settings);
+        var vm = new SchaummittelViewModel(_settings, _deviceOnly);
 
         vm.SetZumischrateCommand.Execute("6");
         vm.SetVerschaeumungszahlCommand.Execute("75");
@@ -361,7 +362,7 @@ public class SchaummittelViewModelTests
         before.SchaummittelVorrat.Text = "100";
         before.WasserVorrat.Text = "970";
 
-        var after = new SchaummittelViewModel(_settings);
+        var after = new SchaummittelViewModel(_settings, _deviceOnly);
 
         Assert.True(after.IsRaum);
         Assert.Equal("6", after.Zumischrate.Text);
@@ -378,12 +379,12 @@ public class SchaummittelViewModelTests
     [Fact]
     public void Switching_mode_survives_a_process_death_in_both_directions()
     {
-        var vm = new SchaummittelViewModel(_settings) { IsRaum = true };
-        Assert.True(new SchaummittelViewModel(_settings).IsRaum);
+        var vm = new SchaummittelViewModel(_settings, _deviceOnly) { IsRaum = true };
+        Assert.True(new SchaummittelViewModel(_settings, _deviceOnly).IsRaum);
 
         vm.IsRaum = false;
 
-        Assert.False(new SchaummittelViewModel(_settings).IsRaum);
+        Assert.False(new SchaummittelViewModel(_settings, _deviceOnly).IsRaum);
     }
 
     [Theory]
@@ -394,7 +395,7 @@ public class SchaummittelViewModelTests
     {
         _settings.Set("schaummittel.raum", stored);
 
-        var vm = new SchaummittelViewModel(_settings);
+        var vm = new SchaummittelViewModel(_settings, _deviceOnly);
 
         Assert.Equal(raum, vm.IsRaum);
         Assert.Equal(!raum, vm.IsVorrat);
@@ -405,7 +406,7 @@ public class SchaummittelViewModelTests
     {
         _settings.Set("schaummittel.zumischrate", "kaputt");
 
-        var vm = new SchaummittelViewModel(_settings);
+        var vm = new SchaummittelViewModel(_settings, _deviceOnly);
 
         Assert.Equal("kaputt", vm.Zumischrate.Text);
         Assert.Equal("Zahl eingeben.", vm.Zumischrate.Error);
@@ -426,7 +427,7 @@ public class SchaummittelViewModelTests
     public void The_module_keeps_its_values_in_the_store_it_is_given()
     {
         var page = (SchaummittelViewModel)new SchaummittelModule()
-            .CreateViewModel(new HelperServices(TimeProvider.System, new NoTicker(), _settings));
+            .CreateViewModel(new HelperServices(TimeProvider.System, new NoTicker(), _settings, DeviceOnlySettings: _deviceOnly));
 
         page.Verschaeumungszahl.Text = "75";
 
@@ -444,7 +445,7 @@ public class SchaummittelViewModelTests
     {
         var reader = new FakeScreenReader();
         var vm = Assert.IsType<SchaummittelViewModel>(new SchaummittelModule()
-            .CreateViewModel(new HelperServices(TimeProvider.System, new NoTicker(), _settings, ScreenReader: reader)));
+            .CreateViewModel(new HelperServices(TimeProvider.System, new NoTicker(), _settings, DeviceOnlySettings: _deviceOnly, ScreenReader: reader)));
         vm.IsVorrat = true;
         vm.Zumischrate.Text = "3";
         vm.Verschaeumungszahl.Text = "10";
@@ -462,7 +463,7 @@ public class SchaummittelViewModelTests
     public void A_wrong_number_on_the_other_page_is_not_said()
     {
         var reader = new FakeScreenReader();
-        var vm = new SchaummittelViewModel(_settings, reader) { IsRaum = true };
+        var vm = new SchaummittelViewModel(_settings, _deviceOnly, reader) { IsRaum = true };
         vm.Laenge.Text = "abc";
         Assert.Equal([$"{vm.Laenge.Label}: Zahl eingeben."], reader.Said);
         reader.Said.Clear();
@@ -477,7 +478,7 @@ public class SchaummittelViewModelTests
     [Fact]
     public void Zuruecksetzen_can_be_taken_back_on_both_pages_until_something_is_typed()
     {
-        var vm = new SchaummittelViewModel(_settings) { IsRaum = true };
+        var vm = new SchaummittelViewModel(_settings, _deviceOnly) { IsRaum = true };
         vm.Verschaeumungszahl.Text = "75";
         vm.Laenge.Text = "10";
         vm.Breite.Text = "8";
@@ -502,5 +503,33 @@ public class SchaummittelViewModelTests
         vm.SetZumischrateCommand.Execute("6");
 
         Assert.False(vm.Undo.CanUndo);
+    }
+
+    // What is measured at an Einsatz never goes into Android's backup: the module moves an old value
+    // out of it once, a newer one on the phone wins, and what is typed stays on the phone (#226).
+    [Fact]
+    public void The_measurements_move_out_of_the_backup_and_stay_on_the_phone()
+    {
+        Assert.Equal(["schaummittel.schaummittel", "schaummittel.wasser", "schaummittel.laenge", "schaummittel.breite", "schaummittel.hoehe", "schaummittel.zuschlag"], SchaummittelViewModel.DeviceOnlyKeys);
+        _settings.Set("schaummittel.schaummittel", "12");
+        _settings.Set("schaummittel.zuschlag", "7");
+        _deviceOnly.Set("schaummittel.zuschlag", "9");
+
+        var vm = Assert.IsType<SchaummittelViewModel>(new SchaummittelModule().CreateViewModel(
+            new HelperServices(TimeProvider.System, new NoTicker(), _settings, DeviceOnlySettings: _deviceOnly)));
+
+        Assert.Equal("12", vm.SchaummittelVorrat.Text);
+        Assert.Equal("9", vm.Zuschlag.Text);
+        Assert.Equal("12", _deviceOnly.Get("schaummittel.schaummittel"));
+        Assert.All(SchaummittelViewModel.DeviceOnlyKeys, key => Assert.True(string.IsNullOrEmpty(_settings.Get(key)), key));
+
+        vm.Zuschlag.Text = "8";
+        Assert.Equal("8", _deviceOnly.Get("schaummittel.zuschlag"));
+        Assert.Equal(string.Empty, _settings.Get("schaummittel.zuschlag"));
+
+        // The crew's own equipment may still go into the backup.
+        vm.Zumischrate.Text = "5";
+        Assert.Equal("5", _settings.Get("schaummittel.zumischrate"));
+        Assert.Null(_deviceOnly.Get("schaummittel.zumischrate"));
     }
 }

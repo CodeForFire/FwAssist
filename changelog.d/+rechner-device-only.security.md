@@ -1,0 +1,1 @@
+The measurements typed into the Schaummittel, Sandsack, Seilwinde, Strahlenschutz and Baustoffe calculators stay on the phone and no longer go into Android's backup, while equipment values such as the Zumischrate or a winch's Nennzugkraft still do (#226).

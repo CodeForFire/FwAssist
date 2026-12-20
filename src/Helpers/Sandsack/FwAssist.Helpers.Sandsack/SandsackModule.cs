@@ -23,6 +23,11 @@ public sealed class SandsackModule : IHelperModule
     public ObservableObject CreateViewModel(HelperServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        return new SandsackViewModel(services.Settings ?? new InMemoryHelperSettings(), services.ScreenReader);
+        var settings = services.Settings ?? new InMemoryHelperSettings();
+        var deviceOnly = services.DeviceOnlySettings ?? new InMemoryHelperSettings();
+
+        // The measurements used to sit in the settings Android backs up (#226).
+        HelperSettingsMigration.MoveOutOfBackup(settings, deviceOnly, SandsackViewModel.DeviceOnlyKeys);
+        return new SandsackViewModel(settings, deviceOnly, services.ScreenReader);
     }
 }

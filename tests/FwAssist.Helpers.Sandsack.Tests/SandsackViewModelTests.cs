@@ -8,6 +8,7 @@ namespace FwAssist.Helpers.Sandsack.Tests;
 public class SandsackViewModelTests
 {
     private readonly InMemoryHelperSettings _settings = new();
+    private readonly InMemoryHelperSettings _deviceOnly = new();
 
     [Fact]
     public void A_new_page_has_nothing_to_show()
@@ -176,11 +177,11 @@ public class SandsackViewModelTests
     public void The_module_keeps_its_values_in_the_store_it_is_given()
     {
         var page = (SandsackViewModel)new SandsackModule()
-            .CreateViewModel(new HelperServices(TimeProvider.System, new NoTicker(), _settings));
+            .CreateViewModel(new HelperServices(TimeProvider.System, new NoTicker(), _settings, DeviceOnlySettings: _deviceOnly));
 
         page.Laenge.Text = "25";
 
-        Assert.Equal("25", _settings.Get("sandsack.laenge"));
+        Assert.Equal("25", _deviceOnly.Get("sandsack.laenge"));
     }
 
     [Fact]
@@ -190,7 +191,7 @@ public class SandsackViewModelTests
     private static (string Label, string Value)[] Lines(SandsackViewModel vm) =>
         [.. vm.Results.Select(r => (r.Label, r.Value))];
 
-    private SandsackViewModel Page() => new(_settings);
+    private SandsackViewModel Page() => new(_settings, _deviceOnly);
 
     private sealed class NoTicker : ITicker
     {
@@ -202,8 +203,8 @@ public class SandsackViewModelTests
     public void Typing_a_number_says_the_result_and_opening_the_page_says_nothing()
     {
         var reader = new FakeScreenReader();
-        _settings.Set("sandsack.hoehe", "1");
-        var vm = new SandsackViewModel(_settings, reader);
+        _deviceOnly.Set("sandsack.hoehe", "1");
+        var vm = new SandsackViewModel(_settings, _deviceOnly, reader);
         Assert.Empty(reader.Said);
 
         vm.Laenge.Text = "100";
@@ -215,7 +216,7 @@ public class SandsackViewModelTests
     public void A_wrong_number_says_which_field_and_why()
     {
         var reader = new FakeScreenReader();
-        var vm = new SandsackViewModel(_settings, reader);
+        var vm = new SandsackViewModel(_settings, _deviceOnly, reader);
 
         vm.Laenge.Text = "abc";
 
@@ -227,7 +228,7 @@ public class SandsackViewModelTests
     {
         var reader = new FakeScreenReader();
         var vm = Assert.IsType<SandsackViewModel>(new SandsackModule().CreateViewModel(
-            new HelperServices(TimeProvider.System, new NoTicker(), _settings, ScreenReader: reader)));
+            new HelperServices(TimeProvider.System, new NoTicker(), _settings, DeviceOnlySettings: _deviceOnly, ScreenReader: reader)));
 
         vm.Laenge.Text = "abc";
 
@@ -239,7 +240,7 @@ public class SandsackViewModelTests
     public void Zuruecksetzen_can_be_taken_back_until_the_next_number_is_typed()
     {
         var reader = new FakeScreenReader();
-        var vm = new SandsackViewModel(_settings, reader);
+        var vm = new SandsackViewModel(_settings, _deviceOnly, reader);
         vm.Laenge.Text = "100";
         vm.Hoehe.Text = "1";
         vm.Helfer.Text = "20";
@@ -258,12 +259,35 @@ public class SandsackViewModelTests
         Assert.Equal("1", vm.Hoehe.Text);
         Assert.Equal("20", vm.Helfer.Text);
         Assert.Equal(results, vm.Results);
-        Assert.Equal("20", _settings.Get("sandsack.helfer"));
+        Assert.Equal("20", _deviceOnly.Get("sandsack.helfer"));
         Assert.False(vm.Undo.CanUndo);
 
         vm.ResetCommand.Execute(null);
         vm.Laenge.Text = "5";
 
         Assert.False(vm.Undo.CanUndo);
+    }
+
+    // What is measured at an Einsatz never goes into Android's backup: the module moves an old value
+    // out of it once, a newer one on the phone wins, and what is typed stays on the phone (#226).
+    [Fact]
+    public void The_measurements_move_out_of_the_backup_and_stay_on_the_phone()
+    {
+        Assert.Equal(["sandsack.laenge", "sandsack.hoehe", "sandsack.helfer"], SandsackViewModel.DeviceOnlyKeys);
+        _settings.Set("sandsack.laenge", "12");
+        _settings.Set("sandsack.helfer", "7");
+        _deviceOnly.Set("sandsack.helfer", "9");
+
+        var vm = Assert.IsType<SandsackViewModel>(new SandsackModule().CreateViewModel(
+            new HelperServices(TimeProvider.System, new NoTicker(), _settings, DeviceOnlySettings: _deviceOnly)));
+
+        Assert.Equal("12", vm.Laenge.Text);
+        Assert.Equal("9", vm.Helfer.Text);
+        Assert.Equal("12", _deviceOnly.Get("sandsack.laenge"));
+        Assert.All(SandsackViewModel.DeviceOnlyKeys, key => Assert.True(string.IsNullOrEmpty(_settings.Get(key)), key));
+
+        vm.Helfer.Text = "8";
+        Assert.Equal("8", _deviceOnly.Get("sandsack.helfer"));
+        Assert.Equal(string.Empty, _settings.Get("sandsack.helfer"));
     }
 }

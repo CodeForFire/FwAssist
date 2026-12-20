@@ -7,6 +7,7 @@ namespace FwAssist.Helpers.Baustoffe.Tests;
 public class BaustoffeViewModelTests
 {
     private readonly InMemoryHelperSettings _settings = new();
+    private readonly InMemoryHelperSettings _deviceOnly = new();
 
     private static bool[] Tabs(BaustoffeViewModel vm) => [vm.IsHolz, vm.IsStahl, vm.IsBeton, vm.IsMauerwerk];
 
@@ -27,7 +28,7 @@ public class BaustoffeViewModelTests
     [Fact]
     public void Starts_on_holz_with_vollholz_burning_from_below_and_the_sides()
     {
-        var vm = new BaustoffeViewModel(_settings);
+        var vm = new BaustoffeViewModel(_settings, _deviceOnly);
 
         Assert.Equal([true, false, false, false], Tabs(vm));
         Assert.Equal([true, false, false], Woods(vm));
@@ -44,7 +45,7 @@ public class BaustoffeViewModelTests
     [Fact]
     public void Each_tab_shows_only_its_own_sections()
     {
-        var vm = new BaustoffeViewModel(_settings) { IsStahl = true };
+        var vm = new BaustoffeViewModel(_settings, _deviceOnly) { IsStahl = true };
         Assert.Equal([false, true, false, false], Tabs(vm));
         Assert.Same(Baustoffinhalte.Stahl, vm.Abschnitte);
 
@@ -64,7 +65,7 @@ public class BaustoffeViewModelTests
     [Fact]
     public void Unchecking_a_choice_changes_nothing()
     {
-        var vm = new BaustoffeViewModel(_settings)
+        var vm = new BaustoffeViewModel(_settings, _deviceOnly)
         {
             IsHolz = false,
             IsStahl = false,
@@ -86,7 +87,7 @@ public class BaustoffeViewModelTests
     [Fact]
     public void A_beam_shows_its_results_under_the_time_they_hold_for()
     {
-        var vm = Beam(new BaustoffeViewModel(_settings));
+        var vm = Beam(new BaustoffeViewModel(_settings, _deviceOnly));
 
         Assert.True(vm.HasResults);
         Assert.Equal("NACH 30 MINUTEN BRAND", vm.ResultHeading);
@@ -105,7 +106,7 @@ public class BaustoffeViewModelTests
     [Fact]
     public void One_minute_is_said_in_the_singular()
     {
-        var vm = Beam(new BaustoffeViewModel(_settings));
+        var vm = Beam(new BaustoffeViewModel(_settings, _deviceOnly));
         vm.Brenndauer.Text = "1";
 
         Assert.Equal("NACH 1 MINUTE BRAND", vm.ResultHeading);
@@ -114,7 +115,7 @@ public class BaustoffeViewModelTests
     [Fact]
     public void A_column_has_no_rest_biegewiderstand_and_says_why()
     {
-        var vm = Beam(new BaustoffeViewModel(_settings));
+        var vm = Beam(new BaustoffeViewModel(_settings, _deviceOnly));
         vm.IsAlleSeiten = true;
 
         Assert.DoesNotContain("Rest-Biegewiderstand", Shown(vm));
@@ -126,7 +127,7 @@ public class BaustoffeViewModelTests
     [Fact]
     public void A_member_burnt_through_shows_none_left()
     {
-        var vm = Beam(new BaustoffeViewModel(_settings));
+        var vm = Beam(new BaustoffeViewModel(_settings, _deviceOnly));
         vm.Brenndauer.Text = "120";
 
         Assert.Equal(
@@ -139,7 +140,7 @@ public class BaustoffeViewModelTests
     [Fact]
     public void The_wood_changes_the_rate()
     {
-        var vm = Beam(new BaustoffeViewModel(_settings));
+        var vm = Beam(new BaustoffeViewModel(_settings, _deviceOnly));
         vm.IsLaubholz = true;
         Assert.Equal("1,7 cm", vm.Results[0].Value);
 
@@ -151,7 +152,7 @@ public class BaustoffeViewModelTests
     [Fact]
     public void A_missing_or_wrong_value_clears_the_results()
     {
-        var vm = Beam(new BaustoffeViewModel(_settings));
+        var vm = Beam(new BaustoffeViewModel(_settings, _deviceOnly));
         vm.Brenndauer.Text = "300";
 
         Assert.False(vm.HasResults);
@@ -169,7 +170,7 @@ public class BaustoffeViewModelTests
     [InlineData("301")]
     public void A_measurement_outside_1_to_300_cm_is_refused(string text)
     {
-        var vm = new BaustoffeViewModel(_settings);
+        var vm = new BaustoffeViewModel(_settings, _deviceOnly);
         vm.Breite.Text = text;
         vm.Hoehe.Text = text;
 
@@ -180,7 +181,7 @@ public class BaustoffeViewModelTests
     [Fact]
     public void The_limits_themselves_are_allowed()
     {
-        var vm = new BaustoffeViewModel(_settings);
+        var vm = new BaustoffeViewModel(_settings, _deviceOnly);
         vm.Breite.Text = "1";
         vm.Hoehe.Text = "300";
         vm.Brenndauer.Text = "240";
@@ -195,12 +196,12 @@ public class BaustoffeViewModelTests
     [Fact]
     public void Everything_comes_back_after_a_process_death()
     {
-        var vm = Beam(new BaustoffeViewModel(_settings));
+        var vm = Beam(new BaustoffeViewModel(_settings, _deviceOnly));
         vm.IsLaubholz = true;
         vm.IsEineSeite = true;
         vm.IsBeton = true;
 
-        var again = new BaustoffeViewModel(_settings);
+        var again = new BaustoffeViewModel(_settings, _deviceOnly);
 
         Assert.Equal(BaustoffeSeite.Beton, again.Seite);
         Assert.Equal(Holzart.Laubholz, again.Holzart);
@@ -223,7 +224,7 @@ public class BaustoffeViewModelTests
         _settings.Set("baustoffe.holz", stored);
         _settings.Set("baustoffe.brandseiten", stored);
 
-        var vm = new BaustoffeViewModel(_settings);
+        var vm = new BaustoffeViewModel(_settings, _deviceOnly);
 
         Assert.Equal(BaustoffeSeite.Holz, vm.Seite);
         Assert.Equal(Holzart.Vollholz, vm.Holzart);
@@ -233,7 +234,7 @@ public class BaustoffeViewModelTests
     [Fact]
     public void Zuruecksetzen_clears_the_numbers_keeps_the_wood_and_can_be_undone()
     {
-        var vm = Beam(new BaustoffeViewModel(_settings));
+        var vm = Beam(new BaustoffeViewModel(_settings, _deviceOnly));
         vm.IsLaubholz = true;
 
         vm.ResetCommand.Execute(null);
@@ -254,7 +255,7 @@ public class BaustoffeViewModelTests
     [Fact]
     public void Typing_after_zuruecksetzen_ends_the_undo()
     {
-        var vm = Beam(new BaustoffeViewModel(_settings));
+        var vm = Beam(new BaustoffeViewModel(_settings, _deviceOnly));
         vm.ResetCommand.Execute(null);
 
         vm.Breite.Text = "10";
@@ -267,7 +268,7 @@ public class BaustoffeViewModelTests
     public void A_screen_reader_hears_the_time_and_the_results_once_they_change()
     {
         var reader = new FakeScreenReader();
-        var vm = new BaustoffeViewModel(_settings, reader);
+        var vm = new BaustoffeViewModel(_settings, _deviceOnly, reader);
         Assert.Empty(reader.Said);
 
         Beam(vm);
@@ -286,7 +287,7 @@ public class BaustoffeViewModelTests
     public void A_screen_reader_hears_what_is_wrong_with_a_field()
     {
         var reader = new FakeScreenReader();
-        var vm = new BaustoffeViewModel(_settings, reader);
+        var vm = new BaustoffeViewModel(_settings, _deviceOnly, reader);
 
         vm.Brenndauer.Text = "500";
 
@@ -297,7 +298,7 @@ public class BaustoffeViewModelTests
     public void Choosing_a_wood_before_any_number_says_nothing()
     {
         var reader = new FakeScreenReader();
-        var vm = new BaustoffeViewModel(_settings, reader) { IsLaubholz = true, IsEineSeite = true, IsStahl = true };
+        var vm = new BaustoffeViewModel(_settings, _deviceOnly, reader) { IsLaubholz = true, IsEineSeite = true, IsStahl = true };
 
         Assert.Empty(reader.Said);
         Assert.Equal(BaustoffeSeite.Stahl, vm.Seite);
@@ -313,13 +314,36 @@ public class BaustoffeViewModelTests
         Assert.Equal(HelperCategory.Brand, module.Category);
         Assert.False(string.IsNullOrWhiteSpace(module.Summary));
         Assert.StartsWith("F0 ", module.IconPathData, StringComparison.Ordinal);
-        var kept = Assert.IsType<BaustoffeViewModel>(module.CreateViewModel(new HelperServices(new FakeTimeProvider(), new ManualTicker(), _settings)));
+        var kept = Assert.IsType<BaustoffeViewModel>(module.CreateViewModel(new HelperServices(new FakeTimeProvider(), new ManualTicker(), _settings, DeviceOnlySettings: _deviceOnly)));
         kept.Hoehe.Text = "24";
-        Assert.Equal("24", _settings.Get("baustoffe.hoehe"));
+        Assert.Equal("24", _deviceOnly.Get("baustoffe.hoehe"));
 
         // Without a settings store the page still opens, with nothing kept.
         var page = Assert.IsType<BaustoffeViewModel>(module.CreateViewModel(new HelperServices(new FakeTimeProvider(), new ManualTicker())));
         page.Breite.Text = "14";
-        Assert.Null(_settings.Get("baustoffe.breite"));
+        Assert.Null(_deviceOnly.Get("baustoffe.breite"));
+    }
+
+    // What is measured at an Einsatz never goes into Android's backup: the module moves an old value
+    // out of it once, a newer one on the phone wins, and what is typed stays on the phone (#226).
+    [Fact]
+    public void The_measurements_move_out_of_the_backup_and_stay_on_the_phone()
+    {
+        Assert.Equal(["baustoffe.breite", "baustoffe.hoehe", "baustoffe.brenndauer"], BaustoffeViewModel.DeviceOnlyKeys);
+        _settings.Set("baustoffe.breite", "12");
+        _settings.Set("baustoffe.brenndauer", "7");
+        _deviceOnly.Set("baustoffe.brenndauer", "9");
+
+        var vm = Assert.IsType<BaustoffeViewModel>(new BaustoffeModule().CreateViewModel(
+            new HelperServices(new FakeTimeProvider(), new ManualTicker(), _settings, DeviceOnlySettings: _deviceOnly)));
+
+        Assert.Equal("12", vm.Breite.Text);
+        Assert.Equal("9", vm.Brenndauer.Text);
+        Assert.Equal("12", _deviceOnly.Get("baustoffe.breite"));
+        Assert.All(BaustoffeViewModel.DeviceOnlyKeys, key => Assert.True(string.IsNullOrEmpty(_settings.Get(key)), key));
+
+        vm.Brenndauer.Text = "8";
+        Assert.Equal("8", _deviceOnly.Get("baustoffe.brenndauer"));
+        Assert.Equal(string.Empty, _settings.Get("baustoffe.brenndauer"));
     }
 }

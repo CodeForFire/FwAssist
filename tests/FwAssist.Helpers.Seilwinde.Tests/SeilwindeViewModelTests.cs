@@ -1,3 +1,4 @@
+using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
 using FwAssist.Testing;
 
@@ -6,6 +7,7 @@ namespace FwAssist.Helpers.Seilwinde.Tests;
 public class SeilwindeViewModelTests
 {
     private readonly InMemoryHelperSettings _settings = new();
+    private readonly InMemoryHelperSettings _deviceOnly = new();
 
     private static string? Line(SeilwindeViewModel vm, string label) =>
         vm.Results.SingleOrDefault(r => r.Label == label)?.Value;
@@ -19,7 +21,7 @@ public class SeilwindeViewModelTests
     // The worked example of #17: a PKW in Schlamm bis über Achse, 6°, MZ 16.
     private SeilwindeViewModel Pkw(IScreenReader? reader = null)
     {
-        var vm = new SeilwindeViewModel(_settings, reader);
+        var vm = new SeilwindeViewModel(_settings, _deviceOnly, reader);
         vm.Gewichte[0].IsSelected = true;
         Choose(vm, Untergrund.SchlammAchse);
         vm.Neigung.Text = "6";
@@ -30,7 +32,7 @@ public class SeilwindeViewModelTests
     [Fact]
     public void Starts_on_ZUGKRAFT_on_Wiese_with_a_rolling_load_and_no_result()
     {
-        var vm = new SeilwindeViewModel(_settings);
+        var vm = new SeilwindeViewModel(_settings, _deviceOnly);
 
         Assert.True(vm.IsZugkraft);
         Assert.False(vm.IsUmlenkungen);
@@ -302,7 +304,7 @@ public class SeilwindeViewModelTests
         Choose(vm, Lastart.Rutscht);
         vm.IsUmlenkungen = true;
 
-        var again = new SeilwindeViewModel(_settings);
+        var again = new SeilwindeViewModel(_settings, _deviceOnly);
 
         Assert.True(again.IsUmlenkungen);
         Assert.Equal("1,5", again.Gewicht.Text);
@@ -320,7 +322,7 @@ public class SeilwindeViewModelTests
         _settings.Set("seilwinde.last", "99");
         _settings.Set("seilwinde.seite", "Karte");
 
-        var vm = new SeilwindeViewModel(_settings);
+        var vm = new SeilwindeViewModel(_settings, _deviceOnly);
 
         Assert.Equal(Untergrund.Wiese, vm.Untergrund);
         Assert.Equal(Lastart.Rollt, vm.Last);
@@ -330,7 +332,7 @@ public class SeilwindeViewModelTests
     [Fact]
     public void A_RadioButton_writing_false_changes_nothing()
     {
-        var vm = new SeilwindeViewModel(_settings) { IsZugkraft = false };
+        var vm = new SeilwindeViewModel(_settings, _deviceOnly) { IsZugkraft = false };
         Assert.True(vm.IsZugkraft);
 
         vm.Untergruende[0].IsSelected = false;
@@ -402,7 +404,7 @@ public class SeilwindeViewModelTests
     [Fact]
     public void A_choice_set_in_the_view_model_checks_its_button()
     {
-        var vm = new SeilwindeViewModel(_settings) { Untergrund = Untergrund.Acker, Last = Lastart.Rutscht };
+        var vm = new SeilwindeViewModel(_settings, _deviceOnly) { Untergrund = Untergrund.Acker, Last = Lastart.Rutscht };
 
         Assert.Equal([Untergrund.Acker], vm.Untergruende.Where(u => u.IsSelected).Select(u => u.Wert));
         Assert.Equal([Lastart.Rutscht], vm.Lasten.Where(l => l.IsSelected).Select(l => l.Wert));
@@ -413,7 +415,7 @@ public class SeilwindeViewModelTests
     [Fact]
     public void Only_a_button_with_a_second_line_shows_it()
     {
-        var vm = new SeilwindeViewModel(_settings);
+        var vm = new SeilwindeViewModel(_settings, _deviceOnly);
 
         Assert.False(vm.Untergruende[0].HasUntertitel);
         Assert.True(vm.Untergruende.Single(u => Equals(u.Wert, Untergrund.SchlammAchse)).HasUntertitel);
@@ -444,7 +446,7 @@ public class SeilwindeViewModelTests
     [Fact]
     public void A_chip_stays_checked_while_its_field_holds_its_value()
     {
-        var vm = new SeilwindeViewModel(_settings);
+        var vm = new SeilwindeViewModel(_settings, _deviceOnly);
 
         vm.Gewicht.Text = "1,50";
         Assert.Equal(["PKW"], vm.Gewichte.Where(g => g.IsSelected).Select(g => g.Label));
@@ -487,7 +489,7 @@ public class SeilwindeViewModelTests
     [Fact]
     public void The_chips_fill_their_field_as_typed()
     {
-        var vm = new SeilwindeViewModel(_settings);
+        var vm = new SeilwindeViewModel(_settings, _deviceOnly);
         foreach (var (chip, text) in vm.Gewichte.Zip(["1,5", "1,7", "3", "18", "26", "32"]))
         {
             chip.IsSelected = true;
@@ -499,5 +501,38 @@ public class SeilwindeViewModelTests
         Assert.True(vm.Gewichte[0].HasUntertitel);
         Assert.False(vm.Geraete[0].HasUntertitel);
         Assert.Equal(["MZ 16", "MZ 32", "WINDE 50"], vm.Geraete.Select(g => g.Name));
+    }
+
+    // What is measured at an Einsatz never goes into Android's backup: the module moves an old value
+    // out of it once, a newer one on the phone wins, and what is typed stays on the phone (#226).
+    [Fact]
+    public void The_measurements_move_out_of_the_backup_and_stay_on_the_phone()
+    {
+        Assert.Equal(["seilwinde.gewicht", "seilwinde.neigung"], SeilwindeViewModel.DeviceOnlyKeys);
+        _settings.Set("seilwinde.gewicht", "12");
+        _settings.Set("seilwinde.neigung", "7");
+        _deviceOnly.Set("seilwinde.neigung", "9");
+
+        var vm = Assert.IsType<SeilwindeViewModel>(new SeilwindeModule().CreateViewModel(
+            new HelperServices(TimeProvider.System, new NoTicker(), _settings, DeviceOnlySettings: _deviceOnly)));
+
+        Assert.Equal("12", vm.Gewicht.Text);
+        Assert.Equal("9", vm.Neigung.Text);
+        Assert.Equal("12", _deviceOnly.Get("seilwinde.gewicht"));
+        Assert.All(SeilwindeViewModel.DeviceOnlyKeys, key => Assert.True(string.IsNullOrEmpty(_settings.Get(key)), key));
+
+        vm.Neigung.Text = "8";
+        Assert.Equal("8", _deviceOnly.Get("seilwinde.neigung"));
+        Assert.Equal(string.Empty, _settings.Get("seilwinde.neigung"));
+
+        // The crew's own equipment may still go into the backup.
+        vm.Nennzugkraft.Text = "50";
+        Assert.Equal("50", _settings.Get("seilwinde.nennzugkraft"));
+        Assert.Null(_deviceOnly.Get("seilwinde.nennzugkraft"));
+    }
+
+    private sealed class NoTicker : ITicker
+    {
+        public IDisposable Subscribe(Action onTick) => throw new NotSupportedException();
     }
 }

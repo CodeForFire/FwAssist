@@ -2,8 +2,8 @@
 <!-- Android 12 and newer. Cloud backup goes to the user's Google account, so the Einsatzstelle, the
      Kartenpakete and the Dokumente stay out of it; see the comment on <application> in
      AndroidManifest.xml. A device-to-device transfer goes only to the user's own new phone and keeps
-     everything but the device-only preferences: what was typed at an Einsatz, such as the TUIS form,
-     stays on the phone it was typed on (#205). The names match AndroidHelperSettings.DeviceOnly and the "maps" and "documents"
+     everything but the device-only preferences: what was typed at an Einsatz, such as the TUIS form or
+     a Rechner's measurements (#226), stays on the phone it was typed on (#205). The names match AndroidHelperSettings.DeviceOnly and the "maps" and "documents"
      folders in MainActivity. -->
 <data-extraction-rules>
     <cloud-backup>

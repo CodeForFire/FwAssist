@@ -23,6 +23,11 @@ public sealed class SchaummittelModule : IHelperModule
     public ObservableObject CreateViewModel(HelperServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        return new SchaummittelViewModel(services.Settings ?? new InMemoryHelperSettings(), services.ScreenReader);
+        var settings = services.Settings ?? new InMemoryHelperSettings();
+        var deviceOnly = services.DeviceOnlySettings ?? new InMemoryHelperSettings();
+
+        // The measurements used to sit in the settings Android backs up (#226).
+        HelperSettingsMigration.MoveOutOfBackup(settings, deviceOnly, SchaummittelViewModel.DeviceOnlyKeys);
+        return new SchaummittelViewModel(settings, deviceOnly, services.ScreenReader);
     }
 }
