@@ -1,0 +1,1 @@
+With the road graph loaded, the Richtungspfeil follows the way on foot to the Hydrant instead of pointing through the houses: it shows the distance left along the way with the Luftlinie beneath, names the next turn and searches the way again once the walker leaves it (#60).

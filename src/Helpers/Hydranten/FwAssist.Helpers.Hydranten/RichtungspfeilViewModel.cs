@@ -3,7 +3,9 @@ using CommunityToolkit.Mvvm.Input;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
+using FwAssist.AppLogic.Services.Map.Routing;
 using FwAssist.Core;
+using FwAssist.Core.Map;
 
 namespace FwAssist.Helpers.Hydranten;
 
@@ -13,6 +15,9 @@ namespace FwAssist.Helpers.Hydranten;
 /// Unlike every other figure in the Hydrantenkarte it starts at the phone, not at the
 /// Einsatzstelle, because it guides the person walking to the hydrant. The position is used here
 /// and nowhere else: it is not stored and never leaves the device.
+/// With the pack's road graph the arrow follows the way on foot rather than pointing through the
+/// houses: it points at a spot <see cref="VorausMetres"/> ahead along the route, the distance is
+/// what is left of the route, and the next turn is named (#60).
 /// </summary>
 public sealed partial class RichtungspfeilViewModel : ObservableObject
 {
@@ -52,6 +57,20 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     public const string GenauLabel = "GENAUEN STANDORT ERLAUBEN";
     public const string ErneutLabel = "ERNEUT VERSUCHEN";
 
+    /// <summary>Along a route the arrow points this far ahead of where the phone is on it, in metres.</summary>
+    public const double VorausMetres = 25;
+
+    /// <summary>Further off the route than this, in metres, for <see cref="AbseitsFixes"/> fixes in a row, the way is searched again.</summary>
+    public const double AbseitsMetres = 30;
+
+    /// <summary>One fix off the route may be the GPS; this many in a row are the walker.</summary>
+    public const int AbseitsFixes = 2;
+
+    /// <summary>Where no way was found, the next search waits until the phone has moved this far, in metres.</summary>
+    public const double NeuSuchenMetres = 50;
+
+    public const string KeinWegText = "Kein Weg zum Hydranten gefunden. Der Pfeil zeigt in Luftlinie.";
+
     /// <summary>A fix older than this no longer counts as where the phone is.</summary>
     public static readonly TimeSpan VerlorenNach = TimeSpan.FromSeconds(15);
 
@@ -60,7 +79,38 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     private readonly TimeProvider _time;
     private readonly IAttentionSignal? _signal;
     private readonly ISystemSettings? _systemSettings;
+    private readonly Func<GeoPoint, CancellationToken, Task<Wegsuche>>? _wegfinder;
 
+    // The route being followed, as a line; null while the arrow points in Luftlinie.
+    private RouteCourse? _course;
+
+    // Where the phone is along the route, in metres from its start.
+    private double _along;
+
+    // Fixes in a row further than AbseitsMetres off the route.
+    private int _abseits;
+
+    // Where the last search started; the next one after no way waits for NeuSuchenMetres from it.
+    private GeoPoint? _letzteSuche;
+
+    // A search is under way; and its count, so one that ends after a newer one or a stop is dropped.
+    private bool _sucht;
+    private int _sucheRun;
+
+    // No search will do better: the road graph is missing or cannot be read.
+    private bool _ohneStrassennetz;
+
+    /// <param name="target">The hydrant to guide to.</param>
+    /// <param name="location">The phone's position, while the arrow runs.</param>
+    /// <param name="compass">Which way the phone points; null on a phone without one.</param>
+    /// <param name="time">The clock a fix is judged old by.</param>
+    /// <param name="signal">Played once on arrival.</param>
+    /// <param name="screenReader">Says what changes that matters.</param>
+    /// <param name="systemSettings">The way to Android's settings, for the permission and the position.</param>
+    /// <param name="wegfinder">
+    /// Searches the way on foot from a position to <paramref name="target"/>; null keeps the arrow
+    /// in Luftlinie, as without the pack's road graph.
+    /// </param>
     public RichtungspfeilViewModel(
         WaterPoint target,
         ILocationSource location,
@@ -68,7 +118,8 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
         TimeProvider? time = null,
         IAttentionSignal? signal = null,
         IScreenReader? screenReader = null,
-        ISystemSettings? systemSettings = null)
+        ISystemSettings? systemSettings = null,
+        Func<GeoPoint, CancellationToken, Task<Wegsuche>>? wegfinder = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(location);
@@ -78,12 +129,16 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
         _time = time ?? TimeProvider.System;
         _signal = signal;
         _systemSettings = systemSettings;
+        _wegfinder = wegfinder;
 
         // The distance changes with every step and is not read out; that the arrow has a problem,
         // and that the hydrant is reached, are.
         screenReader.AnnounceChanges(this, nameof(Status), () => Status);
         screenReader.AnnounceChanges(this, nameof(Hinweis), () => Hinweis);
         screenReader.AnnounceChanges(this, nameof(IsArrived), () => IsArrived ? AngekommenText : null, atOnce: true);
+
+        // The next turn is said once when it becomes the next, never its metres counting down.
+        screenReader.AnnounceChanges(this, nameof(NaechsterSchritt), () => NaechsterSchritt is { } schritt ? Ansage(schritt) : null);
     }
 
     /// <summary>The hydrant the arrow points to.</summary>
@@ -100,7 +155,32 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(AccuracyText))]
     [NotifyPropertyChangedFor(nameof(IsLost))]
     [NotifyPropertyChangedFor(nameof(Status))]
+    [NotifyPropertyChangedFor(nameof(Luftlinie))]
+    [NotifyPropertyChangedFor(nameof(LuftlinieText))]
+    [NotifyPropertyChangedFor(nameof(SchrittText))]
     private GeoFix? _fix;
+
+    /// <summary>The route on foot the arrow follows; null while it points in Luftlinie.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Metres))]
+    [NotifyPropertyChangedFor(nameof(Bearing))]
+    [NotifyPropertyChangedFor(nameof(ArrowAngle))]
+    [NotifyPropertyChangedFor(nameof(ShowsArrow))]
+    [NotifyPropertyChangedFor(nameof(DistanceText))]
+    [NotifyPropertyChangedFor(nameof(DirectionText))]
+    [NotifyPropertyChangedFor(nameof(LuftlinieText))]
+    [NotifyPropertyChangedFor(nameof(SchrittText))]
+    private Route? _weg;
+
+    /// <summary>The next turn along <see cref="Weg"/>; null without a route or after the last turn.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SchrittText))]
+    private RouteStep? _naechsterSchritt;
+
+    /// <summary>Why the arrow points in Luftlinie although it could follow a way, in German; null otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Hinweis))]
+    private string? _wegHinweis;
 
     /// <summary>Which way the top of the phone points, from true north; null without a compass reading.</summary>
     [ObservableProperty]
@@ -154,11 +234,19 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     [ObservableProperty]
     private bool _isArrived;
 
-    /// <summary>The distance from the phone to the hydrant, in metres; null without a fix.</summary>
-    public double? Metres => Fix is { } fix ? Schlauchbedarf.Metres(fix.Position, Target.Position) : null;
+    /// <summary>The straight line from the phone to the hydrant, in metres; null without a fix. It decides the arrival.</summary>
+    public double? Luftlinie => Fix is { } fix ? Schlauchbedarf.Metres(fix.Position, Target.Position) : null;
 
-    /// <summary>Which way the hydrant lies from the phone, in degrees from true north; null without a fix.</summary>
-    public double? Bearing => Fix is { } fix ? Peilung.Grad(fix.Position, Target.Position) : null;
+    /// <summary>The distance still to go, in metres: what is left of the route, or the Luftlinie without one; null without a fix.</summary>
+    public double? Metres => Fix is null ? null : _course is { } course ? Math.Max(0, course.Length - _along) : Luftlinie;
+
+    /// <summary>
+    /// Which way to go from the phone, in degrees from true north: to the spot <see cref="VorausMetres"/>
+    /// ahead along the route, or straight to the hydrant without one; null without a fix.
+    /// </summary>
+    public double? Bearing => Fix is { } fix
+        ? Peilung.Grad(fix.Position, _course is { } course ? course.At(_along + VorausMetres) : Target.Position)
+        : null;
 
     /// <summary>How far the arrow turns clockwise from the top of the screen.</summary>
     public double ArrowAngle => Bearing is { } bearing && Heading is { } heading ? Peilung.Normalize(bearing - heading) : 0;
@@ -180,6 +268,19 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
         ? $"Richtung {Peilung.Himmelsrichtung(bearing)} ({Formatting.Number((int)Math.Round(bearing) % 360)}°)"
         : null;
 
+    /// <summary>"Luftlinie 80 m" under the distance along a route; null without one.</summary>
+    public string? LuftlinieText => _course is not null && Luftlinie is { } luftlinie
+        ? $"Luftlinie {Formatting.Number((int)Math.Round(luftlinie))} m"
+        : null;
+
+    /// <summary>"In 40 m links, Hauptstraße": the next turn and how far it is; null without one.</summary>
+    public string? SchrittText => NaechsterSchritt is { } schritt && Fix is not null
+        ? $"In {Formatting.Number(Gerundet(schritt.AtMetres - _along))} m {Richtung(schritt.Kind)}{Strasse(schritt)}"
+        : null;
+
+    /// <summary>The way search running now, for a test to await; done when none runs.</summary>
+    public Task Suche { get; private set; } = Task.CompletedTask;
+
     /// <summary>"GPS ± 8 m"; null without a fix.</summary>
     public string? AccuracyText => Fix is { } fix ? $"GPS ± {Formatting.Number((int)Math.Ceiling(fix.AccuracyMetres))} m" : null;
 
@@ -199,7 +300,7 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     public string? Hinweis =>
         SettingsFailed ? EinstellungenFehlerText :
         IsApproximate && Access == LocationAccess.Granted ? UngefaehrText :
-        null;
+        WegHinweis;
 
     /// <summary>
     /// The label of the button that does something about <see cref="Status"/> or
@@ -298,6 +399,7 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
         }
 
         IsRunning = false;
+        _sucheRun++;
         _location.FixChanged -= OnFix;
         _location.Stop();
         if (_compass is not null)
@@ -350,7 +452,12 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     // Arriving signals once; only leaving clearly, past VerlassenMetres, lets the next arrival signal again.
     partial void OnFixChanged(GeoFix? value)
     {
-        if (Metres is not { } metres)
+        if (value is not null)
+        {
+            Folgen(value.Position);
+        }
+
+        if (Luftlinie is not { } metres)
         {
             return;
         }
@@ -366,6 +473,99 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
             IsArrived = false;
         }
     }
+
+    // Places the phone on the route, and searches the way when there is none yet, or when the
+    // walker has left the route for good.
+    private void Folgen(GeoPoint position)
+    {
+        if (_wegfinder is null || _ohneStrassennetz)
+        {
+            return;
+        }
+
+        if (_course is { } course)
+        {
+            (_along, var off) = course.Project(position);
+            _abseits = off > AbseitsMetres ? _abseits + 1 : 0;
+            NaechsterSchritt = Weg?.Steps.FirstOrDefault(s => s.Kind is not (Abbiegung.Start or Abbiegung.Ziel) && s.AtMetres > _along);
+            if (_abseits >= AbseitsFixes && !_sucht)
+            {
+                Suchen(position);
+            }
+        }
+        else if (!_sucht && (_letzteSuche is not { } letzte || Schlauchbedarf.Metres(letzte, position) >= NeuSuchenMetres))
+        {
+            Suchen(position);
+        }
+    }
+
+    private void Suchen(GeoPoint from)
+    {
+        if (_wegfinder is not { } wegfinder)
+        {
+            return;
+        }
+
+        _sucht = true;
+        _letzteSuche = from;
+        Suche = SuchenAsync(wegfinder, from, ++_sucheRun);
+    }
+
+    private async Task SuchenAsync(Func<GeoPoint, CancellationToken, Task<Wegsuche>> wegfinder, GeoPoint from, int run)
+    {
+        Wegsuche result;
+        try
+        {
+            result = await wegfinder(from, CancellationToken.None);
+        }
+        finally
+        {
+            _sucht = false;
+        }
+
+        if (run != _sucheRun || !IsRunning)
+        {
+            return;
+        }
+
+        _course = result.Route is { } route ? new RouteCourse(route) : null;
+        _abseits = 0;
+        _ohneStrassennetz = result.Route is null && result.Hinweis is not null;
+        WegHinweis = result.Route is null ? result.Hinweis ?? KeinWegText : null;
+        Weg = result.Route;
+        if (Fix is { } fix && _course is not null)
+        {
+            Folgen(fix.Position);
+        }
+        else
+        {
+            NaechsterSchritt = null;
+        }
+    }
+
+    // Far off, a turn is said to the ten metres; the last twenty to the metre.
+    private static int Gerundet(double metres) =>
+        metres >= 20 ? (int)Math.Round(metres / 10) * 10 : Math.Max(0, (int)Math.Round(metres));
+
+    private static string Ansage(RouteStep schritt)
+    {
+        var richtung = Richtung(schritt.Kind);
+        return $"Als Nächstes {richtung}{Strasse(schritt)}";
+    }
+
+    private static string Strasse(RouteStep schritt) => schritt.Street is { } name ? $", {name}" : string.Empty;
+
+    private static string Richtung(Abbiegung kind) => kind switch
+    {
+        Abbiegung.LeichtRechts => "leicht rechts",
+        Abbiegung.Rechts => "rechts",
+        Abbiegung.ScharfRechts => "scharf rechts",
+        Abbiegung.LeichtLinks => "leicht links",
+        Abbiegung.Links => "links",
+        Abbiegung.ScharfLinks => "scharf links",
+        Abbiegung.Wenden => "umkehren",
+        _ => "geradeaus",
+    };
 
     // A compass reads many times a second, so a heading is also when a fix is found out to be old.
     private void OnHeading(object? sender, HeadingEventArgs e)

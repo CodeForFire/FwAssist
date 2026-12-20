@@ -427,7 +427,8 @@ PROPFIND): TLS is validated through Android's trust store, https is enforced by
 `NextcloudShareLink`, not by the cleartext flag, and Android's system proxy is not used. The location permission feeds the Richtungspfeil while it is on
 screen, and the Mein Standort button and the opening of the map without an
 Einsatzstelle (only once the permission is granted) until they have one fix; the position is
-personal data and is never stored or sent. The camera feeds only the Dokumente helper's QR scanner
+personal data and is never stored or sent. The Richtungspfeil's way to the hydrant is computed on
+the phone from the pack's road graph, so the position does not leave it for that either. The camera feeds only the Dokumente helper's QR scanner
 (`ScanActivity`, not exported) while it is open: its frames stay in memory and are never written,
 logged or sent, and the decoded text is hostile input, capped at 2048 characters by
 `QrFrameDecoder` and parsed by `NextcloudShareLink` exactly like a typed link. Beyond that the app
