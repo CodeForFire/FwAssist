@@ -1,0 +1,1 @@
+A new Brand helper, Baustoffe im Brand, works out the Abbrandtiefe, Restquerschnitt, Restfläche and Rest-Biegewiderstand of a timber member after a given burn time by DIN EN 1995-1-2, with a drawing and its Rechenweg, and lists how Stahl, Beton and Mauerwerk behave in a fire and the signs of collapse (#16).

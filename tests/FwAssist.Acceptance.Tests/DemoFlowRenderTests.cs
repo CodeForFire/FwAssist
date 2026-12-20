@@ -18,6 +18,7 @@ using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
 using FwAssist.Core.Map;
+using FwAssist.Helpers.Baustoffe;
 using FwAssist.Helpers.DekonPlatz;
 using FwAssist.Helpers.Dokumente;
 using FwAssist.Helpers.Erstmassnahmen;
@@ -599,8 +600,11 @@ public class DemoFlowRenderTests
     public void Dragging_a_helper_by_its_grip_in_einstellungen_moves_it_on_the_overview()
     {
         var phone = new PhoneRender();
+
+        // The first helper of the second group, however many the first group has, moves to the top.
+        var index = CompositionRoot.Modules.ToList().FindIndex(m => m.Category != CompositionRoot.Modules[0].Category);
         var first = CompositionRoot.Modules[0].Title;
-        var third = CompositionRoot.Modules[2].Title;
+        var third = CompositionRoot.Modules[index].Title;
         phone.Shell.Home.OpenSettingsCommand.Execute(null);
         PhoneRender.Settle();
         Named(phone, "ResetOrder").BringIntoView();
@@ -612,20 +616,21 @@ public class DemoFlowRenderTests
         Assert.NotNull(start);
         Assert.True(rowHeight > 0);
 
-        // Up by two rows, in small steps as a finger moves, and let go above the first helper.
+        // Up to the top, in small steps as a finger moves, and let go above the first helper.
+        var rows = index + 0.2;
         phone.Window.MouseDown(start.Value, MouseButton.Left);
         for (var step = 1; step <= 10; step++)
         {
-            phone.Window.MouseMove(start.Value - new Point(0, rowHeight * 2.2 * step / 10));
+            phone.Window.MouseMove(start.Value - new Point(0, rowHeight * rows * step / 10));
         }
 
-        phone.Window.MouseUp(start.Value - new Point(0, rowHeight * 2.2), MouseButton.Left);
+        phone.Window.MouseUp(start.Value - new Point(0, rowHeight * rows), MouseButton.Left);
         phone.Shell.GoHome();
         PhoneRender.Settle();
 
         // The third helper's group moves up with it, and its other helper follows it there.
-        var group = CompositionRoot.Modules[2].Category;
-        var partner = CompositionRoot.Modules.First(m => m.Category == group && !string.Equals(m.Id, CompositionRoot.Modules[2].Id, StringComparison.Ordinal)).Title;
+        var group = CompositionRoot.Modules[index].Category;
+        var partner = CompositionRoot.Modules.First(m => m.Category == group && !string.Equals(m.Id, CompositionRoot.Modules[index].Id, StringComparison.Ordinal)).Title;
         Assert.NotEqual(group, CompositionRoot.Modules[0].Category);
         var tiles = Named(phone, "Groups").GetVisualDescendants().OfType<Button>()
             .Where(b => b.Classes.Contains("tile")).Select(b => (b.DataContext as HelperTileViewModel)?.Title).ToList();
@@ -1581,6 +1586,87 @@ public class DemoFlowRenderTests
         var texts = VisibleTexts(phone.Window);
         Assert.DoesNotContain(Erstmassnahmeninhalte.Gams[0].Titel, texts);
         Assert.DoesNotContain(Erstmassnahmeninhalte.Absperren[0].Titel, texts);
+    }
+
+    private static BaustoffeViewModel OpenBaustoffe(PhoneRender phone)
+    {
+        phone.Shell.Open(BaustoffeModule.HelperId);
+        PhoneRender.Settle();
+        return phone.Window.GetVisualDescendants().OfType<Control>()
+            .Select(c => c.DataContext).OfType<BaustoffeViewModel>().First();
+    }
+
+    // The HOLZ tab with the beam of the issue's mock-up, its explanation, and the reference tabs (#16).
+    [AvaloniaFact]
+    public void The_baustoffe_work_out_a_burnt_beam_and_show_the_other_materials()
+    {
+        var phone = new PhoneRender();
+        var page = OpenBaustoffe(phone);
+        page.Breite.Text = "14";
+        page.Hoehe.Text = "24";
+        page.Brenndauer.Text = "30";
+        PhoneRender.Settle();
+
+        Assert.Equal(
+            ["Abbrandtiefe", "2,4 cm", "Mit durchwärmter Schicht", "3,1 cm", "Restquerschnitt", "7,8 × 20,9 cm", "Restfläche", "48 %", "Rest-Biegewiderstand", "42 %"],
+            ResultTexts(phone.Window));
+        var texts = VisibleTexts(phone.Window);
+        Assert.Contains("NACH 30 MINUTEN BRAND", texts);
+        Assert.Contains(BaustoffeViewModel.Richtwert, texts);
+        Assert.Contains(BaustoffeViewModel.ZeitHinweis, texts);
+        Assert.True(Named(phone, "Zeichnung").IsEffectivelyVisible);
+        Assert.True(Named(phone, "ResetButton").IsEffectivelyVisible);
+        phone.Capture("45-baustoffe-holz.png");
+
+        var rechenweg = Named(phone, "RechenwegPanel");
+        rechenweg.BringIntoView();
+        PhoneRender.Settle();
+        texts = VisibleTexts(phone.Window);
+        Assert.All(page.Rechenweg, line => Assert.Contains(line, texts));
+        Assert.Contains(BaustoffeRechenweg.Quelle, texts);
+        phone.Capture("46-baustoffe-rechenweg.png");
+
+        var tabs = new (string Tab, IReadOnlyList<FwAssist.Helpers.Baustoffe.Abschnitt> Abschnitte, string? Shot)[]
+        {
+            ("StahlTab", Baustoffinhalte.Stahl, "47-baustoffe-stahl.png"),
+            ("BetonTab", Baustoffinhalte.Beton, null),
+            ("MauerwerkTab", Baustoffinhalte.Mauerwerk, null),
+        };
+        foreach (var (tab, abschnitte, shot) in tabs)
+        {
+            ((RadioButton)Named(phone, tab)).IsChecked = true;
+            PhoneRender.Settle();
+
+            texts = VisibleTexts(phone.Window);
+            Assert.False(Named(phone, "HolzRechner").IsEffectivelyVisible);
+            Assert.False(Named(phone, "ResetButton").IsEffectivelyVisible);
+            Assert.All(abschnitte, a =>
+            {
+                Assert.Contains(a.Titel, texts);
+                Assert.All(a.Zeilen, z => Assert.Contains(z.Text, texts));
+            });
+            Assert.All(Baustoffinhalte.Quellen, q => Assert.Contains(q, texts));
+            if (shot is not null)
+            {
+                phone.Capture(shot);
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_baustoffe_show_a_column_without_a_bending_figure()
+    {
+        var phone = new PhoneRender();
+        var page = OpenBaustoffe(phone);
+        page.IsAlleSeiten = true;
+        page.Breite.Text = "20";
+        page.Hoehe.Text = "20";
+        page.Brenndauer.Text = "30";
+        PhoneRender.Settle();
+
+        Assert.DoesNotContain("Rest-Biegewiderstand", ResultTexts(phone.Window));
+        Assert.True(Named(phone, "ResultNote").IsEffectivelyVisible);
+        Assert.Contains(BaustoffeViewModel.Stuetze, VisibleTexts(phone.Window));
     }
 
     private static TuisViewModel OpenTuis(PhoneRender phone)

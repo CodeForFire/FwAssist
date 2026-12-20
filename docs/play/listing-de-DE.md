@@ -38,6 +38,7 @@ In der Übersicht sind die Helfer nach Bereichen sortiert; jeden Bereich klappst
 
 BRAND
 • Schaummittel — Schaum aus dem Vorrat und Bedarf für einen Raum berechnen
+• Baustoffe im Brand — Holzabbrand; Stahl, Beton, Mauerwerk
 • Hydrantenkarte — Hydranten an der Einsatzstelle auf einer Offline-Karte, die nächsten mit Entfernung und B-Schläuchen, und ein Richtungspfeil zum gewählten Hydranten
 
 THL
@@ -46,7 +47,7 @@ THL
 
 GEFAHRGUT / CBRN
 • Gefahrgut - Erstmaßnahmen — GAMS, Absperren, Erkunden
-• Kennzeichnungen — Warntafeln, A-Schild, LQ, Begasung, Gefahrzettel, Batterie-Kennzeichen, GHS-Piktogramme, Rohrleitungen und Gasflaschen erkennen; die obere Nummer der Warntafel Ziffer für Ziffer erklärt, die untere, die UN-Nummer, mit Stoff, Klasse und Gefahrzettel nach ADR nachgeschlagen
+• Kennzeichnungen — Warntafeln, A-Schild, LQ, Begasung, Gefahrzettel, Batterie-Kennzeichen, GHS-Piktogramme, Rohrleitungen und Gasflaschen erkennen; die Warntafel-Nummern erklärt, die UN-Nummer nach ADR nachgeschlagen
 • Strahlenschutz — Dosisleistung aus der TKZ als Richtwert; Referenzwerte, 4A-Regel, Gefahrengruppen und Strahlenarten nach FwDV 500 zum Nachschlagen
 • Dekon-Platz — Sofortmaßnahmen, Aufbau und Technik für die Dekon-Stufen I bis III
 • TUIS — Hilfe der Chemie-Werkfeuerwehren nach dem Faltblatt des VCI: die drei Stufen, die TUIS-Zentralen zum Anrufen und die Angaben für den Anruf
