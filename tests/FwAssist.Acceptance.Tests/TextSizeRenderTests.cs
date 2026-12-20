@@ -132,7 +132,10 @@ public partial class TextSizeRenderTests
         Assert.All(rows, row =>
         {
             // What the text needs, not what it was given: a fixed height hands the lines less.
-            var lines = row.GetVisualDescendants().OfType<TextBlock>().Sum(t => t.TextLayout.Height);
+            // The number stands beside the two lines, not over them, so only they are added up.
+            var lines = row.GetVisualDescendants().OfType<TextBlock>()
+                .Where(t => !t.GetVisualAncestors().OfType<Border>().Any(b => b.Classes.Contains("nummer")))
+                .Sum(t => t.TextLayout.Height);
             Assert.True(row.Bounds.Height >= 48 - 0.5, $"The row is {row.Bounds.Height} high.");
             Assert.True(
                 lines <= row.Bounds.Height + 0.5,

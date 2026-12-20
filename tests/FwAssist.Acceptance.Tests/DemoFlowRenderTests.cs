@@ -33,6 +33,7 @@ using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Tuis;
 using FwAssist.Helpers.Zmz;
 using FwAssist.Ui.Controls;
+using FwAssist.Ui.Map;
 
 namespace FwAssist.Acceptance.Tests;
 
@@ -1826,8 +1827,12 @@ public class DemoFlowRenderTests
         Assert.Equal(1, Named(phone, "EinsatzstellePin").GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "ESt"));
         var rows = VisibleTexts(Named(phone, "NearestRows"));
         Assert.Equal(
-            ["Unterflurhydrant · DN 100", "56 m Luftlinie · mind. 3 B-Schläuche", "Überflurhydrant · DN 150", "93 m Luftlinie · mind. 5 B-Schläuche", "Unterflurhydrant · DN 80", "167 m Luftlinie · mind. 9 B-Schläuche"],
+            ["1", "Unterflurhydrant · DN 100", "56 m Luftlinie · mind. 3 B-Schläuche", "2", "Überflurhydrant · DN 150", "93 m Luftlinie · mind. 5 B-Schläuche", "3", "Unterflurhydrant · DN 80", "167 m Luftlinie · mind. 9 B-Schläuche"],
             rows);
+
+        // The flags carry the list's numbers while it is open, and only then (#213).
+        var map = phone.Window.GetVisualDescendants().OfType<MapCanvasControl>().Single();
+        Assert.Equal([1, 2, 3], vm.Nearest.Select(r => Assert.IsAssignableFrom<IReadOnlyDictionary<WaterPoint, int>>(map.WaterPointNumbers)[r.Point]));
 
         phone.Capture("12-hydrantenkarte-naechste.png");
 
@@ -1836,6 +1841,7 @@ public class DemoFlowRenderTests
         Assert.True(Named(phone, "HydrantCard").IsVisible);
         Assert.Contains("DN 100", VisibleTexts(Named(phone, "HydrantCard")));
         Assert.DoesNotContain("OSM", VisibleTexts(Named(phone, "HydrantCard")));
+        Assert.Null(map.WaterPointNumbers);
 
         phone.Capture("13-hydrantenkarte-hydrant.png");
     }

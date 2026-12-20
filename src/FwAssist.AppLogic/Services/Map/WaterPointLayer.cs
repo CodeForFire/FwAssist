@@ -30,10 +30,10 @@ public static class WaterPointLayer
     public const double MastWidth = 4;
 
     /// <summary>The flag at <see cref="WaterPointDetailLevel.Mittel"/>.</summary>
-    public static readonly WaterPointFlag MediumFlag = new(MastLength: 8, BodyHeight: 20, NominalWidth: 64);
+    public static readonly WaterPointFlag MediumFlag = new(MastLength: 8, BodyHeight: 20, NominalWidth: 64, NumberWidth: 18);
 
     /// <summary>The flag at <see cref="WaterPointDetailLevel.Voll"/>.</summary>
-    public static readonly WaterPointFlag FullFlag = new(MastLength: 10, BodyHeight: 32, NominalWidth: 120);
+    public static readonly WaterPointFlag FullFlag = new(MastLength: 10, BodyHeight: 32, NominalWidth: 120, NumberWidth: 24);
 
     /// <summary>How much of a marker shows at <paramref name="zoom"/>; null below <see cref="MinZoom"/>, where none does.</summary>
     public static WaterPointDetailLevel? LevelAt(int zoom) => zoom switch
@@ -84,9 +84,10 @@ public static class WaterPointLayer
     /// <see cref="HitRadiusPixels"/> of the point itself, or on its flag, which stays upright on a
     /// turned map. Of points on the same spot, the one drawn on top, by <see cref="StackRank"/>.
     /// Null when none is that close. Further out than <see cref="MinZoom"/> only
-    /// <paramref name="selected"/> is drawn, so only it can be tapped there.
+    /// <paramref name="selected"/> is drawn, so only it can be tapped there. A point in
+    /// <paramref name="numbers"/> carries its number on a wider flag, and the tap counts on that width.
     /// </summary>
-    public static WaterPoint? At(IReadOnlyList<WaterPoint> points, GeoPoint tap, int zoom, double rotation = 0, WaterPoint? selected = null)
+    public static WaterPoint? At(IReadOnlyList<WaterPoint> points, GeoPoint tap, int zoom, double rotation = 0, WaterPoint? selected = null, IReadOnlyDictionary<WaterPoint, int>? numbers = null)
     {
         ArgumentNullException.ThrowIfNull(points);
         ArgumentNullException.ThrowIfNull(tap);
@@ -114,7 +115,7 @@ public static class WaterPointLayer
 
             // Where the tap lies from the point on the screen, which the flag is upright on.
             var (screenX, screenY) = ((dx * cos) - (dy * sin), (dx * sin) + (dy * cos));
-            var hit = squared <= HitRadiusPixels * HitRadiusPixels || (flag is not null && OnFlag(flag, screenX, screenY));
+            var hit = squared <= HitRadiusPixels * HitRadiusPixels || (flag is not null && OnFlag(flag, numbers?.ContainsKey(point) == true, screenX, screenY));
 
             // Later markers of the same rank are drawn over earlier ones, so a tie goes to the later.
             var onTop = nearest is not null && point.Position == nearest.Position && StackRank(point, selected) >= StackRank(nearest, selected);
@@ -131,11 +132,12 @@ public static class WaterPointLayer
     // The body above and right of the foot, the mast from it down to the foot, each with a few
     // pixels to spare for a finger. Above, the body gets as much as makes it TouchTarget high.
     // Beside the mast, under the body, is still the map.
-    private static bool OnFlag(WaterPointFlag flag, double x, double y)
+    private static bool OnFlag(WaterPointFlag flag, bool numbered, double x, double y)
     {
         const double spare = 4;
         var above = Math.Max(spare, TouchTarget - flag.BodyHeight - spare);
-        var onBody = x >= -spare && x <= flag.NominalWidth + spare
+        var width = flag.NominalWidth + (numbered ? flag.NumberWidth : 0);
+        var onBody = x >= -spare && x <= width + spare
             && y >= -(flag.MastLength + flag.BodyHeight + above) && y <= -flag.MastLength + spare;
         var onMast = x >= -spare && x <= MastWidth + spare && y >= -flag.MastLength && y <= spare;
         return onBody || onMast;

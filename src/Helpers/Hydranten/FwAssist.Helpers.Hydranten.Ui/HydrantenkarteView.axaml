@@ -50,6 +50,20 @@
       <Setter Property="Padding" Value="12,8" />
       <Setter Property="Margin" Value="8" />
     </Style>
+    <!-- A row's number: a white square in the flag's colour, at least as large as its digit. -->
+    <Style Selector="Border.nummer">
+      <Setter Property="MinWidth" Value="32" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Border.nummer > TextBlock">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
     <Style Selector="Button.zoom">
       <Setter Property="Width" Value="{StaticResource ControlHeight}" />
       <Setter Property="FontSize" Value="{DynamicResource FontSizeDisplay}" />
@@ -119,6 +133,7 @@
                             TileSource="{Binding Map.TileSource}"
                             WaterPoints="{Binding Hydranten}"
                             SelectedWaterPoint="{Binding Selected}"
+                            WaterPointNumbers="{Binding Nummern}"
                             Center="{Binding Map.Center}"
                             Zoom="{Binding Map.Zoom}"
                             Rotation="{Binding Map.Rotation}"
@@ -283,10 +298,19 @@
               <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                       Command="{Binding $parent[ItemsControl].((vm:HydrantenkarteViewModel)DataContext).WaehleCommand}"
                       CommandParameter="{Binding}">
-                <StackPanel>
-                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                  <TextBlock Classes="secondary" Text="{Binding Text}" TextWrapping="Wrap" />
-                </StackPanel>
+                <!-- The number its flag on the map carries too, in the flag's own white and ink and
+                     framed in its colour, so a row and its flag are matched at a glance (#213). -->
+                <Grid ColumnDefinitions="Auto,12,*">
+                  <Border Classes="nummer" VerticalAlignment="Center"
+                          Background="{x:Static map:WaterPointMarkers.Face}"
+                          BorderBrush="{Binding Point, Converter={x:Static local:HydrantenkarteView.SourceColour}}">
+                    <TextBlock Text="{Binding Nummer}" Foreground="{x:Static map:WaterPointMarkers.Ink}" />
+                  </Border>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Classes="secondary" Text="{Binding Text}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
               </Button>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

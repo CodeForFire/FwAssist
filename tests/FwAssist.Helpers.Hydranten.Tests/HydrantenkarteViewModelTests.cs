@@ -148,9 +148,46 @@ public class HydrantenkarteViewModelTests
     }
 
     [Fact]
+    public async Task The_list_numbers_its_rows_closest_first_and_hands_the_numbers_to_the_map()
+    {
+        var vm = await Open(North(30), North(2), North(10), North(50), North(5), North(20), North(40));
+        vm.TapCommand.Execute(Marktplatz);
+        Assert.Null(vm.Nummern);
+
+        vm.NaechsteHydrantenCommand.Execute(null);
+
+        Assert.Equal([1, 2, 3, 4, 5], vm.Nearest.Select(r => r.Nummer));
+        var nummern = Assert.IsAssignableFrom<IReadOnlyDictionary<WaterPoint, int>>(vm.Nummern);
+        Assert.Equal(vm.Nearest.Count, nummern.Count);
+        Assert.All(vm.Nearest, r => Assert.Equal(r.Nummer, nummern[r.Point]));
+        Assert.DoesNotContain(vm.Hydranten, h => !vm.Nearest.Any(r => ReferenceEquals(r.Point, h)) && nummern.ContainsKey(h));
+    }
+
+    [Fact]
+    public async Task The_numbers_leave_the_map_with_the_list()
+    {
+        var vm = await Open(North(2), North(10));
+        vm.TapCommand.Execute(Marktplatz);
+        var changes = new List<string?>();
+        vm.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        vm.NaechsteHydrantenCommand.Execute(null);
+        Assert.NotNull(vm.Nummern);
+        vm.ListeSchliessenCommand.Execute(null);
+        Assert.Null(vm.Nummern);
+
+        vm.NaechsteHydrantenCommand.Execute(null);
+        vm.WaehleCommand.Execute(vm.Nearest[0]);
+        Assert.Null(vm.Nummern);
+
+        // The map draws the numbers from the binding, so every change of the list has to reach it.
+        Assert.Equal(4, changes.Count(c => c == nameof(HydrantenkarteViewModel.Nummern)));
+    }
+
+    [Fact]
     public void A_hydrant_within_20_metres_needs_one_b_schlauch_and_says_so_in_the_singular()
     {
-        var row = new HydrantRow(North(1), 11);
+        var row = new HydrantRow(North(1), 11, 1);
 
         Assert.Equal("11 m Luftlinie · mind. 1 B-Schlauch", row.Text);
     }
@@ -164,7 +201,7 @@ public class HydrantenkarteViewModelTests
     [InlineData("Unterflur", 1000, "Unterflurhydrant · DN 1000")]
     public void A_row_is_headed_with_the_bauart_and_the_dn_and_leaves_out_what_osm_does_not_know(string type, int? dn, string title)
     {
-        var row = new HydrantRow(North(1, type) with { NominalDiameter = dn }, 11);
+        var row = new HydrantRow(North(1, type) with { NominalDiameter = dn }, 11, 1);
 
         Assert.Equal(title, row.Title);
     }

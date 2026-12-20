@@ -214,6 +214,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// <summary>The hydrants nearest the Einsatzstelle, closest first; empty until asked for.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNearest))]
+    [NotifyPropertyChangedFor(nameof(Nummern))]
     private IReadOnlyList<HydrantRow> _nearest = [];
 
     /// <summary>Why the hydrants could not be read, in German; null when they could.</summary>
@@ -268,6 +269,13 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     public bool CanGuide => _location is not null;
 
     public bool HasNearest => Nearest.Count > 0;
+
+    /// <summary>
+    /// The number of each hydrant in the list of the nearest, for its flag on the map; null while
+    /// the list is closed, so the card, the Richtungspfeil and the bare map show no numbers (#213).
+    /// </summary>
+    public IReadOnlyDictionary<WaterPoint, int>? Nummern =>
+        HasNearest ? Nearest.ToDictionary<HydrantRow, WaterPoint, int>(r => r.Point, r => r.Nummer, ReferenceEqualityComparer.Instance) : null;
 
     /// <summary>At least one Kartenpaket is installed.</summary>
     public bool HasMap => _packs.Count > 0;
@@ -367,7 +375,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             return;
         }
 
-        Selected = WaterPointLayer.At(Hydranten, at, Map.Zoom, Map.Rotation, Selected);
+        Selected = WaterPointLayer.At(Hydranten, at, Map.Zoom, Map.Rotation, Selected, Nummern);
 
         // The card takes the list's place, as it does when the hydrant is chosen from the list:
         // both open together leave no map on a small phone (#129).
@@ -432,9 +440,10 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         // The list takes an open card's place; see Tap.
         Selected = null;
         Nearest = Hydranten
-            .Select(h => new HydrantRow(h, (int)Math.Round(Schlauchbedarf.Metres(from, h.Position))))
+            .Select(h => (Point: h, Metres: (int)Math.Round(Schlauchbedarf.Metres(from, h.Position))))
             .OrderBy(r => r.Metres)
             .Take(NearestCount)
+            .Select((r, i) => new HydrantRow(r.Point, r.Metres, i + 1))
             .ToList();
     }
 

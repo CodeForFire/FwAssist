@@ -49,6 +49,13 @@ public sealed class MapCanvasControl : Control
     public static readonly StyledProperty<WaterPoint?> SelectedWaterPointProperty =
         AvaloniaProperty.Register<MapCanvasControl, WaterPoint?>(nameof(SelectedWaterPoint));
 
+    /// <summary>
+    /// The number each water point carries on its flag, as the Hydrantenkarte's list of the nearest
+    /// numbers them; null or a point missing from it carries none.
+    /// </summary>
+    public static readonly StyledProperty<IReadOnlyDictionary<WaterPoint, int>?> WaterPointNumbersProperty =
+        AvaloniaProperty.Register<MapCanvasControl, IReadOnlyDictionary<WaterPoint, int>?>(nameof(WaterPointNumbers));
+
     /// <summary>Draws the map in <see cref="MapStyle.Night"/> instead of <see cref="MapStyle.Day"/>.</summary>
     public static readonly StyledProperty<bool> IsNightProperty =
         AvaloniaProperty.Register<MapCanvasControl, bool>(nameof(IsNight));
@@ -84,7 +91,7 @@ public sealed class MapCanvasControl : Control
 
     static MapCanvasControl()
     {
-        AffectsRender<MapCanvasControl>(TileSourceProperty, CenterProperty, ZoomProperty, RotationProperty, WaterPointsProperty, SelectedWaterPointProperty, IsNightProperty);
+        AffectsRender<MapCanvasControl>(TileSourceProperty, CenterProperty, ZoomProperty, RotationProperty, WaterPointsProperty, SelectedWaterPointProperty, WaterPointNumbersProperty, IsNightProperty);
         FocusableProperty.OverrideDefaultValue<MapCanvasControl>(true);
         ClipToBoundsProperty.OverrideDefaultValue<MapCanvasControl>(true);
     }
@@ -130,6 +137,12 @@ public sealed class MapCanvasControl : Control
     {
         get => GetValue(SelectedWaterPointProperty);
         set => SetValue(SelectedWaterPointProperty, value);
+    }
+
+    public IReadOnlyDictionary<WaterPoint, int>? WaterPointNumbers
+    {
+        get => GetValue(WaterPointNumbersProperty);
+        set => SetValue(WaterPointNumbersProperty, value);
     }
 
     public bool IsNight
@@ -184,7 +197,7 @@ public sealed class MapCanvasControl : Control
 
         // Missing tiles are painted too, so the whole control stays hit-testable for a drag.
         _tiles.Use(TileSource);
-        MapDrawing.Draw(context, _tiles, center, Zoom, Bounds.Size, Rotation, WaterPoints, SelectedWaterPoint);
+        MapDrawing.Draw(context, _tiles, center, Zoom, Bounds.Size, Rotation, WaterPoints, SelectedWaterPoint, WaterPointNumbers);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
