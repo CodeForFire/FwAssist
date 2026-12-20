@@ -182,9 +182,11 @@
               <ItemsControl x:Name="Results" ItemsSource="{Binding Results}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ResultLine">
-                    <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+                    <!-- Two halves, not an Auto column: a value as wide as 293,8 × 296,9 cm wraps at large text
+                         instead of running off a narrow phone. -->
+                    <Grid ColumnDefinitions="*,*" MinHeight="32">
                       <TextBlock Grid.Column="0" Classes="secondary" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Label}" />
-                      <TextBlock Grid.Column="1" Classes="display" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding Value}" />
+                      <TextBlock Grid.Column="1" Classes="display" Margin="12,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" Text="{Binding Value}" />
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>

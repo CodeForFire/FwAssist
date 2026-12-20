@@ -1787,13 +1787,6 @@ public class DemoFlowRenderTests
         Assert.Contains(BaustoffeViewModel.ZeitHinweis, texts);
         Assert.True(Named(phone, "Zeichnung").IsEffectivelyVisible);
         Assert.True(Named(phone, "ResetButton").IsEffectivelyVisible);
-
-        // The choices are rows of buttons, so the results start on the first screen of a phone.
-        var heading = Named(phone, "ResultHeading");
-        var scroller = Named(phone, "Scroller");
-        var top = heading.TranslatePoint(default, scroller);
-        Assert.NotNull(top);
-        Assert.True(top.Value.Y + heading.Bounds.Height <= scroller.Bounds.Height, $"The results start {top.Value.Y} px down a {scroller.Bounds.Height} px page.");
         phone.Capture("49-baustoffe-holz.png");
 
         var rechenweg = Named(phone, "RechenwegPanel");
@@ -1831,16 +1824,39 @@ public class DemoFlowRenderTests
         }
     }
 
-    // A legend label wraps beside the drawing at the largest text, and never runs off the page.
+    // The choices are rows of buttons, so the results start on the first screen of a phone. A promise
+    // for the font size the phone ships with: at a larger one the page scrolls, and may.
+    [AvaloniaFact]
+    public void The_baustoffe_results_start_on_the_first_screen()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.Selected = TextSize.Mittel;
+        phone.Shell.TextSize.SystemScale = 1.0;
+        var page = OpenBaustoffe(phone);
+        page.Breite.Text = "14";
+        page.Hoehe.Text = "24";
+        page.Brenndauer.Text = "30";
+        PhoneRender.Settle();
+
+        var heading = Named(phone, "ResultHeading");
+        var scroller = Named(phone, "Scroller");
+        var top = heading.TranslatePoint(default, scroller);
+        Assert.NotNull(top);
+        Assert.True(top.Value.Y + heading.Bounds.Height <= scroller.Bounds.Height, $"The results start {top.Value.Y} px down a {scroller.Bounds.Height} px page.");
+    }
+
+    // A legend label wraps beside the drawing at the largest text, and never runs off the page; nor does
+    // the widest result, on the narrowest phone.
     [AvaloniaFact]
     public void The_baustoffe_legend_wraps_within_the_page_at_large_text()
     {
         var phone = new PhoneRender();
         phone.Shell.TextSize.Selected = TextSize.Gross;
         phone.Shell.TextSize.SystemScale = 2.0;
+        phone.Window.Width = 320;
         var page = OpenBaustoffe(phone);
-        page.Breite.Text = "14";
-        page.Hoehe.Text = "24";
+        page.Breite.Text = "300";
+        page.Hoehe.Text = "300";
         page.Brenndauer.Text = "30";
         PhoneRender.Settle();
 
@@ -1854,6 +1870,15 @@ public class DemoFlowRenderTests
             Assert.NotNull(right);
             Assert.True(right.Value.X <= phone.Window.Width, $"{label.Text} ends at {right.Value.X} on a {phone.Window.Width} px page.");
             Assert.True(label.DesiredSize.Width <= label.Bounds.Width + 1, $"{label.Text} is cut at {label.Bounds.Width}.");
+        });
+
+        var values = Named(phone, "Results").GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("display")).ToList();
+        Assert.Contains(values, v => v.Text == "293,8 × 296,9 cm");
+        Assert.All(values, value =>
+        {
+            var right = value.TranslatePoint(new Point(value.Bounds.Width, 0), phone.Window);
+            Assert.NotNull(right);
+            Assert.True(right.Value.X <= phone.Window.Width, $"{value.Text} ends at {right.Value.X} on a {phone.Window.Width} px page.");
         });
     }
 

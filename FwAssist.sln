@@ -136,6 +136,7 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FwAssist.Helpers.Seilwinde.Ui", "src\Helpers\Seilwinde\FwAssist.Helpers.Seilwinde.Ui\FwAssist.Helpers.Seilwinde.Ui.csproj", "{F0BC540D-EAA2-4622-A8D1-86589B8A232A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FwAssist.Helpers.Seilwinde.Tests", "tests\FwAssist.Helpers.Seilwinde.Tests\FwAssist.Helpers.Seilwinde.Tests.csproj", "{DCE6C1C5-DC36-47B4-B075-5FFFD0363CC3}"
+EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Baustoffe", "Baustoffe", "{CFD6E714-840B-48E7-7044-206CA4E6EA5E}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FwAssist.Helpers.Baustoffe", "src\Helpers\Baustoffe\FwAssist.Helpers.Baustoffe\FwAssist.Helpers.Baustoffe.csproj", "{B82B79CB-EE9E-4C35-982E-16491C26A008}"
