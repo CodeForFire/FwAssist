@@ -210,7 +210,12 @@ public class SeilwindeViewModelTests
     {
         var vm = Pkw();
 
+        Assert.True(vm.HasRundschlingen);
         Assert.Equal(["An der Last", "Am Festpunkt", "Am Gerät"], vm.Rundschlingen.Select(r => r.Label));
+        Assert.False(vm.Rundschlingen[0].HasUntertitel);
+        Assert.True(vm.Rundschlingen[1].HasUntertitel);
+        Assert.Equal("Seilende", vm.Rundschlingen[1].Untertitel);
+        Assert.Equal("Am Festpunkt, Seilende, 9,3 kN = 1,0 t: direkt violett, geschnürt grün, U-förmig violett", vm.Rundschlingen[1].Name);
         var last = vm.Rundschlingen[0];
         Assert.Equal("16,6 kN = 1,7 t", last.Wert);
         Assert.Equal(["direkt", "geschnürt", "U-förmig"], last.Felder.Select(f => f.Art));
@@ -234,6 +239,17 @@ public class SeilwindeViewModelTests
             Assert.All(r.Felder, f => Assert.Contains(
                 $"{f.Art} {f.Text}", rechenweg, StringComparison.OrdinalIgnoreCase));
         });
+    }
+
+    [Fact]
+    public void Two_Rollen_give_the_feste_Rolle_its_own_Rundschlinge()
+    {
+        var vm = Pkw();
+        vm.Gewicht.Text = "1,7";
+        Choose(vm, Untergrund.SchlammRaeder);
+
+        Assert.Equal(["An der Last", "An der festen Rolle", "Am Gerät"], vm.Rundschlingen.Select(r => r.Label));
+        Assert.Equal("29,6 kN = 3,1 t", vm.Rundschlingen[1].Wert);
     }
 
     [Fact]

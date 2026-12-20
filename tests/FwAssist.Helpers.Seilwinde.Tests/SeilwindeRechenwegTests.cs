@@ -123,6 +123,12 @@ public class SeilwindeRechenwegTests
     }
 
     [Fact]
+    public void Without_a_device_the_Rundschlinge_for_the_Last_is_still_worked_through() =>
+        Assert.Contains(
+            SeilwindeRechenweg.Rundschlinge(16.6m),
+            SeilwindeRechenweg.Zeilen(1.5m, Klasse(Untergrund.SchlammAchse), Lastart.Rollt, 6m, null));
+
+    [Fact]
     public void A_force_no_Rundschlinge_carries_says_so()
     {
         Assert.Equal(

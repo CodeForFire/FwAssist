@@ -178,8 +178,4 @@ public sealed record Seilwindeergebnis(
 /// <summary>
 /// One Anschlagart and the smallest Rundschlinge for it, <see langword="null"/> when none is enough.
 /// </summary>
-public sealed record Rundschlingenwahl(Anschlagart Art, Rundschlinge? Schlinge)
-{
-    /// <summary>What the Rundschlinge carries put on this way, in t.</summary>
-    public decimal? Traegt => Schlinge is { } s ? s.Tonnen * Art.Lastfaktor : null;
-}
+public sealed record Rundschlingenwahl(Anschlagart Art, Rundschlinge? Schlinge);
