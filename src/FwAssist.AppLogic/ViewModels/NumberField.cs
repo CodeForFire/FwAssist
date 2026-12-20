@@ -15,6 +15,8 @@ public sealed class NumberField : ObservableObject
     private readonly NumberFieldRule _rule;
     private readonly Action _changed;
     private string _text;
+    private bool _held;
+    private bool _unsaved;
 
     public NumberField(IHelperSettings settings, NumberFieldRule rule, Action changed)
     {
@@ -43,7 +45,15 @@ public sealed class NumberField : ObservableObject
         {
             if (SetProperty(ref _text, value ?? string.Empty))
             {
-                _settings.Set(_rule.Key, _text);
+                if (_held)
+                {
+                    _unsaved = true;
+                }
+                else
+                {
+                    _settings.Set(_rule.Key, _text);
+                }
+
                 Evaluate();
                 OnPropertyChanged(nameof(Error));
                 OnPropertyChanged(nameof(IsValid));
@@ -59,6 +69,44 @@ public sealed class NumberField : ObservableObject
     public decimal? Value { get; private set; }
 
     public bool IsValid => Error is null;
+
+    /// <summary>
+    /// Runs <paramref name="change"/> on <paramref name="fields"/> and saves what it changed in one
+    /// write per store, not one per field. A process killed in between then finds every field as it
+    /// was or every field as it is now, never a mix (#230).
+    /// </summary>
+    public static void InOneWrite(IReadOnlyList<NumberField> fields, Action change)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        ArgumentNullException.ThrowIfNull(change);
+        foreach (var field in fields)
+        {
+            field._held = true;
+        }
+
+        try
+        {
+            change();
+        }
+        finally
+        {
+            foreach (var field in fields)
+            {
+                field._held = false;
+            }
+
+            var unsaved = fields.Where(f => f._unsaved).ToList();
+            foreach (var store in unsaved.GroupBy(f => f._settings))
+            {
+                store.Key.Set([.. store.Select(f => KeyValuePair.Create(f._rule.Key, f._text))]);
+            }
+
+            foreach (var field in unsaved)
+            {
+                field._unsaved = false;
+            }
+        }
+    }
 
     private void Evaluate()
     {

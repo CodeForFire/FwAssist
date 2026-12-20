@@ -8,4 +8,13 @@ public sealed class InMemoryHelperSettings : IHelperSettings
     public string? Get(string key) => _values.GetValueOrDefault(key);
 
     public void Set(string key, string value) => _values[key] = value;
+
+    public void Set(IReadOnlyList<KeyValuePair<string, string>> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        foreach (var (key, value) in values)
+        {
+            _values[key] = value;
+        }
+    }
 }

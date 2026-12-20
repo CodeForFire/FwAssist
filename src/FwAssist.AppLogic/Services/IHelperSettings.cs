@@ -11,4 +11,10 @@ public interface IHelperSettings
     string? Get(string key);
 
     void Set(string key, string value);
+
+    /// <summary>
+    /// Sets every key in one write, so a process killed in between finds all of them or none: a
+    /// Rechner's ZURÜCKSETZEN must not come back half done (#230).
+    /// </summary>
+    void Set(IReadOnlyList<KeyValuePair<string, string>> values);
 }
