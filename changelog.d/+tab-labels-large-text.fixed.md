@@ -1,1 +1,0 @@
-At a large text size on a narrow phone, a helper's tabs take fewer columns instead of breaking a label inside a word or losing letters, and a page title too long for the title bar is shown smaller instead of being cut off (#200).

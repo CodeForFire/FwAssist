@@ -16,6 +16,37 @@ cut — see [CONTRIBUTING.md](CONTRIBUTING.md). For the commits themselves, see 
 
 <!-- towncrier release notes start -->
 
+## [0.5.0] - 2026-12-20
+
+Three new helpers: Dokumente keeps an offline copy of a Wehr's Nextcloud share and adds a Wehr by scanning its QR code, ZMZ carries the Taschenkarten for Einsätze with the Bundeswehr, and TUIS shows the Stufen, the Leitstellen with ANRUFEN and a form for the call. The Sandsack helper gains a DEICHVERTEIDIGUNG tab. The Hydrantenkarte draws more of the ground, numbers the nearest hydrants in its list and on their flags, waits for an accurate MEIN STANDORT, and leads straight to the Kartenpakete when one is missing. The overview describes each helper in fewer words, and tabs and titles hold up at a large text size.
+
+### Added
+
+- [#182](https://github.com/CodeForFire/FwAssist/pull/182) - A new Dokumente helper keeps an offline copy of the Nextcloud public shares of one or more Wehren and opens their documents in the phone's viewer.
+- [#187](https://github.com/CodeForFire/FwAssist/pull/187) - The Dokumente helper adds a Wehr by scanning its QR code in the Gerätehaus with FwAssist's own scanner, which needs the camera permission and sends nothing anywhere.
+- [#194](https://github.com/CodeForFire/FwAssist/pull/194) - The Hydrantenkarte draws parking, garages, helipads and a Feuerwehr's grounds where a Kartenpaket carries them, and scrub, sand, village greens and the other areas the map already held, with every small area drawn over the larger one around it instead of being hidden under a meadow.
+- [#198](https://github.com/CodeForFire/FwAssist/pull/198) - A new ZMZ helper carries the Zivil-Militärische Zusammenarbeit handbook's Taschenkarten for Einsätze with the Bundeswehr, its rules of conduct and military terms, the Bundeswehr's general guidance on a Flugunfall, the Feldjäger's number and the INSARAG warning signals (#197).
+- [#202](https://github.com/CodeForFire/FwAssist/pull/202) - The ZMZ helper has an ANRUFEN button under the Feldjäger and Unfalldienst numbers that opens the phone's dialer with the number filled in, and says to dial by hand where there is no dialer (#199).
+- [#206](https://github.com/CodeForFire/FwAssist/pull/206) - A new helper, TUIS, shows the three Stufen of the chemical industry's Transport-Unfall-Informations- und Hilfeleistungssystem, the National Response Center and the other TUIS-Leitstellen with ANRUFEN, and a form for the call that stays on the phone only and survives the app being closed (#205).
+- [#209](https://github.com/CodeForFire/FwAssist/pull/209) - The Sandsack helper has a DEICHVERTEIDIGUNG tab with the rest of the THW Taschenkarte Deichverteidigung in our own words and drawings: the Sandsack, the Sandsackdamm table, the Quellkade, the Deichfußsicherung, the terms at a Deich and the materials (#83).
+- [#214](https://github.com/CodeForFire/FwAssist/pull/214) - The Hydrantenkarte numbers the nearest hydrants in its list and shows the same number on their flags on the map while the list is open (#213).
+
+### Changed
+
+- [#212](https://github.com/CodeForFire/FwAssist/pull/212) - The overview describes Schaummittel, RTH-Landeplatz, Sandsack, Kennzeichnungen, TUIS, Strahlenschutz and the Stoppuhr in shorter words that name what each helper offers (#211).
+- [#216](https://github.com/CodeForFire/FwAssist/pull/216) - ZU DEN KARTENPAKETEN in the Hydrantenkarte opens Einstellungen at the Kartenpakete instead of at the top, and system Back from there returns to the map (#215).
+
+### Fixed
+
+- [#193](https://github.com/CodeForFire/FwAssist/pull/193) - MEIN STANDORT now waits up to 20 seconds for a fix accurate to 15 m instead of keeping the first one, which could be an old position from before the phone left the building, and draws the fix's accuracy as a circle around the dot.
+- [#201](https://github.com/CodeForFire/FwAssist/pull/201) - At a large text size on a narrow phone, a helper's tabs take fewer columns instead of breaking a label inside a word or losing letters, and a page title too long for the title bar is shown smaller instead of being cut off (#200).
+- [#208](https://github.com/CodeForFire/FwAssist/pull/208) - The TUIS form no longer splits a character at its 200-character limit, clears a field's tick when its value is corrected, and stays on the phone during an Android device-to-device transfer, as the Hydrantenkarte's Einsatzstelle now does too (#205).
+
+### Security
+
+- [#204](https://github.com/CodeForFire/FwAssist/pull/204) - The Dokumente helper now downloads and opens only PDF, image and video files, so an app, a web page, an SVG or an Office file on a Wehr's share never reaches the phone, and an update says how many files it left out.
+
+
 ## [0.4.1] - 2026-12-11
 
 The Hydrantenkarte's list of the nearest hydrants says what each one is: its Bauart and Nennweite, where OpenStreetMap has them, stand above the distance, and the B-Schläuche count reads as the minimum it is, because it is worked out from the Luftlinie.
@@ -168,7 +199,8 @@ The first full release of FwAssist: one Android app with a Stoppuhr, a Buchstabi
 - [#11](https://github.com/CodeForFire/helfer/pull/11) - The Funkalphabet keeps the chosen spelling table when Android kills the app in the background (#10).
 
 
-[Unreleased]: https://github.com/CodeForFire/FwAssist/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/CodeForFire/FwAssist/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/CodeForFire/FwAssist/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/CodeForFire/FwAssist/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/CodeForFire/FwAssist/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/CodeForFire/FwAssist/compare/v0.2.1...v0.3.0

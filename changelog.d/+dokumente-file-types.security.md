@@ -1,1 +1,0 @@
-The Dokumente helper now downloads and opens only PDF, image and video files, so an app, a web page, an SVG or an Office file on a Wehr's share never reaches the phone, and an update says how many files it left out.

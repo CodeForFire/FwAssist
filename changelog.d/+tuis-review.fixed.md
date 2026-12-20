@@ -1,1 +1,0 @@
-The TUIS form no longer splits a character at its 200-character limit, clears a field's tick when its value is corrected, and stays on the phone during an Android device-to-device transfer, as the Hydrantenkarte's Einsatzstelle now does too (#205).
