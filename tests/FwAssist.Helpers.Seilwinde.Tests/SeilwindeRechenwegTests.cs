@@ -92,7 +92,7 @@ public class SeilwindeRechenwegTests
     [InlineData(3, Untergrund.Wiese, Lastart.Rollt, 0, 32)]
     public void Every_result_appears_in_the_explanation(double tonnen, Untergrund untergrund, Lastart last, int grad, int nenn)
     {
-        var vm = new SeilwindeViewModel(new FwAssist.AppLogic.Services.InMemoryHelperSettings());
+        var vm = new SeilwindeViewModel(new FwAssist.AppLogic.Services.InMemoryHelperSettings(), new FwAssist.AppLogic.Services.InMemoryHelperSettings());
         vm.Gewicht.Text = ((decimal)tonnen).ToString(System.Globalization.CultureInfo.GetCultureInfo("de-DE"));
         vm.Untergruende.Single(u => Equals(u.Wert, untergrund)).IsSelected = true;
         vm.Lasten.Single(l => Equals(l.Wert, last)).IsSelected = true;

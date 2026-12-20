@@ -92,6 +92,9 @@ keine Werbung. Die App nutzt vier Berechtigungen:
 - **Vibrieren**, nur um die Ankunft am Hydranten zu melden, zusammen mit einem
   kurzen Ton.
 
+Die Angaben für den TUIS-Anruf und die Messwerte in den Rechnern bleiben nur auf
+dem Handy und nicht in der Datensicherung.
+
 ## Installation
 
 Die APK für Android 7.0 und neuer liegt bei den

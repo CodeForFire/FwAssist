@@ -107,7 +107,7 @@ public class DeichverteidigungTests
     [Fact]
     public void The_tab_starts_on_the_rechner_with_every_section_folded()
     {
-        var vm = new SandsackViewModel(new InMemoryHelperSettings());
+        var vm = new SandsackViewModel(new InMemoryHelperSettings(), new InMemoryHelperSettings());
 
         Assert.True(vm.IsRechner);
         Assert.False(vm.IsDeichverteidigung);
@@ -118,9 +118,9 @@ public class DeichverteidigungTests
     public void The_chosen_tab_comes_back_after_the_process_was_killed()
     {
         var settings = new InMemoryHelperSettings();
-        new SandsackViewModel(settings).IsDeichverteidigung = true;
+        new SandsackViewModel(settings, new InMemoryHelperSettings()).IsDeichverteidigung = true;
 
-        var again = new SandsackViewModel(settings);
+        var again = new SandsackViewModel(settings, new InMemoryHelperSettings());
 
         Assert.True(again.IsDeichverteidigung);
         Assert.Equal("Deichverteidigung", settings.Get("sandsack.seite"));
@@ -130,10 +130,10 @@ public class DeichverteidigungTests
     public void An_open_section_is_not_kept_across_a_new_page()
     {
         var settings = new InMemoryHelperSettings();
-        var first = new SandsackViewModel(settings) { QuellkadeOffen = true };
+        var first = new SandsackViewModel(settings, new InMemoryHelperSettings()) { QuellkadeOffen = true };
 
         Assert.True(first.QuellkadeOffen);
-        Assert.False(new SandsackViewModel(settings).QuellkadeOffen);
+        Assert.False(new SandsackViewModel(settings, new InMemoryHelperSettings()).QuellkadeOffen);
     }
 
     [Fact]
@@ -142,13 +142,13 @@ public class DeichverteidigungTests
         var settings = new InMemoryHelperSettings();
         settings.Set("sandsack.seite", "7");
 
-        Assert.True(new SandsackViewModel(settings).IsRechner);
+        Assert.True(new SandsackViewModel(settings, new InMemoryHelperSettings()).IsRechner);
     }
 
     [Fact]
     public void A_tab_button_letting_go_does_not_change_the_tab()
     {
-        var vm = new SandsackViewModel(new InMemoryHelperSettings()) { IsDeichverteidigung = true };
+        var vm = new SandsackViewModel(new InMemoryHelperSettings(), new InMemoryHelperSettings()) { IsDeichverteidigung = true };
 
         vm.IsRechner = false;
 

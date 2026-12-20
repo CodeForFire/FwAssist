@@ -13,6 +13,7 @@ namespace FwAssist.Helpers.Schaummittel;
 /// more frequent question. MAX. MÖGLICHES VOLUMEN (<see cref="IsVorrat"/>) works out what the supplies
 /// fill. Everything is kept in <see cref="IHelperSettings"/> as it is typed: an Einsatz does not wait
 /// for a phone that was killed in the background.
+/// What is measured at an Einsatz goes to the device-only settings, never into a backup (#226).
 /// </summary>
 public sealed partial class SchaummittelViewModel : ObservableObject
 {
@@ -24,13 +25,23 @@ public sealed partial class SchaummittelViewModel : ObservableObject
     private const decimal MaxMeter = 1000m;
     private const decimal MinAmount = 0.1m;
 
+    // What is measured at an Einsatz stays on the phone (#226); the rest is the crew's own equipment
+    // or a choice, and may go into the backup.
+    private static readonly string[] Messungen = ["schaummittel", "wasser", "laenge", "breite", "hoehe", "zuschlag"];
+
     private readonly IHelperSettings _settings;
+    private readonly IHelperSettings _deviceOnly;
     private readonly IScreenReader? _screenReader;
 
-    public SchaummittelViewModel(IHelperSettings settings, IScreenReader? screenReader = null)
+    /// <param name="settings">The choices and the equipment, which Android may back up.</param>
+    /// <param name="deviceOnly">The fields measured at an Einsatz, which never leave the phone.</param>
+    /// <param name="screenReader">Announces the results; none in a test that does not ask.</param>
+    public SchaummittelViewModel(IHelperSettings settings, IHelperSettings deviceOnly, IScreenReader? screenReader = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(deviceOnly);
         _settings = settings;
+        _deviceOnly = deviceOnly;
         _screenReader = screenReader;
         Undo = new(screenReader);
 
@@ -118,8 +129,13 @@ public sealed partial class SchaummittelViewModel : ObservableObject
 
     private static string Kubikmeter(decimal value) => $"{Formatting.Number(value, 1)} m³";
 
+    /// <summary>The keys of the fields measured at an Einsatz, as kept in the device-only settings.</summary>
+    public static IReadOnlyList<string> DeviceOnlyKeys { get; } = [.. Messungen.Select(Key)];
+
+    private static string Key(string name) => $"{SchaummittelModule.HelperId}.{name}";
+
     private NumberField Field(NumberFieldRule rule) =>
-        new(_settings, rule with { Key = $"{SchaummittelModule.HelperId}.{rule.Key}" }, Changed);
+        new(Messungen.Contains(rule.Key) ? _deviceOnly : _settings, rule with { Key = Key(rule.Key) }, Changed);
 
     // The fields of the page that is open: an error in a field of the other one is not on screen.
     private NumberField[] Fields => IsRaum

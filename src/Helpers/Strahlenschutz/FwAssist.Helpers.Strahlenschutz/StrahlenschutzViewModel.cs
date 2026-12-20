@@ -10,6 +10,7 @@ namespace FwAssist.Helpers.Strahlenschutz;
 /// Three tabs: the TKZ-Rechner with the Versandstück-Kategorien, and two reference pages, EINSATZ and
 /// STRAHLUNG (#113). The tab and the TKZ values are kept in <see cref="IHelperSettings"/> as they are
 /// typed: an Einsatz does not wait for a phone that was killed in the background.
+/// What is measured at an Einsatz goes to the device-only settings, never into a backup (#226).
 /// </summary>
 public sealed partial class StrahlenschutzViewModel : ObservableObject
 {
@@ -20,13 +21,23 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
     private static readonly string BezugsabstandText =
         Strahlenschutzvorgaben.TkzBezugsabstandMeter.ToString(CultureInfo.InvariantCulture);
 
+    // What is measured at an Einsatz stays on the phone (#226); the rest is the crew's own equipment
+    // or a choice, and may go into the backup.
+    private static readonly string[] Messungen = ["tkz", "tkz.abstand"];
+
     private readonly IHelperSettings _settings;
+    private readonly IHelperSettings _deviceOnly;
     private readonly IScreenReader? _screenReader;
 
-    public StrahlenschutzViewModel(IHelperSettings settings, IScreenReader? screenReader = null)
+    /// <param name="settings">The choices and the equipment, which Android may back up.</param>
+    /// <param name="deviceOnly">The fields measured at an Einsatz, which never leave the phone.</param>
+    /// <param name="screenReader">Announces the results; none in a test that does not ask.</param>
+    public StrahlenschutzViewModel(IHelperSettings settings, IHelperSettings deviceOnly, IScreenReader? screenReader = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(deviceOnly);
         _settings = settings;
+        _deviceOnly = deviceOnly;
         _screenReader = screenReader;
         Undo = new(screenReader);
 
@@ -110,8 +121,13 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
         }
     }
 
+    /// <summary>The keys of the fields measured at an Einsatz, as kept in the device-only settings.</summary>
+    public static IReadOnlyList<string> DeviceOnlyKeys { get; } = [.. Messungen.Select(Key)];
+
+    private static string Key(string name) => $"{StrahlenschutzModule.HelperId}.{name}";
+
     private NumberField Field(NumberFieldRule rule) =>
-        new(_settings, rule with { Key = $"{StrahlenschutzModule.HelperId}.{rule.Key}" }, Changed);
+        new(Messungen.Contains(rule.Key) ? _deviceOnly : _settings, rule with { Key = Key(rule.Key) }, Changed);
 
     private NumberField[] Fields => [Tkz, TkzAbstand];
 

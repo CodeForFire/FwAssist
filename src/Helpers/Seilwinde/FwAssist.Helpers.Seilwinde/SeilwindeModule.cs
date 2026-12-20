@@ -23,6 +23,11 @@ public sealed class SeilwindeModule : IHelperModule
     public ObservableObject CreateViewModel(HelperServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        return new SeilwindeViewModel(services.Settings ?? new InMemoryHelperSettings(), services.ScreenReader);
+        var settings = services.Settings ?? new InMemoryHelperSettings();
+        var deviceOnly = services.DeviceOnlySettings ?? new InMemoryHelperSettings();
+
+        // The measurements used to sit in the settings Android backs up (#226).
+        HelperSettingsMigration.MoveOutOfBackup(settings, deviceOnly, SeilwindeViewModel.DeviceOnlyKeys);
+        return new SeilwindeViewModel(settings, deviceOnly, services.ScreenReader);
     }
 }

@@ -7,6 +7,7 @@ namespace FwAssist.Helpers.Strahlenschutz.Tests;
 public class StrahlenschutzViewModelTests
 {
     private readonly InMemoryHelperSettings _settings = new();
+    private readonly InMemoryHelperSettings _deviceOnly = new();
 
     [Fact]
     public void A_new_page_opens_on_einsatz_with_no_tkz_result()
@@ -233,17 +234,17 @@ public class StrahlenschutzViewModelTests
     public void The_module_keeps_its_values_in_the_store_it_is_given()
     {
         var page = (StrahlenschutzViewModel)new StrahlenschutzModule()
-            .CreateViewModel(new HelperServices(TimeProvider.System, new NoTicker(), _settings));
+            .CreateViewModel(new HelperServices(TimeProvider.System, new NoTicker(), _settings, DeviceOnlySettings: _deviceOnly));
 
         page.Tkz.Text = "2";
 
-        Assert.Equal("2", _settings.Get("strahlenschutz.tkz"));
+        Assert.Equal("2", _deviceOnly.Get("strahlenschutz.tkz"));
     }
 
     private static (string Label, string Value)[] Lines(StrahlenschutzViewModel vm) =>
         [.. vm.Results.Select(r => (r.Label, r.Value))];
 
-    private StrahlenschutzViewModel Page() => new(_settings);
+    private StrahlenschutzViewModel Page() => new(_settings, _deviceOnly);
 
     private sealed class NoTicker : ITicker
     {
@@ -256,7 +257,7 @@ public class StrahlenschutzViewModelTests
     {
         var reader = new FakeScreenReader();
         var vm = Assert.IsType<StrahlenschutzViewModel>(new StrahlenschutzModule()
-            .CreateViewModel(new HelperServices(TimeProvider.System, new NoTicker(), _settings, ScreenReader: reader)));
+            .CreateViewModel(new HelperServices(TimeProvider.System, new NoTicker(), _settings, DeviceOnlySettings: _deviceOnly, ScreenReader: reader)));
         vm.IsTkz = true;
         Assert.Empty(reader.Said);
 
@@ -272,7 +273,7 @@ public class StrahlenschutzViewModelTests
     [Fact]
     public void Zuruecksetzen_can_be_taken_back_until_the_next_number_is_typed()
     {
-        var vm = new StrahlenschutzViewModel(_settings) { IsTkz = true };
+        var vm = new StrahlenschutzViewModel(_settings, _deviceOnly) { IsTkz = true };
         vm.Tkz.Text = "5";
         vm.TkzAbstand.Text = "3";
         var results = vm.Results;
@@ -292,5 +293,28 @@ public class StrahlenschutzViewModelTests
         vm.Tkz.Text = "2";
 
         Assert.False(vm.Undo.CanUndo);
+    }
+
+    // What is measured at an Einsatz never goes into Android's backup: the module moves an old value
+    // out of it once, a newer one on the phone wins, and what is typed stays on the phone (#226).
+    [Fact]
+    public void The_measurements_move_out_of_the_backup_and_stay_on_the_phone()
+    {
+        Assert.Equal(["strahlenschutz.tkz", "strahlenschutz.tkz.abstand"], StrahlenschutzViewModel.DeviceOnlyKeys);
+        _settings.Set("strahlenschutz.tkz", "12");
+        _settings.Set("strahlenschutz.tkz.abstand", "7");
+        _deviceOnly.Set("strahlenschutz.tkz.abstand", "9");
+
+        var vm = Assert.IsType<StrahlenschutzViewModel>(new StrahlenschutzModule().CreateViewModel(
+            new HelperServices(TimeProvider.System, new NoTicker(), _settings, DeviceOnlySettings: _deviceOnly)));
+
+        Assert.Equal("12", vm.Tkz.Text);
+        Assert.Equal("9", vm.TkzAbstand.Text);
+        Assert.Equal("12", _deviceOnly.Get("strahlenschutz.tkz"));
+        Assert.All(StrahlenschutzViewModel.DeviceOnlyKeys, key => Assert.True(string.IsNullOrEmpty(_settings.Get(key)), key));
+
+        vm.TkzAbstand.Text = "8";
+        Assert.Equal("8", _deviceOnly.Get("strahlenschutz.tkz.abstand"));
+        Assert.Equal(string.Empty, _settings.Get("strahlenschutz.tkz.abstand"));
     }
 }

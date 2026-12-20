@@ -119,9 +119,13 @@ A helper's view model is created once per process and kept while the user
 visits other helpers, so a running timer keeps running. A helper whose state
 must survive the process being killed persists it itself, through
 `HelperServices.Settings` (`IHelperSettings`). Einsatz data, such as the
-Hydrantenkarte's Einsatzstelle, goes through `HelperServices.DeviceOnlySettings`
-instead: Android's backup copies `Settings` into the user's Google account, and
-`BackupRulesTests` holds the line that it never copies the device-only file.
+Hydrantenkarte's Einsatzstelle or what is measured into a Rechner, goes through
+`HelperServices.DeviceOnlySettings` instead: Android's backup copies `Settings`
+into the user's Google account, and `BackupRulesTests` holds the line that it
+never copies the device-only file. A Rechner names its measured fields in
+`DeviceOnlyKeys`. Its module moves them out of `Settings` with
+`HelperSettingsMigration`, and the crew's own equipment, such as a Nennzugkraft,
+stays in `Settings` (#226).
 
 ## Mobile
 

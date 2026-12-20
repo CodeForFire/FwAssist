@@ -347,9 +347,9 @@ the app does.
   over https, sending nothing but the request; *Vibrieren* signals the arrival
   at a hydrant; *Kamera* (`CAMERA`) reads a Wehr's QR code in the Dokumente
   helper while the scanner is open, and its frames stay in memory, never stored
-  or sent. What a user types into the TUIS helper's BEREITHALTEN form stays in
-  the device-only store, outside Android's backup, until the user clears it; it
-  is never sent, so it is not collected either. *Encrypted in transit: yes. Data deletion: everything is app-private
+  or sent. What a user types into the TUIS helper's BEREITHALTEN form, and the
+  measurements typed into a Rechner, stay in the device-only store, outside Android's backup, until the user clears them; neither
+  is ever sent, so neither is collected. *Encrypted in transit: yes. Data deletion: everything is app-private
   and removed on uninstall.* If Play ever queries the location or camera
   permission, that is the answer.
 - **Content rating** (IARC): Utility; no violence, sexual content, language,
