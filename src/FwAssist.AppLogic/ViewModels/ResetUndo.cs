@@ -37,7 +37,7 @@ public sealed partial class ResetUndo : ObservableObject
         ArgumentNullException.ThrowIfNull(fields);
         ArgumentNullException.ThrowIfNull(reset);
         var texts = fields.Select(f => (Field: f, f.Text)).ToList();
-        Quietly(reset);
+        Quietly(() => NumberField.InOneWrite(fields, reset));
         var changed = texts.Where(t => !string.Equals(t.Field.Text, t.Text, StringComparison.Ordinal)).ToList();
         if (changed.Count == 0)
         {
@@ -63,13 +63,13 @@ public sealed partial class ResetUndo : ObservableObject
     {
         var before = _before;
         Forget();
-        Quietly(() =>
+        Quietly(() => NumberField.InOneWrite([.. before.Select(b => b.Field)], () =>
         {
             foreach (var (field, text) in before)
             {
                 field.Text = text;
             }
-        });
+        }));
         _screenReader?.Announce(UndoneText);
     }
 

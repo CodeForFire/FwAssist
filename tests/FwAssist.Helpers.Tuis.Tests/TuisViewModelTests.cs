@@ -470,5 +470,13 @@ public class TuisViewModelTests
         public string? Get(string key) => Values.GetValueOrDefault(key);
 
         public void Set(string key, string value) => Values[key] = value;
+
+        public void Set(IReadOnlyList<KeyValuePair<string, string>> values)
+        {
+            foreach (var (key, value) in values)
+            {
+                Values[key] = value;
+            }
+        }
     }
 }

@@ -51,4 +51,20 @@ internal sealed class AndroidHelperSettings : IHelperSettings
         editor.PutString(key, value);
         editor.Apply();
     }
+
+    public void Set(IReadOnlyList<KeyValuePair<string, string>> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+
+        // One edit, one Apply: SharedPreferences writes an edit's changes to the file together, so a
+        // process killed while it is queued loses all of them or none (#230).
+        using var editor = _preferences.Edit()
+            ?? throw new InvalidOperationException("Android returned no SharedPreferences editor.");
+        foreach (var (key, value) in values)
+        {
+            editor.PutString(key, value);
+        }
+
+        editor.Apply();
+    }
 }
