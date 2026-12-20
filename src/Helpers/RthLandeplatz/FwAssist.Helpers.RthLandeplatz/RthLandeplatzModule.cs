@@ -12,7 +12,7 @@ public sealed class RthLandeplatzModule : IHelperModule
 
     public string Title => "RTH-Landeplatz";
 
-    public string Summary => "Vorgaben für den Landeplatz, bei Tag und bei Nacht.";
+    public string Summary => "Vorgaben für einen Landeplatz.";
 
     public HelperCategory Category => HelperCategory.Thl;
 

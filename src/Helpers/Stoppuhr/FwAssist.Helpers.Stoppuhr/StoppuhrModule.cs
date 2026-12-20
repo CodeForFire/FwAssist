@@ -11,7 +11,7 @@ public sealed class StoppuhrModule : IHelperModule
 
     public string Title => "Stoppuhr";
 
-    public string Summary => "Zeit messen, zum Beispiel bei einer Übung.";
+    public string Summary => "Zeit messen (Leistungsprüfungen).";
 
     public HelperCategory Category => HelperCategory.Allgemein;
 

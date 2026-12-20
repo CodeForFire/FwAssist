@@ -12,7 +12,7 @@ public sealed class TuisModule : IHelperModule
 
     public string Title => "TUIS";
 
-    public string Summary => "Hilfe der Chemie-Werkfeuerwehren: Stufen, Rufnummern, Angaben.";
+    public string Summary => "Stufen, Erreichbarkeiten, notwendige Angaben.";
 
     public HelperCategory Category => HelperCategory.Gefahrgut;
 
