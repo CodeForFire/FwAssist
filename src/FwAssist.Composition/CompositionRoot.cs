@@ -1,6 +1,8 @@
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.ViewModels;
+using FwAssist.Helpers.Baustoffe;
+using FwAssist.Helpers.Baustoffe.Ui;
 using FwAssist.Helpers.DekonPlatz;
 using FwAssist.Helpers.DekonPlatz.Ui;
 using FwAssist.Helpers.Dokumente;
@@ -47,6 +49,7 @@ public static class CompositionRoot
     public static IReadOnlyList<IHelperModule> Modules { get; } =
     [
         new SchaummittelModule(),
+        new BaustoffeModule(),
         new HydrantenModule(),
         new RthLandeplatzModule(),
         new SandsackModule(),
@@ -79,6 +82,7 @@ public static class CompositionRoot
         TuisViews.Register(views);
         ErstmassnahmenViews.Register(views);
         SeilwindeViews.Register(views);
+        BaustoffeViews.Register(views);
     }
 
     public static ShellViewModel CreateShell(

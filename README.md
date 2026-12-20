@@ -29,6 +29,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 | Helfer | Was er tut |
 |---|---|
 | **Schaummittel** | Rechnet in beide Richtungen: wie viel Schaum der Vorrat ergibt und wie viel Wasser und Schaummittel ein Raum braucht. |
+| **Baustoffe im Brand** | Was ein Holzbalken nach einer Brenndauer noch hat, nach DIN EN 1995-1-2: Abbrandtiefe, Restquerschnitt, Restfläche und Rest-Biegewiderstand als Richtwert, mit Zeichnung und Rechenweg. Sagt nicht, ob das Bauteil trägt. Dazu für Stahl, Beton und Mauerwerk das Verhalten im Brand und die Anzeichen für Einsturzgefahr. |
 | **Hydrantenkarte** | Hydranten rund um die Einsatzstelle auf einer Offline-Karte aus OpenStreetMap: die nächsten mit Bauart, Nennweite, Entfernung (Luftlinie) und Mindestzahl der B-Schläuche, und ein Richtungspfeil vom eigenen Standort zum gewählten Hydranten. Kartenpakete gibt es bisher für Landkreise in Bayern. |
 
 ### THL
@@ -185,6 +186,10 @@ weiteren Helfer.
 | Seilwinde: Umlenkungen |
 |---|
 | ![Seilwinde: Umlenkungen](docs/screenshots/48-seilwinde-umlenkungen.png) |
+
+| Baustoffe im Brand: Holz | Baustoffe im Brand: So wird gerechnet | Baustoffe im Brand: Stahl |
+|---|---|---|
+| ![Baustoffe im Brand: Holz](docs/screenshots/49-baustoffe-holz.png) | ![Baustoffe im Brand: So wird gerechnet](docs/screenshots/50-baustoffe-rechenweg.png) | ![Baustoffe im Brand: Stahl](docs/screenshots/51-baustoffe-stahl.png) |
 
 ## Mitmachen & Kontakt
 

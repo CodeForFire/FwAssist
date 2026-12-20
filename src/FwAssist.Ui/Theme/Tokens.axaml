@@ -45,6 +45,12 @@
   <SolidColorBrush x:Key="ZoneGruenBrush" Color="#37D17C" />
   <SolidColorBrush x:Key="ZonePaperBrush" Color="#EEF2F8" />
 
+  <!-- The wood of a cross-section, as in Baustoffe im Brand: sound wood, the heated layer and the
+       char keep their colours in both themes, like a zone (#16). -->
+  <SolidColorBrush x:Key="HolzBrush" Color="#C9A06A" />
+  <SolidColorBrush x:Key="HolzDurchwaermtBrush" Color="#7A4A07" />
+  <SolidColorBrush x:Key="HolzKohleBrush" Color="#2E2620" />
+
   <!-- Metrics -->
 
   <CornerRadius x:Key="RadiusSm">5</CornerRadius>

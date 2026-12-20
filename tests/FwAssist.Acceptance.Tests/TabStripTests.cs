@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.ViewModels;
+using FwAssist.Helpers.Baustoffe;
 using FwAssist.Helpers.DekonPlatz;
 using FwAssist.Helpers.Dokumente;
 using FwAssist.Helpers.Erstmassnahmen;
@@ -37,6 +38,7 @@ public class TabStripTests
         { ZmzModule.HelperId, 5 },
         { TuisModule.HelperId, 3 },
         { ErstmassnahmenModule.HelperId, 3 },
+        { BaustoffeModule.HelperId, 4 },
         { SandsackModule.HelperId, 2 },
         { SeilwindeModule.HelperId, 2 },
     };

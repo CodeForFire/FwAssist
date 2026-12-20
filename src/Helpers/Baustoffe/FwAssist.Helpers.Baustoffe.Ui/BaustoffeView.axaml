@@ -1,0 +1,293 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Baustoffe;assembly=FwAssist.Helpers.Baustoffe"
+             x:Class="FwAssist.Helpers.Baustoffe.Ui.BaustoffeView"
+             x:DataType="vm:BaustoffeViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.line">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLine}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- A key is one short word and never breaks inside it, at any text size: its column grows. -->
+    <Style Selector="TextBlock.key">
+      <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="TextWrapping" Value="NoWrap" />
+    </Style>
+    <!-- A choice of one, as a row of connected buttons (Material's button group): short enough
+         that the results stay near the top of a phone. RadioButtons, so a screen reader still hears
+         which one is chosen; each carries its full name. -->
+    <Style Selector="RadioButton.segment">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Margin" Value="2,0" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Segment" Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                  CornerRadius="{StaticResource RadiusSm}" Padding="4,0"
+                  MinHeight="{StaticResource ControlHeight}">
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.segment:checked">
+      <Setter Property="Background" Value="{DynamicResource SignalWashBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SignalBrush}" />
+    </Style>
+    <Style Selector="RadioButton.segment:focus-visible /template/ Border#Segment">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+    </Style>
+    <Style Selector="RadioButton.segment TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.swatch">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- The materials are tabs at the top, under the title bar, as in every helper with pages (#100). -->
+  <DockPanel Margin="16">
+    <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
+      <ctl:TabGrid Columns="4">
+        <RadioButton x:Name="HolzTab" Classes="tab" GroupName="Seite" Content="HOLZ"
+                     IsChecked="{Binding IsHolz}" IsCheckedChanged="OnSeiteChanged" />
+        <RadioButton x:Name="StahlTab" Classes="tab" GroupName="Seite" Content="STAHL"
+                     IsChecked="{Binding IsStahl}" IsCheckedChanged="OnSeiteChanged" />
+        <RadioButton x:Name="BetonTab" Classes="tab" GroupName="Seite" Content="BETON"
+                     IsChecked="{Binding IsBeton}" IsCheckedChanged="OnSeiteChanged" />
+        <RadioButton x:Name="MauerwerkTab" Classes="tab" GroupName="Seite" Content="MAUERWERK"
+                     IsChecked="{Binding IsMauerwerk}" IsCheckedChanged="OnSeiteChanged" />
+      </ctl:TabGrid>
+    </Border>
+
+    <!-- The page is written before the buttons under it, so a screen reader meets it first (#129). -->
+    <Grid RowDefinitions="*,Auto">
+      <ScrollViewer x:Name="Scroller" Grid.Row="0">
+        <!-- Inset on the right so the overlay scroll bar never sits on the right-aligned values. -->
+        <StackPanel Spacing="20" Margin="0,0,8,0">
+
+          <!-- HOLZ: the Abbrand-Rechner. The form scrolls, so the keyboard leaves the field visible. -->
+          <StackPanel x:Name="HolzRechner" Spacing="12" IsVisible="{Binding IsHolz}">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="overline label" Text="Holz" />
+              <!-- A label too long for a third of the row takes a row of its own, never breaking a word. -->
+              <ctl:TabGrid Columns="3">
+                <RadioButton x:Name="Vollholz" Classes="segment" GroupName="Holzart" AutomationProperties.Name="Vollholz, Nadelholz" IsChecked="{Binding IsVollholz}">
+                  <TextBlock Text="VOLLHOLZ" />
+                </RadioButton>
+                <RadioButton x:Name="Brettschichtholz" Classes="segment" GroupName="Holzart" AutomationProperties.Name="Brettschichtholz" IsChecked="{Binding IsBrettschichtholz}">
+                  <TextBlock Text="BSH" />
+                </RadioButton>
+                <RadioButton x:Name="Laubholz" Classes="segment" GroupName="Holzart" AutomationProperties.Name="Eiche, Laubholz" IsChecked="{Binding IsLaubholz}">
+                  <TextBlock Text="EICHE" />
+                </RadioButton>
+              </ctl:TabGrid>
+              <TextBlock x:Name="HolzartText" Classes="secondary" TextWrapping="Wrap" Text="{Binding HolzartText}" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+              <TextBlock Classes="overline label" Text="Brand von" />
+              <ctl:TabGrid Columns="3">
+                <RadioButton x:Name="UntenUndSeiten" Classes="segment" GroupName="Brandseiten" AutomationProperties.Name="Brand von unten und den Seiten: Balken" IsChecked="{Binding IsUntenUndSeiten}">
+                  <TextBlock Text="BALKEN" />
+                </RadioButton>
+                <RadioButton x:Name="AlleSeiten" Classes="segment" GroupName="Brandseiten" AutomationProperties.Name="Brand von allen 4 Seiten: Stütze" IsChecked="{Binding IsAlleSeiten}">
+                  <TextBlock Text="STÜTZE" />
+                </RadioButton>
+                <RadioButton x:Name="EineSeite" Classes="segment" GroupName="Brandseiten" AutomationProperties.Name="Brand nur von unten: Decke, Wand" IsChecked="{Binding IsEineSeite}">
+                  <TextBlock Text="DECKE, WAND" />
+                </RadioButton>
+              </ctl:TabGrid>
+              <TextBlock x:Name="BrandseitenText" Classes="secondary" TextWrapping="Wrap" Text="{Binding BrandseitenText}" />
+            </StackPanel>
+
+            <!-- The measurements of the member side by side, the time in a field of its own below. -->
+            <Grid ColumnDefinitions="*,8,*">
+              <ContentControl Grid.Column="0" Content="{Binding Breite}" />
+              <ContentControl Grid.Column="2" Content="{Binding Hoehe}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,8,*">
+              <ContentControl x:Name="Brenndauer" Grid.Column="0" Content="{Binding Brenndauer}" />
+            </Grid>
+            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:BaustoffeViewModel.ZeitHinweis}" />
+
+            <StackPanel x:Name="ResultPanel" Spacing="8" IsVisible="{Binding HasResults}">
+              <!-- The drawing has no labels, so it keeps its size; the legend beside it wraps. -->
+              <Grid ColumnDefinitions="Auto,16,*">
+                <Canvas x:Name="Zeichnung" Grid.Column="0" Width="118" Height="168" VerticalAlignment="Top"
+                        AutomationProperties.Name="{Binding ZeichnungName}">
+                  <Rectangle Canvas.Left="4" Canvas.Top="4" Fill="{DynamicResource HolzKohleBrush}"
+                             Width="{Binding Zeichnung.Breite, FallbackValue=0}" Height="{Binding Zeichnung.Hoehe, FallbackValue=0}" />
+                  <Canvas Canvas.Left="4" Canvas.Top="4">
+                    <Rectangle Fill="{DynamicResource HolzDurchwaermtBrush}"
+                               Canvas.Left="{Binding Zeichnung.Durchwaermt.Links, FallbackValue=0}"
+                               Canvas.Top="{Binding Zeichnung.Durchwaermt.Oben, FallbackValue=0}"
+                               Width="{Binding Zeichnung.Durchwaermt.Breite, FallbackValue=0}"
+                               Height="{Binding Zeichnung.Durchwaermt.Hoehe, FallbackValue=0}" />
+                    <Rectangle Fill="{DynamicResource HolzBrush}"
+                               Canvas.Left="{Binding Zeichnung.Rest.Links, FallbackValue=0}"
+                               Canvas.Top="{Binding Zeichnung.Rest.Oben, FallbackValue=0}"
+                               Width="{Binding Zeichnung.Rest.Breite, FallbackValue=0}"
+                               Height="{Binding Zeichnung.Rest.Hoehe, FallbackValue=0}" />
+                  </Canvas>
+                  <!-- The sides in the fire, a red line outside each. -->
+                  <Rectangle Canvas.Left="0" Canvas.Top="4" Width="3" Fill="{DynamicResource SignalBrush}"
+                             Height="{Binding Zeichnung.Hoehe, FallbackValue=0}" IsVisible="{Binding Zeichnung.FeuerLinks, FallbackValue=False}" />
+                  <Rectangle Canvas.Top="4" Width="3" Fill="{DynamicResource SignalBrush}"
+                             Canvas.Left="{Binding Zeichnung.RechteKante, FallbackValue=0}"
+                             Height="{Binding Zeichnung.Hoehe, FallbackValue=0}" IsVisible="{Binding Zeichnung.FeuerRechts, FallbackValue=False}" />
+                  <Rectangle Canvas.Left="4" Canvas.Top="0" Height="3" Fill="{DynamicResource SignalBrush}"
+                             Width="{Binding Zeichnung.Breite, FallbackValue=0}" IsVisible="{Binding Zeichnung.FeuerOben, FallbackValue=False}" />
+                  <Rectangle Canvas.Left="4" Height="3" Fill="{DynamicResource SignalBrush}"
+                             Canvas.Top="{Binding Zeichnung.UntereKante, FallbackValue=0}"
+                             Width="{Binding Zeichnung.Breite, FallbackValue=0}" IsVisible="{Binding Zeichnung.FeuerUnten, FallbackValue=False}" />
+                </Canvas>
+                <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Center">
+                  <Grid ColumnDefinitions="Auto,8,*">
+                    <Border Grid.Column="0" Classes="swatch" Background="{DynamicResource HolzKohleBrush}" />
+                    <TextBlock Grid.Column="2" Classes="secondary" TextWrapping="Wrap" Text="{Binding LegendeVerkohlt}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,8,*">
+                    <Border Grid.Column="0" Classes="swatch" Background="{DynamicResource HolzDurchwaermtBrush}" />
+                    <TextBlock Grid.Column="2" Classes="secondary" TextWrapping="Wrap" Text="{Binding LegendeDurchwaermt}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,8,*">
+                    <Border Grid.Column="0" Classes="swatch" Background="{DynamicResource HolzBrush}" />
+                    <TextBlock Grid.Column="2" Classes="secondary" TextWrapping="Wrap" Text="trägt noch" />
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,8,*">
+                    <Border Grid.Column="0" Classes="swatch" Height="3" Background="{DynamicResource SignalBrush}" BorderThickness="0" />
+                    <TextBlock Grid.Column="2" Classes="secondary" TextWrapping="Wrap" Text="Seite im Feuer" />
+                  </Grid>
+                </StackPanel>
+              </Grid>
+
+              <TextBlock x:Name="ResultHeading" Classes="overline" Text="{Binding ResultHeading}" />
+              <ItemsControl x:Name="Results" ItemsSource="{Binding Results}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ResultLine">
+                    <!-- Two halves, not an Auto column: a value as wide as 293,8 × 296,9 cm wraps at large text
+                         instead of running off a narrow phone. -->
+                    <Grid ColumnDefinitions="*,*" MinHeight="32">
+                      <TextBlock Grid.Column="0" Classes="secondary" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Label}" />
+                      <TextBlock Grid.Column="1" Classes="display" Margin="12,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" Text="{Binding Value}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock x:Name="ResultNote" Classes="line" Text="{Binding ResultNote}" IsVisible="{Binding HasResultNote}" />
+              <!-- A warning, not decoration: it keeps its border, so it reads without the colour. -->
+              <Border x:Name="Richtwert" Classes="card" BorderBrush="{DynamicResource AmberBrush}" BorderThickness="4,0,0,0">
+                <TextBlock Classes="line" FontWeight="SemiBold" Text="{x:Static vm:BaustoffeViewModel.Richtwert}" />
+              </Border>
+            </StackPanel>
+            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:BaustoffeViewModel.Geltung}" />
+
+            <StackPanel x:Name="RechenwegPanel" Spacing="6" Margin="0,8,0,0">
+              <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
+              <ItemsControl x:Name="Rechenweg" ItemsSource="{Binding Rechenweg}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Spacing="6" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{x:Static vm:BaustoffeRechenweg.Quelle}" />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- Each section: a heading, its lines with the key on the left, notes, and its source.
+               The keys of one section share one column width. -->
+          <ItemsControl x:Name="Abschnitte" ItemsSource="{Binding Abschnitte}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="20" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:Abschnitt">
+                <StackPanel Spacing="8" Grid.IsSharedSizeScope="True">
+                  <TextBlock Classes="overline" TextWrapping="Wrap" Text="{Binding Titel}" />
+                  <ItemsControl ItemsSource="{Binding Zeilen}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Spacing="8" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:Zeile">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Schluessel" MinWidth="16" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Grid.Column="0" Classes="line key" Text="{Binding Schluessel}" />
+                          <TextBlock Grid.Column="2" Classes="line" Text="{Binding Text}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <ItemsControl ItemsSource="{Binding Hinweise}" IsVisible="{Binding HasHinweise}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Spacing="6" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Quelle}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <StackPanel x:Name="SourceList" Spacing="4">
+            <TextBlock Classes="overline" Text="QUELLEN" />
+            <ItemsControl ItemsSource="{x:Static vm:Baustoffinhalte.Quellen}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Classes="secondary" TextWrapping="Wrap" Margin="0,2" Text="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:Baustoffinhalte.SourceNote}" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- RÜCKGÄNGIG stands above ZURÜCKSETZEN, not in its place: a second tap must not take the reset back (#129). -->
+      <StackPanel Grid.Row="1" Margin="0,12,0,0" Spacing="8" IsVisible="{Binding IsHolz}">
+        <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
+                Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
+        <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
+                Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
+      </StackPanel>
+    </Grid>
+  </DockPanel>
+</UserControl>

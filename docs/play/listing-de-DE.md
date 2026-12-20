@@ -38,6 +38,7 @@ In der Übersicht sind die Helfer nach Bereichen sortiert, die sich zuklappen la
 
 BRAND
 • Schaummittel — Schaum aus dem Vorrat und Bedarf für einen Raum berechnen
+• Baustoffe im Brand — Holzabbrand; Stahl, Beton, Mauerwerk
 • Hydrantenkarte — Hydranten an der Einsatzstelle auf einer Offline-Karte, die nächsten mit Entfernung und B-Schläuchen, und ein Richtungspfeil zum gewählten Hydranten
 
 THL
@@ -47,13 +48,13 @@ THL
 
 GEFAHRGUT / CBRN
 • Gefahrgut - Erstmaßnahmen — GAMS, Absperren, Erkunden
-• Kennzeichnungen — Warntafeln, A-Schild, LQ, Begasung, Gefahrzettel, Batterie-Kennzeichen, GHS-Piktogramme, Rohrleitungen und Gasflaschen erkennen; die Nummer zur Gefahr Ziffer für Ziffer erklärt, die UN-Nummer mit Stoff, Klasse und Gefahrzettel nach ADR
+• Kennzeichnungen — Warntafeln, A-Schild, LQ, Begasung, Gefahrzettel, Batterie-Kennzeichen, GHS-Piktogramme, Rohrleitungen und Gasflaschen erkennen; die Warntafel-Nummern erklärt, die UN-Nummer nach ADR nachgeschlagen
 • Strahlenschutz — Dosisleistung aus der TKZ als Richtwert; Referenzwerte, 4A-Regel, Gefahrengruppen und Strahlenarten nach FwDV 500 zum Nachschlagen
 • Dekon-Platz — Sofortmaßnahmen, Aufbau und Technik für die Dekon-Stufen I bis III
-• TUIS — Hilfe der Chemie-Werkfeuerwehren nach dem Faltblatt des VCI: die drei Stufen, die TUIS-Zentralen zum Anrufen und die Angaben für den Anruf
+• TUIS — Hilfe der Chemie-Werkfeuerwehren nach dem Faltblatt des VCI: die drei Stufen, die TUIS-Zentralen und die Angaben für den Anruf
 
 ALLGEMEIN
-• Stoppuhr — Zeit messen, zum Beispiel bei einer Übung, auch mit den Zeitansagen und der Höchstzeit der Leistungsprüfung Brand oder THL
+• Stoppuhr — Zeit messen, etwa bei einer Übung, auch mit den Zeitansagen und der Höchstzeit der Leistungsprüfung Brand oder THL
 • Buchstabieralphabet — Wörter für den Funk buchstabieren, mit der alten Tafel, nach DIN 5009:2022 oder mit dem NATO-Alphabet
 • Dokumente — die Unterlagen einer oder mehrerer deiner Wehren, einmal geladen und dann ohne Netz lesbar
 • ZMZ — Zivil-Militärische Zusammenarbeit: Taschenkarten für Einsätze mit der Bundeswehr, Flugunfall, Feldjäger und Warnsignale

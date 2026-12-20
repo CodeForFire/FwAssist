@@ -34,6 +34,8 @@
       "src/Helpers/Erstmassnahmen/FwAssist.Helpers.Erstmassnahmen/FwAssist.Helpers.Erstmassnahmen.csproj",
       "src/Helpers/Seilwinde/FwAssist.Helpers.Seilwinde.Ui/FwAssist.Helpers.Seilwinde.Ui.csproj",
       "src/Helpers/Seilwinde/FwAssist.Helpers.Seilwinde/FwAssist.Helpers.Seilwinde.csproj",
+      "src/Helpers/Baustoffe/FwAssist.Helpers.Baustoffe.Ui/FwAssist.Helpers.Baustoffe.Ui.csproj",
+      "src/Helpers/Baustoffe/FwAssist.Helpers.Baustoffe/FwAssist.Helpers.Baustoffe.csproj",
       "tests/FwAssist.Acceptance.Tests/FwAssist.Acceptance.Tests.csproj",
       "tests/FwAssist.AppLogic.Tests/FwAssist.AppLogic.Tests.csproj",
       "tests/FwAssist.Core.Tests/FwAssist.Core.Tests.csproj",
@@ -50,7 +52,8 @@
       "tests/FwAssist.Helpers.Zmz.Tests/FwAssist.Helpers.Zmz.Tests.csproj",
       "tests/FwAssist.Helpers.Tuis.Tests/FwAssist.Helpers.Tuis.Tests.csproj",
       "tests/FwAssist.Helpers.Erstmassnahmen.Tests/FwAssist.Helpers.Erstmassnahmen.Tests.csproj",
-      "tests/FwAssist.Helpers.Seilwinde.Tests/FwAssist.Helpers.Seilwinde.Tests.csproj"
+      "tests/FwAssist.Helpers.Seilwinde.Tests/FwAssist.Helpers.Seilwinde.Tests.csproj",
+      "tests/FwAssist.Helpers.Baustoffe.Tests/FwAssist.Helpers.Baustoffe.Tests.csproj"
     ]
   }
 }
