@@ -1,0 +1,1 @@
+With the road graph loaded, the Hydrantenkarte ranks the nearest Hydranten by the Schlauchweg over streets and paths instead of the Luftlinie, counts the B-Schläuche along it, draws it on the map and shows under SO WIRD GERECHNET how each figure is worked out (#60).

@@ -50,11 +50,21 @@ internal static class RoadFixtures
         string? name = null,
         string? footAccess = null,
         string? vehicleAccess = null)
-    {
-        var points = course.Select(p => At(p.X, p.Y)).ToList();
-        var metres = points.Zip(points.Skip(1), GeoMath.Metres).Sum();
-        return new RoadEdge(id, from, to, metres, points, walk, walk, driveForward, driveBackward, name, footAccess, vehicleAccess);
-    }
+        => WayThrough(id, from, to, [.. course.Select(p => At(p.X, p.Y))], walk, driveForward, driveBackward, name, footAccess, vehicleAccess);
+
+    /// <summary>A way through <paramref name="points"/>, from node <paramref name="from"/> to node <paramref name="to"/>.</summary>
+    public static RoadEdge WayThrough(
+        long id,
+        long from,
+        long to,
+        IReadOnlyList<GeoPoint> points,
+        bool walk = true,
+        bool driveForward = true,
+        bool driveBackward = true,
+        string? name = null,
+        string? footAccess = null,
+        string? vehicleAccess = null) =>
+        new(id, from, to, points.Zip(points.Skip(1), GeoMath.Metres).Sum(), points, walk, walk, driveForward, driveBackward, name, footAccess, vehicleAccess);
 
     /// <summary>
     /// A GeoPackage geometry blob of a LineString: header in little-endian with an envelope of

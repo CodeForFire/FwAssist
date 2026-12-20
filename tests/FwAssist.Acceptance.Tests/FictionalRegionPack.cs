@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FwAssist.AppLogic.Services.Map;
+using FwAssist.AppLogic.Services.Map.Routing;
 using FwAssist.AppLogic.Services.Map.Tiles;
 using FwAssist.Core.Map;
 using FwAssist.Testing;
@@ -19,8 +20,8 @@ internal static class FictionalRegionPack
     /// <summary>Where the made-up Musterstraße 1 lies: the middle of the Marktplatz.</summary>
     public static readonly GeoPoint Musterstrasse1 = new(48.1785, 11.2555);
 
-    /// <summary>Installs the pack under <paramref name="root"/>.</summary>
-    public static void Install(string root)
+    /// <summary>Installs the pack under <paramref name="root"/>, with its road graph when <paramref name="roads"/>.</summary>
+    public static void Install(string root, bool roads = true)
     {
         var folder = Directory.CreateDirectory(Path.Join(root, "ffb")).FullName;
         var info = new RegionPackInfo("Landkreis Fürstenfeldbruck", "ffb", 1, "https://example.org/ffb-v1.zip", 52_731_904, new string('a', 64), 10.9527, 48.0607, 11.4532, 48.3237, 0, 15, "2026-10-27T20:15:49Z", Attribution);
@@ -28,6 +29,41 @@ internal static class FictionalRegionPack
 
         File.WriteAllText(Path.Join(folder, InstalledRegionPack.WaterFileName), WaterPoints);
         File.WriteAllBytes(Path.Join(folder, InstalledRegionPack.VectorTilesFileName), VectorMap());
+
+        // The road graph of the same made-up streets, so the Hydrantenkarte measures the Schlauchweg.
+        if (!roads)
+        {
+            return;
+        }
+
+        RoadFixtures.WriteGraph(Path.Join(folder, InstalledRegionPack.RoadsFileName), Roads());
+        File.WriteAllText(Path.Join(folder, InstalledRegionPack.RoadsManifestFileName), """{"formatVersion": 2, "slug": "ffb", "version": 1}""");
+    }
+
+    // The streets drawn in VectorTile, split where they meet: the Musterstraße, the Hauptstraße and
+    // the Bahnhofstraße cross at the Marktplatz, the Kirchgasse is one way southward over the
+    // Musterstraße, and the Mühlweg is a footway across it.
+    private static RoadEdge[] Roads()
+    {
+        GeoPoint P(double lat, double lon) => new(lat, lon);
+        var markt = Musterstrasse1;
+        var kirchMuster = P(48.1785, 11.2510);
+        var muehlMuster = P(48.1785, 11.2583);
+        return
+        [
+            RoadFixtures.WayThrough(1, 1, 2, [P(48.1785, 11.2490), kirchMuster], name: "Musterstraße"),
+            RoadFixtures.WayThrough(2, 2, 3, [kirchMuster, markt], name: "Musterstraße"),
+            RoadFixtures.WayThrough(3, 3, 4, [markt, muehlMuster], name: "Musterstraße"),
+            RoadFixtures.WayThrough(4, 4, 5, [muehlMuster, P(48.1785, 11.2620)], name: "Musterstraße"),
+            RoadFixtures.WayThrough(5, 6, 3, [P(48.1835, 11.2555), markt], name: "Hauptstraße"),
+            RoadFixtures.WayThrough(6, 3, 7, [markt, P(48.1735, 11.2555)], name: "Hauptstraße"),
+            RoadFixtures.WayThrough(7, 8, 3, [P(48.1815, 11.2495), markt], name: "Bahnhofstraße"),
+            RoadFixtures.WayThrough(8, 3, 9, [markt, P(48.1755, 11.2615)], name: "Bahnhofstraße"),
+            RoadFixtures.WayThrough(9, 10, 2, [P(48.1806, 11.2510), kirchMuster], driveBackward: false, name: "Kirchgasse"),
+            RoadFixtures.WayThrough(10, 2, 11, [kirchMuster, P(48.1766, 11.2510)], driveBackward: false, name: "Kirchgasse"),
+            RoadFixtures.WayThrough(11, 12, 4, [P(48.1800, 11.2575), muehlMuster], driveForward: false, driveBackward: false, name: "Mühlweg"),
+            RoadFixtures.WayThrough(12, 4, 13, [muehlMuster, P(48.1772, 11.2590)], driveForward: false, driveBackward: false, name: "Mühlweg"),
+        ];
     }
 
     private const string WaterPoints = """

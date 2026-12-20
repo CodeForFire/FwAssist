@@ -142,6 +142,10 @@
                             TappedCommand="{Binding TapCommand}" />
 
       <!-- How far off the dot may be: the circle Android's accuracy gives, beneath the dot. -->
+      <!-- The open hydrant's Schlauchweg from the Einsatzstelle, over the map and under the marks. -->
+      <map:MapRouteLine x:Name="SchlauchwegLinie" Points="{Binding Schlauchweg}"
+                        Center="{Binding Map.Center}" Zoom="{Binding Map.Zoom}" Rotation="{Binding Map.Rotation}" />
+
       <ItemsControl x:Name="StandortKreis" ItemsSource="{Binding StandortKreise}" IsHitTestVisible="False">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate x:DataType="vm:HydrantenkarteViewModel">
@@ -265,11 +269,11 @@
       <StackPanel Spacing="8">
       <!-- The open hydrant's card. -->
       <Border x:Name="HydrantCard" Classes="map-banner" Margin="0" IsVisible="{Binding HasSelected}">
-        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
           <TextBlock Grid.Column="0" Classes="overline" Text="{Binding Selected.Title, FallbackValue=''}"
                      VerticalAlignment="Center" />
           <Button Grid.Column="1" Classes="ghost" Content="SCHLIESSEN" Command="{Binding KarteSchliessenCommand}" />
-          <Button x:Name="PfeilStarten" Grid.Row="2" Grid.ColumnSpan="2" Classes="signal" Margin="0,8,0,0"
+          <Button x:Name="PfeilStarten" Grid.Row="3" Grid.ColumnSpan="2" Classes="signal" Margin="0,8,0,0"
                   HorizontalAlignment="Stretch" Content="PFEIL ZUM HYDRANTEN"
                   Command="{Binding PfeilStartenCommand}" IsVisible="{Binding CanGuide}" />
           <ItemsControl Grid.Row="1" Grid.ColumnSpan="2" ItemsSource="{Binding Selected.Details, FallbackValue={x:Null}}"
@@ -287,6 +291,27 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <!-- How far the hydrant is from the Einsatzstelle, and how that is worked out. -->
+          <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,8,0,0" IsVisible="{Binding Strecke, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock x:Name="StreckeText" Text="{Binding Strecke.Text, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock x:Name="KarteWegHinweis" Classes="secondary" Text="{Binding WegHinweis}" TextWrapping="Wrap"
+                       IsVisible="{Binding WegHinweis, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <StackPanel x:Name="KarteRechenweg" Spacing="6" Margin="0,8,0,0">
+            <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
+            <ItemsControl ItemsSource="{Binding Rechenweg}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="6" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          </StackPanel>
         </Grid>
       </Border>
 
@@ -324,6 +349,26 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <!-- Why the list is Luftlinie, and the way to the road graph when it is missing. -->
+        <TextBlock x:Name="ListeWegHinweis" Classes="secondary" Text="{Binding WegHinweis}" TextWrapping="Wrap"
+                   IsVisible="{Binding WegHinweis, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <Button x:Name="Kartenpakete" HorizontalAlignment="Stretch" Content="KARTENPAKETE"
+                Command="{Binding KartenpaketeOeffnenCommand}" IsVisible="{Binding ZeigtKartenpakete}" />
+        <StackPanel x:Name="ListeRechenweg" Spacing="6" Margin="0,8,0,0">
+          <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
+          <ItemsControl ItemsSource="{x:Static vm:HydrantenRechenweg.Regel}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
       </StackPanel>
       </StackPanel>
       </ScrollViewer>
