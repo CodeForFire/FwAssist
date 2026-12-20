@@ -31,13 +31,15 @@
              inside are taken out of the screen reader's tree, or each would be a stop of its own. -->
         <Button x:Name="UpButton" Classes="entry" Command="{Binding GoUpCommand}" IsVisible="{Binding CanGoUp}"
                 AutomationProperties.Name="{Binding UpText}">
-          <Grid ColumnDefinitions="Auto,12,*">
-            <PathIcon Grid.Column="0" Width="24" Height="24" VerticalAlignment="Center"
-                      Foreground="{DynamicResource TextSecondaryBrush}"
-                      Data="M15,4 L7,12 L15,20 L16.5,18.5 L10,12 L16.5,5.5 Z" />
-            <TextBlock Grid.Column="2" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"
-                       TextAlignment="Left" Text="{Binding UpText}" AutomationProperties.AccessibilityView="Raw" />
-          </Grid>
+          <ctl:SilentContent>
+            <Grid ColumnDefinitions="Auto,12,*">
+              <PathIcon Grid.Column="0" Width="24" Height="24" VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextSecondaryBrush}"
+                        Data="M15,4 L7,12 L15,20 L16.5,18.5 L10,12 L16.5,5.5 Z" />
+              <TextBlock Grid.Column="2" VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"
+                         TextAlignment="Left" Text="{Binding UpText}" />
+            </Grid>
+          </ctl:SilentContent>
         </Button>
         <TextBlock x:Name="EmptyHint" Classes="secondary" TextWrapping="Wrap"
                    Text="Noch keine Dokumente. Unter QUELLE den Link deiner Wehr eintragen."
@@ -59,18 +61,18 @@
               <Button Classes="entry" Margin="0,0,0,8"
                       Command="{Binding $parent[ItemsControl].((vm:DokumenteViewModel)DataContext).OpenWehrCommand}"
                       CommandParameter="{Binding}" AutomationProperties.Name="{Binding AccessibleName}">
-                <Grid ColumnDefinitions="Auto,12,*">
-                  <PathIcon Grid.Column="0" Width="24" Height="24" VerticalAlignment="Top"
-                            AutomationProperties.Name="Ordner"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Data="F0 M2,4 H9 L11,6 H22 V20 H2 Z M4,8 V18 H20 V8 Z" />
-                  <StackPanel Grid.Column="2" Spacing="2">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Left"
-                               AutomationProperties.AccessibilityView="Raw" />
-                    <TextBlock Classes="secondary" Text="{Binding FileCountText}" TextWrapping="Wrap" TextAlignment="Left"
-                               AutomationProperties.AccessibilityView="Raw" />
-                  </StackPanel>
-                </Grid>
+                <ctl:SilentContent>
+                  <Grid ColumnDefinitions="Auto,12,*">
+                    <PathIcon Grid.Column="0" Width="24" Height="24" VerticalAlignment="Top"
+                              AutomationProperties.Name="Ordner"
+                              Foreground="{DynamicResource TextSecondaryBrush}"
+                              Data="F0 M2,4 H9 L11,6 H22 V20 H2 Z M4,8 V18 H20 V8 Z" />
+                    <StackPanel Grid.Column="2" Spacing="2">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Left" />
+                      <TextBlock Classes="secondary" Text="{Binding FileCountText}" TextWrapping="Wrap" TextAlignment="Left" />
+                    </StackPanel>
+                  </Grid>
+                </ctl:SilentContent>
               </Button>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
@@ -81,18 +83,18 @@
               <Button Classes="entry" Margin="0,0,0,8"
                       Command="{Binding $parent[ItemsControl].((vm:DokumenteViewModel)DataContext).OpenDocumentCommand}"
                       CommandParameter="{Binding}" AutomationProperties.Name="{Binding AccessibleName}">
-                <Grid ColumnDefinitions="Auto,12,*">
-                  <PathIcon Grid.Column="0" Width="24" Height="24" VerticalAlignment="Top"
-                            AutomationProperties.Name="Dokument"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Data="F0 M5,2 H14 L19,7 V22 H5 Z M7,4 V20 H17 V8 H13 V4 Z M9,12 H15 V14 H9 Z M9,16 H15 V18 H9 Z" />
-                  <StackPanel Grid.Column="2" Spacing="2">
-                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" TextAlignment="Left"
-                               AutomationProperties.AccessibilityView="Raw" />
-                    <TextBlock Classes="secondary" Text="{Binding Detail}" TextWrapping="Wrap" TextAlignment="Left"
-                               AutomationProperties.AccessibilityView="Raw" />
-                  </StackPanel>
-                </Grid>
+                <ctl:SilentContent>
+                  <Grid ColumnDefinitions="Auto,12,*">
+                    <PathIcon Grid.Column="0" Width="24" Height="24" VerticalAlignment="Top"
+                              AutomationProperties.Name="Dokument"
+                              Foreground="{DynamicResource TextSecondaryBrush}"
+                              Data="F0 M5,2 H14 L19,7 V22 H5 Z M7,4 V20 H17 V8 H13 V4 Z M9,12 H15 V14 H9 Z M9,16 H15 V18 H9 Z" />
+                    <StackPanel Grid.Column="2" Spacing="2">
+                      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" TextAlignment="Left" />
+                      <TextBlock Classes="secondary" Text="{Binding Detail}" TextWrapping="Wrap" TextAlignment="Left" />
+                    </StackPanel>
+                  </Grid>
+                </ctl:SilentContent>
               </Button>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
@@ -103,18 +105,18 @@
               <Button Classes="entry" Margin="0,0,0,8"
                       Command="{Binding $parent[ItemsControl].((vm:DokumenteViewModel)DataContext).OpenFolderCommand}"
                       CommandParameter="{Binding}" AutomationProperties.Name="{Binding AccessibleName}">
-                <Grid ColumnDefinitions="Auto,12,*">
-                  <PathIcon Grid.Column="0" Width="24" Height="24" VerticalAlignment="Top"
-                            AutomationProperties.Name="Ordner"
-                            Foreground="{DynamicResource TextSecondaryBrush}"
-                            Data="F0 M2,4 H9 L11,6 H22 V20 H2 Z M4,8 V18 H20 V8 Z" />
-                  <StackPanel Grid.Column="2" Spacing="2">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Left"
-                               AutomationProperties.AccessibilityView="Raw" />
-                    <TextBlock Classes="secondary" Text="{Binding Detail}" TextWrapping="Wrap" TextAlignment="Left"
-                               AutomationProperties.AccessibilityView="Raw" />
-                  </StackPanel>
-                </Grid>
+                <ctl:SilentContent>
+                  <Grid ColumnDefinitions="Auto,12,*">
+                    <PathIcon Grid.Column="0" Width="24" Height="24" VerticalAlignment="Top"
+                              AutomationProperties.Name="Ordner"
+                              Foreground="{DynamicResource TextSecondaryBrush}"
+                              Data="F0 M2,4 H9 L11,6 H22 V20 H2 Z M4,8 V18 H20 V8 Z" />
+                    <StackPanel Grid.Column="2" Spacing="2">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Left" />
+                      <TextBlock Classes="secondary" Text="{Binding Detail}" TextWrapping="Wrap" TextAlignment="Left" />
+                    </StackPanel>
+                  </Grid>
+                </ctl:SilentContent>
               </Button>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

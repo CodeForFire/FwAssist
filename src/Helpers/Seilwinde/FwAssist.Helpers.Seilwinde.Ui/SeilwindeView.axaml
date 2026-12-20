@@ -85,7 +85,10 @@
       <Setter Property="Margin" Value="0,0,6,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- The background makes the whole drawing one touch target for a screen reader: its labels sit
+         in a SilentContent and are not hit tested (#225). -->
     <Style Selector="Border.zeichnung">
+      <Setter Property="Background" Value="Transparent" />
       <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
       <Setter Property="ClipToBounds" Value="True" />
     </Style>
@@ -229,10 +232,12 @@
               <DataTemplate x:DataType="vm:Schnellwahl">
                 <RadioButton Classes="chip" GroupName="Gewicht" AutomationProperties.Name="{Binding Name}"
                              IsChecked="{Binding IsSelected}">
-                  <StackPanel>
-                    <TextBlock Text="{Binding Label}" />
-                    <TextBlock Classes="secondary untertitel" Text="{Binding Untertitel}" />
-                  </StackPanel>
+                  <ctl:SilentContent>
+                    <StackPanel>
+                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Classes="secondary untertitel" Text="{Binding Untertitel}" />
+                    </StackPanel>
+                  </ctl:SilentContent>
                 </RadioButton>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -246,10 +251,12 @@
               <DataTemplate x:DataType="vm:Auswahl">
                 <RadioButton Classes="wahl" GroupName="Untergrund" AutomationProperties.Name="{Binding Name}"
                              IsChecked="{Binding IsSelected}">
-                  <StackPanel>
-                    <TextBlock Text="{Binding Label}" />
-                    <TextBlock Classes="secondary untertitel" Text="{Binding Untertitel}" IsVisible="{Binding HasUntertitel}" />
-                  </StackPanel>
+                  <ctl:SilentContent>
+                    <StackPanel>
+                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Classes="secondary untertitel" Text="{Binding Untertitel}" IsVisible="{Binding HasUntertitel}" />
+                    </StackPanel>
+                  </ctl:SilentContent>
                 </RadioButton>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -268,10 +275,12 @@
               <DataTemplate x:DataType="vm:Auswahl">
                 <RadioButton Classes="segment" GroupName="Last" AutomationProperties.Name="{Binding Name}"
                              IsChecked="{Binding IsSelected}">
-                  <StackPanel>
-                    <TextBlock Text="{Binding Label}" />
-                    <TextBlock Classes="secondary untertitel" Text="{Binding Untertitel}" />
-                  </StackPanel>
+                  <ctl:SilentContent>
+                    <StackPanel>
+                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Classes="secondary untertitel" Text="{Binding Untertitel}" />
+                    </StackPanel>
+                  </ctl:SilentContent>
                 </RadioButton>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -294,7 +303,9 @@
               <DataTemplate x:DataType="vm:Schnellwahl">
                 <RadioButton Classes="chip" GroupName="Geraet" AutomationProperties.Name="{Binding Name}"
                              IsChecked="{Binding IsSelected}">
-                  <TextBlock Text="{Binding Label}" />
+                  <ctl:SilentContent>
+                    <TextBlock Text="{Binding Label}" />
+                  </ctl:SilentContent>
                 </RadioButton>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -364,35 +375,39 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:RundschlingenZeile">
-                  <StackPanel Spacing="4" AutomationProperties.Name="{Binding Name}">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Label}" />
-                        <TextBlock Classes="secondary untertitel" Text="{Binding Untertitel}" IsVisible="{Binding HasUntertitel}" />
-                      </StackPanel>
-                      <TextBlock Grid.Column="1" Classes="secondary" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding Wert}" />
-                    </Grid>
-                    <ItemsControl ItemsSource="{Binding Felder}">
-                      <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                          <UniformGrid Columns="3" />
-                        </ItemsPanelTemplate>
-                      </ItemsControl.ItemsPanel>
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:RundschlingenFeld">
-                          <StackPanel Margin="0,0,8,0">
-                            <TextBlock Classes="secondary untertitel" Text="{Binding Art}" />
-                            <!-- A Grid, not a horizontal StackPanel: the name gets a bounded width and wraps. -->
-                            <Grid ColumnDefinitions="Auto,*">
-                              <Border Classes="farbe" IsVisible="{Binding HasFarbe}"
-                                      Background="{Binding Farbe, Converter={x:Static ui:Rundschlingenfarben.Swatch}}" />
-                              <TextBlock Grid.Column="1" Classes="display" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
-                            </Grid>
+                  <Border Background="Transparent" AutomationProperties.Name="{Binding Name}">
+                    <ctl:SilentContent>
+                      <StackPanel Spacing="4">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Label}" />
+                            <TextBlock Classes="secondary untertitel" Text="{Binding Untertitel}" IsVisible="{Binding HasUntertitel}" />
                           </StackPanel>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
+                          <TextBlock Grid.Column="1" Classes="secondary" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding Wert}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Felder}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <UniformGrid Columns="3" />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RundschlingenFeld">
+                              <StackPanel Margin="0,0,8,0">
+                                <TextBlock Classes="secondary untertitel" Text="{Binding Art}" />
+                                <!-- A Grid, not a horizontal StackPanel: the name gets a bounded width and wraps. -->
+                                <Grid ColumnDefinitions="Auto,*">
+                                  <Border Classes="farbe" IsVisible="{Binding HasFarbe}"
+                                          Background="{Binding Farbe, Converter={x:Static ui:Rundschlingenfarben.Swatch}}" />
+                                  <TextBlock Grid.Column="1" Classes="display" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
+                                </Grid>
+                              </StackPanel>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </ctl:SilentContent>
+                  </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -422,35 +437,37 @@
           <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="360"
                                HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
             <Border Classes="zeichnung" AutomationProperties.Name="{Binding ZeichnungName}">
-              <Viewbox Stretch="Uniform">
-                <Panel>
-                  <Panel IsVisible="{Binding IsDirektGezeichnet}">
-                    <ContentControl Template="{StaticResource Direkt}" />
-                    <Canvas Classes="kraefte" Width="360" Height="110">
-                      <TextBlock Canvas.Left="150" Canvas.Top="26" Text="{Binding StrangKraft}" />
-                      <TextBlock Canvas.Left="250" Canvas.Top="88" Width="102" TextAlignment="Right" Text="{Binding LastKraft}" />
-                    </Canvas>
+              <ctl:SilentContent>
+                <Viewbox Stretch="Uniform">
+                  <Panel>
+                    <Panel IsVisible="{Binding IsDirektGezeichnet}">
+                      <ContentControl Template="{StaticResource Direkt}" />
+                      <Canvas Classes="kraefte" Width="360" Height="110">
+                        <TextBlock Canvas.Left="150" Canvas.Top="26" Text="{Binding StrangKraft}" />
+                        <TextBlock Canvas.Left="250" Canvas.Top="88" Width="102" TextAlignment="Right" Text="{Binding LastKraft}" />
+                      </Canvas>
+                    </Panel>
+                    <Panel IsVisible="{Binding IsLoseRolleGezeichnet}">
+                      <ContentControl Template="{StaticResource LoseRolle}" />
+                      <Canvas Classes="kraefte" Width="360" Height="120">
+                        <TextBlock Canvas.Left="140" Canvas.Top="6" Text="{Binding StrangKraft}" />
+                        <TextBlock Canvas.Left="140" Canvas.Top="72" Text="{Binding StrangKraft}" />
+                        <TextBlock Canvas.Left="250" Canvas.Top="96" Width="102" TextAlignment="Right" Text="{Binding LastKraft}" />
+                      </Canvas>
+                    </Panel>
+                    <Panel IsVisible="{Binding IsZweiRollenGezeichnet}">
+                      <ContentControl Template="{StaticResource ZweiRollen}" />
+                      <Canvas Classes="kraefte" Width="360" Height="140">
+                        <TextBlock Canvas.Left="150" Canvas.Top="0" Text="{Binding StrangKraft}" />
+                        <TextBlock Canvas.Left="170" Canvas.Top="29" Text="{Binding StrangKraft}" />
+                        <TextBlock Canvas.Left="170" Canvas.Top="84" Text="{Binding StrangKraft}" />
+                        <TextBlock Canvas.Left="86" Canvas.Top="104" Text="{Binding FesteRolleKraft}" />
+                        <TextBlock Canvas.Left="250" Canvas.Top="116" Width="102" TextAlignment="Right" Text="{Binding LastKraft}" />
+                      </Canvas>
+                    </Panel>
                   </Panel>
-                  <Panel IsVisible="{Binding IsLoseRolleGezeichnet}">
-                    <ContentControl Template="{StaticResource LoseRolle}" />
-                    <Canvas Classes="kraefte" Width="360" Height="120">
-                      <TextBlock Canvas.Left="140" Canvas.Top="6" Text="{Binding StrangKraft}" />
-                      <TextBlock Canvas.Left="140" Canvas.Top="72" Text="{Binding StrangKraft}" />
-                      <TextBlock Canvas.Left="250" Canvas.Top="96" Width="102" TextAlignment="Right" Text="{Binding LastKraft}" />
-                    </Canvas>
-                  </Panel>
-                  <Panel IsVisible="{Binding IsZweiRollenGezeichnet}">
-                    <ContentControl Template="{StaticResource ZweiRollen}" />
-                    <Canvas Classes="kraefte" Width="360" Height="140">
-                      <TextBlock Canvas.Left="150" Canvas.Top="0" Text="{Binding StrangKraft}" />
-                      <TextBlock Canvas.Left="170" Canvas.Top="29" Text="{Binding StrangKraft}" />
-                      <TextBlock Canvas.Left="170" Canvas.Top="84" Text="{Binding StrangKraft}" />
-                      <TextBlock Canvas.Left="86" Canvas.Top="104" Text="{Binding FesteRolleKraft}" />
-                      <TextBlock Canvas.Left="250" Canvas.Top="116" Width="102" TextAlignment="Right" Text="{Binding LastKraft}" />
-                    </Canvas>
-                  </Panel>
-                </Panel>
-              </Viewbox>
+                </Viewbox>
+              </ctl:SilentContent>
             </Border>
           </ctl:DrawingScroller>
           <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding GemeinsamText}"
@@ -494,15 +511,17 @@
             <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="360"
                                  HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
               <Border Classes="zeichnung" AutomationProperties.Name="Direkt: ein Strang vom Gerät zur Last">
-                <Viewbox Stretch="Uniform">
-                  <Panel>
-                    <ContentControl Template="{StaticResource Direkt}" />
-                    <Canvas Classes="kraefte" Width="360" Height="110">
-                      <TextBlock Canvas.Left="170" Canvas.Top="26" Text="S" />
-                      <TextBlock Canvas.Left="250" Canvas.Top="88" Width="102" TextAlignment="Right" Text="1 × S" />
-                    </Canvas>
-                  </Panel>
-                </Viewbox>
+                <ctl:SilentContent>
+                  <Viewbox Stretch="Uniform">
+                    <Panel>
+                      <ContentControl Template="{StaticResource Direkt}" />
+                      <Canvas Classes="kraefte" Width="360" Height="110">
+                        <TextBlock Canvas.Left="170" Canvas.Top="26" Text="S" />
+                        <TextBlock Canvas.Left="250" Canvas.Top="88" Width="102" TextAlignment="Right" Text="1 × S" />
+                      </Canvas>
+                    </Panel>
+                  </Viewbox>
+                </ctl:SilentContent>
               </Border>
             </ctl:DrawingScroller>
             <TextBlock Classes="line" Text="Zugkraft an der Last = Seilkraft." />
@@ -515,16 +534,18 @@
             <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="360"
                                  HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
               <Border Classes="zeichnung" AutomationProperties.Name="1 lose Rolle an der Last: zwei Stränge, das Seilende am Festpunkt">
-                <Viewbox Stretch="Uniform">
-                  <Panel>
-                    <ContentControl Template="{StaticResource LoseRolle}" />
-                    <Canvas Classes="kraefte" Width="360" Height="120">
-                      <TextBlock Canvas.Left="160" Canvas.Top="6" Text="S" />
-                      <TextBlock Canvas.Left="160" Canvas.Top="72" Text="S" />
-                      <TextBlock Canvas.Left="250" Canvas.Top="96" Width="102" TextAlignment="Right" Text="1,8 × S" />
-                    </Canvas>
-                  </Panel>
-                </Viewbox>
+                <ctl:SilentContent>
+                  <Viewbox Stretch="Uniform">
+                    <Panel>
+                      <ContentControl Template="{StaticResource LoseRolle}" />
+                      <Canvas Classes="kraefte" Width="360" Height="120">
+                        <TextBlock Canvas.Left="160" Canvas.Top="6" Text="S" />
+                        <TextBlock Canvas.Left="160" Canvas.Top="72" Text="S" />
+                        <TextBlock Canvas.Left="250" Canvas.Top="96" Width="102" TextAlignment="Right" Text="1,8 × S" />
+                      </Canvas>
+                    </Panel>
+                  </Viewbox>
+                </ctl:SilentContent>
               </Border>
             </ctl:DrawingScroller>
             <TextBlock Classes="line" Text="Etwa 1,8 × Seilkraft an der Last, doppelter Seilweg. Das Seilende zurück zum Festpunkt." />
@@ -537,18 +558,20 @@
             <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="360"
                                  HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
               <Border Classes="zeichnung" AutomationProperties.Name="2 Rollen: drei Stränge, die feste Rolle am Festpunkt, das Seilende an der Last">
-                <Viewbox Stretch="Uniform">
-                  <Panel>
-                    <ContentControl Template="{StaticResource ZweiRollen}" />
-                    <Canvas Classes="kraefte" Width="360" Height="140">
-                      <TextBlock Canvas.Left="170" Canvas.Top="0" Text="S" />
-                      <TextBlock Canvas.Left="190" Canvas.Top="29" Text="S" />
-                      <TextBlock Canvas.Left="190" Canvas.Top="84" Text="S" />
-                      <TextBlock Canvas.Left="86" Canvas.Top="104" Text="2 × S" />
-                      <TextBlock Canvas.Left="250" Canvas.Top="116" Width="102" TextAlignment="Right" Text="2,4 × S" />
-                    </Canvas>
-                  </Panel>
-                </Viewbox>
+                <ctl:SilentContent>
+                  <Viewbox Stretch="Uniform">
+                    <Panel>
+                      <ContentControl Template="{StaticResource ZweiRollen}" />
+                      <Canvas Classes="kraefte" Width="360" Height="140">
+                        <TextBlock Canvas.Left="170" Canvas.Top="0" Text="S" />
+                        <TextBlock Canvas.Left="190" Canvas.Top="29" Text="S" />
+                        <TextBlock Canvas.Left="190" Canvas.Top="84" Text="S" />
+                        <TextBlock Canvas.Left="86" Canvas.Top="104" Text="2 × S" />
+                        <TextBlock Canvas.Left="250" Canvas.Top="116" Width="102" TextAlignment="Right" Text="2,4 × S" />
+                      </Canvas>
+                    </Panel>
+                  </Viewbox>
+                </ctl:SilentContent>
               </Border>
             </ctl:DrawingScroller>
             <TextBlock Classes="line" Text="Etwa 2,4 × Seilkraft an der Last. Die feste Rolle am Festpunkt trägt 2 × Seilkraft, das Seilende hängt an der Last." />
@@ -561,16 +584,18 @@
             <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="360"
                                  HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
               <Border Classes="zeichnung" AutomationProperties.Name="Umlenkrolle: das Seil ändert die Richtung, die Rolle hängt am Festpunkt">
-                <Viewbox Stretch="Uniform">
-                  <Panel>
-                    <ContentControl Template="{StaticResource Umlenkrolle}" />
-                    <Canvas Classes="kraefte" Width="360" Height="150">
-                      <TextBlock Canvas.Left="160" Canvas.Top="8" Text="S" />
-                      <TextBlock Canvas.Left="246" Canvas.Top="86" Text="S" />
-                      <TextBlock Canvas.Left="270" Canvas.Top="84" Width="88" TextAlignment="Right" Text="bis 2 × S" />
-                    </Canvas>
-                  </Panel>
-                </Viewbox>
+                <ctl:SilentContent>
+                  <Viewbox Stretch="Uniform">
+                    <Panel>
+                      <ContentControl Template="{StaticResource Umlenkrolle}" />
+                      <Canvas Classes="kraefte" Width="360" Height="150">
+                        <TextBlock Canvas.Left="160" Canvas.Top="8" Text="S" />
+                        <TextBlock Canvas.Left="246" Canvas.Top="86" Text="S" />
+                        <TextBlock Canvas.Left="270" Canvas.Top="84" Width="88" TextAlignment="Right" Text="bis 2 × S" />
+                      </Canvas>
+                    </Panel>
+                  </Viewbox>
+                </ctl:SilentContent>
               </Border>
             </ctl:DrawingScroller>
             <TextBlock Classes="line" Text="{x:Static vm:SeilwindeViewModel.UmlenkrolleText}" />
@@ -632,18 +657,20 @@
       <!-- Tapping the bar scrolls to the whole result. -->
       <Button x:Name="Ergebnisleiste" Classes="leiste" IsVisible="{Binding HasZugkraft}"
               AutomationProperties.Name="{Binding LeisteName}" Click="ZumErgebnis">
-        <Grid ColumnDefinitions="*,Auto,Auto">
-          <TextBlock Grid.Column="0" Classes="secondary" VerticalAlignment="Center" TextWrapping="Wrap"
-                     Text="Benötigte Zugkraft" />
-          <!-- At this size the number is not large text, so yellow on white would fall short of
-               4.5:1: the number keeps the text colour and the badge beside it carries the state. -->
-          <Border x:Name="LeisteMarke" Grid.Column="1" Classes="marke" Margin="8,0" VerticalAlignment="Center"
-                  Classes.gelb="{Binding IsGelb}" Classes.rot="{Binding IsRot}" IsVisible="{Binding HasUmlenkung}">
-            <TextBlock Classes="display" FontSize="{DynamicResource FontSizeLabel}" Text="{Binding Marke}" />
-          </Border>
-          <TextBlock x:Name="LeisteZugkraft" Grid.Column="2" Classes="display" VerticalAlignment="Center"
-                     FontSize="{DynamicResource FontSizeLarge}" Text="{Binding Zugkraft}" />
-        </Grid>
+        <ctl:SilentContent>
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <TextBlock Grid.Column="0" Classes="secondary" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Text="Benötigte Zugkraft" />
+            <!-- At this size the number is not large text, so yellow on white would fall short of
+                 4.5:1: the number keeps the text colour and the badge beside it carries the state. -->
+            <Border x:Name="LeisteMarke" Grid.Column="1" Classes="marke" Margin="8,0" VerticalAlignment="Center"
+                    Classes.gelb="{Binding IsGelb}" Classes.rot="{Binding IsRot}" IsVisible="{Binding HasUmlenkung}">
+              <TextBlock Classes="display" FontSize="{DynamicResource FontSizeLabel}" Text="{Binding Marke}" />
+            </Border>
+            <TextBlock x:Name="LeisteZugkraft" Grid.Column="2" Classes="display" VerticalAlignment="Center"
+                       FontSize="{DynamicResource FontSizeLarge}" Text="{Binding Zugkraft}" />
+          </Grid>
+        </ctl:SilentContent>
       </Button>
       <Button x:Name="UndoButton" HorizontalAlignment="Stretch"
               Content="RÜCKGÄNGIG" Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />

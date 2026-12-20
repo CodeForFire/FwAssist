@@ -46,7 +46,7 @@ public class KeyboardRoomTests
         var phone = new PhoneRender();
         phone.Shell.Open(StoppuhrModule.HelperId);
         PhoneRender.Settle();
-        var eigene = phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(r => r.Content is "EIGENE");
+        var eigene = phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(r => r.DataContext is VorgabeOption { Label: "EIGENE" });
         eigene.IsChecked = true;
         PhoneRender.Settle();
         var field = Named(phone, "Zeitmarken");

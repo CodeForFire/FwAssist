@@ -140,16 +140,18 @@
         <!-- SANDSACK -->
         <ToggleButton x:Name="SandsackToggle" Classes="group-header" IsChecked="{Binding SandsackOffen, Mode=TwoWay}"
                       AutomationProperties.Name="{x:Static vm:Deichverteidigung.SandsackTitel}">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-              <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.SandsackTitel}" />
-              <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.SandsackUntertitel}" />
-            </StackPanel>
-            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding SandsackOffen}"
-                      Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
-            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !SandsackOffen}"
-                      Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
-          </Grid>
+          <ctl:SilentContent>
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.SandsackTitel}" />
+                <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.SandsackUntertitel}" />
+              </StackPanel>
+              <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding SandsackOffen}"
+                        Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+              <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !SandsackOffen}"
+                        Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+            </Grid>
+          </ctl:SilentContent>
         </ToggleButton>
         <StackPanel x:Name="Sandsack" Classes="abschnitt" IsVisible="{Binding SandsackOffen}">
           <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="300"
@@ -176,16 +178,18 @@
         <!-- SANDSACKDAMM -->
         <ToggleButton x:Name="DammToggle" Classes="group-header" IsChecked="{Binding DammOffen, Mode=TwoWay}"
                       AutomationProperties.Name="{x:Static vm:Deichverteidigung.DammTitel}">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-              <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.DammTitel}" />
-              <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.DammUntertitel}" />
-            </StackPanel>
-            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding DammOffen}"
-                      Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
-            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !DammOffen}"
-                      Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
-          </Grid>
+          <ctl:SilentContent>
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.DammTitel}" />
+                <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.DammUntertitel}" />
+              </StackPanel>
+              <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding DammOffen}"
+                        Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+              <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !DammOffen}"
+                        Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+            </Grid>
+          </ctl:SilentContent>
         </ToggleButton>
         <StackPanel x:Name="Damm" Classes="abschnitt" IsVisible="{Binding DammOffen}">
           <TextBlock Classes="overline" Text="NORMALE STABILITÄT" />
@@ -242,16 +246,18 @@
         <!-- QUELLKADE -->
         <ToggleButton x:Name="QuellkadeToggle" Classes="group-header" IsChecked="{Binding QuellkadeOffen, Mode=TwoWay}"
                       AutomationProperties.Name="{x:Static vm:Deichverteidigung.QuellkadeTitel}">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-              <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.QuellkadeTitel}" />
-              <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.QuellkadeUntertitel}" />
-            </StackPanel>
-            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding QuellkadeOffen}"
-                      Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
-            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !QuellkadeOffen}"
-                      Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
-          </Grid>
+          <ctl:SilentContent>
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.QuellkadeTitel}" />
+                <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.QuellkadeUntertitel}" />
+              </StackPanel>
+              <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding QuellkadeOffen}"
+                        Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+              <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !QuellkadeOffen}"
+                        Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+            </Grid>
+          </ctl:SilentContent>
         </ToggleButton>
         <StackPanel x:Name="Quellkade" Classes="abschnitt" IsVisible="{Binding QuellkadeOffen}">
           <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.QuellkadeWozu}" />
@@ -335,16 +341,18 @@
         <!-- DEICHFUSSSICHERUNG -->
         <ToggleButton x:Name="DeichfussToggle" Classes="group-header" IsChecked="{Binding DeichfussOffen, Mode=TwoWay}"
                       AutomationProperties.Name="{x:Static vm:Deichverteidigung.DeichfussTitel}">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-              <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.DeichfussTitel}" />
-              <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.DeichfussUntertitel}" />
-            </StackPanel>
-            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding DeichfussOffen}"
-                      Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
-            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !DeichfussOffen}"
-                      Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
-          </Grid>
+          <ctl:SilentContent>
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.DeichfussTitel}" />
+                <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.DeichfussUntertitel}" />
+              </StackPanel>
+              <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding DeichfussOffen}"
+                        Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+              <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !DeichfussOffen}"
+                        Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+            </Grid>
+          </ctl:SilentContent>
         </ToggleButton>
         <StackPanel x:Name="Deichfuss" Classes="abschnitt" IsVisible="{Binding DeichfussOffen}">
           <TextBlock Classes="line" Text="{x:Static vm:Deichverteidigung.DeichfussWozu}" />
@@ -411,16 +419,18 @@
         <!-- AM DEICH -->
         <ToggleButton x:Name="AmDeichToggle" Classes="group-header" IsChecked="{Binding AmDeichOffen, Mode=TwoWay}"
                       AutomationProperties.Name="{x:Static vm:Deichverteidigung.AmDeichTitel}">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-              <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.AmDeichTitel}" />
-              <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.AmDeichUntertitel}" />
-            </StackPanel>
-            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding AmDeichOffen}"
-                      Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
-            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !AmDeichOffen}"
-                      Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
-          </Grid>
+          <ctl:SilentContent>
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.AmDeichTitel}" />
+                <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.AmDeichUntertitel}" />
+              </StackPanel>
+              <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding AmDeichOffen}"
+                        Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+              <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !AmDeichOffen}"
+                        Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+            </Grid>
+          </ctl:SilentContent>
         </ToggleButton>
         <StackPanel x:Name="AmDeich" Classes="abschnitt" IsVisible="{Binding AmDeichOffen}">
           <TextBlock Classes="overline" Text="BEGRIFFE" />
@@ -477,16 +487,18 @@
         <!-- MATERIAL -->
         <ToggleButton x:Name="MaterialToggle" Classes="group-header" IsChecked="{Binding MaterialOffen, Mode=TwoWay}"
                       AutomationProperties.Name="{x:Static vm:Deichverteidigung.MaterialTitel}">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-              <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.MaterialTitel}" />
-              <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.MaterialUntertitel}" />
-            </StackPanel>
-            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding MaterialOffen}"
-                      Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
-            <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !MaterialOffen}"
-                      Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
-          </Grid>
+          <ctl:SilentContent>
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.MaterialTitel}" />
+                <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.MaterialUntertitel}" />
+              </StackPanel>
+              <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding MaterialOffen}"
+                        Data="M5.6,8.2 L12,14.6 L18.4,8.2 L19.8,9.6 L12,17.4 L4.2,9.6 Z" />
+              <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding !MaterialOffen}"
+                        Data="M8.2,5.6 L14.6,12 L8.2,18.4 L9.6,19.8 L17.4,12 L9.6,4.2 Z" />
+            </Grid>
+          </ctl:SilentContent>
         </ToggleButton>
         <ItemsControl x:Name="Material" Margin="0,8,0,16" IsVisible="{Binding MaterialOffen}"
                       ItemsSource="{x:Static vm:Deichverteidigung.Materialien}">

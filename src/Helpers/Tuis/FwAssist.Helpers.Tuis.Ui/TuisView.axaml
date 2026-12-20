@@ -103,10 +103,14 @@
                                    Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
                                    Text="{Binding Nummer}" />
               <!-- Under the number, full width: at a large text size the number needs the whole card. -->
-              <Button x:Name="NrcAnrufen" Classes="signal" HorizontalAlignment="Stretch" Margin="0,8,0,0" Content="ANRUFEN"
+              <Button x:Name="NrcAnrufen" Classes="signal" HorizontalAlignment="Stretch" Margin="0,8,0,0"
                       Command="{Binding $parent[UserControl].((vm:TuisViewModel)DataContext).CallCommand}"
                       CommandParameter="{Binding}"
-                      AutomationProperties.Name="{Binding AnrufenName}" />
+                      AutomationProperties.Name="{Binding AnrufenName}">
+                <ctl:SilentContent>
+                  <TextBlock Text="ANRUFEN" />
+                </ctl:SilentContent>
+              </Button>
             </StackPanel>
           </Border>
 
@@ -144,10 +148,14 @@
                       <SelectableTextBlock Classes="mono" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"
                                            Text="{Binding Nummer}" />
                     </StackPanel>
-                    <Button Grid.Column="1" VerticalAlignment="Center" Content="ANRUFEN"
+                    <Button Grid.Column="1" VerticalAlignment="Center"
                             Command="{Binding $parent[ItemsControl].((vm:TuisViewModel)DataContext).CallCommand}"
                             CommandParameter="{Binding}"
-                            AutomationProperties.Name="{Binding AnrufenName}" />
+                            AutomationProperties.Name="{Binding AnrufenName}">
+                      <ctl:SilentContent>
+                        <TextBlock Text="ANRUFEN" />
+                      </ctl:SilentContent>
+                    </Button>
                   </Grid>
                 </Border>
               </DataTemplate>

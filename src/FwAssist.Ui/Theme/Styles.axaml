@@ -481,6 +481,36 @@
   <Style Selector="ScrollBar">
     <Setter Property="Background" Value="Transparent" />
   </Style>
+  <!-- Fluent's template names the parts of a scroll bar in English, and TalkBack reads them (#225).
+       :vertical and :horizontal are needed, not only for the direction: a style with a pseudo-class
+       wins over a value the template sets, a plain one does not. AutomationPropertiesTests holds them. -->
+  <Style Selector="ScrollBar:vertical /template/ RepeatButton#PART_LineUpButton">
+    <Setter Property="AutomationProperties.Name" Value="Nach oben" />
+  </Style>
+  <Style Selector="ScrollBar:vertical /template/ RepeatButton#PART_PageUpButton">
+    <Setter Property="AutomationProperties.Name" Value="Seite nach oben" />
+  </Style>
+  <Style Selector="ScrollBar:vertical /template/ RepeatButton#PART_PageDownButton">
+    <Setter Property="AutomationProperties.Name" Value="Seite nach unten" />
+  </Style>
+  <Style Selector="ScrollBar:vertical /template/ RepeatButton#PART_LineDownButton">
+    <Setter Property="AutomationProperties.Name" Value="Nach unten" />
+  </Style>
+  <Style Selector="ScrollBar:horizontal /template/ RepeatButton#PART_LineUpButton">
+    <Setter Property="AutomationProperties.Name" Value="Nach links" />
+  </Style>
+  <Style Selector="ScrollBar:horizontal /template/ RepeatButton#PART_PageUpButton">
+    <Setter Property="AutomationProperties.Name" Value="Seite nach links" />
+  </Style>
+  <Style Selector="ScrollBar:horizontal /template/ RepeatButton#PART_PageDownButton">
+    <Setter Property="AutomationProperties.Name" Value="Seite nach rechts" />
+  </Style>
+  <Style Selector="ScrollBar:horizontal /template/ RepeatButton#PART_LineDownButton">
+    <Setter Property="AutomationProperties.Name" Value="Nach rechts" />
+  </Style>
+  <Style Selector="ScrollBar:vertical /template/ Thumb, ScrollBar:horizontal /template/ Thumb">
+    <Setter Property="AutomationProperties.Name" Value="Bildlaufposition" />
+  </Style>
 
   <!-- Android's "Animationen entfernen": ShellView has the class while it is on, and a change of
        state then just happens. These come last, so they win over the fades above, and they name

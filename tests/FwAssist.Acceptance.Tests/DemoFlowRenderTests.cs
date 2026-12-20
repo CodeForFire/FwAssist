@@ -233,7 +233,7 @@ public class DemoFlowRenderTests
         var phone = new PhoneRender();
         phone.Shell.Open(StoppuhrModule.HelperId);
         PhoneRender.Settle();
-        var brand = phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(b => Equals(b.Content, "BRAND I"));
+        var brand = phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(b => b.DataContext is VorgabeOption { Label: "BRAND I" });
         Assert.Equal(Leistungspruefung.Vorgaben[0].Title, AutomationProperties.GetName(brand));
         Assert.True(brand.Bounds.Height >= 48, $"BRAND I is {brand.Bounds.Height} high");
 
@@ -276,7 +276,7 @@ public class DemoFlowRenderTests
 
         var options = phone.Window.GetVisualDescendants().OfType<RadioButton>().Where(b => b.GroupName == "Vorgabe").ToList();
         Assert.Equal(vm.Vorgaben.Count, options.Count);
-        Assert.True(options.Single(b => Equals(b.Content, "EIGENE")).IsChecked);
+        Assert.True(options.Single(b => b.DataContext is VorgabeOption { Label: "EIGENE" }).IsChecked);
         AssertLocked(true, "while running");
 
         vm.StartStopCommand.Execute(null);
@@ -498,8 +498,7 @@ public class DemoFlowRenderTests
         Assert.Equal(module.Title, AutomationProperties.GetName(row));
         Assert.True(row.Bounds.Height >= 48 - 0.5, $"The row is {row.Bounds.Height} high.");
         Assert.True(row.Bounds.Width >= Math.Min(phone.Window.Width, 640) - 32 - 0.5, $"The row is {row.Bounds.Width} wide.");
-        Assert.False(shown.IsHitTestVisible);
-        Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(shown));
+        Assert.Contains(shown.GetVisualAncestors(), a => a is SilentContent); // Only shows the state (#225).
 
         Tap(phone, row);
         PhoneRender.Settle();
@@ -1479,7 +1478,7 @@ public class DemoFlowRenderTests
             Assert.True(button.IsEffectivelyVisible, $"{name} is hidden.");
             Assert.True(button.Bounds.Height >= 48 - 0.5, $"{name} is {button.Bounds.Height} high.");
             Assert.Contains(number, AutomationProperties.GetName(button), StringComparison.Ordinal);
-            Assert.Equal("ANRUFEN", button.Content);
+            Assert.Equal("ANRUFEN", button.GetVisualDescendants().OfType<TextBlock>().Single().Text);
 
             button.Command?.Execute(button.CommandParameter);
             Assert.Equal(tel, phone.Dialer.Dialled[^1].OriginalString);

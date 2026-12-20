@@ -51,25 +51,29 @@
           <ContentControl Content="{Binding Tkz}" />
           <!-- Where the TKZ is read, right under its field, for whoever does not know Klasse 7 by heart (#112). -->
           <StackPanel x:Name="TkzHilfe" Spacing="4">
-            <Grid x:Name="TkzZettel" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto"
-                  AutomationProperties.Name="Gefahrzettel 7B und 7C, das Feld für die TKZ ist markiert">
-              <Viewbox Grid.Column="0" Classes="zettel">
-                <Canvas Width="100" Height="100">
-                  <Image Width="100" Height="100" Source="{StaticResource adr-7b}" />
-                  <Rectangle Classes="tkz-mark" />
-                </Canvas>
-              </Viewbox>
-              <Viewbox Grid.Column="1" Classes="zettel">
-                <Canvas Width="100" Height="100">
-                  <Image Width="100" Height="100" Source="{StaticResource adr-7c}" />
-                  <Rectangle Classes="tkz-mark" />
-                </Canvas>
-              </Viewbox>
-              <TextBlock Grid.Row="1" Grid.Column="0" Classes="secondary" HorizontalAlignment="Center"
-                         Text="7B (II-GELB)" />
-              <TextBlock Grid.Row="1" Grid.Column="1" Classes="secondary" HorizontalAlignment="Center"
-                         Text="7C (III-GELB)" />
-            </Grid>
+            <Border x:Name="TkzZettel" Background="Transparent"
+                    AutomationProperties.Name="Gefahrzettel 7B und 7C, das Feld für die TKZ ist markiert">
+              <ctl:SilentContent>
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                  <Viewbox Grid.Column="0" Classes="zettel">
+                    <Canvas Width="100" Height="100">
+                      <Image Width="100" Height="100" Source="{StaticResource adr-7b}" />
+                      <Rectangle Classes="tkz-mark" />
+                    </Canvas>
+                  </Viewbox>
+                  <Viewbox Grid.Column="1" Classes="zettel">
+                    <Canvas Width="100" Height="100">
+                      <Image Width="100" Height="100" Source="{StaticResource adr-7c}" />
+                      <Rectangle Classes="tkz-mark" />
+                    </Canvas>
+                  </Viewbox>
+                  <TextBlock Grid.Row="1" Grid.Column="0" Classes="secondary" HorizontalAlignment="Center"
+                             Text="7B (II-GELB)" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Classes="secondary" HorizontalAlignment="Center"
+                             Text="7C (III-GELB)" />
+                </Grid>
+              </ctl:SilentContent>
+            </Border>
             <TextBlock Classes="secondary" TextWrapping="Wrap"
                        Text="Die TKZ steht im markierten Feld. Der Zettel klebt auf zwei gegenüberliegenden Seiten des Versandstücks." />
             <TextBlock Classes="secondary" TextWrapping="Wrap"
