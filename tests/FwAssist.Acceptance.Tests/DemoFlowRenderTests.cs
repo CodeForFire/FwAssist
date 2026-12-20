@@ -1660,6 +1660,32 @@ public class DemoFlowRenderTests
         }
     }
 
+    // A legend label wraps beside the drawing at the largest text, and never runs off the page.
+    [AvaloniaFact]
+    public void The_baustoffe_legend_wraps_within_the_page_at_large_text()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.Selected = TextSize.Gross;
+        phone.Shell.TextSize.SystemScale = 2.0;
+        var page = OpenBaustoffe(phone);
+        page.Breite.Text = "14";
+        page.Hoehe.Text = "24";
+        page.Brenndauer.Text = "30";
+        PhoneRender.Settle();
+
+        var legend = phone.Window.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.Text is { } text && (text.StartsWith("verkohlt", StringComparison.Ordinal) || text.StartsWith("durchwärmt", StringComparison.Ordinal) || text == "Seite im Feuer"))
+            .ToList();
+        Assert.Equal(3, legend.Count);
+        Assert.All(legend, label =>
+        {
+            var right = label.TranslatePoint(new Point(label.Bounds.Width, 0), phone.Window);
+            Assert.NotNull(right);
+            Assert.True(right.Value.X <= phone.Window.Width, $"{label.Text} ends at {right.Value.X} on a {phone.Window.Width} px page.");
+            Assert.True(label.DesiredSize.Width <= label.Bounds.Width + 1, $"{label.Text} is cut at {label.Bounds.Width}.");
+        });
+    }
+
     [AvaloniaFact]
     public void The_baustoffe_show_a_column_without_a_bending_figure()
     {

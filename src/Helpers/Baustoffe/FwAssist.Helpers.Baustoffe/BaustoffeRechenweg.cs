@@ -127,7 +127,7 @@ public static class BaustoffeRechenweg
     {
         var breite = Wert(breiteCm, "Breite", "cm");
         return HolzRechner.SeitenInDerBreite(seiten) == 0
-            ? $"Breite: kein Brand von der Seite, sie bleibt {breite}."
+            ? $"Breite, kein Brand von der Seite: {breite}{Ende(ergebnis?.RestBreiteCm, ergebnis?.IstDurchgebrannt == true)}"
             : $"Breite, Brand von beiden Seiten: {breite} − 2 × {Tiefe(wirksamMm)}{Ende(ergebnis?.RestBreiteCm, ergebnis?.IstDurchgebrannt == true)}";
     }
 

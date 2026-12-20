@@ -120,6 +120,17 @@ public class HolzRechnerTests
         Assert.Equal(31m, HolzRechner.WirksamMm(24m, 7m));
     }
 
+    // A value typed with many decimals keeps them: a depth still rounds up, a rest still down.
+    [Fact]
+    public void A_fraction_beyond_six_places_still_rounds_to_the_safe_side()
+    {
+        Assert.Equal(25m, HolzRechner.AbbrandMm(0.8m, 30.0000001m));
+
+        var e = HolzRechner.Rechne(Holzart.Vollholz, Brandseiten.UntenUndSeiten, 14.09999999m, 24m, 30m);
+        Assert.Equal(7.8m, e.RestBreiteCm);
+        Assert.Equal(20.9m, HolzRechner.RestCm(24.09999999m, 1, 31m));
+    }
+
     [Fact]
     public void A_share_rounds_down_to_whole_per_cent()
     {

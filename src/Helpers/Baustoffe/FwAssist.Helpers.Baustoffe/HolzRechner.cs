@@ -24,10 +24,8 @@ public static class HolzRechner
     /// <summary>The whole, in per cent.</summary>
     public const decimal Ganzes = 100m;
 
-    // Repeating decimals land just beside the true value, and a ceiling would turn 24.00000001 into
-    // 25. Six places are far finer than anything shown and far coarser than that noise.
-    private const int NoiseDecimals = 6;
-
+    // Every step is exact in decimal: products, sums, and divisions by 10 and 20. So the rounding
+    // works on the value as typed, and 30,0000001 minutes is rounded up as a depth should be.
     private const decimal Ganz = 1m;
 
     private const decimal Zehntel = 0.1m;
@@ -72,7 +70,7 @@ public static class HolzRechner
         Math.Max(0m, Ab(cm - (seiten * wirksamMm / MmJeCm), Zehntel));
 
     /// <summary>The share of <paramref name="teil"/> in <paramref name="ganzes"/>, in whole per cent, rounded down.</summary>
-    public static decimal Prozent(decimal teil, decimal ganzes) => Ab(teil / ganzes * Ganzes, Ganz);
+    public static decimal Prozent(decimal teil, decimal ganzes) => Ab(teil * Ganzes / ganzes, Ganz);
 
     /// <summary>What is left after <paramref name="minuten"/> in the fire.</summary>
     public static HolzErgebnis Rechne(Holzart holz, Brandseiten seiten, decimal breiteCm, decimal hoeheCm, decimal minuten)
@@ -102,8 +100,8 @@ public static class HolzRechner
         return new HolzErgebnis(rate, abbrand, durchwaermt, wirksam, restBreite, restHoehe, ausgang, rest, Prozent(rest, ausgang), biegung);
     }
 
-    private static decimal AufGanz(decimal value) => Math.Ceiling(Math.Round(value, NoiseDecimals));
+    private static decimal AufGanz(decimal value) => Math.Ceiling(value);
 
     private static decimal Ab(decimal value, decimal schritt) =>
-        Math.Floor(Math.Round(value / schritt, NoiseDecimals)) * schritt;
+        Math.Floor(value / schritt) * schritt;
 }

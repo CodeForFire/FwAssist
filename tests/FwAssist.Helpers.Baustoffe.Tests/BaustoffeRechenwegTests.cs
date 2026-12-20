@@ -91,8 +91,22 @@ public class BaustoffeRechenwegTests
     {
         var lines = BaustoffeRechenweg.Holz(Holzart.Vollholz, Brandseiten.EineSeite, 14m, 24m, 30m);
 
-        Assert.Equal("Breite: kein Brand von der Seite, sie bleibt 14 cm.", lines[3]);
+        Assert.Equal("Breite, kein Brand von der Seite: 14 cm = 14,0 cm.", lines[3]);
         Assert.Equal("Höhe, Brand nur von unten: 24 cm − 3,1 cm = 20,9 cm.", lines[4]);
+    }
+
+    [Fact]
+    public void A_slab_shows_its_width_rounded_down_as_the_result_does()
+    {
+        Assert.Equal(
+            "Breite, kein Brand von der Seite: 14,05 cm = 14,0 cm.",
+            BaustoffeRechenweg.Holz(Holzart.Vollholz, Brandseiten.EineSeite, 14.05m, 24m, 30m)[3]);
+        Assert.Equal(
+            "Breite, kein Brand von der Seite: 14 cm: Es bleibt kein tragendes Holz.",
+            BaustoffeRechenweg.Holz(Holzart.Vollholz, Brandseiten.EineSeite, 14m, 2m, 30m)[3]);
+        Assert.Equal(
+            "Breite, kein Brand von der Seite: Breite.",
+            BaustoffeRechenweg.Holz(Holzart.Vollholz, Brandseiten.EineSeite, null, 24m, 30m)[3]);
     }
 
     [Fact]
