@@ -34,7 +34,7 @@ Jeder Helfer kann ein eigenes Symbol auf dem Startbildschirm bekommen und öffne
 
 DIE HELFER
 
-In der Übersicht sind die Helfer nach Bereichen sortiert, die sich zuklappen lassen.
+Die Helfer sind nach Bereichen sortiert, die sich zuklappen lassen.
 
 BRAND
 • Schaummittel — Schaum aus dem Vorrat und Bedarf für einen Raum berechnen
@@ -45,6 +45,7 @@ THL
 • RTH-Landeplatz — Vorgaben und Ablauf für den Landeplatz, bei Tag und bei Nacht
 • Sandsack — Richtwerte für einen Sandsackdamm, dazu Quellkade, Deichfuß und Material
 • Seilwinde — Zugkraft als Richtwert, lose Rolle, Kräfte an Anschlagmitteln
+• Motorsäge — Fälltechniken Modul A bis D
 
 GEFAHRGUT / CBRN
 • Gefahrgut - Erstmaßnahmen — GAMS, Absperren, Erkunden
@@ -59,7 +60,7 @@ ALLGEMEIN
 • Dokumente — die Unterlagen einer oder mehrerer deiner Wehren, einmal geladen und dann ohne Netz lesbar
 • ZMZ — Zivil-Militärische Zusammenarbeit: Taschenkarten für Einsätze mit der Bundeswehr, Flugunfall, Feldjäger und Warnsignale
 
-Weitere Helfer folgen. Ideen sammeln wir offen auf GitHub.
+Ideen sammeln wir offen auf GitHub.
 
 DATENSCHUTZ
 

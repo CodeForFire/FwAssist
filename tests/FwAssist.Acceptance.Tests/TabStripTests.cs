@@ -11,6 +11,7 @@ using FwAssist.Helpers.Dokumente;
 using FwAssist.Helpers.Erstmassnahmen;
 using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Kennzeichnungen;
+using FwAssist.Helpers.Motorsaege;
 using FwAssist.Helpers.RthLandeplatz;
 using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
@@ -41,6 +42,7 @@ public class TabStripTests
         { BaustoffeModule.HelperId, 4 },
         { SandsackModule.HelperId, 2 },
         { SeilwindeModule.HelperId, 2 },
+        { MotorsaegeModule.HelperId, 6 },
     };
 
     [AvaloniaTheory]

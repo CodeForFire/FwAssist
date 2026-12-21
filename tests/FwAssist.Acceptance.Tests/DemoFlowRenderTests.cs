@@ -28,6 +28,8 @@ using FwAssist.Helpers.Hydranten;
 using FwAssist.Helpers.Hydranten.Ui;
 using FwAssist.Helpers.Kennzeichnungen;
 using FwAssist.Helpers.Kennzeichnungen.Ui;
+using FwAssist.Helpers.Motorsaege;
+using FwAssist.Helpers.Motorsaege.Ui;
 using FwAssist.Helpers.RthLandeplatz;
 using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
@@ -1590,6 +1592,103 @@ public class DemoFlowRenderTests
         var texts = VisibleTexts(phone.Window);
         Assert.DoesNotContain(Erstmassnahmeninhalte.Gams[0].Titel, texts);
         Assert.DoesNotContain(Erstmassnahmeninhalte.Absperren[0].Titel, texts);
+    }
+
+    private static MotorsaegeViewModel OpenMotorsaege(PhoneRender phone)
+    {
+        phone.Shell.Open(MotorsaegeModule.HelperId);
+        PhoneRender.Settle();
+        return phone.Window.GetVisualDescendants().OfType<Control>()
+            .Select(c => c.DataContext).OfType<MotorsaegeViewModel>().First();
+    }
+
+    // The six tabs, one per Modul plus Sicherheit and Einsatz, with the README's screenshots, and
+    // every drawing on its tab, found by its key and drawn (#122).
+    [AvaloniaFact]
+    public void The_motorsaege_shows_every_tab_with_its_drawings()
+    {
+        var phone = new PhoneRender();
+        OpenMotorsaege(phone);
+
+        var tabs = new[]
+        {
+            ("ModulATab", Motorsaegeinhalte.ModulA, "52-motorsaege-modul-a.png"),
+            ("ModulBTab", Motorsaegeinhalte.ModulB, "53-motorsaege-modul-b.png"),
+            ("ModulCTab", Motorsaegeinhalte.ModulC, "54-motorsaege-modul-c.png"),
+            ("ModulDTab", Motorsaegeinhalte.ModulD, "55-motorsaege-modul-d.png"),
+            ("SicherheitTab", Motorsaegeinhalte.Sicherheit, "56-motorsaege-sicherheit.png"),
+            ("EinsatzTab", Motorsaegeinhalte.Einsatz, "57-motorsaege-einsatz.png"),
+        };
+        foreach (var (tab, abschnitte, shot) in tabs)
+        {
+            ((RadioButton)Named(phone, tab)).IsChecked = true;
+            PhoneRender.Settle();
+
+            var texts = VisibleTexts(phone.Window);
+            Assert.All(abschnitte, a =>
+            {
+                Assert.Contains(a.Titel, texts);
+                Assert.Contains(a.Quelle, texts);
+                Assert.All(a.Zeilen, z => Assert.Contains(z.Text, texts));
+                Assert.All(a.Hinweise, h => Assert.Contains(h, texts));
+            });
+            Assert.All(Motorsaegeinhalte.Quellen, q => Assert.Contains(q, texts));
+            Assert.Contains(Motorsaegeinhalte.SourceNote, texts);
+
+            var drawn = phone.Window.GetVisualDescendants().OfType<ZeichnungControl>()
+                .Where(z => z.IsEffectivelyVisible).ToList();
+            Assert.Equal(
+                abschnitte.Select(a => a.Zeichnung?.Key).OfType<string>(),
+                drawn.Select(z => z.Key).OfType<string>());
+            Assert.All(drawn, z =>
+            {
+                Assert.NotNull(z.Template);
+                Assert.Contains(z.GetVisualDescendants(), v => v is Canvas);
+                var zeichnung = z.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains("zeichnung"));
+                Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(zeichnung)));
+            });
+            phone.Capture(shot);
+        }
+    }
+
+    // Two drawings shown whole, for the README: the Musterstock and the Rigging.
+    [AvaloniaTheory]
+    [InlineData("ModulBTab", "Musterstock", "58-motorsaege-musterstock.png")]
+    [InlineData("ModulDTab", "Rigging", "59-motorsaege-rigging.png")]
+    public void The_motorsaege_draws_its_pictures_to_scale(string tab, string key, string shot)
+    {
+        var phone = new PhoneRender();
+        OpenMotorsaege(phone);
+        ((RadioButton)Named(phone, tab)).IsChecked = true;
+        PhoneRender.Settle();
+
+        var zeichnung = phone.Window.GetVisualDescendants().OfType<ZeichnungControl>().Single(z => z.Key == key);
+        var scroller = (ScrollViewer)Named(phone, "Scroller");
+        zeichnung.BringIntoView();
+        PhoneRender.Settle();
+
+        Assert.True(zeichnung.Bounds.Width >= 300, $"{key} is {zeichnung.Bounds.Width} dp wide.");
+        Assert.True(scroller.Offset.Y > 0);
+        phone.Capture(shot);
+    }
+
+    [AvaloniaFact]
+    public void The_motorsaege_shows_only_the_chosen_tab_and_starts_it_at_the_top()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenMotorsaege(phone);
+        var scroller = (ScrollViewer)Named(phone, "Scroller");
+        scroller.Offset = new Vector(0, 400);
+        PhoneRender.Settle();
+
+        ((RadioButton)Named(phone, "ModulDTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        Assert.Equal(MotorsaegeSeite.ModulD, vm.Seite);
+        Assert.True(Math.Abs(scroller.Offset.Y) <= 0.5, $"The tab starts {scroller.Offset.Y} px down.");
+        var texts = VisibleTexts(phone.Window);
+        Assert.DoesNotContain(Motorsaegeinhalte.ModulA[1].Titel, texts);
+        Assert.DoesNotContain(Motorsaegeinhalte.ModulC[1].Titel, texts);
     }
 
     private static SeilwindeViewModel OpenSeilwinde(PhoneRender phone)

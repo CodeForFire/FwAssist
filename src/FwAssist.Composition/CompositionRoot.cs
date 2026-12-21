@@ -15,6 +15,8 @@ using FwAssist.Helpers.Hydranten;
 using FwAssist.Helpers.Hydranten.Ui;
 using FwAssist.Helpers.Kennzeichnungen;
 using FwAssist.Helpers.Kennzeichnungen.Ui;
+using FwAssist.Helpers.Motorsaege;
+using FwAssist.Helpers.Motorsaege.Ui;
 using FwAssist.Helpers.RthLandeplatz;
 using FwAssist.Helpers.RthLandeplatz.Ui;
 using FwAssist.Helpers.Sandsack;
@@ -54,6 +56,7 @@ public static class CompositionRoot
         new RthLandeplatzModule(),
         new SandsackModule(),
         new SeilwindeModule(),
+        new MotorsaegeModule(),
         new ErstmassnahmenModule(),
         new KennzeichnungenModule(),
         new TuisModule(),
@@ -82,6 +85,7 @@ public static class CompositionRoot
         TuisViews.Register(views);
         ErstmassnahmenViews.Register(views);
         SeilwindeViews.Register(views);
+        MotorsaegeViews.Register(views);
         BaustoffeViews.Register(views);
     }
 
