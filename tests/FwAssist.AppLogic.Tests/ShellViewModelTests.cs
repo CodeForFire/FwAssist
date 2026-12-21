@@ -36,7 +36,7 @@ public class ShellViewModelTests
         var settings = Assert.IsType<SettingsViewModel>(shell.Current);
         Assert.NotNull(settings.Order);
 
-        settings.Order.Move(1, 0);
+        settings.Order.Move(settings.Order.Groups[0], 1, 0);
         shell.GoHome();
 
         Assert.Equal(["Anderes", "Stoppuhr"], shell.Home.Groups.SelectMany(g => g.Tiles).Select(t => t.Title));
@@ -56,7 +56,7 @@ public class ShellViewModelTests
         first.Home.OpenSettingsCommand.Execute(null);
         var order = Assert.IsType<SettingsViewModel>(first.Current).Order;
         Assert.NotNull(order);
-        order.Move(0, 1);
+        order.Move(order.Groups[0], 0, 1);
 
         var restarted = Started();
         restarted.Home.OpenSettingsCommand.Execute(null);
