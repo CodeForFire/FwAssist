@@ -476,7 +476,7 @@ public class DemoFlowRenderTests
         var phone = new PhoneRender();
         OpenSettings(phone, SettingsPage.Symbole);
 
-        var toggles = phone.Window.GetVisualDescendants().OfType<ToggleSwitch>().ToList();
+        var toggles = Named(phone, "LauncherIcons").GetVisualDescendants().OfType<ToggleSwitch>().ToList();
         Assert.Equal(CompositionRoot.Modules.Count, toggles.Count);
         Assert.All(toggles, t => Assert.True(t.IsChecked));
 
@@ -490,7 +490,7 @@ public class DemoFlowRenderTests
     {
         var phone = new PhoneRender();
         OpenSettings(phone, SettingsPage.Symbole);
-        var rows = phone.Window.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Classes.Contains("switch-row")).ToList();
+        var rows = Named(phone, "LauncherIcons").GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Classes.Contains("switch-row")).ToList();
         Assert.Equal(CompositionRoot.Modules.Count, rows.Count);
         var row = rows[0];
         var module = CompositionRoot.Modules[0];
@@ -513,6 +513,48 @@ public class DemoFlowRenderTests
 
         Assert.True(shown.IsChecked);
         Assert.True(phone.Icons.IsEnabled(module.Id));
+    }
+
+    // With many helpers, turning every icon off one by one is a long way: one switch above the list
+    // does it, and turning it on again brings back the icons that were on, not all of them.
+    [AvaloniaFact]
+    public void One_switch_above_the_helpers_takes_every_icon_off_and_brings_back_those_that_were_on()
+    {
+        var phone = new PhoneRender();
+        OpenSettings(phone, SettingsPage.Symbole);
+        var off = CompositionRoot.Modules[1].Id;
+        phone.Icons.ChangeOutside(off, false);
+        var all = (ToggleButton)Named(phone, "AllIcons");
+        var list = Named(phone, "LauncherIcons");
+        var newHelpers = (ToggleButton)Named(phone, "NewHelperIcons");
+
+        Assert.Equal("Eigene Symbole für Helfer", AutomationProperties.GetName(all));
+        Assert.True(all.Bounds.Height >= 48 - 0.5, $"The row is {all.Bounds.Height} high.");
+        Assert.True(all.TranslatePoint(default, list)?.Y < 0, "The switch is not above the helpers.");
+        Assert.True(newHelpers.IsEffectivelyVisible);
+        Assert.False(Named(phone, "NoIcons").IsVisible);
+
+        Tap(phone, all);
+        PhoneRender.Settle();
+
+        Assert.False(all.IsChecked);
+        Assert.All(CompositionRoot.Modules, m => Assert.False(phone.Icons.IsEnabled(m.Id)));
+        Assert.False(list.IsEffectivelyVisible);
+        Assert.False(newHelpers.IsEffectivelyVisible);
+        Assert.True(Named(phone, "NoIcons").IsEffectivelyVisible);
+        phone.Capture("einstellungen-symbole-aus.png");
+
+        Tap(phone, all);
+        PhoneRender.Settle();
+
+        Assert.True(list.IsEffectivelyVisible);
+        Assert.False(phone.Icons.IsEnabled(off));
+        Assert.All(CompositionRoot.Modules.Where(m => !string.Equals(m.Id, off, StringComparison.Ordinal)), m => Assert.True(phone.Icons.IsEnabled(m.Id)));
+
+        Tap(phone, newHelpers);
+        PhoneRender.Settle();
+
+        Assert.False(Assert.IsType<SettingsViewModel>(phone.Shell.Current).Icons?.NewHelpersGetIcon);
     }
 
     // Dragging is a gesture a screen reader, a switch and a thick glove cannot make (#129).

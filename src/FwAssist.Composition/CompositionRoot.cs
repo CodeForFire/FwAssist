@@ -108,6 +108,13 @@ public static class CompositionRoot
             HelperSettingsMigration.MoveOutOfBackup(backedUp, deviceOnly, Modules.SelectMany(m => m.DeviceOnlyKeys));
         }
 
+        // Before any page opens too: a helper an update brought gets its icon as the user chose
+        // for new helpers, and with every icon turned off none is on the launcher.
+        if (services.Settings is { } settings)
+        {
+            LauncherIconsSection.ApplyAtStart(Modules, launcherIcons, settings);
+        }
+
         var shell = new ShellViewModel(Modules, services, launcherIcons, externalLinks, appVersion);
 
         // A Stoppuhr that was running when Android killed the process runs on from the start, not

@@ -69,9 +69,53 @@
           <TextBlock Classes="overline" Text="EIGENES SYMBOL AUF DEM STARTBILDSCHIRM" TextWrapping="Wrap" />
           <TextBlock Classes="secondary" TextWrapping="Wrap"
                      Text="Ein Helfer mit eigenem Symbol öffnet sich mit einem Tipp direkt." />
+          <!-- Above the helpers, so a long list of them does not have to be gone through: every icon
+               off at once, and what a helper an update brings starts with. Rows like the helpers'
+               below, one checkable stop each. -->
+          <Panel IsVisible="{Binding Icons, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel x:Name="IconSwitches" Spacing="12" DataContext="{Binding Icons}"
+                        x:DataType="vm:LauncherIconsSection">
+              <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,4">
+                <ToggleButton x:Name="AllIcons" Classes="switch-row" IsChecked="{Binding ShowsIcons}"
+                              AutomationProperties.Name="Eigene Symbole für Helfer">
+                  <ctl:SilentContent>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="Eigene Symbole für Helfer" FontWeight="SemiBold"
+                                 VerticalAlignment="Center" TextWrapping="Wrap" />
+                      <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowsIcons, Mode=OneWay}" Focusable="False"
+                                    OnContent="" OffContent="" />
+                    </Grid>
+                  </ctl:SilentContent>
+                </ToggleButton>
+              </Border>
+              <TextBlock x:Name="NoIcons" Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding !ShowsIcons}"
+                         Text="Kein Helfer hat ein eigenes Symbol. Das Symbol der App bleibt. Beim Einschalten kommen die Symbole zurück, die vorher da waren." />
+              <StackPanel Spacing="12" IsVisible="{Binding ShowsIcons}">
+                <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,4">
+                  <ToggleButton x:Name="NewHelperIcons" Classes="switch-row" IsChecked="{Binding NewHelpersGetIcon}"
+                                AutomationProperties.Name="Neue Helfer mit Symbol">
+                    <ctl:SilentContent>
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="Neue Helfer mit Symbol" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding NewHelpersGetIcon, Mode=OneWay}" Focusable="False"
+                                      OnContent="" OffContent="" />
+                      </Grid>
+                    </ctl:SilentContent>
+                  </ToggleButton>
+                </Border>
+                <TextBlock Classes="secondary" TextWrapping="Wrap"
+                           Text="Für Helfer, die mit einem Update dazukommen." />
+              </StackPanel>
+              <TextBlock x:Name="IconsError" Classes="field-error" Text="{Binding Error}"
+                         IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+          </Panel>
+
           <TextBlock x:Name="Error" Classes="field-error" Text="{Binding Error}"
                      IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          <ItemsControl x:Name="LauncherIcons" ItemsSource="{Binding LauncherIcons}">
+          <TextBlock Classes="overline" Text="EINZELNE HELFER" Margin="0,12,0,0" IsVisible="{Binding ShowsHelperIcons}" />
+          <ItemsControl x:Name="LauncherIcons" ItemsSource="{Binding LauncherIcons}" IsVisible="{Binding ShowsHelperIcons}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:LauncherIconToggleViewModel">
                 <!-- The whole row is the control: a tap anywhere on it switches, and the 48 dp follow

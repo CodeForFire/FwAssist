@@ -70,6 +70,9 @@ Nach der Installation hat jeder Helfer ein eigenes Symbol in der App-Übersicht
 des Handys und öffnet sich damit direkt. Wer einen Helfer nicht braucht,
 schaltet sein Symbol unter **Einstellungen** → **Symbole** aus – der Helfer bleibt in der App
 erreichbar.
+Ein Schalter darüber nimmt alle Symbole auf einmal weg und bringt beim
+Einschalten die vorherigen zurück; ein zweiter legt fest, ob ein Helfer, der mit
+einem Update dazukommt, ein eigenes Symbol bekommt.
 
 ## Datenschutz
 
