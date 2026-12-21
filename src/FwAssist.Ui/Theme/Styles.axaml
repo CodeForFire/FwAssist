@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctl="clr-namespace:FwAssist.Ui.Controls">
 
   <!-- The base control styles from Lagebuch's Theme/Styles.axaml, without the classes that only
        its incident views use. Change a shared look in both repositories, or accept the drift. -->
@@ -133,6 +134,26 @@
   </Style>
   <Style Selector="Button:disabled">
     <Setter Property="Opacity" Value="0.4" />
+  </Style>
+  <!-- A label written as a TextBlock, so TalkBack reads its control once (#225) or it wraps at a
+       large text size (#252), looks as plain Content would: the TextBlock style above would give it
+       the body font, size and colour, and ANRUFEN on the red button turns dark in the light theme.
+       It takes them from the control; a binding cannot reach the control's ContentPresenter, which
+       the logical tree skips, so the grey that presenter gives a disabled control's text is set
+       below, as the Stoppuhr's Zeitvorgaben have it while it runs. Its weight already comes from the
+       control. A list entry's title is body text on purpose, and a view's own style or a value set
+       on the label still wins. -->
+  <Style Selector="Button:not(.entry) > TextBlock, Button:not(.entry) > ctl|SilentContent > TextBlock,
+                   RadioButton > TextBlock, RadioButton > ctl|SilentContent > TextBlock">
+    <Setter Property="FontFamily" Value="{Binding $parent[ContentControl].FontFamily}" />
+    <Setter Property="FontSize" Value="{Binding $parent[ContentControl].FontSize}" />
+    <Setter Property="Foreground" Value="{Binding $parent[ContentControl].Foreground}" />
+  </Style>
+  <Style Selector="Button:disabled:not(.entry) > TextBlock, Button:disabled:not(.entry) > ctl|SilentContent > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundDisabled}" />
+  </Style>
+  <Style Selector="RadioButton:disabled > TextBlock, RadioButton:disabled > ctl|SilentContent > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource RadioButtonForegroundDisabled}" />
   </Style>
 
   <!-- Primary signal button -->
