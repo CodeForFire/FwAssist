@@ -152,6 +152,40 @@ first and checked on a tablet second (`make emulator-tablet`).
   problems. Before a release, run `make apk ABI=android-x64`, install it on the
   phone emulator and go through Back, relaunch and the launcher icons by hand.
 
+## Material Design
+
+Every screen follows [Material 3](https://m3.material.io/) as far as Avalonia 12 with the Fluent
+theme allows: layout, touch targets, typography roles, colour roles, states, motion, components and
+accessibility. Where Avalonia cannot do what Material asks, get as close as the theme tokens allow
+and name the gap in the pull request.
+
+A concrete rule in this file wins over Material, because it encodes what an Einsatz needs: gloves,
+daylight, TalkBack. Material fills everything those rules leave open. These deviations are
+deliberate, so nobody "fixes" them:
+
+- **Upper-case button labels** (`START`, `ZURÜCKSETZEN`), not Material 3's sentence case.
+- **Our own fonts**, Oswald, Barlow and JetBrains Mono, not Roboto.
+- **Our own palette**, not dynamic colour (Material You): the two palettes are held to a contrast,
+  and a hazard sign or a zone of the Dekon-Platz keeps its colour.
+- **No hover, right click or long press**, even where Material offers them (see [Mobile](#mobile)).
+
+Material's concepts map onto what the theme already has. Extend these, do not build a parallel set:
+
+| Material 3 | Here |
+|---|---|
+| Minimum touch target 48 dp | `ControlHeight` in `Theme/Tokens.axaml` |
+| Type scale | the `FontSize…` ramp, through `DynamicResource` |
+| Colour roles (surface, primary, error, outline) | `Theme/Palette.Dark.axaml`, `Theme/Palette.Light.axaml`: `Surface…`, `Signal…`, `Error…`, `Hairline`, `BorderStrong` |
+| State layers (pressed, focus, selected) | `PressedBrush`, `FocusBrush`, `SelectionBrush` |
+| Shape | `RadiusSm`, `RadiusMd`, `RadiusLg` |
+| Elevation | `PanelShadow`, `OverlayShadow` |
+| Primary tabs | `Border.tabs` with `RadioButton.tab` (see [Mobile](#mobile)) |
+| Reduced motion | the `reduce-motion` class |
+
+There is no Material theme package for Avalonia in this app (no `Material.Avalonia`): it would be a
+third-party dependency and would end the shared look with Lagebuch. A change to that is its own
+decision, in its own pull request.
+
 ## Git commits
 
 All commits must be:
@@ -480,6 +514,8 @@ standing replacement for the persona prompts.
   automation names?
 - Is the wording German, short, and readable with gloves on in daylight?
 - Does it work at 412 dp wide, and on a tablet?
+- Does it follow Material 3, or is the deviation one listed under
+  [Material Design](#material-design) or named in the PR?
 - Is there a before/after screenshot pair ready for the PR?
 
 **Evidence**
