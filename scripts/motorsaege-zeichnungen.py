@@ -31,6 +31,8 @@ _spec.loader.exec_module(conv)
 
 INK = "#1F2329"
 RED = "#C9372C"
+# Red for a label on wood: RED reaches only 2.8:1 there, this 5:1 (DrawingContrastTests).
+RED_ON_WOOD = "#86211A"
 WOOD = "#D9B98A"
 WOOD_DARK = "#4A3210"
 BAND = "#FFB23E"
@@ -167,8 +169,8 @@ def stumpf(name, band_name, legend, extra, note, keil):
     b += text(8, sehne + 6, "Bruchleiste", 14, weight="bold")
     b += text(8, sehne + 22, "1/10 Ø", 14, weight="bold")
     b += line(78, sehne + 12, cx - 76, (sehne + leiste) / 2, INK, 1.2)
-    b += text(cx, (leiste + band_top) / 2 - 4, "Fällschnitt als", 14, "middle", fill=RED, weight="bold")
-    b += text(cx, (leiste + band_top) / 2 + 13, "Stechschnitt", 14, "middle", fill=RED, weight="bold")
+    b += text(cx, (leiste + band_top) / 2 - 4, "Fällschnitt als", 14, "middle", fill=RED_ON_WOOD, weight="bold")
+    b += text(cx, (leiste + band_top) / 2 + 13, "Stechschnitt", 14, "middle", fill=RED_ON_WOOD, weight="bold")
     b += text(cx, band_top + 24, band_name, 14, "middle", weight="bold")
     b += badge(cx + 62, sehne - 20, 1)
     b += badge(cx + 108, (leiste + band_top) / 2, 2)

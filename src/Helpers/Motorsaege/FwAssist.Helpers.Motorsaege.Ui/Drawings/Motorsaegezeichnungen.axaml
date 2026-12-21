@@ -62,8 +62,8 @@
         <TextBlock Canvas.Left="8" Canvas.Top="121" FontSize="14" FontWeight="Bold" Foreground="#1F2329" Text="Bruchleiste" />
         <TextBlock Canvas.Left="8" Canvas.Top="137" FontSize="14" FontWeight="Bold" Foreground="#1F2329" Text="1/10 Ø" />
         <Path Data="M78,141 L104,139" Stroke="#1F2329" StrokeThickness="1.2" />
-        <TextBlock Canvas.Left="107.5" Canvas.Top="174" FontSize="14" FontWeight="Bold" Foreground="#C9372C" Width="145" TextAlignment="Center" Text="Fällschnitt als" />
-        <TextBlock Canvas.Left="121" Canvas.Top="191" FontSize="14" FontWeight="Bold" Foreground="#C9372C" Width="118" TextAlignment="Center" Text="Stechschnitt" />
+        <TextBlock Canvas.Left="107.5" Canvas.Top="174" FontSize="14" FontWeight="Bold" Foreground="#86211A" Width="145" TextAlignment="Center" Text="Fällschnitt als" />
+        <TextBlock Canvas.Left="121" Canvas.Top="191" FontSize="14" FontWeight="Bold" Foreground="#86211A" Width="118" TextAlignment="Center" Text="Stechschnitt" />
         <TextBlock Canvas.Left="135" Canvas.Top="245" FontSize="14" FontWeight="Bold" Foreground="#1F2329" Width="90" TextAlignment="Center" Text="Stützband" />
         <Path Data="M232,109 A10,10 0 1 1 252,109 A10,10 0 1 1 232,109 Z" Fill="#1F2329" />
         <TextBlock Canvas.Left="233.5" Canvas.Top="100.5" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" Width="17" TextAlignment="Center" Text="1" />
@@ -112,8 +112,8 @@
         <TextBlock Canvas.Left="8" Canvas.Top="121" FontSize="14" FontWeight="Bold" Foreground="#1F2329" Text="Bruchleiste" />
         <TextBlock Canvas.Left="8" Canvas.Top="137" FontSize="14" FontWeight="Bold" Foreground="#1F2329" Text="1/10 Ø" />
         <Path Data="M78,141 L104,139" Stroke="#1F2329" StrokeThickness="1.2" />
-        <TextBlock Canvas.Left="107.5" Canvas.Top="174" FontSize="14" FontWeight="Bold" Foreground="#C9372C" Width="145" TextAlignment="Center" Text="Fällschnitt als" />
-        <TextBlock Canvas.Left="121" Canvas.Top="191" FontSize="14" FontWeight="Bold" Foreground="#C9372C" Width="118" TextAlignment="Center" Text="Stechschnitt" />
+        <TextBlock Canvas.Left="107.5" Canvas.Top="174" FontSize="14" FontWeight="Bold" Foreground="#86211A" Width="145" TextAlignment="Center" Text="Fällschnitt als" />
+        <TextBlock Canvas.Left="121" Canvas.Top="191" FontSize="14" FontWeight="Bold" Foreground="#86211A" Width="118" TextAlignment="Center" Text="Stechschnitt" />
         <TextBlock Canvas.Left="135" Canvas.Top="245" FontSize="14" FontWeight="Bold" Foreground="#1F2329" Width="90" TextAlignment="Center" Text="Halteband" />
         <Path Data="M232,109 A10,10 0 1 1 252,109 A10,10 0 1 1 232,109 Z" Fill="#1F2329" />
         <TextBlock Canvas.Left="233.5" Canvas.Top="100.5" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" Width="17" TextAlignment="Center" Text="1" />
