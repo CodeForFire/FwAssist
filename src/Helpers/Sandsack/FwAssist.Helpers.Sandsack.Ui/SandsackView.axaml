@@ -137,13 +137,17 @@
       <StackPanel Margin="0,0,8,0">
         <TextBlock Classes="line secondary" Margin="0,0,0,8" Text="{x:Static vm:Deichverteidigung.Einleitung}" />
 
+        <!-- Each title is one long word that cannot wrap: it is made smaller until it fits, as the page
+             title is (#200), rather than losing its end, "DEICHFUSSSICHERU" (#252). -->
         <!-- SANDSACK -->
         <ToggleButton x:Name="SandsackToggle" Classes="group-header" IsChecked="{Binding SandsackOffen, Mode=TwoWay}"
                       AutomationProperties.Name="{x:Static vm:Deichverteidigung.SandsackTitel}">
           <ctl:SilentContent>
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.SandsackTitel}" />
+                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                  <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.SandsackTitel}" />
+                </Viewbox>
                 <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.SandsackUntertitel}" />
               </StackPanel>
               <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding SandsackOffen}"
@@ -181,7 +185,9 @@
           <ctl:SilentContent>
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.DammTitel}" />
+                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                  <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.DammTitel}" />
+                </Viewbox>
                 <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.DammUntertitel}" />
               </StackPanel>
               <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding DammOffen}"
@@ -249,7 +255,9 @@
           <ctl:SilentContent>
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.QuellkadeTitel}" />
+                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                  <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.QuellkadeTitel}" />
+                </Viewbox>
                 <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.QuellkadeUntertitel}" />
               </StackPanel>
               <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding QuellkadeOffen}"
@@ -344,7 +352,9 @@
           <ctl:SilentContent>
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.DeichfussTitel}" />
+                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                  <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.DeichfussTitel}" />
+                </Viewbox>
                 <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.DeichfussUntertitel}" />
               </StackPanel>
               <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding DeichfussOffen}"
@@ -422,7 +432,9 @@
           <ctl:SilentContent>
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.AmDeichTitel}" />
+                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                  <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.AmDeichTitel}" />
+                </Viewbox>
                 <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.AmDeichUntertitel}" />
               </StackPanel>
               <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding AmDeichOffen}"
@@ -490,7 +502,9 @@
           <ctl:SilentContent>
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.MaterialTitel}" />
+                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                  <TextBlock Classes="display group-title" Text="{x:Static vm:Deichverteidigung.MaterialTitel}" />
+                </Viewbox>
                 <TextBlock Classes="secondary untertitel" Text="{x:Static vm:Deichverteidigung.MaterialUntertitel}" />
               </StackPanel>
               <PathIcon Grid.Column="1" Classes="chevron" IsVisible="{Binding MaterialOffen}"

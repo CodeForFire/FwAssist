@@ -67,14 +67,18 @@
 
         <StackPanel Spacing="4">
           <TextBlock Classes="overline label" Text="{Binding Verschaeumungszahl.Label}" />
-          <Grid ColumnDefinitions="64,8,*,8,*,8,*">
-            <views:NumberBox Grid.Column="0" DataContext="{Binding Verschaeumungszahl}" />
-            <Button Grid.Column="2" Classes="preset" Content="SCHWER 10"
-                    Command="{Binding SetVerschaeumungszahlCommand}" CommandParameter="10" />
-            <Button Grid.Column="4" Classes="preset" Content="MITTEL 75"
-                    Command="{Binding SetVerschaeumungszahlCommand}" CommandParameter="75" />
-            <Button Grid.Column="6" Classes="preset" Content="LEICHT 500"
-                    Command="{Binding SetVerschaeumungszahlCommand}" CommandParameter="500" />
+          <!-- The presets take fewer columns once "SCHWER" no longer fits a third: it broke into
+               "SCHWE" and "R 10" at large text (#252). -->
+          <Grid ColumnDefinitions="64,8,*">
+            <views:NumberBox Grid.Column="0" DataContext="{Binding Verschaeumungszahl}" VerticalAlignment="Top" />
+            <ctl:TabGrid Grid.Column="2" Columns="3" ColumnSpacing="8" RowSpacing="8">
+              <Button Classes="preset" Content="SCHWER 10"
+                      Command="{Binding SetVerschaeumungszahlCommand}" CommandParameter="10" />
+              <Button Classes="preset" Content="MITTEL 75"
+                      Command="{Binding SetVerschaeumungszahlCommand}" CommandParameter="75" />
+              <Button Classes="preset" Content="LEICHT 500"
+                      Command="{Binding SetVerschaeumungszahlCommand}" CommandParameter="500" />
+            </ctl:TabGrid>
           </Grid>
           <TextBlock Classes="field-error" Text="{Binding Verschaeumungszahl.Error}"
                      IsVisible="{Binding !Verschaeumungszahl.IsValid}" />

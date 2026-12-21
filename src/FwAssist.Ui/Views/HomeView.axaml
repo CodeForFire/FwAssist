@@ -55,15 +55,17 @@
                     <Button Classes="tile" Command="{Binding OpenCommand}"
                             AutomationProperties.Name="{Binding AccessibleName}">
                       <ctl:SilentContent>
-                        <Grid ColumnDefinitions="Auto,*">
-                          <PathIcon Grid.Column="0" Width="32" Height="32" Margin="0,0,16,0"
+                        <!-- The icon goes above the text once a word of it no longer fits beside the
+                             icon: "Buchstabieralphabet" broke inside the word at large text (#252). -->
+                        <ctl:FitBeside Spacing="16">
+                          <PathIcon Width="32" Height="32" HorizontalAlignment="Left" VerticalAlignment="Center"
                                     Foreground="{DynamicResource SignalBrush}"
                                     Data="{Binding IconPathData, Converter={x:Static conv:PathDataConverter.Instance}}" />
-                          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                            <TextBlock Classes="display tile-title" Text="{Binding Title}" />
+                          <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Classes="display tile-title" Text="{Binding Title}" TextWrapping="Wrap" />
                             <TextBlock Classes="secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
                           </StackPanel>
-                        </Grid>
+                        </ctl:FitBeside>
                       </ctl:SilentContent>
                     </Button>
                   </DataTemplate>
