@@ -31,12 +31,6 @@
     <Style Selector="TextBox.ziffern">
       <Setter Property="TextInputOptions.ContentType" Value="Digits" />
     </Style>
-    <!-- A label that wraps inside a button keeps the button's own lettering. -->
-    <Style Selector="Button > TextBlock">
-      <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-      <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
-      <Setter Property="FontWeight" Value="Medium" />
-    </Style>
     <Style Selector="CheckBox.haken">
       <Setter Property="MinWidth" Value="{StaticResource ControlHeight}" />
       <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
