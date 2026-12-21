@@ -1,1 +1,0 @@
-The Seilwinde names the smallest Rundschlinge for each Anschlagmittel and lists what a Festpunkt holds, after the Taschenkarten of Heavy Rescue Germany, which also replace the 50 kN a Windenfahrzeug was said to hold with 40 kN lengthwise and 20 kN sideways and give the Umlenkrolle's load in bands by angle (#17).

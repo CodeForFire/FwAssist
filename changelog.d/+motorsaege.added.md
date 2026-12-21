@@ -1,1 +1,0 @@
-A new THL helper, Motorsäge, shows the Fälltechniken of Modul A, B, C and D with the Bavarian measures, one tab per module plus SICHERHEIT and EINSATZ, with 17 drawings, simple rigging and a rule of thumb for the weight of a stem piece, and every section names its source (#122).

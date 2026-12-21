@@ -1,1 +1,0 @@
-SYMBOLE in Einstellungen has a switch above the helpers that takes every helper's own icon off at once and brings back those that were on, and a switch that decides whether a helper an update brings gets an icon of its own.

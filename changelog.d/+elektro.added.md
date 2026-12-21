@@ -1,1 +1,0 @@
-A new THL helper, Elektro, shows the five Sicherheitsregeln, the approach and Strahlrohr distances of DIN VDE 0132 for AC and DC up to 380 kV, how to estimate a Freileitung's voltage from its insulators, Photovoltaik with Speicher and Elektrofahrzeuge in seven tabs with six drawings, and every section names its source (#245).

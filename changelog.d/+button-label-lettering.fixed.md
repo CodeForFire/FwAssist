@@ -1,1 +1,0 @@
-ANRUFEN in ZMZ and TUIS, the Stoppuhr's Zeitvorgaben, the Seilwinde's choices and the map's zoom buttons have their button lettering back, a Zeitvorgabe is greyed again while the Stoppuhr runs, and ANRUFEN on the red TUIS button stays white in the light theme.
