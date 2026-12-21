@@ -6,8 +6,10 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
+using FwAssist.Helpers.Elektro;
 using FwAssist.Helpers.Motorsaege;
 using FwAssist.Helpers.Motorsaege.Ui;
+using ElektroZeichnung = FwAssist.Helpers.Elektro.Ui.ZeichnungControl;
 
 namespace FwAssist.Acceptance.Tests;
 
@@ -39,7 +41,7 @@ public class DrawingContrastTests
             foreach (var zeichnung in phone.Window.GetVisualDescendants().OfType<ZeichnungControl>().Where(z => z.IsEffectivelyVisible).ToList())
             {
                 drawings++;
-                problems.AddRange(Check(phone.Window, zeichnung));
+                problems.AddRange(Check(phone.Window, zeichnung, zeichnung.Key));
             }
         }
 
@@ -47,7 +49,32 @@ public class DrawingContrastTests
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
     }
 
-    private static List<string> Check(Window window, ZeichnungControl zeichnung)
+    [AvaloniaFact]
+    public void Every_label_of_an_elektro_drawing_can_be_read_on_what_it_stands_on()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(ElektroModule.HelperId);
+        PhoneRender.Settle();
+        var vm = Assert.IsType<ElektroViewModel>(phone.Shell.Current);
+        var problems = new List<string>();
+        var drawings = 0;
+
+        foreach (var seite in Enum.GetValues<ElektroSeite>())
+        {
+            vm.Seite = seite;
+            PhoneRender.Settle();
+            foreach (var zeichnung in phone.Window.GetVisualDescendants().OfType<ElektroZeichnung>().Where(z => z.IsEffectivelyVisible).ToList())
+            {
+                drawings++;
+                problems.AddRange(Check(phone.Window, zeichnung, zeichnung.Key));
+            }
+        }
+
+        Assert.Equal(6, drawings);
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    private static List<string> Check(Window window, Control zeichnung, string? key)
     {
         zeichnung.BringIntoView();
         PhoneRender.Settle();
@@ -75,7 +102,7 @@ public class DrawingContrastTests
             if (grounds.Count == 0)
             {
                 // A label outside the captured frame would otherwise pass unchecked.
-                problems.Add($"{zeichnung.Key}: \"{label.Text}\" has no visible background in the captured frame");
+                problems.Add($"{key}: \"{label.Text}\" has no visible background in the captured frame");
             }
 
             foreach (var under in grounds)
@@ -83,7 +110,7 @@ public class DrawingContrastTests
                 var ratio = Contrast(colour, under);
                 if (ratio < TextMinimum)
                 {
-                    problems.Add($"{zeichnung.Key}: \"{label.Text}\" {colour} on {under} is {ratio:0.00}:1");
+                    problems.Add($"{key}: \"{label.Text}\" {colour} on {under} is {ratio:0.00}:1");
                 }
             }
         }

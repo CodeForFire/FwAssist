@@ -17,6 +17,7 @@
     <ProjectReference Include="..\Helpers\Tuis\FwAssist.Helpers.Tuis.Ui\FwAssist.Helpers.Tuis.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Erstmassnahmen\FwAssist.Helpers.Erstmassnahmen.Ui\FwAssist.Helpers.Erstmassnahmen.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Motorsaege\FwAssist.Helpers.Motorsaege.Ui\FwAssist.Helpers.Motorsaege.Ui.csproj" />
+    <ProjectReference Include="..\Helpers\Elektro\FwAssist.Helpers.Elektro.Ui\FwAssist.Helpers.Elektro.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Baustoffe\FwAssist.Helpers.Baustoffe.Ui\FwAssist.Helpers.Baustoffe.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Hydranten\FwAssist.Helpers.Hydranten.Ui\FwAssist.Helpers.Hydranten.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Kennzeichnungen\FwAssist.Helpers.Kennzeichnungen.Ui\FwAssist.Helpers.Kennzeichnungen.Ui.csproj" />

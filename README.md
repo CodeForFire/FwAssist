@@ -40,6 +40,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 | **Sandsack** | Richtwerte für einen Sandsackdamm: aus Länge, Höhe und Zahl der Helfer die Sandsäcke, der Sand in m³ und Tonnen und die Arbeitszeit für Füllen, Tragen und Verlegen. Dazu der Rest der THW-Taschenkarte Deichverteidigung in eigenen Worten und mit eigenen Zeichnungen: Sandsack, Sandsackdamm, Quellkade, Deichfußsicherung, Begriffe am Deich und Material. |
 | **Seilwinde** | Richtwerte für das Ziehen mit Seilwinde oder Mehrzweckzug: aus Gewicht, Untergrund, ob die Last rollt oder rutscht, und Neigung die benötigte Zugkraft nach der Bergetabelle des Landesfeuerwehrverbands Kärnten. Dazu, ob das Gerät direkt reicht oder eine lose Rolle braucht – gelb, wenn eine Rolle nötig ist, rot, wenn sie nicht reicht, mit dem Hinweis, wenn zwei Rollen reichen würden –, die Kräfte an Seil und Anschlagmitteln mit der kleinsten passenden Rundschlinge, eine Zeichnung mit den Kräften, die gängigen Umlenkungen und was Festpunkte halten. Nur ein Hinweis, keine amtliche Vorgabe. |
 | **Motorsäge** | Fälltechniken nach den Modulen A, B, C und D der DGUV 214-059, jedes Modul auf einem eigenen Tab, mit den bayerischen Maßen von KUVB, Bayerischen Staatsforsten, Waldbauernschule und LWF: Musterstock, Fällheberschnitt, Stütz- und Haltebandtechnik, Fächer-, Stech- und Herzstechschnitt, Seit- und Rückhänger, Druck- und Zugseite, geworfene Bäume und Wurzelteller, Stufen-, Kerb- und Gegenschnitt aus dem Korb und einfaches Rigging mit Gewicht als Faustformel. Dazu Gefahrenbereich, Rückweiche, Baumhöhe mit dem Meterstab, PSA und Einsatztaktik. 17 Zeichnungen. Ersetzt keine Ausbildung. |
+| **Elektro** | Die fünf Sicherheitsregeln, Annäherungsabstände für Wechsel- und Gleichspannung bis 380 kV, Strahlrohrabstände nach DIN VDE 0132 (N-1-5, H-5-10) mit den Zuschlägen, Schaum, Pulver und CO₂, die Spannung einer Freileitung an der Isolatorlänge abschätzen, herabgefallene Leitungen und Spannungstrichter, Photovoltaik und Lithium-Speicher, Elektrofahrzeuge und Einsatztaktik. 6 Zeichnungen. Jeder Abschnitt nennt seine Quelle. Ersetzt keine Ausbildung. |
 
 ### Gefahrgut / CBRN
 
@@ -206,6 +207,18 @@ weiteren Helfer.
 | Motorsäge: Musterstock | Motorsäge: Einfaches Rigging |
 |---|---|
 | ![Motorsäge: Musterstock](docs/screenshots/58-motorsaege-musterstock.png) | ![Motorsäge: Einfaches Rigging](docs/screenshots/59-motorsaege-rigging.png) |
+
+| Elektro: Regeln | Elektro: Abstand | Elektro: Löschen |
+|---|---|---|
+| ![Elektro: Regeln](docs/screenshots/60-elektro-regeln.png) | ![Elektro: Abstand](docs/screenshots/61-elektro-abstand.png) | ![Elektro: Löschen](docs/screenshots/62-elektro-loeschen.png) |
+
+| Elektro: Freileitung | Elektro: PV / Speicher | Elektro: E-Fahrzeug |
+|---|---|---|
+| ![Elektro: Freileitung](docs/screenshots/63-elektro-freileitung.png) | ![Elektro: PV / Speicher](docs/screenshots/64-elektro-pv-speicher.png) | ![Elektro: E-Fahrzeug](docs/screenshots/65-elektro-e-fahrzeug.png) |
+
+| Elektro: Einsatz | Elektro: Isolatorlängen | Elektro: PV-Anlage |
+|---|---|---|
+| ![Elektro: Einsatz](docs/screenshots/66-elektro-einsatz.png) | ![Elektro: Isolatorlängen](docs/screenshots/67-elektro-isolatoren.png) | ![Elektro: PV-Anlage](docs/screenshots/68-elektro-pv-anlage.png) |
 
 ## Mitmachen & Kontakt
 
