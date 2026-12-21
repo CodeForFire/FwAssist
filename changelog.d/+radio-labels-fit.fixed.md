@@ -1,0 +1,1 @@
+SCHRIFTGRÖSSE and DARSTELLUNG in Einstellungen list their choices one to a row, and the Stoppuhr's Zeitvorgaben take fewer columns when a label no longer fits, so no choice loses letters at large text on a narrow phone (#250).

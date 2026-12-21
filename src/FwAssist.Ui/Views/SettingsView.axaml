@@ -31,35 +31,36 @@
         <!-- ANZEIGE -->
         <StackPanel x:Name="Anzeige" Spacing="12" IsVisible="{Binding IsAnzeige}">
           <!-- SCHRIFTGRÖSSE, for every page at once. RadioButtons: a screen reader hears which one is
-               chosen. -->
+               chosen. One to a row, as Material lays out a radio group: three to a row lost letters
+               at large text on a narrow phone, "MITTE" for MITTEL (#250). -->
           <Panel IsVisible="{Binding TextSize, Converter={x:Static ObjectConverters.IsNotNull}}">
             <StackPanel x:Name="TextSize" Spacing="12" Margin="0,0,0,12" DataContext="{Binding TextSize}"
                         x:DataType="vm:TextSizeSection">
               <TextBlock Classes="overline" Text="SCHRIFTGRÖSSE" />
-              <Grid ColumnDefinitions="*,8,*,8,*">
-                <RadioButton x:Name="TextSizeKlein" Grid.Column="0" GroupName="TextSize" Content="KLEIN"
+              <StackPanel>
+                <RadioButton x:Name="TextSizeKlein" GroupName="TextSize" Content="KLEIN"
                              HorizontalAlignment="Stretch" IsChecked="{Binding IsKlein}" />
-                <RadioButton x:Name="TextSizeMittel" Grid.Column="2" GroupName="TextSize" Content="MITTEL"
+                <RadioButton x:Name="TextSizeMittel" GroupName="TextSize" Content="MITTEL"
                              HorizontalAlignment="Stretch" IsChecked="{Binding IsMittel}" />
-                <RadioButton x:Name="TextSizeGross" Grid.Column="4" GroupName="TextSize" Content="GROSS"
+                <RadioButton x:Name="TextSizeGross" GroupName="TextSize" Content="GROSS"
                              HorizontalAlignment="Stretch" IsChecked="{Binding IsGross}" />
-              </Grid>
+              </StackPanel>
             </StackPanel>
           </Panel>
 
-          <!-- DARSTELLUNG: light, dark, or as the phone is set. -->
+          <!-- DARSTELLUNG: light, dark, or as the phone is set. One to a row, as SCHRIFTGRÖSSE (#250). -->
           <Panel IsVisible="{Binding Theme, Converter={x:Static ObjectConverters.IsNotNull}}">
             <StackPanel x:Name="ThemeChoice" Spacing="12" Margin="0,0,0,12" DataContext="{Binding Theme}"
                         x:DataType="vm:ThemeSection">
               <TextBlock Classes="overline" Text="DARSTELLUNG" />
-              <Grid ColumnDefinitions="*,8,*,8,*">
-                <RadioButton x:Name="ThemeSystem" Grid.Column="0" GroupName="Theme" Content="SYSTEM"
+              <StackPanel>
+                <RadioButton x:Name="ThemeSystem" GroupName="Theme" Content="SYSTEM"
                              HorizontalAlignment="Stretch" IsChecked="{Binding IsSystem}" />
-                <RadioButton x:Name="ThemeHell" Grid.Column="2" GroupName="Theme" Content="HELL"
+                <RadioButton x:Name="ThemeHell" GroupName="Theme" Content="HELL"
                              HorizontalAlignment="Stretch" IsChecked="{Binding IsHell}" />
-                <RadioButton x:Name="ThemeDunkel" Grid.Column="4" GroupName="Theme" Content="DUNKEL"
+                <RadioButton x:Name="ThemeDunkel" GroupName="Theme" Content="DUNKEL"
                              HorizontalAlignment="Stretch" IsChecked="{Binding IsDunkel}" />
-              </Grid>
+              </StackPanel>
             </StackPanel>
           </Panel>
         </StackPanel>
