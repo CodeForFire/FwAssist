@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
+using FwAssist.AppLogic.Services.Wehrdaten;
 
 namespace FwAssist.AppLogic.Services.Documents;
 
@@ -130,6 +131,13 @@ public sealed partial class ShareLibrary
             {
                 if (entry.IsFolder)
                 {
+                    // Wehrdaten lie in the reserved folder itself; nothing below it is ever read,
+                    // so it is not listed either.
+                    if (WehrdatenArt.IsInFolder(entry.Path))
+                    {
+                        continue;
+                    }
+
                     if (depth >= MaxDepth)
                     {
                         throw new ShareException(TooDeep);

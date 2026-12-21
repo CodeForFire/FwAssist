@@ -23,7 +23,7 @@ public interface IShareShelf
     /// </summary>
     Task<ShelfSyncReport> SyncAllAsync(IProgress<ShelfProgress>? progress = null, CancellationToken cancellationToken = default);
 
-    /// <summary>The full path of a synced file of the Wehr <paramref name="id"/>.</summary>
+    /// <summary>The full path of a synced file of the Wehr <paramref name="id"/>: a document, or a file of its Wehrdaten.</summary>
     /// <exception cref="InvalidOperationException">The Wehr's current index does not list the document, or its file is gone.</exception>
     string PathOf(string id, SharedDocument document);
 

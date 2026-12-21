@@ -120,6 +120,7 @@ public sealed partial class ShareShelf : IShareShelf
         // By id: a Wehr renamed on its server during the update changes how the others are told
         // apart, so names are looked up when they are shown, not once at the start.
         var failed = new List<(string Id, string Message)>();
+        var wehrdatenFehler = new List<(string Id, string Message)>();
         var lastNames = new Dictionary<string, string>(StringComparer.Ordinal);
         string NameOf(string id)
         {
@@ -155,6 +156,9 @@ public sealed partial class ShareShelf : IShareShelf
                     ignored += report.Ignored;
                     skipped.AddRange(report.Skipped);
 
+                    // Stryker disable once NullCoalescing : ShareLibrary always reports a list; null is only the default of a report made by hand.
+                    wehrdatenFehler.AddRange((report.WehrdatenFehler ?? []).Select(m => (wehr.Id, m)));
+
                     // Shown at once: the list must not offer this Wehr's old files while the next one loads.
                     Changed?.Invoke(this, EventArgs.Empty);
                 }
@@ -176,7 +180,13 @@ public sealed partial class ShareShelf : IShareShelf
             }
         }
 
-        return new ShelfSyncReport(downloaded, removed, skipped, failed.Select(f => new ShelfFailure(NameOf(f.Id), f.Message)).ToList(), ignored);
+        return new ShelfSyncReport(
+            downloaded,
+            removed,
+            skipped,
+            failed.Select(f => new ShelfFailure(NameOf(f.Id), f.Message)).ToList(),
+            ignored,
+            wehrdatenFehler.Select(f => new ShelfFailure(NameOf(f.Id), f.Message)).ToList());
     }
 
     /// <inheritdoc />
@@ -191,9 +201,9 @@ public sealed partial class ShareShelf : IShareShelf
 
         // Only a file the Wehr's current index lists, and only while it is there: a row listed
         // before an update may name a file that update has since replaced.
-        var listed = library.Current?.Documents.Any(d =>
+        var listed = library.Current is { } current && current.Documents.Concat(current.Wehrdaten ?? []).Any(d =>
             string.Equals(d.Path, document.Path, StringComparison.Ordinal) &&
-            string.Equals(d.LocalFile, document.LocalFile, StringComparison.Ordinal)) ?? false;
+            string.Equals(d.LocalFile, document.LocalFile, StringComparison.Ordinal));
         var path = listed ? library.PathOf(document) : null;
         if (path is null || !File.Exists(path))
         {

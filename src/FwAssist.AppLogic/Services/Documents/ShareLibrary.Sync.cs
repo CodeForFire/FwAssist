@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using FwAssist.AppLogic.Services.Wehrdaten;
 
 namespace FwAssist.AppLogic.Services.Documents;
 
@@ -136,14 +137,23 @@ public sealed partial class ShareLibrary
     {
         var (entries, endpoint, name) = await ListWithEndpointAsync(link, cancellationToken);
 
+        var old = Current;
+
+        // The old copy counts only when it is of this share; a copy of another share keeps nothing.
+        var previous = old is not null && NextcloudShareLink.TryParse(old.Link, out var oldLink) && oldLink.IsSameShare(link) ? old : null;
+        var data = new WehrdatenRun(previous?.Wehrdaten, local => File.Exists(ResolveInRoot(local)));
         var skipped = new List<string>();
         var wanted = new List<ShareEntry>();
         var ignored = 0;
         foreach (var entry in entries)
         {
-            // Never fetched and never kept: a copy from before the allowlist leaves the index here.
-            if (!DocumentTypes.IsAllowed(entry.Name))
+            if (WehrdatenArt.IsInFolder(entry.Path))
             {
+                data.Offer(entry);
+            }
+            else if (!DocumentTypes.IsAllowed(entry.Name))
+            {
+                // Never fetched and never kept: a copy from before the allowlist leaves the index here.
                 ignored++;
             }
             else if (entry.Size > _maxFileBytes)
@@ -163,13 +173,12 @@ public sealed partial class ShareLibrary
         }
 
         Directory.CreateDirectory(_root);
-        var old = Current;
         var started = _time.GetUtcNow();
         var live = old?.Documents.Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal) ?? [];
         var kept = new Dictionary<string, SharedDocument>(StringComparer.Ordinal);
-        if (old is not null && NextcloudShareLink.TryParse(old.Link, out var oldLink) && oldLink.IsSameShare(link))
+        if (previous is not null)
         {
-            foreach (var document in old.Documents)
+            foreach (var document in previous.Documents)
             {
                 kept.TryAdd(document.Path, document);
             }
@@ -206,6 +215,20 @@ public sealed partial class ShareLibrary
             }
         }
 
+        var dataDownloads = new List<(ShareEntry Entry, WehrdatenArt Art, string Local)>();
+        foreach (var (entry, art) in data.Wanted)
+        {
+            var local = LocalName(link, entry, started);
+            if (data.Old(entry.Path) is { } existing && IsUpToDate(existing, entry, local))
+            {
+                data.Accept(ToDocument(entry, local));
+            }
+            else
+            {
+                dataDownloads.Add((entry, art, local));
+            }
+        }
+
         // Every download lands in a .tmp next to its final name. Until the index is written the
         // final names, and so the old copy, are untouched; a failure deletes the .tmp files again,
         // and every final name this run created that the old index does not list.
@@ -215,6 +238,7 @@ public sealed partial class ShareLibrary
         var committed = false;
         try
         {
+            var dataDone = await DownloadWehrdatenAsync(endpoint, dataDownloads, data, temps, cancellationToken);
             var done = new List<(ShareEntry Entry, string Local, string Temp)>();
             var finished = 0;
             progress?.Report(new SyncProgress(0, downloads.Count));
@@ -262,7 +286,12 @@ public sealed partial class ShareLibrary
                 throw TooLargeFor(total);
             }
 
-            foreach (var (_, local, temp) in done)
+            foreach (var (entry, local, _) in dataDone)
+            {
+                data.Accept(ToDocument(entry, local));
+            }
+
+            foreach (var (_, local, temp) in done.Concat(dataDone))
             {
                 // Names carry the share, path, ETag (or the sync's start time) and size, so a live
                 // name on disk already holds this version: it is used as it is, never overwritten,
@@ -277,17 +306,18 @@ public sealed partial class ShareLibrary
                 }
             }
 
-            var index = new ShareIndex(link.Text, name, started, documents);
+            var wehrdaten = data.Accepted();
+            var index = new ShareIndex(link.Text, name, started, documents, wehrdaten, data.Errors);
             new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName)).Write(index);
             committed = true;
             _current = index;
             _loaded = true;
 
-            var referenced = documents.Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal);
+            var referenced = documents.Concat(wehrdaten).Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal);
             var paths = documents.Select(d => d.Path).ToHashSet(StringComparer.Ordinal);
             var removed = old?.Documents.Count(d => !paths.Contains(d.Path)) ?? 0;
             DeleteLeftovers(referenced);
-            return new SyncReport(done.Count, removed, skipped, ignored);
+            return new SyncReport(done.Count, removed, skipped, ignored, data.Errors.Select(e => e.Message).ToList());
         }
         finally
         {
@@ -299,6 +329,35 @@ public sealed partial class ShareLibrary
                 }
             }
         }
+    }
+
+    // Downloads each Wehrdaten file to its .tmp and checks it whole there, before anything commits. A
+    // file that fails, or arrives incomplete, is refused and its kind keeps the phone's copy; one that
+    // passes waits with its .tmp for the commit, like a document.
+    private async Task<List<(ShareEntry Entry, string Local, string Temp)>> DownloadWehrdatenAsync(
+        Endpoint endpoint, List<(ShareEntry Entry, WehrdatenArt Art, string Local)> downloads, WehrdatenRun data, List<string> temps, CancellationToken cancellationToken)
+    {
+        var done = new List<(ShareEntry Entry, string Local, string Temp)>();
+        foreach (var (entry, art, local) in downloads)
+        {
+            var temp = ResolveInRoot(local + TempSuffix);
+            temps.Add(temp);
+            var (complete, _) = await DownloadAsync(endpoint, entry, temp, cancellationToken);
+            var problem = complete
+                ? art.Check(await File.ReadAllBytesAsync(temp, cancellationToken))
+                : $"{art.FileName} kam nicht vollständig an.";
+            if (problem is null)
+            {
+                done.Add((entry, local, temp));
+            }
+            else
+            {
+                // Its .tmp goes with the leftovers after the commit, or with the rollback.
+                data.Refuse(art, problem);
+            }
+        }
+
+        return done;
     }
 
     // Over the budget the shelf gave: the other Wehren are to blame when this share alone would fit.
@@ -481,13 +540,18 @@ public sealed partial class ShareLibrary
     private static string HostOf(string link) =>
         NextcloudShareLink.TryParse(link, out var parsed) ? parsed.Host : link;
 
+    private static bool IsValidEntry(SharedDocument? d) =>
+        d is not null && !string.IsNullOrEmpty(d.Path) && !string.IsNullOrEmpty(d.Name) && d.LocalFile is not null && LocalFilePattern().IsMatch(d.LocalFile);
+
     private ShareIndex? LoadIndex()
     {
         try
         {
             if (new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName)).TryRead(out var index) &&
                 index.Documents is not null && index.Link is not null &&
-                index.Documents.All(d => d is not null && !string.IsNullOrEmpty(d.Path) && !string.IsNullOrEmpty(d.Name) && d.LocalFile is not null && LocalFilePattern().IsMatch(d.LocalFile)))
+                index.Documents.All(IsValidEntry) &&
+                (index.Wehrdaten ?? []).All(d => IsValidEntry(d) && WehrdatenArt.TryOfPath(d.Path, out _)) &&
+                (index.WehrdatenFehler ?? []).All(f => f is not null && f.Art is not null && f.Message is not null))
             {
                 // An index from before names existed reads as named by its server.
                 return string.IsNullOrEmpty(index.Name) ? index with { Name = HostOf(index.Link) } : index;

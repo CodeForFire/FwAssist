@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CodeForFire/FwAssist/blob/main/docs/wehrdaten/kontakte.schema.json",
+  "title": "FwAssist: Kontakte einer Wehr",
+  "description": "Die Datei .fwassist/kontakte.json in der Dokumente-Freigabe der Wehr. Beschreibung: docs/wehrdaten/README.md.",
+  "type": "object",
+  "required": ["format", "version", "stand", "eintraege"],
+  "properties": {
+    "format": { "const": "fwassist.kontakte" },
+    "version": { "type": "integer", "minimum": 1, "maximum": 1 },
+    "stand": {
+      "description": "Wann die Wehr die Kontakte zuletzt geprüft hat, als JJJJ-MM-TT.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "eintraege": {
+      "type": "array",
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/kontakt" }
+    }
+  },
+  "$defs": {
+    "kontakt": {
+      "type": "object",
+      "required": ["name"],
+      "anyOf": [{ "required": ["telefon"] }, { "required": ["email"] }],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "funktion": { "type": "string", "maxLength": 80 },
+        "gruppe": {
+          "description": "Wird in der App zur Überschrift, in der Reihenfolge der Datei.",
+          "type": "string",
+          "maxLength": 40
+        },
+        "funkrufname": { "type": "string", "maxLength": 60 },
+        "hinweis": { "type": "string", "maxLength": 200 },
+        "telefon": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": { "$ref": "#/$defs/telefonnummer" }
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "pattern": "^[A-Za-z0-9._+'-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$"
+        },
+        "themen": {
+          "description": "Über ein Thema erscheint der Kontakt später auch in einem anderen Helfer. Unbekannte Werte ignoriert die App.",
+          "type": "array",
+          "maxItems": 20,
+          "items": { "enum": ["gefahrgut", "tuis", "zmz", "strahlenschutz", "rth", "wasser", "technik"] }
+        }
+      }
+    },
+    "telefonnummer": {
+      "type": "object",
+      "required": ["nummer"],
+      "properties": {
+        "art": { "type": "string", "maxLength": 20 },
+        "nummer": {
+          "description": "Ziffern und Leerzeichen, vorn höchstens ein +. Klammern, / , - und . sind erlaubt und werden vor dem Wählen entfernt. Kein * und kein #.",
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^\\+?[0-9 ()/.-]+$"
+        }
+      }
+    }
+  }
+}

@@ -3368,6 +3368,7 @@ public class DemoFlowRenderTests
             "FF Musterstadt",
             new DateTimeOffset(2026, 12, 3, 13, 20, 0, TimeSpan.Zero),
             [DemoDocument("Alarmplan Musterstadt.pdf", 1_258_291, 28), DemoDocument("Atemschutz/Atemschutzüberwachung.pdf", 482_304, 15)])));
+        phone.Wehrdaten.SetStatus("muster", "Wehrdaten: 12 Kontakte (Stand 01.12.2026)");
         var vm = OpenDokumente(phone);
 
         ((RadioButton)Named(phone, "QuelleTab")).IsChecked = true;
@@ -3375,6 +3376,7 @@ public class DemoFlowRenderTests
 
         Assert.True(vm.IsQuelleSelected);
         Assert.Contains("Server: cloud.ff-musterstadt.example", VisibleTexts(phone.Window));
+        Assert.Contains("Wehrdaten: 12 Kontakte (Stand 01.12.2026)", VisibleTexts(phone.Window));
         Assert.True(RemoveButtonOf(phone).IsEffectivelyVisible);
         Assert.True(RemoveButtonOf(phone).Bounds.Height >= 48);
         phone.Capture("28-dokumente-quelle-freigabe.png");

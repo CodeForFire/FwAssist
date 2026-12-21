@@ -1,0 +1,40 @@
+{
+  // Erfundene Beispieldaten. Die Nummern sind „Drama Numbers“, die die
+  // Bundesnetzagentur für Medienproduktionen freihält: 030 23125 000 bis 999
+  // und die Mobilnummer 0152 28817386.
+  "format": "fwassist.kontakte",
+  "version": 1,
+  "stand": "2026-12-01",
+  "eintraege": [
+    {
+      "name": "Integrierte Leitstelle Musterkreis",
+      "gruppe": "Leitstelle",
+      "telefon": [
+        { "art": "Einsatz", "nummer": "030 23125 000" },
+        { "art": "Verwaltung", "nummer": "030 23125 001" }
+      ],
+      "email": "leitstelle@musterkreis.example",
+      "hinweis": "Bei Funkausfall"
+    },
+    {
+      "name": "Max Mustermann",
+      "funktion": "Kommandant",
+      "gruppe": "Führung",
+      "funkrufname": "Florian Musterstadt 1",
+      "telefon": [ { "art": "Mobil", "nummer": "0152 28817386" } ]
+    },
+    {
+      "name": "Erika Musterfrau",
+      "funktion": "Fachberaterin Gefahrgut",
+      "gruppe": "Fachberater",
+      "funkrufname": "Florian Musterkreis 1-10-1",
+      "telefon": [ { "art": "Dienst", "nummer": "030 23125 020" } ],
+      "themen": [ "gefahrgut", "tuis" ]
+    },
+    {
+      "name": "Kreisbrandinspektion Musterkreis",
+      "gruppe": "Behörden",
+      "email": "kbi@musterkreis.example"
+    }
+  ]
+}
