@@ -68,7 +68,7 @@ Weitere Helfer folgen. Welcher fehlt euch? Schreibt es unter
 
 Nach der Installation hat jeder Helfer ein eigenes Symbol in der App-Übersicht
 des Handys und öffnet sich damit direkt. Wer einen Helfer nicht braucht,
-schaltet sein Symbol unter **Einstellungen** aus – der Helfer bleibt in der App
+schaltet sein Symbol unter **Einstellungen** → **Symbole** aus – der Helfer bleibt in der App
 erreichbar.
 
 ## Datenschutz
@@ -76,7 +76,7 @@ erreichbar.
 Kein Konto, keine Anmeldung, kein eigener Server der App. Keine Telemetrie,
 keine Werbung. Die App nutzt vier Berechtigungen:
 
-- **Internetzugriff**, nur wenn unter **Einstellungen** Kartenpakete für die
+- **Internetzugriff**, nur wenn unter **Einstellungen** → **Karten** Kartenpakete für die
   Hydrantenkarte geladen werden oder der Helfer **Dokumente** die
   Nextcloud-Freigaben eurer Wehren abgleicht, deren Link ihr eingebt. Dabei wird
   nichts über euch oder einen Einsatz gesendet; Karte und Dokumente

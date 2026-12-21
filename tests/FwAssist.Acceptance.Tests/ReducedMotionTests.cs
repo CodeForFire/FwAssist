@@ -29,9 +29,7 @@ public class ReducedMotionTests
         }
 
         phone.Shell.GoHome();
-        phone.Shell.Home.OpenSettingsCommand.Execute(null);
-        PhoneRender.Settle();
-        moving.AddRange(Moving(phone, "Einstellungen"));
+        EinstellungenTabs.Visit(phone, tab => moving.AddRange(Moving(phone, tab)));
 
         phone.Shell.GoHome();
         phone.Shell.Home.OpenAboutCommand.Execute(null);

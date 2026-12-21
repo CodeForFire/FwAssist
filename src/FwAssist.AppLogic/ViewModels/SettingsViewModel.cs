@@ -7,7 +7,8 @@ namespace FwAssist.AppLogic.ViewModels;
 
 /// <summary>
 /// How large the text is, whether the app is light or dark, which helpers get an icon of their own on the phone's home screen, the
-/// order of the helpers on the overview, and the Kartenpakete on the device.
+/// order of the helpers on the overview, and the Kartenpakete on the device: one tab each, ANZEIGE, ÜBERSICHT, SYMBOLE and KARTEN
+/// (#247).
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
@@ -22,6 +23,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Order = order;
         TextSize = textSize;
         Theme = theme;
+        Page = FirstPage;
     }
 
     public IReadOnlyList<LauncherIconToggleViewModel> LauncherIcons { get; }
@@ -42,10 +44,49 @@ public sealed partial class SettingsViewModel : ObservableObject
     public MapPacksSection? Maps { get; }
 
     /// <summary>
-    /// The page opens at the KARTENPAKETE, not at the top: a helper that needs a Kartenpaket sent
-    /// the user here for one (#215).
+    /// The tab on show. The page has one tab per section, so it no longer grows by two rows with
+    /// every helper (#247). A tab whose section the shell keeps none of is not shown.
     /// </summary>
-    public bool StartsAtMapPacks { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAnzeige))]
+    [NotifyPropertyChangedFor(nameof(IsUebersicht))]
+    [NotifyPropertyChangedFor(nameof(IsSymbole))]
+    [NotifyPropertyChangedFor(nameof(IsKarten))]
+    private SettingsPage _page;
+
+    // A RadioButton also writes false when another one is chosen, and that must not change anything.
+    public bool IsAnzeige
+    {
+        get => Page == SettingsPage.Anzeige;
+        set => Choose(value, SettingsPage.Anzeige);
+    }
+
+    public bool IsUebersicht
+    {
+        get => Page == SettingsPage.Uebersicht;
+        set => Choose(value, SettingsPage.Uebersicht);
+    }
+
+    public bool IsSymbole
+    {
+        get => Page == SettingsPage.Symbole;
+        set => Choose(value, SettingsPage.Symbole);
+    }
+
+    public bool IsKarten
+    {
+        get => Page == SettingsPage.Karten;
+        set => Choose(value, SettingsPage.Karten);
+    }
+
+    /// <summary>ANZEIGE is shown when the shell keeps SCHRIFTGRÖSSE or DARSTELLUNG.</summary>
+    public bool HasAnzeige => TextSize is not null || Theme is not null;
+
+    /// <summary>ÜBERSICHT is shown when the shell keeps an order of the helpers.</summary>
+    public bool HasUebersicht => Order is not null;
+
+    /// <summary>KARTEN is shown when the platform offers Kartenpakete.</summary>
+    public bool HasKarten => Maps is not null;
 
     /// <summary>Why the last switch did not take, in German; <see langword="null"/> when it did.</summary>
     [ObservableProperty]
@@ -53,15 +94,38 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>
     /// Reads the icons' state again: the launcher may have changed it while we were away. The page
-    /// opens at the KARTENPAKETE when <paramref name="atMapPacks"/>, otherwise at the top.
+    /// opens at KARTEN when <paramref name="atMapPacks"/>, as a helper that needs a Kartenpaket
+    /// sent the user here for one (#215), and otherwise at its first tab: a visit starts afresh.
     /// </summary>
     public void Refresh(bool atMapPacks = false)
     {
-        StartsAtMapPacks = atMapPacks;
+        Page = atMapPacks && HasKarten ? SettingsPage.Karten : FirstPage;
         Error = null;
         foreach (var toggle in LauncherIcons)
         {
             toggle.Refresh();
+        }
+    }
+
+    // SYMBOLE is always there: every shell has helpers.
+    private SettingsPage FirstPage
+    {
+        get
+        {
+            if (HasAnzeige)
+            {
+                return SettingsPage.Anzeige;
+            }
+
+            return HasUebersicht ? SettingsPage.Uebersicht : SettingsPage.Symbole;
+        }
+    }
+
+    private void Choose(bool isChosen, SettingsPage page)
+    {
+        if (isChosen)
+        {
+            Page = page;
         }
     }
 }

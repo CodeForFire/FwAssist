@@ -92,11 +92,11 @@ Quelltext (MIT): https://github.com/CodeForFire/FwAssist
 ```
 Die App benötigt kein Konto und keine Anmeldung. Sie startet auf einer Übersicht der Helfer; jeder lässt sich mit einem Tipp öffnen und sofort benutzen.
 
-Ins Internet geht die App nur, wenn unter "Einstellungen" → "Kartenpakete" die Liste geladen oder ein Kartenpaket heruntergeladen wird (von github.com, ohne Anmeldung) und wenn der Helfer "Dokumente" auf Wunsch die Dokumente der Nextcloud-Freigaben deiner Wehren lädt, deren Links du eintippst oder per QR-Code einliest; dabei wird nichts über dich oder einen Einsatz gesendet, und die Dokumente bleiben auf dem Handy und aus der Datensicherung. Mit geladenen Kartenpaketen zeigt der Helfer "Hydrantenkarte" die Karte offline; ein Tipp auf die Karte setzt die Einsatzstelle, "NÄCHSTE HYDRANTEN" listet die nächsten Hydranten. Nach Auswahl eines Hydranten öffnet "PFEIL ZUM HYDRANTEN" den Richtungspfeil; der Knopf mit dem Fadenkreuz über +/− zeigt den eigenen Standort auf der Karte. Erst bei einem von beiden fragt die App nach dem Standort; danach zeigt die Karte ihn auch beim Öffnen, solange keine Einsatzstelle gesetzt ist.
+Ins Internet geht die App nur, wenn unter "Einstellungen" → "Karten" die Liste geladen oder ein Kartenpaket heruntergeladen wird (von github.com, ohne Anmeldung) und wenn der Helfer "Dokumente" auf Wunsch die Dokumente der Nextcloud-Freigaben deiner Wehren lädt, deren Links du eintippst oder per QR-Code einliest; dabei wird nichts über dich oder einen Einsatz gesendet, und die Dokumente bleiben auf dem Handy und aus der Datensicherung. Mit geladenen Kartenpaketen zeigt der Helfer "Hydrantenkarte" die Karte offline; ein Tipp auf die Karte setzt die Einsatzstelle, "NÄCHSTE HYDRANTEN" listet die nächsten Hydranten. Nach Auswahl eines Hydranten öffnet "PFEIL ZUM HYDRANTEN" den Richtungspfeil; der Knopf mit dem Fadenkreuz über +/− zeigt den eigenen Standort auf der Karte. Erst bei einem von beiden fragt die App nach dem Standort; danach zeigt die Karte ihn auch beim Öffnen, solange keine Einsatzstelle gesetzt ist.
 
 Die Kamera fragt die App nur unter "Dokumente" → "QUELLE" → "QR-CODE SCANNEN", um den QR-Code einer Wehr zu lesen; der Link lässt sich auch von Hand eintippen.
 
-Unter "Einstellungen" lässt sich für jeden Helfer ein eigenes Symbol auf dem Startbildschirm ein- und ausschalten.
+Unter "Einstellungen" → "Symbole" lässt sich für jeden Helfer ein eigenes Symbol auf dem Startbildschirm ein- und ausschalten.
 
 Quelltext (MIT): https://github.com/CodeForFire/FwAssist
 ```
