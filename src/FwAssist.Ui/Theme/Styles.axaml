@@ -212,6 +212,13 @@
   <Style Selector="Border.order-row.dragging Border.drag-handle PathIcon">
     <Setter Property="Foreground" Value="{DynamicResource SignalBrush}" />
   </Style>
+  <!-- A Bereich being dragged in the order: lifted as a whole, the grip in its heading lit. -->
+  <Style Selector="Border.order-group.dragging">
+    <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+  </Style>
+  <Style Selector="Border.order-group.dragging Border.order-heading Border.drag-handle PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource SignalBrush}" />
+  </Style>
 
   <!-- =========================================================
        INPUTS — TextBox / ComboBox / NumericUpDown

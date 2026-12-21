@@ -450,7 +450,7 @@ public class DemoFlowRenderTests
         var before = order.Ids;
         var undo = (Button)Named(phone, "UndoResetOrder");
         Assert.False(undo.IsEffectivelyVisible);
-        order.Move(2, 0);
+        order.MoveGroup(2, 0);
         var moved = order.Ids;
 
         ((Button)Named(phone, "ResetOrder")).Command?.Execute(null);
@@ -558,13 +558,13 @@ public class DemoFlowRenderTests
 
     // Dragging is a gesture a screen reader, a switch and a thick glove cannot make (#129).
     [AvaloniaFact]
-    public void The_arrows_in_einstellungen_move_a_helper_on_the_overview()
+    public void The_arrows_in_einstellungen_move_a_helper_inside_its_bereich_on_the_overview()
     {
         var phone = new PhoneRender();
         var first = CompositionRoot.Modules[0].Title;
         var second = CompositionRoot.Modules[1].Title;
         OpenSettings(phone, SettingsPage.Uebersicht);
-        var buttons = Named(phone, "HelperOrderRows").GetVisualDescendants().OfType<Button>().ToList();
+        var buttons = Named(phone, "HelperOrderGroups").GetVisualDescendants().OfType<Button>().ToList();
         var down = buttons.Single(b => AutomationProperties.GetName(b) == first + " nach unten");
         var up = buttons.Single(b => AutomationProperties.GetName(b) == first + " nach oben");
 
@@ -580,8 +580,8 @@ public class DemoFlowRenderTests
 
         var order = Assert.IsType<SettingsViewModel>(phone.Shell.Current).Order;
         Assert.NotNull(order);
-        Assert.Equal([second, first], order.Rows.Take(2).Select(r => r.Title));
-        Assert.Equal($"{first}, Platz 2 von {CompositionRoot.Modules.Count}", phone.ScreenReader.Said[^1]);
+        Assert.Equal([second, first], order.Groups[0].Rows.Take(2).Select(r => r.Title));
+        Assert.Equal($"{first}, Platz 2 von {order.Groups[0].Rows.Count}", phone.ScreenReader.Said[^1]);
         phone.Capture("einstellungen-reihenfolge-pfeile.png");
 
         phone.Shell.GoHome();
@@ -589,6 +589,30 @@ public class DemoFlowRenderTests
         var tiles = Named(phone, "Groups").GetVisualDescendants().OfType<Button>()
             .Where(b => b.Classes.Contains("tile")).Select(b => (b.DataContext as HelperTileViewModel)?.Title).ToList();
         Assert.True(tiles.IndexOf(second) < tiles.IndexOf(first));
+    }
+
+    // Einstellungen shows the Bereiche the overview shows, and an arrow moves one whole (#257).
+    [AvaloniaFact]
+    public void The_arrow_of_a_bereich_in_einstellungen_moves_it_with_its_helpers_on_the_overview()
+    {
+        var phone = new PhoneRender();
+        var index = CompositionRoot.Modules.ToList().FindIndex(m => m.Category != CompositionRoot.Modules[0].Category);
+        var group = CompositionRoot.Modules[index].Category;
+        OpenSettings(phone, SettingsPage.Uebersicht);
+        var up = Named(phone, "HelperOrderGroups").GetVisualDescendants().OfType<Button>()
+            .Single(b => AutomationProperties.GetName(b) == $"Bereich {group.Title} nach oben");
+        Assert.True(up.IsEffectivelyEnabled);
+
+        Tap(phone, up);
+        PhoneRender.Settle();
+
+        Assert.Equal($"Bereich {group.Title}, Platz 1 von {HelperCategory.All.Count}", phone.ScreenReader.Said[^1]);
+        phone.Shell.GoHome();
+        PhoneRender.Settle();
+        Assert.Equal(group.Title, AutomationProperties.GetName(GroupHeaders(phone)[0]));
+        Assert.Equal(
+            CompositionRoot.Modules[0].Category.Title,
+            AutomationProperties.GetName(GroupHeaders(phone)[1]));
     }
 
     // A failure and "ist installiert" were the same grey line. A failure is framed and carries a
@@ -638,43 +662,47 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
-    public void Dragging_a_helper_by_its_grip_in_einstellungen_moves_it_on_the_overview()
+    public void Dragging_a_bereich_by_its_grip_in_einstellungen_moves_it_on_the_overview()
     {
         var phone = new PhoneRender();
 
-        // The first helper of the second group, however many the first group has, moves to the top.
+        // The second Bereich, with all its helpers, moves above the first.
         var index = CompositionRoot.Modules.ToList().FindIndex(m => m.Category != CompositionRoot.Modules[0].Category);
         var first = CompositionRoot.Modules[0].Title;
-        var third = CompositionRoot.Modules[index].Title;
+        var group = CompositionRoot.Modules[index].Category;
 
-        // On its own tab the list starts at the top, so the rows and the space above them are on
-        // the screen as the page opens (#247).
+        // On its own tab the list starts at the top, so the Bereiche and the space above them are
+        // on the screen as the page opens (#247).
         OpenSettings(phone, SettingsPage.Uebersicht);
         var grip = phone.Window.GetVisualDescendants().OfType<Border>()
-            .Single(b => AutomationProperties.GetName(b) == third + " verschieben");
-        var rowHeight = grip.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains("order-row")).Bounds.Height;
+            .Single(b => AutomationProperties.GetName(b) == $"Bereich {group.Title} verschieben");
+        var above = phone.Window.GetVisualDescendants().OfType<Border>()
+            .First(b => b.Classes.Contains("order-group")).Bounds.Height;
         var start = grip.TranslatePoint(new Point(grip.Bounds.Width / 2, grip.Bounds.Height / 2), phone.Window);
         Assert.NotNull(start);
-        Assert.True(rowHeight > 0);
+        Assert.True(above > 0);
 
-        // Up to the top, in small steps as a finger moves, and let go above the first helper.
-        var rows = index + 0.2;
+        // Up past most of the first Bereich, in small steps as a finger moves, and let go there.
+        var distance = above * 0.8;
         phone.Window.MouseDown(start.Value, MouseButton.Left);
         for (var step = 1; step <= 10; step++)
         {
-            phone.Window.MouseMove(start.Value - new Point(0, rowHeight * rows * step / 10));
+            phone.Window.MouseMove(start.Value - new Point(0, distance * step / 10));
         }
 
-        phone.Window.MouseUp(start.Value - new Point(0, rowHeight * rows), MouseButton.Left);
+        phone.Window.MouseUp(start.Value - new Point(0, distance), MouseButton.Left);
+        PhoneRender.Settle();
+        phone.Capture("einstellungen-reihenfolge-bereiche.png");
         phone.Shell.GoHome();
         PhoneRender.Settle();
 
-        // The moved helper's group comes up with it, and its other helpers follow it there.
-        var group = CompositionRoot.Modules[index].Category;
+        // The Bereich comes up with its helpers in their order, and the first Bereich follows it.
         var partners = CompositionRoot.Modules
-            .Where(m => m.Category == group && !string.Equals(m.Id, CompositionRoot.Modules[index].Id, StringComparison.Ordinal))
+            .Where(m => m.Category == group)
             .Select(m => m.Title)
             .ToList();
+        var third = partners[0];
+        partners.RemoveAt(0);
         Assert.NotEqual(group, CompositionRoot.Modules[0].Category);
         var tiles = Named(phone, "Groups").GetVisualDescendants().OfType<Button>()
             .Where(b => b.Classes.Contains("tile")).Select(b => (b.DataContext as HelperTileViewModel)?.Title).ToList();
@@ -728,7 +756,7 @@ public class DemoFlowRenderTests
         var phone = new PhoneRender();
         var before = CompositionRoot.Modules.Select(m => m.Id).ToList();
         var (order, at) = StartDrag(phone, 2, 2.2);
-        var rows = Named(phone, "HelperOrderRows");
+        var rows = Named(phone, "HelperOrderGroups");
 
         // Another finger, touching and letting go of another row while the first still drags.
         var other = new Pointer(Pointer.GetNextFreeId(), PointerType.Touch, isPrimary: false);

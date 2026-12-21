@@ -4,6 +4,13 @@
              xmlns:vm="clr-namespace:FwAssist.AppLogic.ViewModels;assembly=FwAssist.AppLogic"
              x:Class="FwAssist.Ui.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
+  <!-- A Bereich's heading in the order, as large as on the overview. Sizes inside a DataTemplate come
+       from a style, not a FontSize on the element: there a DynamicResource takes template priority. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.group-title">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
+    </Style>
+  </UserControl.Styles>
   <!-- One tab per section, at the top under the title bar as in every helper with pages, so the
        page no longer grows by two rows with every helper (#247). From the app outward: how it
        looks, how its overview is sorted, what it puts on the phone's home screen, what it
@@ -141,38 +148,71 @@
           </ItemsControl>
         </StackPanel>
 
-        <!-- ÜBERSICHT: the order of the helpers on the overview. The arrows move a row one place: a screen
-             reader, a switch and a gloved finger can press a button but not hold and drag (#129).
-             The grip at the right picks the row up, and it follows the finger until it is let go;
-             the rest of the row scrolls the page as usual. The drag itself lives in the code-behind,
-             the move in HelperOrderSection. -->
+        <!-- ÜBERSICHT: the order of the helpers on the overview, in its Bereiche, as the overview shows
+             them (#257). A Bereich's heading moves it with all its helpers; a helper's row moves it
+             inside its Bereich. The arrows move one place: a screen reader, a switch and a gloved
+             finger can press a button but not hold and drag (#129). The grip at the right picks the
+             Bereich or the row up, and it follows the finger until it is let go; the rest of the row
+             scrolls the page as usual. The drag itself lives in the code-behind, the move in
+             HelperOrderSection. -->
         <Panel IsVisible="{Binding IsUebersicht}">
           <StackPanel x:Name="HelperOrder" Spacing="12" DataContext="{Binding Order}"
                       x:DataType="vm:HelperOrderSection">
             <TextBlock Classes="overline" Text="REIHENFOLGE IN DER ÜBERSICHT" TextWrapping="Wrap" />
             <TextBlock Classes="secondary" TextWrapping="Wrap"
-                       Text="Mit den Pfeilen verschieben, oder am Griff rechts festhalten und ziehen. In der Übersicht steht jeder Bereich dort, wo sein erster Helfer steht." />
-            <ItemsControl x:Name="HelperOrderRows" ItemsSource="{Binding Rows}">
+                       Text="Mit den Pfeilen verschieben, oder am Griff rechts festhalten und ziehen. Ein Bereich nimmt seine Helfer mit." />
+            <ItemsControl x:Name="HelperOrderGroups" ItemsSource="{Binding Groups}">
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:HelperOrderRow">
-                  <Border Classes="order-row" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1"
-                          Padding="0,4">
-                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" MinHeight="{StaticResource ControlHeight}">
-                      <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                      <Button Grid.Column="1" Classes="icon-btn move-up" AutomationProperties.Name="{Binding UpName}"
-                              Command="{Binding $parent[ItemsControl].((vm:HelperOrderSection)DataContext).MoveUpCommand}"
-                              CommandParameter="{Binding}">
-                        <PathIcon Data="M12,5 L19.5,12.5 L18.1,13.9 L13,8.8 V19 H11 V8.8 L5.9,13.9 L4.5,12.5 Z" />
-                      </Button>
-                      <Button Grid.Column="2" Classes="icon-btn move-down" AutomationProperties.Name="{Binding DownName}"
-                              Command="{Binding $parent[ItemsControl].((vm:HelperOrderSection)DataContext).MoveDownCommand}"
-                              CommandParameter="{Binding}">
-                        <PathIcon Data="M12,19 L4.5,11.5 L5.9,10.1 L11,15.2 V5 H13 V15.2 L18.1,10.1 L19.5,11.5 Z" />
-                      </Button>
-                      <Border Grid.Column="3" Classes="drag-handle" AutomationProperties.Name="{Binding DragName}">
-                        <PathIcon Data="M8,5 H11 V8 H8 Z M13,5 H16 V8 H13 Z M8,10.5 H11 V13.5 H8 Z M13,10.5 H16 V13.5 H13 Z M8,16 H11 V19 H8 Z M13,16 H16 V19 H13 Z" />
+                <DataTemplate x:DataType="vm:HelperOrderGroup">
+                  <!-- The padding is part of the Bereich, so a drag passes it with the Bereich. -->
+                  <Border Classes="order-group" Padding="0,0,0,16">
+                    <StackPanel>
+                      <Border Classes="order-heading" BorderBrush="{DynamicResource BorderStrongBrush}"
+                              BorderThickness="0,0,0,1" Padding="0,4">
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" MinHeight="{StaticResource ControlHeight}">
+                          <TextBlock Grid.Column="0" Classes="display group-title" Text="{Binding Title}"
+                                     VerticalAlignment="Center" TextWrapping="Wrap" />
+                          <Button Grid.Column="1" Classes="icon-btn move-up" AutomationProperties.Name="{Binding UpName}"
+                                  Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).Order.MoveGroupUpCommand}"
+                                  CommandParameter="{Binding}">
+                            <PathIcon Data="M12,5 L19.5,12.5 L18.1,13.9 L13,8.8 V19 H11 V8.8 L5.9,13.9 L4.5,12.5 Z" />
+                          </Button>
+                          <Button Grid.Column="2" Classes="icon-btn move-down" AutomationProperties.Name="{Binding DownName}"
+                                  Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).Order.MoveGroupDownCommand}"
+                                  CommandParameter="{Binding}">
+                            <PathIcon Data="M12,19 L4.5,11.5 L5.9,10.1 L11,15.2 V5 H13 V15.2 L18.1,10.1 L19.5,11.5 Z" />
+                          </Button>
+                          <Border Grid.Column="3" Classes="drag-handle" AutomationProperties.Name="{Binding DragName}">
+                            <PathIcon Data="M8,5 H11 V8 H8 Z M13,5 H16 V8 H13 Z M8,10.5 H11 V13.5 H8 Z M13,10.5 H16 V13.5 H13 Z M8,16 H11 V19 H8 Z M13,16 H16 V19 H13 Z" />
+                          </Border>
+                        </Grid>
                       </Border>
-                    </Grid>
+                      <ItemsControl Classes="order-rows" ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:HelperOrderRow">
+                            <Border Classes="order-row" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1"
+                                    Padding="0,4">
+                              <Grid ColumnDefinitions="*,Auto,Auto,Auto" MinHeight="{StaticResource ControlHeight}">
+                                <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <Button Grid.Column="1" Classes="icon-btn move-up" AutomationProperties.Name="{Binding UpName}"
+                                        Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).Order.MoveUpCommand}"
+                                        CommandParameter="{Binding}">
+                                  <PathIcon Data="M12,5 L19.5,12.5 L18.1,13.9 L13,8.8 V19 H11 V8.8 L5.9,13.9 L4.5,12.5 Z" />
+                                </Button>
+                                <Button Grid.Column="2" Classes="icon-btn move-down" AutomationProperties.Name="{Binding DownName}"
+                                        Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).Order.MoveDownCommand}"
+                                        CommandParameter="{Binding}">
+                                  <PathIcon Data="M12,19 L4.5,11.5 L5.9,10.1 L11,15.2 V5 H13 V15.2 L18.1,10.1 L19.5,11.5 Z" />
+                                </Button>
+                                <Border Grid.Column="3" Classes="drag-handle" AutomationProperties.Name="{Binding DragName}">
+                                  <PathIcon Data="M8,5 H11 V8 H8 Z M13,5 H16 V8 H13 Z M8,10.5 H11 V13.5 H8 Z M13,10.5 H16 V13.5 H13 Z M8,16 H11 V19 H8 Z M13,16 H16 V19 H13 Z" />
+                                </Border>
+                              </Grid>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

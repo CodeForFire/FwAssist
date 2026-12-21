@@ -87,10 +87,10 @@ public sealed partial class HomeViewModel : ObservableObject
         _tiles.Clear();
         _tiles.AddRange(order);
 
-        Reorder(_groups, order.Select(t => _groupOf[t]).Distinct().ToList());
+        OrderedMoves.Reorder(_groups, order.Select(t => _groupOf[t]).Distinct().ToList());
         foreach (var group in _groups)
         {
-            Reorder(group.Items, order.Where(t => ReferenceEquals(_groupOf[t], group)).ToList());
+            OrderedMoves.Reorder(group.Items, order.Where(t => ReferenceEquals(_groupOf[t], group)).ToList());
         }
     }
 
@@ -99,19 +99,6 @@ public sealed partial class HomeViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenAbout() => _openAbout();
-
-    // Moves rather than rebuilds, so the views keep their tiles and a group its fold.
-    private static void Reorder<T>(ObservableCollection<T> items, List<T> wanted)
-    {
-        for (var place = 0; place < wanted.Count; place++)
-        {
-            var from = items.IndexOf(wanted[place]);
-            if (from != place)
-            {
-                items.Move(from, place);
-            }
-        }
-    }
 
     private void StoreFolded() =>
         _settings.Set(FoldedKey, string.Join(',', _groups.Where(g => !g.IsExpanded).Select(g => g.Id)));
