@@ -22,6 +22,7 @@ using FwAssist.Core.Map;
 using FwAssist.Helpers.Baustoffe;
 using FwAssist.Helpers.DekonPlatz;
 using FwAssist.Helpers.Dokumente;
+using FwAssist.Helpers.Elektro;
 using FwAssist.Helpers.Erstmassnahmen;
 using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Hydranten;
@@ -40,6 +41,7 @@ using FwAssist.Helpers.Tuis;
 using FwAssist.Helpers.Zmz;
 using FwAssist.Ui.Controls;
 using FwAssist.Ui.Map;
+using ElektroZeichnung = FwAssist.Helpers.Elektro.Ui.ZeichnungControl;
 
 namespace FwAssist.Acceptance.Tests;
 
@@ -649,12 +651,14 @@ public class DemoFlowRenderTests
     {
         phone.Shell.Home.OpenSettingsCommand.Execute(null);
         PhoneRender.Settle();
-        Named(phone, "ResetOrder").BringIntoView();
-        PhoneRender.Settle();
         var order = Assert.IsType<SettingsViewModel>(phone.Shell.Current).Order;
         Assert.NotNull(order);
         var grip = phone.Window.GetVisualDescendants().OfType<Border>()
             .Single(b => AutomationProperties.GetName(b) == CompositionRoot.Modules[index].Title + " verschieben");
+
+        // The row itself, not the list's end: with every helper the list is longer than the screen.
+        grip.BringIntoView();
+        PhoneRender.Settle();
         var rowHeight = grip.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains("order-row")).Bounds.Height;
         var start = grip.TranslatePoint(new Point(grip.Bounds.Width / 2, grip.Bounds.Height / 2), phone.Window);
         Assert.NotNull(start);
@@ -1689,6 +1693,102 @@ public class DemoFlowRenderTests
         var texts = VisibleTexts(phone.Window);
         Assert.DoesNotContain(Motorsaegeinhalte.ModulA[1].Titel, texts);
         Assert.DoesNotContain(Motorsaegeinhalte.ModulC[1].Titel, texts);
+    }
+
+    private static ElektroViewModel OpenElektro(PhoneRender phone)
+    {
+        phone.Shell.Open(ElektroModule.HelperId);
+        PhoneRender.Settle();
+        return phone.Window.GetVisualDescendants().OfType<Control>()
+            .Select(c => c.DataContext).OfType<ElektroViewModel>().First();
+    }
+
+    // The seven tabs with the README's screenshots, and every drawing on its tab, found by its key
+    // and drawn (#245).
+    [AvaloniaFact]
+    public void The_elektro_shows_every_tab_with_its_drawings()
+    {
+        var phone = new PhoneRender();
+        OpenElektro(phone);
+
+        var tabs = new[]
+        {
+            ("RegelnTab", Elektroinhalte.Regeln, "60-elektro-regeln.png"),
+            ("AbstandTab", Elektroinhalte.Abstand, "61-elektro-abstand.png"),
+            ("LoeschenTab", Elektroinhalte.Loeschen, "62-elektro-loeschen.png"),
+            ("FreileitungTab", Elektroinhalte.Freileitung, "63-elektro-freileitung.png"),
+            ("PvSpeicherTab", Elektroinhalte.PvSpeicher, "64-elektro-pv-speicher.png"),
+            ("EFahrzeugTab", Elektroinhalte.EFahrzeug, "65-elektro-e-fahrzeug.png"),
+            ("EinsatzTab", Elektroinhalte.Einsatz, "66-elektro-einsatz.png"),
+        };
+        foreach (var (tab, abschnitte, shot) in tabs)
+        {
+            ((RadioButton)Named(phone, tab)).IsChecked = true;
+            PhoneRender.Settle();
+
+            var texts = VisibleTexts(phone.Window);
+            Assert.All(abschnitte, a =>
+            {
+                Assert.Contains(a.Titel, texts);
+                Assert.Contains(a.Quelle, texts);
+                Assert.All(a.Zeilen, z => Assert.Contains(z.Text, texts));
+                Assert.All(a.Hinweise, h => Assert.Contains(h, texts));
+            });
+            Assert.All(Elektroinhalte.Quellen, q => Assert.Contains(q, texts));
+            Assert.Contains(Elektroinhalte.SourceNote, texts);
+
+            var drawn = phone.Window.GetVisualDescendants().OfType<ElektroZeichnung>()
+                .Where(z => z.IsEffectivelyVisible).ToList();
+            Assert.Equal(
+                abschnitte.Select(a => a.Zeichnung?.Key).OfType<string>(),
+                drawn.Select(z => z.Key).OfType<string>());
+            Assert.All(drawn, z =>
+            {
+                Assert.NotNull(z.Template);
+                Assert.Contains(z.GetVisualDescendants(), v => v is Canvas);
+                var zeichnung = z.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains("zeichnung"));
+                Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(zeichnung)));
+            });
+            phone.Capture(shot);
+        }
+    }
+
+    // Two drawings shown whole, for the README: the Isolatorlängen and the PV-Anlage.
+    [AvaloniaTheory]
+    [InlineData("FreileitungTab", "Freileitungen", "67-elektro-isolatoren.png")]
+    [InlineData("PvSpeicherTab", "PvAnlage", "68-elektro-pv-anlage.png")]
+    public void The_elektro_draws_its_pictures_whole(string tab, string key, string shot)
+    {
+        var phone = new PhoneRender();
+        OpenElektro(phone);
+        ((RadioButton)Named(phone, tab)).IsChecked = true;
+        PhoneRender.Settle();
+
+        var zeichnung = phone.Window.GetVisualDescendants().OfType<ElektroZeichnung>().Single(z => z.Key == key);
+        zeichnung.BringIntoView();
+        PhoneRender.Settle();
+
+        Assert.True(zeichnung.Bounds.Width >= 300, $"{key} is {zeichnung.Bounds.Width} dp wide.");
+        phone.Capture(shot);
+    }
+
+    [AvaloniaFact]
+    public void The_elektro_shows_only_the_chosen_tab_and_starts_it_at_the_top()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenElektro(phone);
+        var scroller = (ScrollViewer)Named(phone, "Scroller");
+        scroller.Offset = new Vector(0, 400);
+        PhoneRender.Settle();
+
+        ((RadioButton)Named(phone, "EFahrzeugTab")).IsChecked = true;
+        PhoneRender.Settle();
+
+        Assert.Equal(ElektroSeite.EFahrzeug, vm.Seite);
+        Assert.True(Math.Abs(scroller.Offset.Y) <= 0.5, $"The tab starts {scroller.Offset.Y} px down.");
+        var texts = VisibleTexts(phone.Window);
+        Assert.DoesNotContain(Elektroinhalte.Regeln[0].Titel, texts);
+        Assert.DoesNotContain(Elektroinhalte.PvSpeicher[0].Titel, texts);
     }
 
     private static SeilwindeViewModel OpenSeilwinde(PhoneRender phone)

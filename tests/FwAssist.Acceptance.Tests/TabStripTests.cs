@@ -8,6 +8,7 @@ using FwAssist.AppLogic.ViewModels;
 using FwAssist.Helpers.Baustoffe;
 using FwAssist.Helpers.DekonPlatz;
 using FwAssist.Helpers.Dokumente;
+using FwAssist.Helpers.Elektro;
 using FwAssist.Helpers.Erstmassnahmen;
 using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Kennzeichnungen;
@@ -43,6 +44,7 @@ public class TabStripTests
         { SandsackModule.HelperId, 2 },
         { SeilwindeModule.HelperId, 2 },
         { MotorsaegeModule.HelperId, 6 },
+        { ElektroModule.HelperId, 7 },
     };
 
     [AvaloniaTheory]

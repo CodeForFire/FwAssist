@@ -7,6 +7,8 @@ using FwAssist.Helpers.DekonPlatz;
 using FwAssist.Helpers.DekonPlatz.Ui;
 using FwAssist.Helpers.Dokumente;
 using FwAssist.Helpers.Dokumente.Ui;
+using FwAssist.Helpers.Elektro;
+using FwAssist.Helpers.Elektro.Ui;
 using FwAssist.Helpers.Erstmassnahmen;
 using FwAssist.Helpers.Erstmassnahmen.Ui;
 using FwAssist.Helpers.Funkalphabet;
@@ -57,6 +59,7 @@ public static class CompositionRoot
         new SandsackModule(),
         new SeilwindeModule(),
         new MotorsaegeModule(),
+        new ElektroModule(),
         new ErstmassnahmenModule(),
         new KennzeichnungenModule(),
         new TuisModule(),
@@ -86,6 +89,7 @@ public static class CompositionRoot
         ErstmassnahmenViews.Register(views);
         SeilwindeViews.Register(views);
         MotorsaegeViews.Register(views);
+        ElektroViews.Register(views);
         BaustoffeViews.Register(views);
     }
 

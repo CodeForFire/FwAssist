@@ -36,6 +36,8 @@
       "src/Helpers/Seilwinde/FwAssist.Helpers.Seilwinde/FwAssist.Helpers.Seilwinde.csproj",
       "src/Helpers/Motorsaege/FwAssist.Helpers.Motorsaege.Ui/FwAssist.Helpers.Motorsaege.Ui.csproj",
       "src/Helpers/Motorsaege/FwAssist.Helpers.Motorsaege/FwAssist.Helpers.Motorsaege.csproj",
+      "src/Helpers/Elektro/FwAssist.Helpers.Elektro.Ui/FwAssist.Helpers.Elektro.Ui.csproj",
+      "src/Helpers/Elektro/FwAssist.Helpers.Elektro/FwAssist.Helpers.Elektro.csproj",
       "src/Helpers/Baustoffe/FwAssist.Helpers.Baustoffe.Ui/FwAssist.Helpers.Baustoffe.Ui.csproj",
       "src/Helpers/Baustoffe/FwAssist.Helpers.Baustoffe/FwAssist.Helpers.Baustoffe.csproj",
       "tests/FwAssist.Acceptance.Tests/FwAssist.Acceptance.Tests.csproj",
@@ -56,6 +58,7 @@
       "tests/FwAssist.Helpers.Erstmassnahmen.Tests/FwAssist.Helpers.Erstmassnahmen.Tests.csproj",
       "tests/FwAssist.Helpers.Seilwinde.Tests/FwAssist.Helpers.Seilwinde.Tests.csproj",
       "tests/FwAssist.Helpers.Motorsaege.Tests/FwAssist.Helpers.Motorsaege.Tests.csproj",
+      "tests/FwAssist.Helpers.Elektro.Tests/FwAssist.Helpers.Elektro.Tests.csproj",
       "tests/FwAssist.Helpers.Baustoffe.Tests/FwAssist.Helpers.Baustoffe.Tests.csproj"
     ]
   }

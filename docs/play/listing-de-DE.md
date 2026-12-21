@@ -46,16 +46,17 @@ THL
 • Sandsack — Richtwerte für einen Sandsackdamm, dazu Quellkade, Deichfuß und Material
 • Seilwinde — Zugkraft als Richtwert, lose Rolle, Kräfte an Anschlagmitteln
 • Motorsäge — Fälltechniken Modul A bis D
+• Elektro — Abstände, PV, Speicher, E-Fahrzeuge
 
 GEFAHRGUT / CBRN
 • Gefahrgut - Erstmaßnahmen — GAMS, Absperren, Erkunden
-• Kennzeichnungen — Warntafeln, A-Schild, LQ, Begasung, Gefahrzettel, Batterie-Kennzeichen, GHS-Piktogramme, Rohrleitungen und Gasflaschen erkennen; die Warntafel-Nummern erklärt, die UN-Nummer nach ADR nachgeschlagen
+• Kennzeichnungen — Warntafeln, A-Schild, LQ, Begasung, Gefahrzettel, Batterie-Kennzeichen, GHS-Piktogramme, Rohrleitungen und Gasflaschen erkennen; Warntafel-Nummern erklärt, UN-Nummern nach ADR
 • Strahlenschutz — Dosisleistung aus der TKZ als Richtwert; Referenzwerte, 4A-Regel, Gefahrengruppen und Strahlenarten nach FwDV 500 zum Nachschlagen
 • Dekon-Platz — Sofortmaßnahmen, Aufbau und Technik für die Dekon-Stufen I bis III
 • TUIS — Hilfe der Chemie-Werkfeuerwehren nach dem Faltblatt des VCI: die drei Stufen, die TUIS-Zentralen und die Angaben für den Anruf
 
 ALLGEMEIN
-• Stoppuhr — Zeit messen, etwa bei einer Übung, auch mit den Zeitansagen und der Höchstzeit der Leistungsprüfung Brand oder THL
+• Stoppuhr — Zeit messen, auch mit Zeitansagen und Höchstzeit der Leistungsprüfung Brand oder THL
 • Buchstabieralphabet — Wörter für den Funk buchstabieren, mit der alten Tafel, nach DIN 5009:2022 oder mit dem NATO-Alphabet
 • Dokumente — die Unterlagen einer oder mehrerer deiner Wehren, einmal geladen und dann ohne Netz lesbar
 • ZMZ — Zivil-Militärische Zusammenarbeit: Taschenkarten für Einsätze mit der Bundeswehr, Flugunfall, Feldjäger und Warnsignale
