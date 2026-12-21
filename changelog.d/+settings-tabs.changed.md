@@ -1,1 +1,0 @@
-Einstellungen shows its sections as four tabs, ANZEIGE, ÜBERSICHT, SYMBOLE and KARTEN, instead of one page that grew by two rows with every helper, and a helper that needs a Kartenpaket opens it at KARTEN (#247).

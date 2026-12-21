@@ -1,1 +1,0 @@
-A new helper, Gefahrgut - Erstmaßnahmen, lists the first steps at a Gefahrgut-Einsatz from FwDV 500 in three tabs, GAMS, ABSPERREN and ERKUNDEN, including how to get at a Beförderungspapier that is carried only electronically (#117).

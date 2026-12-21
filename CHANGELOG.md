@@ -16,6 +16,42 @@ cut — see [CONTRIBUTING.md](CONTRIBUTING.md). For the commits themselves, see 
 
 <!-- towncrier release notes start -->
 
+## [0.6.0] - 2026-12-21
+
+Five new helpers: Baustoffe im Brand works out what is left of a burning timber member and how Stahl, Beton and Mauerwerk behave in a fire, Seilwinde works out the Zugkraft a load needs and when a lose Rolle helps, Motorsäge and Elektro carry the Fälltechniken and the rules near live parts, and Gefahrgut - Erstmaßnahmen lists the first steps at a Gefahrgut-Einsatz. Einstellungen is split into four tabs, its order shows the Bereiche as the overview does, and SYMBOLE switches every helper's icon at once. The measurements typed into a Rechner stay on the phone and out of Android's backup. Labels hold up at a large text size, and TalkBack stops once per chip, row or tile.
+
+### Added
+
+- [#218](https://github.com/CodeForFire/FwAssist/pull/218) - A new helper, Gefahrgut - Erstmaßnahmen, lists the first steps at a Gefahrgut-Einsatz from FwDV 500 in three tabs, GAMS, ABSPERREN and ERKUNDEN, including how to get at a Beförderungspapier that is carried only electronically (#117).
+- [#219](https://github.com/CodeForFire/FwAssist/pull/219) - A new Brand helper, Baustoffe im Brand, works out the Abbrandtiefe, Restquerschnitt, Restfläche and Rest-Biegewiderstand of a timber member after a given burn time by DIN EN 1995-1-2, with a drawing and its Rechenweg, and lists how Stahl, Beton and Mauerwerk behave in a fire and the signs of collapse (#16).
+- [#220](https://github.com/CodeForFire/FwAssist/pull/220) - A new helper, Seilwinde, works out the Zugkraft a load needs from the Bergetabelle of the Landesfeuerwehrverband Kärnten, shows it in yellow when one lose Rolle is needed and in red when that is not enough, with a hint when 2 Rollen would do, and lists the forces on the Seil and the Anschlagmittel, the common Umlenkungen and a NUR EIN HINWEIS card on both tabs (#17).
+- [#223](https://github.com/CodeForFire/FwAssist/pull/223) - The Seilwinde names the smallest Rundschlinge for each Anschlagmittel and lists what a Festpunkt holds, after the Taschenkarten of Heavy Rescue Germany, which also replace the 50 kN a Windenfahrzeug was said to hold with 40 kN lengthwise and 20 kN sideways and give the Umlenkrolle's load in bands by angle (#17).
+- [#239](https://github.com/CodeForFire/FwAssist/pull/239) - A new THL helper, Motorsäge, shows the Fälltechniken of Modul A, B, C and D with the Bavarian measures, one tab per module plus SICHERHEIT and EINSATZ, with 17 drawings, simple rigging and a rule of thumb for the weight of a stem piece, and every section names its source (#122).
+- [#246](https://github.com/CodeForFire/FwAssist/pull/246) - A new THL helper, Elektro, shows the five Sicherheitsregeln, the approach and Strahlrohr distances of DIN VDE 0132 for AC and DC up to 380 kV, how to estimate a Freileitung's voltage from its insulators, Photovoltaik with Speicher and Elektrofahrzeuge in seven tabs with six drawings, and every section names its source (#245).
+- [#249](https://github.com/CodeForFire/FwAssist/pull/249) - SYMBOLE in Einstellungen has a switch above the helpers that takes every helper's own icon off at once and brings back those that were on, and a switch that decides whether a helper an update brings gets an icon of its own.
+
+### Changed
+
+- [#221](https://github.com/CodeForFire/FwAssist/pull/221) - The Seilwinde lists the Untergrund classes in one column, from fester Grund to Schlamm bis Aufbau, instead of a two-column grid (#17).
+- [#222](https://github.com/CodeForFire/FwAssist/pull/222) - On a phone held sideways, the Seilwinde puts its result bar and ZURÜCKSETZEN in one row, so the page keeps room for the inputs (#17).
+- [#248](https://github.com/CodeForFire/FwAssist/pull/248) - Einstellungen shows its sections as four tabs, ANZEIGE, ÜBERSICHT, SYMBOLE and KARTEN, instead of one page that grew by two rows with every helper, and a helper that needs a Kartenpaket opens it at KARTEN (#247).
+- [#256](https://github.com/CodeForFire/FwAssist/pull/256) - Strahlenschutz, Gefahrgut - Erstmaßnahmen, Baustoffe, Motorsäge and Elektro now share one layout for their reference sections, which look and read exactly as before (#244).
+
+### Fixed
+
+- [#231](https://github.com/CodeForFire/FwAssist/pull/231) - ZURÜCKSETZEN and RÜCKGÄNGIG in a Rechner now save all its fields in one write, so an app killed at that moment can no longer bring back some of the old numbers (#230).
+- [#232](https://github.com/CodeForFire/FwAssist/pull/232) - TalkBack stops once on a chip, a row, a tile or a drawing instead of again on every text inside it, and reads the parts of a scroll bar in German (#225).
+- [#251](https://github.com/CodeForFire/FwAssist/pull/251) - SCHRIFTGRÖSSE and DARSTELLUNG in Einstellungen list their choices one to a row, and the Stoppuhr's Zeitvorgaben take fewer columns when a label no longer fits, so no choice loses letters at large text on a narrow phone (#250).
+- [#253](https://github.com/CodeForFire/FwAssist/pull/253) - Button labels no longer break inside a word or lose letters at large text: the Stoppuhr's START and ZURÜCKSETZEN stack once ZURÜCKSETZEN no longer fits half the width, the Sandsack's Deichverteidigung headings shrink to fit, the Schaummittel's Verschäumungszahl presets take fewer columns, and a home tile's icon or a SYMBOLE switch moves above or below its text (#252).
+- [#258](https://github.com/CodeForFire/FwAssist/pull/258) - The order in Einstellungen now shows the Bereiche as the overview does, so a whole Bereich moves with its helpers and a helper moves within its Bereich (#257).
+- [#259](https://github.com/CodeForFire/FwAssist/pull/259) - ANRUFEN in ZMZ and TUIS, the Stoppuhr's Zeitvorgaben, the Seilwinde's choices and the map's zoom buttons have their button lettering back, a Zeitvorgabe is greyed again while the Stoppuhr runs, and ANRUFEN on the red TUIS button stays white in the light theme.
+
+### Security
+
+- [#228](https://github.com/CodeForFire/FwAssist/pull/228) - The measurements typed into the Schaummittel, Sandsack, Seilwinde, Strahlenschutz and Baustoffe calculators stay on the phone and no longer go into Android's backup, while equipment values such as the Zumischrate or a winch's Nennzugkraft still do (#226).
+- [#238](https://github.com/CodeForFire/FwAssist/pull/238) - Measurements an older version left in Android's backup now move to the phone as soon as the app starts, not only once their Rechner is opened, and a move the phone cannot store no longer loses the value (#237).
+
+
 ## [0.5.0] - 2026-12-20
 
 Three new helpers: Dokumente keeps an offline copy of a Wehr's Nextcloud share and adds a Wehr by scanning its QR code, ZMZ carries the Taschenkarten for Einsätze with the Bundeswehr, and TUIS shows the Stufen, the Leitstellen with ANRUFEN and a form for the call. The Sandsack helper gains a DEICHVERTEIDIGUNG tab. The Hydrantenkarte draws more of the ground, numbers the nearest hydrants in its list and on their flags, waits for an accurate MEIN STANDORT, and leads straight to the Kartenpakete when one is missing. The overview describes each helper in fewer words, and tabs and titles hold up at a large text size.
@@ -199,7 +235,8 @@ The first full release of FwAssist: one Android app with a Stoppuhr, a Buchstabi
 - [#11](https://github.com/CodeForFire/helfer/pull/11) - The Funkalphabet keeps the chosen spelling table when Android kills the app in the background (#10).
 
 
-[Unreleased]: https://github.com/CodeForFire/FwAssist/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/CodeForFire/FwAssist/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/CodeForFire/FwAssist/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/CodeForFire/FwAssist/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/CodeForFire/FwAssist/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/CodeForFire/FwAssist/compare/v0.3.0...v0.4.0

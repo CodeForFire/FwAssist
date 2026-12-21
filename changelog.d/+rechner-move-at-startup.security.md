@@ -1,1 +1,0 @@
-Measurements an older version left in Android's backup now move to the phone as soon as the app starts, not only once their Rechner is opened, and a move the phone cannot store no longer loses the value (#237).
