@@ -37,6 +37,9 @@ public class ReferenzAbschnittTests
     [Fact]
     public void A_bullet_line_needs_a_text()
     {
-        Assert.Throws<ArgumentNullException>(() => ReferenzZeile.Bullet(null!));
+        // The null is the point of the test: it is what a caller without nullable checks could pass.
+#pragma warning disable CS8625
+        Assert.Throws<ArgumentNullException>(() => ReferenzZeile.Bullet(null));
+#pragma warning restore CS8625
     }
 }
