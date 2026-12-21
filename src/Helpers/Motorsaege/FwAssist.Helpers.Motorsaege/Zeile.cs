@@ -9,5 +9,9 @@ public sealed record Zeile(string Schluessel, string Text)
     public const string Punkt = "•";
 
     /// <summary>A plain line, shown with a bullet.</summary>
-    public static Zeile Bullet(string text) => new(Punkt, text);
+    public static Zeile Bullet(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return new(Punkt, text);
+    }
 }

@@ -356,7 +356,8 @@ def faellheberschnitt():
     dach_top = sohle_y - depth * math.tan(math.radians(50))
     leiste = d / 10
     cut1_y = sohle_y - 11
-    cut1_end = right - 2 / 3 * d
+    # About 2/3 Ø, but never into the Bruchleiste: behind a deep Fallkerb 2/3 would reach it.
+    cut1_end = max(right - 2 / 3 * d, sehne_x + leiste)
     b = ""
     b += line(0, 250, 360, 250, MUTED, 2)
     b += (f'<path d="M{left},40 L{right},40 L{right},250 L{left},250 L{left},{sohle_y} L{sehne_x},{sohle_y} '
@@ -552,7 +553,7 @@ def herzstechschnitt():
     cx, cy, r = 180, 182, 104
     d = 2 * r
     sehne = cy - r + d / 3
-    leiste = sehne + d / 12
+    leiste = sehne + d / 10
     b = stump_base(cx, cy, r, sehne, leiste)
     hw = math.sqrt(r * r - (leiste - cy) ** 2)
     # 2: the heart, plunged in the middle behind the Bruchleiste
@@ -596,7 +597,8 @@ def seithaenger():
     b += text(cx + 10, 30, "Fällrichtung", 14, weight="bold")
     # the Bruchleiste: wider on the left (Zugseite), narrow on the right (Druckseite)
     hw = math.sqrt(r * r - (sehne - cy) ** 2)
-    wl, wr = 30, 10
+    # at least 1/10 Ø (20) everywhere, and on the Zugseite at most twice that
+    wl, wr = 36, 20
     ly = lambda x: sehne + wl + (wr - wl) * (x - (cx - hw)) / (2 * hw)
     b += (f'<path d="M{cx - hw},{sehne} L{cx + hw},{sehne} L{cx + hw},{ly(cx + hw)} L{cx - hw},{ly(cx - hw)} Z" '
           f'fill="{BAND}" stroke="{WOOD_DARK}" stroke-width="2"/>')

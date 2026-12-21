@@ -236,4 +236,11 @@ public class MotorsaegeinhalteTests
     [Fact]
     public void A_tab_it_does_not_know_shows_modul_a() =>
         Assert.Same(Motorsaegeinhalte.ModulA, Motorsaegeinhalte.Of((MotorsaegeSeite)99));
+
+    [Fact]
+    public void A_plain_line_takes_the_bullet_and_refuses_no_text()
+    {
+        Assert.Equal(new Zeile(Zeile.Punkt, "Keine Splintschnitte"), Zeile.Bullet("Keine Splintschnitte"));
+        Assert.Throws<ArgumentNullException>(() => Zeile.Bullet(null!));
+    }
 }

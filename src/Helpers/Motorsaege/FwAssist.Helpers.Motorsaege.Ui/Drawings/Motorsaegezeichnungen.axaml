@@ -275,7 +275,7 @@
         <Path Data="M122,40 L232,40 L232,250 L122,250 L122,214 L151.7,214 L122,178.6 Z" Fill="#D9B98A" Stroke="#4A3210" StrokeThickness="2" />
         <Path Data="M122,40 Q149.5,31 177,40 Q204.5,49 232,40" Stroke="#4A3210" StrokeThickness="2" />
         <Path Data="M122,178.6 L151.7,214 L122,214" Stroke="#1F2329" StrokeThickness="2.5" />
-        <Path Data="M158.7,203 L232,203" Stroke="#C9372C" StrokeThickness="3.5" />
+        <Path Data="M162.7,203 L232,203" Stroke="#C9372C" StrokeThickness="3.5" />
         <Path Data="M202,201 L238,201 L292,133" Stroke="#8A94A6" StrokeThickness="6" StrokeLineCap="Round" />
         <Path Data="M162.7,205 L232,221" Stroke="#C9372C" StrokeThickness="3.5" StrokeDashArray="2,1.1" />
         <Path Data="M108,80 L20,80" Stroke="#1F2329" StrokeThickness="3" />
@@ -283,8 +283,8 @@
         <TextBlock Canvas.Left="20" Canvas.Top="56" FontSize="14" FontWeight="Bold" Foreground="#1F2329" Text="Fällrichtung" />
         <Path Data="M96,200.6 A10,10 0 1 1 116,200.6 A10,10 0 1 1 96,200.6 Z" Fill="#1F2329" />
         <TextBlock Canvas.Left="97.5" Canvas.Top="192.1" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" Width="17" TextAlignment="Center" Text="1" />
-        <Path Data="M185.3,185 A10,10 0 1 1 205.3,185 A10,10 0 1 1 185.3,185 Z" Fill="#1F2329" />
-        <TextBlock Canvas.Left="186.8" Canvas.Top="176.5" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" Width="17" TextAlignment="Center" Text="2" />
+        <Path Data="M187.3,185 A10,10 0 1 1 207.3,185 A10,10 0 1 1 187.3,185 Z" Fill="#1F2329" />
+        <TextBlock Canvas.Left="188.8" Canvas.Top="176.5" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" Width="17" TextAlignment="Center" Text="2" />
         <Path Data="M186,233 A10,10 0 1 1 206,233 A10,10 0 1 1 186,233 Z" Fill="#1F2329" />
         <TextBlock Canvas.Left="187.5" Canvas.Top="224.5" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" Width="17" TextAlignment="Center" Text="3" />
         <TextBlock Canvas.Left="194" Canvas.Top="113" FontSize="14" FontWeight="Bold" Foreground="#1F2329" Width="90" TextAlignment="Right" Text="Fällheber" />
@@ -438,14 +438,14 @@
         <Path Data="M0,0 L360,0 L360,528 L0,528 Z" Fill="#FFFFFF" />
         <Path Data="M76,182 A104,104 0 1 1 284,182 A104,104 0 1 1 76,182 Z" Fill="#D9B98A" Stroke="#4A3210" StrokeThickness="2" />
         <Path Data="M179.5,78 L180.5,78 A104,104 0 0 1 278.1,147.3 L81.9,147.3 A104,104 0 0 1 179.5,78 Z" Fill="#FFFFFF" Stroke="#4A3210" StrokeThickness="2" StrokeDashArray="3,2.5" />
-        <Path Data="M81.9,147.3 L278.1,147.3 A104,104 0 0 1 282.5,164.7 L77.5,164.7 A104,104 0 0 1 81.9,147.3 Z" Fill="#FFB23E" Stroke="#4A3210" StrokeThickness="2" />
+        <Path Data="M81.9,147.3 L278.1,147.3 A104,104 0 0 1 283.1,168.1 L76.9,168.1 A104,104 0 0 1 81.9,147.3 Z" Fill="#FFB23E" Stroke="#4A3210" StrokeThickness="2" />
         <Path Data="M180,60 L180,14" Stroke="#1F2329" StrokeThickness="3" />
         <Path Data="M180,11.9 L190.5,32.9 L169.5,32.9 Z" Fill="#1F2329" />
         <TextBlock Canvas.Left="190" Canvas.Top="16" FontSize="14" FontWeight="Bold" Foreground="#1F2329" Text="Fällrichtung" />
         <TextBlock Canvas.Left="139.5" Canvas.Top="119.3" FontSize="14" Foreground="#5B6472" Width="81" TextAlignment="Center" Text="Fallkerb" />
-        <Path Data="M146,164.7 L214,164.7 L202,284 L158,284 Z" Fill="#F3C9C4" Stroke="#C9372C" StrokeThickness="2.5" />
-        <Path Data="M146,164.7 L77.5,164.7 A104,104 0 0 0 158,284 L158,284 Z" Fill="#F3C9C4" Stroke="#C9372C" StrokeThickness="2.5" />
-        <Path Data="M214,164.7 L282.5,164.7 A104,104 0 0 1 202,284 L202,284 Z" Fill="#F3C9C4" Stroke="#C9372C" StrokeThickness="2.5" StrokeDashArray="2.8,1.6" />
+        <Path Data="M146,168.1 L214,168.1 L202,284 L158,284 Z" Fill="#F3C9C4" Stroke="#C9372C" StrokeThickness="2.5" />
+        <Path Data="M146,168.1 L76.9,168.1 A104,104 0 0 0 158,284 L158,284 Z" Fill="#F3C9C4" Stroke="#C9372C" StrokeThickness="2.5" />
+        <Path Data="M214,168.1 L283.1,168.1 A104,104 0 0 1 202,284 L202,284 Z" Fill="#F3C9C4" Stroke="#C9372C" StrokeThickness="2.5" StrokeDashArray="2.8,1.6" />
         <Path Data="M170,192 A10,10 0 1 1 190,192 A10,10 0 1 1 170,192 Z" Fill="#1F2329" />
         <TextBlock Canvas.Left="171.5" Canvas.Top="183.5" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" Width="17" TextAlignment="Center" Text="2" />
         <Path Data="M108,192 A10,10 0 1 1 128,192 A10,10 0 1 1 108,192 Z" Fill="#1F2329" />
@@ -458,7 +458,7 @@
         <Path Data="M221,316 L239,316 L230,276 Z" Fill="#8A94A6" Stroke="#1F2329" StrokeThickness="1.5" />
         <Path Data="M246,127.3 A10,10 0 1 1 266,127.3 A10,10 0 1 1 246,127.3 Z" Fill="#1F2329" />
         <TextBlock Canvas.Left="247.5" Canvas.Top="118.8" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" Width="17" TextAlignment="Center" Text="1" />
-        <TextBlock Canvas.Left="8" Canvas.Top="148.7" FontSize="14" FontWeight="Bold" Foreground="#1F2329" Text="Bruchleiste" />
+        <TextBlock Canvas.Left="8" Canvas.Top="152.1" FontSize="14" FontWeight="Bold" Foreground="#1F2329" Text="Bruchleiste" />
         <Path Data="M8,347 A10,10 0 1 1 28,347 A10,10 0 1 1 8,347 Z" Fill="#1F2329" />
         <TextBlock Canvas.Left="9.5" Canvas.Top="338.5" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" Width="17" TextAlignment="Center" Text="1" />
         <TextBlock Canvas.Left="36" Canvas.Top="338" FontSize="14" Foreground="#1F2329" Text="Fallkerb 1/3 Ø tief" />
@@ -490,9 +490,9 @@
         <Path Data="M180,60 L180,14" Stroke="#1F2329" StrokeThickness="3" />
         <Path Data="M180,11.9 L190.5,32.9 L169.5,32.9 Z" Fill="#1F2329" />
         <TextBlock Canvas.Left="190" Canvas.Top="16" FontSize="14" FontWeight="Bold" Foreground="#1F2329" Text="Fällrichtung" />
-        <Path Data="M93.4,132 L266.6,132 L266.6,142 L93.4,162 Z" Fill="#FFB23E" Stroke="#4A3210" StrokeThickness="2" />
-        <Path Data="M180,152 L266.6,142 A100,100 0 0 1 190,281 L180,282 Z" Fill="#F3C9C4" Stroke="#C9372C" StrokeThickness="2.5" />
-        <Path Data="M180,152 L93.4,162 A100,100 0 0 0 170,281 L180,282 Z" Fill="#F3C9C4" Stroke="#C9372C" StrokeThickness="2.5" StrokeDashArray="2.8,1.6" />
+        <Path Data="M93.4,132 L266.6,132 L266.6,152 L93.4,168 Z" Fill="#FFB23E" Stroke="#4A3210" StrokeThickness="2" />
+        <Path Data="M180,160 L266.6,152 A100,100 0 0 1 190,281 L180,282 Z" Fill="#F3C9C4" Stroke="#C9372C" StrokeThickness="2.5" />
+        <Path Data="M180,160 L93.4,168 A100,100 0 0 0 170,281 L180,282 Z" Fill="#F3C9C4" Stroke="#C9372C" StrokeThickness="2.5" StrokeDashArray="2.8,1.6" />
         <Path Data="M220,188 A10,10 0 1 1 240,188 A10,10 0 1 1 220,188 Z" Fill="#1F2329" />
         <TextBlock Canvas.Left="221.5" Canvas.Top="179.5" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" Width="17" TextAlignment="Center" Text="2" />
         <Path Data="M120,188 A10,10 0 1 1 140,188 A10,10 0 1 1 120,188 Z" Fill="#1F2329" />
