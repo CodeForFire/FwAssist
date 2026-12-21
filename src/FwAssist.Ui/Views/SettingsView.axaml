@@ -126,11 +126,13 @@
                   <ToggleButton Classes="switch-row" IsChecked="{Binding IsEnabled}"
                                 AutomationProperties.Name="{Binding Title}">
                     <ctl:SilentContent>
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsEnabled, Mode=OneWay}" Focusable="False"
+                      <!-- The switch goes under the name once a word of it no longer fits beside it
+                           (#252). -->
+                      <ctl:FitBeside TextFirst="True">
+                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <ToggleSwitch HorizontalAlignment="Right" IsChecked="{Binding IsEnabled, Mode=OneWay}" Focusable="False"
                                       OnContent="" OffContent="" />
-                      </Grid>
+                      </ctl:FitBeside>
                     </ctl:SilentContent>
                   </ToggleButton>
                 </Border>

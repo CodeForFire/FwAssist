@@ -1,0 +1,1 @@
+Button labels no longer break inside a word or lose letters at large text: the Stoppuhr's START and ZURÜCKSETZEN stack once ZURÜCKSETZEN no longer fits half the width, the Sandsack's Deichverteidigung headings shrink to fit, the Schaummittel's Verschäumungszahl presets take fewer columns, and a home tile's icon or a SYMBOLE switch moves above or below its text (#252).

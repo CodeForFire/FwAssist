@@ -110,12 +110,14 @@
     <StackPanel Grid.Row="3" Spacing="8">
       <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
               Command="{Binding UndoResetCommand}" IsVisible="{Binding CanUndoReset}" />
-      <Grid ColumnDefinitions="*,12,*">
-        <Button Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch"
+      <!-- Side by side while ZURÜCKSETZEN fits half the width, one above the other once it does not:
+           in half the width it broke into "ZURÜCKSETZ" and "EN" at large text (#252). -->
+      <ctl:TabGrid Columns="2" ColumnSpacing="12" RowSpacing="8">
+        <Button Classes="signal" HorizontalAlignment="Stretch"
                 Content="{Binding StartStopLabel}" Command="{Binding StartStopCommand}" />
-        <Button Grid.Column="2" HorizontalAlignment="Stretch"
+        <Button HorizontalAlignment="Stretch"
                 Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
-      </Grid>
+      </ctl:TabGrid>
     </StackPanel>
   </Grid>
 </UserControl>

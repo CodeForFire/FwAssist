@@ -180,6 +180,16 @@ public class TabStripTests
     public void A_strip_drops_a_column_until_the_widest_word_fits(int count, int columns, double width, double widestWord, int expected) =>
         Assert.Equal(expected, TabGrid.ColumnsFor(count, columns, width, widestWord));
 
+    // Buttons in a TabGrid keep a gap between them, and the gap counts against the width (#252).
+    [Theory]
+    [InlineData(2, 2, 211, 100, 12, 1)]
+    [InlineData(2, 2, 212, 100, 12, 2)]
+    [InlineData(2, 2, 212, 100, 0, 2)]
+    [InlineData(3, 3, 316, 100, 8, 3)]
+    [InlineData(3, 3, 315, 100, 8, 2)]
+    public void The_gap_between_cells_counts_against_the_width(int count, int columns, double width, double widestWord, double spacing, int expected) =>
+        Assert.Equal(expected, TabGrid.ColumnsFor(count, columns, width, widestWord, spacing));
+
     [Theory]
     [InlineData("FLUGUNFALL", new[] { "FLUGUNFALL" })]
     [InlineData("DIN 2022", new[] { "DIN", "2022" })]

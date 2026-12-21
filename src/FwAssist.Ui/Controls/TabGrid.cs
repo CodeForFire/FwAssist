@@ -20,12 +20,18 @@ public sealed class TabGrid : Panel
     public static readonly StyledProperty<int> ColumnsProperty =
         AvaloniaProperty.Register<TabGrid, int>(nameof(Columns), 3);
 
+    public static readonly StyledProperty<double> ColumnSpacingProperty =
+        AvaloniaProperty.Register<TabGrid, double>(nameof(ColumnSpacing));
+
+    public static readonly StyledProperty<double> RowSpacingProperty =
+        AvaloniaProperty.Register<TabGrid, double>(nameof(RowSpacing));
+
     private int _columns = 1;
     private double[] _rowHeights = [];
 
     static TabGrid()
     {
-        AffectsMeasure<TabGrid>(ColumnsProperty);
+        AffectsMeasure<TabGrid>(ColumnsProperty, ColumnSpacingProperty, RowSpacingProperty);
     }
 
     /// <summary>The most tabs to a row; fewer when a label's longest word does not fit.</summary>
@@ -35,15 +41,29 @@ public sealed class TabGrid : Panel
         set => SetValue(ColumnsProperty, value);
     }
 
+    /// <summary>The gap between two cells of a row; none between tabs, a button's worth between buttons.</summary>
+    public double ColumnSpacing
+    {
+        get => GetValue(ColumnSpacingProperty);
+        set => SetValue(ColumnSpacingProperty, value);
+    }
+
+    /// <summary>The gap between two rows.</summary>
+    public double RowSpacing
+    {
+        get => GetValue(RowSpacingProperty);
+        set => SetValue(RowSpacingProperty, value);
+    }
+
     /// <summary>
     /// How many columns <paramref name="count"/> tabs get in <paramref name="width"/>, when none may
-    /// be narrower than <paramref name="widestWord"/> and at most <paramref name="columns"/> fit a
-    /// row. Never fewer than one.
+    /// be narrower than <paramref name="widestWord"/>, at most <paramref name="columns"/> fit a
+    /// row and <paramref name="spacing"/> lies between two of them. Never fewer than one.
     /// </summary>
-    public static int ColumnsFor(int count, int columns, double width, double widestWord)
+    public static int ColumnsFor(int count, int columns, double width, double widestWord, double spacing = 0)
     {
         var most = Math.Max(1, Math.Min(columns, count));
-        while (most > 1 && most * widestWord > width)
+        while (most > 1 && (most * widestWord) + ((most - 1) * spacing) > width)
         {
             most--;
         }
@@ -65,12 +85,12 @@ public sealed class TabGrid : Panel
             widestWord = Math.Max(widestWord, NarrowestWidth(child));
         }
 
-        _columns = ColumnsFor(children.Count, Columns, availableSize.Width, widestWord);
+        _columns = ColumnsFor(children.Count, Columns, availableSize.Width, widestWord, ColumnSpacing);
         _rowHeights = new double[(children.Count + _columns - 1) / _columns];
 
         // Each row is as tall as its own tallest tab: one label on two lines does not make every
         // other tab two lines high.
-        var cell = new Size(availableSize.Width / _columns, double.PositiveInfinity);
+        var cell = new Size(CellWidth(availableSize.Width), double.PositiveInfinity);
         var width = 0.0;
         for (var i = 0; i < children.Count; i++)
         {
@@ -79,13 +99,13 @@ public sealed class TabGrid : Panel
             width = Math.Max(width, children[i].DesiredSize.Width);
         }
 
-        var total = double.IsInfinity(availableSize.Width) ? width * _columns : availableSize.Width;
-        return new Size(total, _rowHeights.Sum());
+        var total = double.IsInfinity(availableSize.Width) ? (width * _columns) + ((_columns - 1) * ColumnSpacing) : availableSize.Width;
+        return new Size(total, _rowHeights.Sum() + ((_rowHeights.Length - 1) * RowSpacing));
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        var cellWidth = finalSize.Width / _columns;
+        var cellWidth = CellWidth(finalSize.Width);
         var index = 0;
         var top = 0.0;
         foreach (var child in Children.Where(c => c.IsVisible))
@@ -93,11 +113,11 @@ public sealed class TabGrid : Panel
             var row = index / _columns;
             if (index > 0 && index % _columns == 0)
             {
-                top += _rowHeights[row - 1];
+                top += _rowHeights[row - 1] + RowSpacing;
             }
 
             var height = row < _rowHeights.Length ? _rowHeights[row] : 0;
-            child.Arrange(new Rect((index % _columns) * cellWidth, top, cellWidth, height));
+            child.Arrange(new Rect((index % _columns) * (cellWidth + ColumnSpacing), top, cellWidth, height));
             index++;
         }
 
@@ -132,9 +152,11 @@ public sealed class TabGrid : Panel
         }
     }
 
-    // How narrow the child can be without breaking a word: its widest word, plus what the child
-    // puts around its text, such as padding.
-    private static double NarrowestWidth(Control child)
+    /// <summary>
+    /// How narrow <paramref name="child"/> can be without breaking a word: its widest word, plus
+    /// what the child puts around its text, such as padding. <see cref="FitBeside"/> asks the same.
+    /// </summary>
+    internal static double NarrowestWidth(Control child)
     {
         child.Measure(Size.Infinity);
         var texts = child.GetVisualDescendants().OfType<TextBlock>().Where(t => !string.IsNullOrEmpty(t.Text)).ToList();
@@ -157,4 +179,6 @@ public sealed class TabGrid : Panel
 
         return Math.Max(0, around) + widest;
     }
+
+    private double CellWidth(double width) => Math.Max(0, (width - ((_columns - 1) * ColumnSpacing)) / _columns);
 }
