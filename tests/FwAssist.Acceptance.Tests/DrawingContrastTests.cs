@@ -71,7 +71,14 @@ public class DrawingContrastTests
         {
             var colour = Assert.IsAssignableFrom<ISolidColorBrush>(label.Foreground).Color;
             var box = Box(label, window);
-            foreach (var under in Grounds(ground, box))
+            var grounds = Grounds(ground, box).ToList();
+            if (grounds.Count == 0)
+            {
+                // A label outside the captured frame would otherwise pass unchecked.
+                problems.Add($"{zeichnung.Key}: \"{label.Text}\" has no visible background in the captured frame");
+            }
+
+            foreach (var under in grounds)
             {
                 var ratio = Contrast(colour, under);
                 if (ratio < TextMinimum)

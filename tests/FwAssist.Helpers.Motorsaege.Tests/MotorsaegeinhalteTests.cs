@@ -241,6 +241,10 @@ public class MotorsaegeinhalteTests
     public void A_plain_line_takes_the_bullet_and_refuses_no_text()
     {
         Assert.Equal(new Zeile(Zeile.Punkt, "Keine Splintschnitte"), Zeile.Bullet("Keine Splintschnitte"));
-        Assert.Throws<ArgumentNullException>(() => Zeile.Bullet(null!));
+
+        // The null is the point of the test: it is what a caller without nullable checks could pass.
+#pragma warning disable CS8625
+        Assert.Throws<ArgumentNullException>(() => Zeile.Bullet(null));
+#pragma warning restore CS8625
     }
 }
