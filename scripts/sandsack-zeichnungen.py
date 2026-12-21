@@ -529,9 +529,10 @@ def ellipse_data(m, cx, cy, rx, ry):
 
 
 def path_data(m, d):
-    tokens = re.findall(r"[MmLlCcQqHhVvZz]|-?\d*\.?\d+(?:e-?\d+)?", d)
+    tokens = re.findall(r"[MmLlCcQqTtAaHhVvZz]|-?\d*\.?\d+(?:e-?\d+)?", d)
     out, i, cmd = [], 0, None
     cx = cy = sx = sy = 0.0
+    qx = qy = None  # the last Q control point, which a T reflects
 
     def num():
         nonlocal i
@@ -550,6 +551,8 @@ def path_data(m, d):
         rel = cmd.islower()
         ox, oy = (cx, cy) if rel else (0.0, 0.0)
         c = cmd.upper()
+        if c not in "QT":
+            qx = qy = None
         if c in "ML":
             x, y = num() + ox, num() + oy
             out.append(("M" if c == "M" else "L") + pt(m, x, y))
@@ -570,7 +573,18 @@ def path_data(m, d):
         elif c == "Q":
             p = [(num() + ox, num() + oy) for _ in range(2)]
             out.append("Q" + " ".join(pt(m, *q) for q in p))
-            cx, cy = p[-1]
+            (qx, qy), (cx, cy) = p
+        elif c == "T":
+            # Written out as the Q it stands for: the control point mirrored through the start.
+            q = (2 * cx - qx, 2 * cy - qy) if qx is not None else (cx, cy)
+            x, y = num() + ox, num() + oy
+            out.append("Q" + pt(m, *q) + " " + pt(m, x, y))
+            (qx, qy), (cx, cy) = q, (x, y)
+        elif c == "A":
+            r, r2, rot, large, sweep = num(), num(), num(), int(num()), int(num())
+            x, y = num() + ox, num() + oy
+            out.append(f"A{fmt(r)},{fmt(r2)} {fmt(rot + angle(m))} {large} {sweep} {pt(m, x, y)}")
+            cx, cy = x, y
         else:
             raise ValueError(cmd)
     return " ".join(out)

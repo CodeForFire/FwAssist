@@ -39,6 +39,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 | **RTH-Landeplatz** | Vorgaben und Ablauf, wenn die Feuerwehr einen Landeplatz für den Rettungshubschrauber vorbereitet, getrennt für Tag und Nacht. |
 | **Sandsack** | Richtwerte für einen Sandsackdamm: aus Länge, Höhe und Zahl der Helfer die Sandsäcke, der Sand in m³ und Tonnen und die Arbeitszeit für Füllen, Tragen und Verlegen. Dazu der Rest der THW-Taschenkarte Deichverteidigung in eigenen Worten und mit eigenen Zeichnungen: Sandsack, Sandsackdamm, Quellkade, Deichfußsicherung, Begriffe am Deich und Material. |
 | **Seilwinde** | Richtwerte für das Ziehen mit Seilwinde oder Mehrzweckzug: aus Gewicht, Untergrund, ob die Last rollt oder rutscht, und Neigung die benötigte Zugkraft nach der Bergetabelle des Landesfeuerwehrverbands Kärnten. Dazu, ob das Gerät direkt reicht oder eine lose Rolle braucht – gelb, wenn eine Rolle nötig ist, rot, wenn sie nicht reicht, mit dem Hinweis, wenn zwei Rollen reichen würden –, die Kräfte an Seil und Anschlagmitteln mit der kleinsten passenden Rundschlinge, eine Zeichnung mit den Kräften, die gängigen Umlenkungen und was Festpunkte halten. Nur ein Hinweis, keine amtliche Vorgabe. |
+| **Motorsäge** | Fälltechniken nach den Modulen A, B, C und D der DGUV 214-059, jedes Modul auf einem eigenen Tab, mit den bayerischen Maßen von KUVB, Bayerischen Staatsforsten, Waldbauernschule und LWF: Musterstock, Fällheberschnitt, Stütz- und Haltebandtechnik, Fächer-, Stech- und Herzstechschnitt, Seit- und Rückhänger, Druck- und Zugseite, geworfene Bäume und Wurzelteller, Stufen-, Kerb- und Gegenschnitt aus dem Korb und einfaches Rigging mit Gewicht als Faustformel. Dazu Gefahrenbereich, Rückweiche, Baumhöhe mit dem Meterstab, PSA und Einsatztaktik. 17 Zeichnungen. Ersetzt keine Ausbildung. |
 
 ### Gefahrgut / CBRN
 
@@ -193,6 +194,18 @@ weiteren Helfer.
 | Baustoffe im Brand: Holz | Baustoffe im Brand: So wird gerechnet | Baustoffe im Brand: Stahl |
 |---|---|---|
 | ![Baustoffe im Brand: Holz](docs/screenshots/49-baustoffe-holz.png) | ![Baustoffe im Brand: So wird gerechnet](docs/screenshots/50-baustoffe-rechenweg.png) | ![Baustoffe im Brand: Stahl](docs/screenshots/51-baustoffe-stahl.png) |
+
+| Motorsäge: Modul A | Motorsäge: Modul B | Motorsäge: Modul C |
+|---|---|---|
+| ![Motorsäge: Modul A](docs/screenshots/52-motorsaege-modul-a.png) | ![Motorsäge: Modul B](docs/screenshots/53-motorsaege-modul-b.png) | ![Motorsäge: Modul C](docs/screenshots/54-motorsaege-modul-c.png) |
+
+| Motorsäge: Modul D | Motorsäge: Sicherheit | Motorsäge: Einsatz |
+|---|---|---|
+| ![Motorsäge: Modul D](docs/screenshots/55-motorsaege-modul-d.png) | ![Motorsäge: Sicherheit](docs/screenshots/56-motorsaege-sicherheit.png) | ![Motorsäge: Einsatz](docs/screenshots/57-motorsaege-einsatz.png) |
+
+| Motorsäge: Musterstock | Motorsäge: Einfaches Rigging |
+|---|---|
+| ![Motorsäge: Musterstock](docs/screenshots/58-motorsaege-musterstock.png) | ![Motorsäge: Einfaches Rigging](docs/screenshots/59-motorsaege-rigging.png) |
 
 ## Mitmachen & Kontakt
 

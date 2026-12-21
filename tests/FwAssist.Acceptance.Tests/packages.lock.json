@@ -297,6 +297,7 @@
           "FwAssist.Helpers.Funkalphabet.Ui": "[1.0.0, )",
           "FwAssist.Helpers.Hydranten.Ui": "[1.0.0, )",
           "FwAssist.Helpers.Kennzeichnungen.Ui": "[1.0.0, )",
+          "FwAssist.Helpers.Motorsaege.Ui": "[1.0.0, )",
           "FwAssist.Helpers.RthLandeplatz.Ui": "[1.0.0, )",
           "FwAssist.Helpers.Sandsack.Ui": "[1.0.0, )",
           "FwAssist.Helpers.Schaummittel.Ui": "[1.0.0, )",
@@ -420,6 +421,22 @@
         "dependencies": {
           "Avalonia": "[12.2.1, )",
           "FwAssist.Helpers.Kennzeichnungen": "[1.0.0, )",
+          "FwAssist.Ui": "[1.0.0, )"
+        }
+      },
+      "fwassist.helpers.motorsaege": {
+        "type": "Project",
+        "dependencies": {
+          "CommunityToolkit.Mvvm": "[8.4.2, )",
+          "FwAssist.AppLogic": "[1.0.0, )",
+          "FwAssist.Core": "[1.0.0, )"
+        }
+      },
+      "fwassist.helpers.motorsaege.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Avalonia": "[12.2.1, )",
+          "FwAssist.Helpers.Motorsaege": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
       },
