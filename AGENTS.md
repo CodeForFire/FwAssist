@@ -36,8 +36,10 @@ in front of the person who found the bug.
 
 Every PR that touches the UI includes a before/after screenshot pair in its
 body, rendered at phone size with the headless harness in
-`tests/FwAssist.Acceptance.Tests`. The README's screenshots come from
-`DemoFlowRenderTests` (`make screenshots`, `make play-screenshots`). **Before
+`tests/FwAssist.Acceptance.Tests`; if `gh --attach` refuses the upload, drag
+the PNGs into the description in the web UI. The README's screenshots come from
+`DemoFlowRenderTests`: regenerate them with `make screenshots` whenever a view
+they show changes, and the Play listing's with `make play-screenshots`. **Before
 rendering or attaching screenshots, read
 [docs/agents/pull-request-screenshots.md](docs/agents/pull-request-screenshots.md)**:
 it has the harness settings, the `gh --attach` commands and the link wrapping
@@ -616,8 +618,9 @@ remove them and add to `.gitignore`.
 ## Changelog entries
 
 Any PR touching `src/` adds **exactly one** English, one-sentence entry as
-`changelog.d/+<slug>.<type>.md`; CI's `towncrier check` enforces that one
-exists. Never write a pull request link into it, and never edit
+`changelog.d/+<slug>.<type>.md` (the leading `+` is required); CI's
+`towncrier check` enforces that one exists. The file is plain prose with no
+leading `- `. Never write a pull request link into it, and never edit
 `CHANGELOG.md` directly. **Before writing the entry, read
 [docs/agents/changelog-entries.md](docs/agents/changelog-entries.md).**
 
