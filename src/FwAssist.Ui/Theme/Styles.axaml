@@ -141,15 +141,16 @@
        It takes them from the control; a binding cannot reach the control's ContentPresenter, which
        the logical tree skips, so the grey that presenter gives a disabled control's text is set
        below, as the Stoppuhr's Zeitvorgaben have it while it runs. Its weight already comes from the
-       control. A list entry's title is body text on purpose, and a view's own style or a value set
-       on the label still wins. -->
-  <Style Selector="Button:not(.entry) > TextBlock, Button:not(.entry) > ctl|SilentContent > TextBlock,
+       control. The selector has no class or state on purpose: that keeps it at plain style priority,
+       so a view's own style, such as the body text of ZMZ's Lagen, and a value set on the label
+       still win. -->
+  <Style Selector="Button > TextBlock, Button > ctl|SilentContent > TextBlock,
                    RadioButton > TextBlock, RadioButton > ctl|SilentContent > TextBlock">
     <Setter Property="FontFamily" Value="{Binding $parent[ContentControl].FontFamily}" />
     <Setter Property="FontSize" Value="{Binding $parent[ContentControl].FontSize}" />
     <Setter Property="Foreground" Value="{Binding $parent[ContentControl].Foreground}" />
   </Style>
-  <Style Selector="Button:disabled:not(.entry) > TextBlock, Button:disabled:not(.entry) > ctl|SilentContent > TextBlock">
+  <Style Selector="Button:disabled > TextBlock, Button:disabled > ctl|SilentContent > TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundDisabled}" />
   </Style>
   <Style Selector="RadioButton:disabled > TextBlock, RadioButton:disabled > ctl|SilentContent > TextBlock">

@@ -5,6 +5,7 @@ using Avalonia.Data;
 using Avalonia.Diagnostics;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using FwAssist.Composition;
 using FwAssist.Helpers.Stoppuhr;
@@ -72,6 +73,25 @@ public class ButtonLetteringTests
         Assert.NotNull(presenter);
         Assert.True(SameColour(label.Foreground, presenter.Foreground), $"{label.Foreground} not {presenter.Foreground}");
         Assert.False(SameColour(label.Foreground, open), "a locked Zeitvorgabe looks as an open one does");
+    }
+
+    // The theme's rule is a default, as plain Content's lettering is: a view that styles its own
+    // labels, as ZMZ does its Lagen, keeps what it set.
+    [AvaloniaFact]
+    public void A_views_own_label_style_wins_over_the_button_lettering()
+    {
+        var label = new TextBlock { Text = "EIGENE" };
+        var panel = new StackPanel { Children = { new Button { Content = new SilentContent { Child = label } } } };
+        panel.Styles.Add(new Style(x => x.OfType<Button>().Child().OfType<SilentContent>().Child().OfType<TextBlock>())
+        {
+            Setters = { new Setter(TextBlock.FontSizeProperty, 31.0) },
+        });
+        var window = new Window { Content = panel };
+        window.Show();
+        PhoneRender.Settle();
+
+        Assert.Equal(31.0, label.FontSize, precision: 2);
+        window.Close();
     }
 
     private static IEnumerable<string> Unlike(PhoneRender phone)

@@ -18,6 +18,12 @@
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Padding" Value="12,8" />
     </Style>
+    <!-- A Lage is a list entry, not a button's label: it keeps the body text. -->
+    <Style Selector="Button.entry > ctl|SilentContent > TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
     <!-- A signal drawn to scale, 24 dp a second: the length carries the meaning, not a colour. -->
     <Style Selector="Rectangle.ton">
       <Setter Property="Width" Value="24" />
