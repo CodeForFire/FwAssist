@@ -165,6 +165,8 @@ A PR template with a short checklist will guide you:
 - Conventional Commits, DCO signed off and cryptographically signed
 - `make ci` green locally
 - **UI changes**: before/after phone screenshots (`make phone-screenshots`)
+- **UI changes**: follow Material 3 as far as Avalonia allows, with the
+  deviations listed in [`AGENTS.md`](AGENTS.md#material-design)
 - **Changes under `src/`**: a changelog entry as a new file in `changelog.d/`
   — CI checks for this (see [Changelog entries](#changelog-entries))
 - No real personal or Einsatz data, in code, fixtures or screenshots

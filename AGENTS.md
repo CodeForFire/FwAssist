@@ -152,6 +152,40 @@ first and checked on a tablet second (`make emulator-tablet`).
   problems. Before a release, run `make apk ABI=android-x64`, install it on the
   phone emulator and go through Back, relaunch and the launcher icons by hand.
 
+## Material Design
+
+Every screen follows [Material 3](https://m3.material.io/) as far as Avalonia 12 with the Fluent
+theme allows: layout, touch targets, typography roles, colour roles, states, motion, components and
+accessibility. Where Avalonia cannot do what Material asks, get as close as the theme tokens allow
+and name the gap in the pull request.
+
+A concrete rule in this file wins over Material, because it encodes what an Einsatz needs: gloves,
+daylight, TalkBack. Material fills everything those rules leave open. These deviations are
+deliberate, so nobody "fixes" them:
+
+- **Upper-case button labels** (`START`, `ZURÜCKSETZEN`), not Material 3's sentence case.
+- **Our own fonts**, Oswald, Barlow and JetBrains Mono, not Roboto.
+- **Our own palette**, not dynamic colour (Material You): the two palettes are held to a contrast,
+  and a hazard sign or a zone of the Dekon-Platz keeps its colour.
+- **No hover, right click or long press**, even where Material offers them (see [Mobile](#mobile)).
+
+Material's concepts map onto what the theme already has. Extend these, do not build a parallel set:
+
+| Material 3 | Here |
+|---|---|
+| Minimum touch target 48 dp | `ControlHeight` in `Theme/Tokens.axaml` |
+| Type scale | the `FontSize…` ramp, through `DynamicResource` |
+| Colour roles (surface, primary, error, outline) | `Theme/Palette.Dark.axaml`, `Theme/Palette.Light.axaml`: `Surface…`, `Signal…`, `Error…`, `Hairline`, `BorderStrong` |
+| State layers (pressed, focus, selected) | `PressedBrush`, `FocusBrush`, `SelectionBrush` |
+| Shape | `RadiusSm`, `RadiusMd`, `RadiusLg` |
+| Elevation | `PanelShadow`, `OverlayShadow` |
+| Primary tabs | `Border.tabs` with `RadioButton.tab` (see [Mobile](#mobile)) |
+| Reduced motion | the `reduce-motion` class |
+
+There is no Material theme package for Avalonia in this app (no `Material.Avalonia`): it would be a
+third-party dependency and would end the shared look with Lagebuch. A change to that is its own
+decision, in its own pull request.
+
 ## Git commits
 
 All commits must be:
@@ -480,6 +514,8 @@ standing replacement for the persona prompts.
   automation names?
 - Is the wording German, short, and readable with gloves on in daylight?
 - Does it work at 412 dp wide, and on a tablet?
+- Does it follow Material 3, or is the deviation one listed under
+  [Material Design](#material-design) or named in the PR?
 - Is there a before/after screenshot pair ready for the PR?
 
 **Evidence**
@@ -573,22 +609,13 @@ Write code that trips neither:
   `PART_Watermark` compiles and matches nothing (#129). `ThemeContrastTests`
   holds the placeholder's colour.
 
-These queries came back on Lagebuch pull request after pull request in
-September and October 2026: 69 review comments across 22 PRs, every one of
-which had passed `make clean ci`. Where a Roslyn rule covers part of a query, `.editorconfig`
-now raises it into the build, so that part fails locally. The rest is shape to
-avoid:
-
-| Query | Shape that trips it | Write instead | Build catches |
-|---|---|---|---|
-| `cs/useless-upcast`, `cs/useless-cast-to-self` | `(IFoo)foo`, or `(Guid?)null` inside a tuple, to steer type inference | Give the type its own place: `IFoo key = foo;`, `Assert.Equal<(Kind, Guid?)>((Kind.A, null), …)`, `Select<TIn, TOut>(…)` | `IDE0004`, the plain casts only |
-| `cs/loss-of-precision` | `14 * depth` or `tile * 256` handed to a `float`/`double`/`long` | Widen an operand first: `14f * depth`, `tile * 256.0`, `(long)a * b` | — |
-| `cs/constant-condition` | A `switch` arm or `?.` that the preceding code already decided, e.g. `null =>` after a non-null pattern | Drop the arm or the `?`; cover the remaining cases with `_ =>` | `CA1508`, in part |
-| `cs/reference-equality-with-object` | `b.DataContext == row`: both sides typed `object` | `ReferenceEquals(b.DataContext, row)` | — |
-| `cs/missed-readonly-modifier` | A field assigned only in the constructor | `readonly` | `IDE0044` |
-| `cs/empty-catch-block` | `catch (X) { }` | A comment inside the block saying why the failure may vanish, or the failure surfacing as [above](#c-and-net) | — |
-| `cs/catch-nullreferenceexception` | `catch (NullReferenceException)` | Check for `null` before the call | — |
-| `cs/complex-block` | Four loops or `if`s with bodies one after another in one block | Pull the repeated loop into a helper | — |
+Nine more CodeQL queries kept coming back on code that had passed
+`make clean ci`: useless casts, loss of precision, constant conditions,
+reference equality on `object`, missing `readonly`, empty catch blocks,
+catching `NullReferenceException` and over-complex blocks. **Before pushing
+`.cs` code, read the table in
+[docs/agents/codeql-alerts.md](docs/agents/codeql-alerts.md)**: it shows the
+shape that trips each one and what to write instead.
 
 **Run `make codeql` before pushing a branch that touches `.cs` code.** It runs
 the pull request's CodeQL analysis on this machine: the same CodeQL bundle (read
@@ -600,26 +627,12 @@ run takes about ten minutes; the bundle is cached under `~/.cache/fwassist-codeq
 code under `obj/` before upload, because `paths-ignore` cannot. Generated code
 therefore never opens an alert and never needs an exclusion.
 
-When a new CodeQL alert appears, never leave it open and never dismiss it
-without a written reason:
-
-1. **Fix it in code** if it is real. This is the default.
-2. **If the query duplicates a rule the build already governs** — a CA or SA
-   rule the repository has deliberately configured — exclude it by id in
-   `.github/codeql/codeql-config.yml`, with a comment naming that rule and why
-   the build's handling is the finer-grained one. Never exclude a query
-   carrying a security severity.
-3. **Only for a site-specific false positive**, dismiss that single alert with
-   a comment explaining it. Prefer 1 and 2: a dismissal lives outside the
-   repository, so no reviewer and no future reader ever sees the reasoning.
-
-A `code_scanning` ruleset rule blocks a pull request that introduces a new
-alert, so this is enforced rather than advisory.
-
-Note that `paths` and `paths-ignore` do **not** work in the CodeQL config here:
-GitHub restricts them to interpreted languages or `build-mode: none`, and this
-is C# under `build-mode: manual`. Scope by rule id, or by the build target in
-`codeql.yml`.
+A new CodeQL alert is never left open and never dismissed without a written
+reason, and a `code_scanning` ruleset rule blocks a pull request that
+introduces one. Fix it in code by default. **Before excluding a query or
+dismissing an alert, read
+[docs/agents/codeql-alerts.md](docs/agents/codeql-alerts.md)**: it says when
+each is allowed, and why `paths` cannot scope the CodeQL config here.
 
 ## Repository hygiene
 
