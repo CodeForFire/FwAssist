@@ -120,55 +120,8 @@
                      Text="{x:Static vm:StrahlenschutzViewModel.Quellen}" />
         </StackPanel>
 
-        <!-- The reference sections of the chosen tab (#113): a heading, rows with their key on the
-             left, plain lines, and the source. The keys of one section share one column width. -->
-        <ItemsControl x:Name="Abschnitte" ItemsSource="{Binding Abschnitte}" Margin="0,0,8,0">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Spacing="20" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:ReferenzAbschnitt">
-              <StackPanel Spacing="8" Grid.IsSharedSizeScope="True">
-                <TextBlock Classes="overline" Text="{Binding Titel}" />
-                <ItemsControl ItemsSource="{Binding Zeilen}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Spacing="8" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ReferenzZeile">
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="Schluessel" MaxWidth="132" />
-                          <ColumnDefinition Width="12" />
-                          <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Schluessel}" />
-                        <TextBlock Grid.Column="2" TextWrapping="Wrap" Text="{Binding Text}" />
-                      </Grid>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <ItemsControl ItemsSource="{Binding Hinweise}" IsVisible="{Binding HasHinweise}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Spacing="6" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="x:String">
-                      <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Quelle}" />
-              </StackPanel>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <!-- The reference sections of the chosen tab. -->
+        <ctl:Referenzabschnitte x:Name="Abschnitte" ItemsSource="{Binding Abschnitte}" Classes="long-keys" Margin="0,0,8,0" />
       </StackPanel>
     </ScrollViewer>
     <!-- RÜCKGÄNGIG stands above ZURÜCKSETZEN, not in its place: a second tap must not take the reset back (#129). -->

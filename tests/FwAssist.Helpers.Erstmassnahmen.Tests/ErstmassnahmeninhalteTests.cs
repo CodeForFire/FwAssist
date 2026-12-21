@@ -1,16 +1,18 @@
+using FwAssist.AppLogic.Referenz;
+
 namespace FwAssist.Helpers.Erstmassnahmen.Tests;
 
 public class ErstmassnahmeninhalteTests
 {
     public static TheoryData<ErstmassnahmenSeite> Seiten => new(Enum.GetValues<ErstmassnahmenSeite>());
 
-    private static List<string> Texts(IReadOnlyList<Abschnitt> abschnitte) =>
+    private static List<string> Texts(IReadOnlyList<ReferenzAbschnitt> abschnitte) =>
         abschnitte.SelectMany(a => a.Zeilen.Select(z => z.Text).Concat(a.Hinweise)).ToList();
 
-    private static Abschnitt Section(IReadOnlyList<Abschnitt> abschnitte, string titel) =>
+    private static ReferenzAbschnitt Section(IReadOnlyList<ReferenzAbschnitt> abschnitte, string titel) =>
         Assert.Single(abschnitte, a => a.Titel == titel);
 
-    private static void AssertSaid(IReadOnlyList<Abschnitt> abschnitte, string fact) =>
+    private static void AssertSaid(IReadOnlyList<ReferenzAbschnitt> abschnitte, string fact) =>
         Assert.Contains(Texts(abschnitte), t => t.Contains(fact, StringComparison.Ordinal));
 
     [Theory]

@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
-             xmlns:local="clr-namespace:FwAssist.Helpers.Elektro.Ui"
              xmlns:vm="clr-namespace:FwAssist.Helpers.Elektro;assembly=FwAssist.Helpers.Elektro"
              x:Class="FwAssist.Helpers.Elektro.Ui.ElektroView"
              x:DataType="vm:ElektroViewModel">
@@ -12,26 +11,6 @@
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </UserControl.Resources>
-
-  <UserControl.Styles>
-    <Style Selector="TextBlock.line">
-      <Setter Property="FontSize" Value="{DynamicResource FontSizeLine}" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-    <!-- A key is one short word and never breaks inside it, at any text size: its column grows. -->
-    <Style Selector="TextBlock.key">
-      <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-      <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="TextWrapping" Value="NoWrap" />
-    </Style>
-    <!-- The background makes the whole drawing one touch target for a screen reader: its labels sit
-         in a SilentContent and are not hit tested (#225). -->
-    <Style Selector="Border.zeichnung">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
-      <Setter Property="ClipToBounds" Value="True" />
-    </Style>
-  </UserControl.Styles>
 
   <!-- The pages are tabs at the top, under the title bar, as in every helper with pages (#100). -->
   <DockPanel Margin="16">
@@ -57,65 +36,8 @@
     <ScrollViewer x:Name="Scroller">
       <!-- Inset on the right so the overlay scroll bar never sits on the text. -->
       <StackPanel Spacing="20" Margin="0,0,8,0">
-        <!-- Each section: a heading, its lines with the key on the left, notes, and its source.
-             The keys of one section share one column width. -->
-        <ItemsControl x:Name="Abschnitte" ItemsSource="{Binding Abschnitte}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Spacing="20" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:Abschnitt">
-              <StackPanel Spacing="8" Grid.IsSharedSizeScope="True">
-                <TextBlock Classes="overline" TextWrapping="Wrap" Text="{Binding Titel}" />
-                <ItemsControl ItemsSource="{Binding Zeilen}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Spacing="8" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:Zeile">
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="Schluessel" MinWidth="16" />
-                          <ColumnDefinition Width="12" />
-                          <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Classes="line key" Text="{Binding Schluessel}" />
-                        <TextBlock Grid.Column="2" Classes="line" Text="{Binding Text}" />
-                      </Grid>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <!-- The section's drawing, on its own light ground in both themes, larger with
-                     SCHRIFTGRÖSSE (#129). One stop for a screen reader, named by the content. -->
-                <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="360" IsVisible="{Binding HasZeichnung}"
-                                     HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                  <Border Classes="zeichnung" AutomationProperties.Name="{Binding Zeichnung.Name}">
-                    <ctl:SilentContent>
-                      <local:ZeichnungControl Key="{Binding Zeichnung.Key}" />
-                    </ctl:SilentContent>
-                  </Border>
-                </ctl:DrawingScroller>
-                <ItemsControl ItemsSource="{Binding Hinweise}" IsVisible="{Binding HasHinweise}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Spacing="6" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="x:String">
-                      <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Quelle}" />
-              </StackPanel>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <!-- The reference sections of the chosen tab. -->
+        <ctl:Referenzabschnitte x:Name="Abschnitte" ItemsSource="{Binding Abschnitte}" />
 
         <StackPanel x:Name="SourceList" Spacing="4">
           <TextBlock Classes="overline" Text="QUELLEN" />

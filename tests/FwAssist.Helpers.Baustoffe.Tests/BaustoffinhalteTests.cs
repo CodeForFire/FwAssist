@@ -1,3 +1,5 @@
+using FwAssist.AppLogic.Referenz;
+
 namespace FwAssist.Helpers.Baustoffe.Tests;
 
 public class BaustoffinhalteTests
@@ -47,7 +49,7 @@ public class BaustoffinhalteTests
 
     [Fact]
     public void A_plain_line_has_a_bullet() =>
-        Assert.Equal(new Zeile("•", "Risse"), Zeile.Bullet("Risse"));
+        Assert.Equal(new ReferenzZeile("•", "Risse"), ReferenzZeile.Bullet("Risse"));
 
     [Fact]
     public void Both_sources_are_listed() =>

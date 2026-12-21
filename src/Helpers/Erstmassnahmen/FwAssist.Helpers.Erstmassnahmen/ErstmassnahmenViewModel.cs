@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 
 namespace FwAssist.Helpers.Erstmassnahmen;
@@ -49,7 +50,7 @@ public sealed partial class ErstmassnahmenViewModel : ObservableObject
     }
 
     /// <summary>The sections of the chosen tab.</summary>
-    public IReadOnlyList<Abschnitt> Abschnitte => Erstmassnahmeninhalte.Of(Seite);
+    public IReadOnlyList<ReferenzAbschnitt> Abschnitte => Erstmassnahmeninhalte.Of(Seite);
 
     partial void OnSeiteChanged(ErstmassnahmenSeite value) => _settings.Set(SeiteKey, value.ToString());
 

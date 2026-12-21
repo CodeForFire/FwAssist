@@ -1,0 +1,105 @@
+<!-- The sections of a helper's reference page (ReferenzAbschnitt), one under the other. Each: a
+     heading, its lines with the key on the left, an optional drawing, notes, and its source.
+     Every binding is inside a template, and each template names its type. -->
+<ItemsControl xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:ctl="clr-namespace:FwAssist.Ui.Controls"
+              xmlns:ref="clr-namespace:FwAssist.AppLogic.Referenz;assembly=FwAssist.AppLogic"
+              x:Class="FwAssist.Ui.Controls.Referenzabschnitte">
+  <ItemsControl.Styles>
+    <Style Selector="TextBlock.line">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLine}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- A key is one short word and never breaks inside it, at any text size: its column grows. -->
+    <Style Selector="TextBlock.key">
+      <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="TextWrapping" Value="NoWrap" />
+    </Style>
+    <!-- A section's lines. The keys of one section share one column width. -->
+    <Style Selector="ItemsControl.zeilen">
+      <Setter Property="ItemTemplate">
+        <DataTemplate x:DataType="ref:ReferenzZeile">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Schluessel" MinWidth="16" />
+              <ColumnDefinition Width="12" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Classes="line key" Text="{Binding Schluessel}" />
+            <TextBlock Grid.Column="2" Classes="line" Text="{Binding Text}" />
+          </Grid>
+        </DataTemplate>
+      </Setter>
+    </Style>
+    <!-- Keys of several words, as Strahlenschutz has: body text that wraps, in a column of at most
+         132, so the text beside them keeps its room. -->
+    <Style Selector="ItemsControl.long-keys ItemsControl.zeilen">
+      <Setter Property="ItemTemplate">
+        <DataTemplate x:DataType="ref:ReferenzZeile">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Schluessel" MaxWidth="132" />
+              <ColumnDefinition Width="12" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Schluessel}" />
+            <TextBlock Grid.Column="2" TextWrapping="Wrap" Text="{Binding Text}" />
+          </Grid>
+        </DataTemplate>
+      </Setter>
+    </Style>
+    <!-- The background makes the whole drawing one touch target for a screen reader: its labels sit
+         in a SilentContent and are not hit tested (#225). -->
+    <Style Selector="Border.zeichnung">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+  </ItemsControl.Styles>
+
+  <ItemsControl.ItemsPanel>
+    <ItemsPanelTemplate>
+      <StackPanel Spacing="20" />
+    </ItemsPanelTemplate>
+  </ItemsControl.ItemsPanel>
+  <ItemsControl.ItemTemplate>
+    <DataTemplate x:DataType="ref:ReferenzAbschnitt">
+      <StackPanel Spacing="8" Grid.IsSharedSizeScope="True">
+        <TextBlock Classes="overline" Text="{Binding Titel}" />
+        <ItemsControl Classes="zeilen" ItemsSource="{Binding Zeilen}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <!-- The section's drawing, on its own light ground in both themes, larger with
+             SCHRIFTGRÖSSE (#129). One stop for a screen reader, named by the content. The helper's
+             view keeps the drawings among its resources. -->
+        <ctl:DrawingScroller Zoom="{DynamicResource DrawingZoom}" FitWidth="360" IsVisible="{Binding HasZeichnung}"
+                             HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <Border Classes="zeichnung" AutomationProperties.Name="{Binding Zeichnung.Name}">
+            <ctl:SilentContent>
+              <ctl:ZeichnungControl Key="{Binding Zeichnung.Key}" />
+            </ctl:SilentContent>
+          </Border>
+        </ctl:DrawingScroller>
+        <ItemsControl ItemsSource="{Binding Hinweise}" IsVisible="{Binding HasHinweise}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="6" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Quelle}" />
+      </StackPanel>
+    </DataTemplate>
+  </ItemsControl.ItemTemplate>
+</ItemsControl>

@@ -71,6 +71,11 @@ starts from the rounded figure the screen shows, so every line can be
 recomputed by hand. A test asserts that every result appears in the
 explanation. `SandsackRechenweg` and `SchaumRechenweg` are the pattern (#103).
 
+**A reference page** is a list of `ReferenzAbschnitt`s (`FwAssist.AppLogic.Referenz`): a
+heading, keyed lines, notes and the source, with a drawing named by key where the helper has one.
+A view shows them with `ctl:Referenzabschnitte` and keeps its drawings among its own resources;
+it does not copy the records or the section template (#244).
+
 A helper's view model is created once per process and kept while the user
 visits other helpers, so a running timer keeps running. A helper whose state
 must survive the process being killed persists it itself, through

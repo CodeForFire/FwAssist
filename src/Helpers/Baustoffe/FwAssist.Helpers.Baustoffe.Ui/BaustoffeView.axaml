@@ -9,12 +9,6 @@
       <Setter Property="FontSize" Value="{DynamicResource FontSizeLine}" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <!-- A key is one short word and never breaks inside it, at any text size: its column grows. -->
-    <Style Selector="TextBlock.key">
-      <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-      <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="TextWrapping" Value="NoWrap" />
-    </Style>
     <!-- A choice of one, as a row of connected buttons (Material's button group): short enough
          that the results stay near the top of a phone. RadioButtons, so a screen reader still hears
          which one is chosen; each carries its full name. -->
@@ -229,55 +223,8 @@
             </StackPanel>
           </StackPanel>
 
-          <!-- Each section: a heading, its lines with the key on the left, notes, and its source.
-               The keys of one section share one column width. -->
-          <ItemsControl x:Name="Abschnitte" ItemsSource="{Binding Abschnitte}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Spacing="20" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:Abschnitt">
-                <StackPanel Spacing="8" Grid.IsSharedSizeScope="True">
-                  <TextBlock Classes="overline" TextWrapping="Wrap" Text="{Binding Titel}" />
-                  <ItemsControl ItemsSource="{Binding Zeilen}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <StackPanel Spacing="8" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:Zeile">
-                        <Grid>
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Schluessel" MinWidth="16" />
-                            <ColumnDefinition Width="12" />
-                            <ColumnDefinition Width="*" />
-                          </Grid.ColumnDefinitions>
-                          <TextBlock Grid.Column="0" Classes="line key" Text="{Binding Schluessel}" />
-                          <TextBlock Grid.Column="2" Classes="line" Text="{Binding Text}" />
-                        </Grid>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                  <ItemsControl ItemsSource="{Binding Hinweise}" IsVisible="{Binding HasHinweise}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <StackPanel Spacing="6" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="x:String">
-                        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                  <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Quelle}" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <!-- The reference sections of the chosen tab. -->
+          <ctl:Referenzabschnitte x:Name="Abschnitte" ItemsSource="{Binding Abschnitte}" />
 
           <StackPanel x:Name="SourceList" Spacing="4">
             <TextBlock Classes="overline" Text="QUELLEN" />

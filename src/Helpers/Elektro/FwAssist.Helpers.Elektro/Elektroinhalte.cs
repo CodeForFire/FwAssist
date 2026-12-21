@@ -1,3 +1,5 @@
+using FwAssist.AppLogic.Referenz;
+
 namespace FwAssist.Helpers.Elektro;
 
 /// <summary>
@@ -54,7 +56,7 @@ public static class Elektroinhalte
 
     private const string N = Nbsp;
 
-    public static IReadOnlyList<Abschnitt> Regeln { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> Regeln { get; } =
     [
         new(
             "FÜNF SICHERHEITSREGELN",
@@ -79,10 +81,10 @@ public static class Elektroinhalte
         new(
             "SO WENIG WIE MÖGLICH ABSCHALTEN",
             [
-                Zeile.Bullet("Nur abschalten, was betroffen oder unmittelbar bedroht ist"),
-                Zeile.Bullet("Sonst fallen Wasserversorgung, Aufzüge, elektrische Tore, die Straßenbeleuchtung oder die Versorgung von Patienten aus"),
-                Zeile.Bullet("Rauchabzug und Sprinkler nicht ohne zwingenden Grund außer Betrieb setzen"),
-                Zeile.Bullet("Aufzüge nicht benutzen, außer Feuerwehraufzügen: der Strom kann ausfallen"),
+                ReferenzZeile.Bullet("Nur abschalten, was betroffen oder unmittelbar bedroht ist"),
+                ReferenzZeile.Bullet("Sonst fallen Wasserversorgung, Aufzüge, elektrische Tore, die Straßenbeleuchtung oder die Versorgung von Patienten aus"),
+                ReferenzZeile.Bullet("Rauchabzug und Sprinkler nicht ohne zwingenden Grund außer Betrieb setzen"),
+                ReferenzZeile.Bullet("Aufzüge nicht benutzen, außer Feuerwehraufzügen: der Strom kann ausfallen"),
             ],
             ["Einen Lichtbogen unterbricht im Allgemeinen nur das Ausschalten."],
             "Quelle: " + Vde0132 + ", 5.1.4"),
@@ -97,7 +99,7 @@ public static class Elektroinhalte
             "Quelle: " + Vde0132 + ", 8; " + Brandwacht),
     ];
 
-    public static IReadOnlyList<Abschnitt> Abstand { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> Abstand { get; } =
     [
         new(
             "ANNÄHERUNG",
@@ -116,23 +118,23 @@ public static class Elektroinhalte
         new(
             "GLEICHSPANNUNG",
             [
-                Zeile.Bullet("Gleichspannung führen zum Beispiel PV-Module, Speicher und das Hochvoltsystem eines Elektrofahrzeugs"),
-                Zeile.Bullet("Bis DC" + N + "1" + N + "500" + N + "V gilt sie als Niederspannung: 1" + N + "m"),
+                ReferenzZeile.Bullet("Gleichspannung führen zum Beispiel PV-Module, Speicher und das Hochvoltsystem eines Elektrofahrzeugs"),
+                ReferenzZeile.Bullet("Bis DC" + N + "1" + N + "500" + N + "V gilt sie als Niederspannung: 1" + N + "m"),
             ],
             [],
             "Quelle: " + Vde0132 + ", Tabelle" + N + "1 und" + N + "2"),
         new(
             "BAHN",
-            [Zeile.Bullet("Bei Rettungsarbeiten an der Oberleitung einer Bahn bis 25" + N + "kV: Annäherung bis 1,5" + N + "m")],
+            [ReferenzZeile.Bullet("Bei Rettungsarbeiten an der Oberleitung einer Bahn bis 25" + N + "kV: Annäherung bis 1,5" + N + "m")],
             [],
             "Quelle: " + Vde0132 + ", 5.3.4; " + Vde0105Bahn + ", 6.4.302"),
         new(
             "HERABGEFALLENE LEITUNG",
             [
-                Zeile.Bullet("Um eine herabgefallene Leitung steht der Boden unter Spannung: Schrittspannung"),
-                Zeile.Bullet("Lebensgefährlicher Spannungstrichter mit mindestens 20" + N + "m Radius. Mit kleinen Schritten verlassen"),
-                Zeile.Bullet("Werkzeug wie Leiter oder Motorsäge am Ort lassen"),
-                Zeile.Bullet("Absperren, wenn das gefahrlos geht, und den Netzbetreiber sofort verständigen"),
+                ReferenzZeile.Bullet("Um eine herabgefallene Leitung steht der Boden unter Spannung: Schrittspannung"),
+                ReferenzZeile.Bullet("Lebensgefährlicher Spannungstrichter mit mindestens 20" + N + "m Radius. Mit kleinen Schritten verlassen"),
+                ReferenzZeile.Bullet("Werkzeug wie Leiter oder Motorsäge am Ort lassen"),
+                ReferenzZeile.Bullet("Absperren, wenn das gefahrlos geht, und den Netzbetreiber sofort verständigen"),
             ],
             [],
             "Quelle: " + Vde0132 + ", 5.3.5; " + Brandwacht,
@@ -140,15 +142,15 @@ public static class Elektroinhalte
         new(
             "DUNKEL HEISST NICHT AUS",
             [
-                Zeile.Bullet("Berührt ein Baum oder ein Gerät die Leitung, ist das ein Erdschluss. Die Leitung wird dabei nicht zwangsläufig abgeschaltet"),
-                Zeile.Bullet("Nach einem Stromausfall schaltet der Netzbetreiber die Leitung abschnittsweise wieder zu, um die Störung zu finden: Versuchsschaltung"),
-                Zeile.Bullet("Gummistiefel, Holz- oder Kunststoffleitern und isoliertes Werkzeug schützen nicht, auch nicht zusammen"),
+                ReferenzZeile.Bullet("Berührt ein Baum oder ein Gerät die Leitung, ist das ein Erdschluss. Die Leitung wird dabei nicht zwangsläufig abgeschaltet"),
+                ReferenzZeile.Bullet("Nach einem Stromausfall schaltet der Netzbetreiber die Leitung abschnittsweise wieder zu, um die Störung zu finden: Versuchsschaltung"),
+                ReferenzZeile.Bullet("Gummistiefel, Holz- oder Kunststoffleitern und isoliertes Werkzeug schützen nicht, auch nicht zusammen"),
             ],
             [],
             "Quelle: " + Brandwacht),
     ];
 
-    public static IReadOnlyList<Abschnitt> Loeschen { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> Loeschen { get; } =
     [
         new(
             "CM-STRAHLROHR: RICHTWERTE",
@@ -186,8 +188,8 @@ public static class Elektroinhalte
         new(
             "HOHLSTRAHLROHR",
             [
-                Zeile.Bullet("Nach DIN EN" + N + "15182-2, bis 235" + N + "l/min mit C-Kupplung: in Niederspannung Sprühstrahl 1" + N + "m, Vollstrahl 5" + N + "m"),
-                Zeile.Bullet("In Hochspannung erst nach einer Gefährdungsbeurteilung, ob eine elektrische Prüfung nötig ist"),
+                ReferenzZeile.Bullet("Nach DIN EN" + N + "15182-2, bis 235" + N + "l/min mit C-Kupplung: in Niederspannung Sprühstrahl 1" + N + "m, Vollstrahl 5" + N + "m"),
+                ReferenzZeile.Bullet("In Hochspannung erst nach einer Gefährdungsbeurteilung, ob eine elektrische Prüfung nötig ist"),
             ],
             [],
             "Quelle: " + Vde0132 + ", Tabelle" + N + "5"),
@@ -215,15 +217,15 @@ public static class Elektroinhalte
         new(
             "NACH DEM BRAND",
             [
-                Zeile.Bullet("Metallteile können unter Spannung stehen: Rohrleitungen, Dachrinnen, Drahtzäune"),
-                Zeile.Bullet("Den Brandraum lüften, bevor jemand ohne Atemschutz hineingeht"),
-                Zeile.Bullet("Hochspannungsanlagen gibt nur der Anlagenverantwortliche wieder frei"),
+                ReferenzZeile.Bullet("Metallteile können unter Spannung stehen: Rohrleitungen, Dachrinnen, Drahtzäune"),
+                ReferenzZeile.Bullet("Den Brandraum lüften, bevor jemand ohne Atemschutz hineingeht"),
+                ReferenzZeile.Bullet("Hochspannungsanlagen gibt nur der Anlagenverantwortliche wieder frei"),
             ],
             [],
             "Quelle: " + Vde0132 + ", 7"),
     ];
 
-    public static IReadOnlyList<Abschnitt> Freileitung { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> Freileitung { get; } =
     [
         new(
             "SPANNUNG ABSCHÄTZEN",
@@ -240,39 +242,39 @@ public static class Elektroinhalte
         new(
             "IM ZWEIFEL",
             [
-                Zeile.Bullet("Die Spannung gilt als unbekannt: 5" + N + "m Abstand"),
-                Zeile.Bullet("Sicher weiß es nur der Netzbetreiber. Ihn sofort verständigen"),
+                ReferenzZeile.Bullet("Die Spannung gilt als unbekannt: 5" + N + "m Abstand"),
+                ReferenzZeile.Bullet("Sicher weiß es nur der Netzbetreiber. Ihn sofort verständigen"),
             ],
             [],
             "Quelle: " + Brandwacht),
         new(
             "ARBEITEN IN DER NÄHE",
             [
-                Zeile.Bullet("Nahe Freileitungen und Versorgungsanlagen erst arbeiten, wenn der Netzbetreiber schriftlich freigegeben hat"),
-                Zeile.Bullet("Freileitungen und Fahrleitungen können bei einem Einsatz beschädigt werden und herabfallen"),
+                ReferenzZeile.Bullet("Nahe Freileitungen und Versorgungsanlagen erst arbeiten, wenn der Netzbetreiber schriftlich freigegeben hat"),
+                ReferenzZeile.Bullet("Freileitungen und Fahrleitungen können bei einem Einsatz beschädigt werden und herabfallen"),
             ],
             [],
             "Quelle: " + Brandwacht + "; " + Vde0132 + ", 5.3.5"),
     ];
 
-    public static IReadOnlyList<Abschnitt> PvSpeicher { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> PvSpeicher { get; } =
     [
         new(
             "PV ERKENNEN",
             [
-                Zeile.Bullet("Module auf dem Dach. Auf Flachdächern oft erst von weiter weg zu sehen"),
-                Zeile.Bullet("Hinweisschild am Hausanschlusskasten oder an der Hauptverteilung. Nicht jede Anlage hat eins"),
-                Zeile.Bullet("Ein Übersichtsplan für Einsatzkräfte liegt, wenn es ihn gibt, in der Hausverteilung oder am Einspeisepunkt"),
+                ReferenzZeile.Bullet("Module auf dem Dach. Auf Flachdächern oft erst von weiter weg zu sehen"),
+                ReferenzZeile.Bullet("Hinweisschild am Hausanschlusskasten oder an der Hauptverteilung. Nicht jede Anlage hat eins"),
+                ReferenzZeile.Bullet("Ein Übersichtsplan für Einsatzkräfte liegt, wenn es ihn gibt, in der Hausverteilung oder am Einspeisepunkt"),
             ],
             [],
             "Quelle: " + Dguv205018),
         new(
             "PV: WAS UNTER SPANNUNG BLEIBT",
             [
-                Zeile.Bullet("Bei Tageslicht stehen Module und Leitungen bis zum DC-Freischalter unter Spannung, auch nach dem Freischalten"),
-                Zeile.Bullet("Annehmen: bis 1" + N + "000" + N + "V Gleichspannung"),
-                Zeile.Bullet("Seit 07/2006 errichtete Anlagen haben in der Regel einen DC-Freischalter am oder im Wechselrichter"),
-                Zeile.Bullet("Mondlicht oder Scheinwerfer erzeugen keine gefährliche Spannung"),
+                ReferenzZeile.Bullet("Bei Tageslicht stehen Module und Leitungen bis zum DC-Freischalter unter Spannung, auch nach dem Freischalten"),
+                ReferenzZeile.Bullet("Annehmen: bis 1" + N + "000" + N + "V Gleichspannung"),
+                ReferenzZeile.Bullet("Seit 07/2006 errichtete Anlagen haben in der Regel einen DC-Freischalter am oder im Wechselrichter"),
+                ReferenzZeile.Bullet("Mondlicht oder Scheinwerfer erzeugen keine gefährliche Spannung"),
             ],
             [],
             "Quelle: " + Dguv205018 + "; " + Vde0132 + ", Tabelle" + N + "1",
@@ -289,9 +291,9 @@ public static class Elektroinhalte
         new(
             "PV: NIE",
             [
-                Zeile.Bullet("Module betreten"),
-                Zeile.Bullet("Steckverbindungen trennen: im Gleichstromkreis entsteht ein Lichtbogen"),
-                Zeile.Bullet("Module abdecken oder beschäumen, um sie spannungsfrei zu machen. Das gelingt nur durch Freischalten des Gleichstromkreises"),
+                ReferenzZeile.Bullet("Module betreten"),
+                ReferenzZeile.Bullet("Steckverbindungen trennen: im Gleichstromkreis entsteht ein Lichtbogen"),
+                ReferenzZeile.Bullet("Module abdecken oder beschäumen, um sie spannungsfrei zu machen. Das gelingt nur durch Freischalten des Gleichstromkreises"),
             ],
             ["Herabfallende Teile: den Trümmerschatten absperren."],
             "Quelle: " + Dguv205018 + "; " + Dguv205019),
@@ -307,39 +309,39 @@ public static class Elektroinhalte
         new(
             "SPEICHER: LÖSCHEN",
             [
-                Zeile.Bullet("Mit Wasser löschen und kühlen. Löschmittelzusätze sind möglich"),
-                Zeile.Bullet("Lange kühlen, mehrere Stunden. Große oder sehr heiße Speicher bis 24" + N + "h"),
-                Zeile.Bullet("Mit der Wärmebildkamera überwachen. Die Wärme im Inneren eines Moduls sieht sie nicht sicher"),
+                ReferenzZeile.Bullet("Mit Wasser löschen und kühlen. Löschmittelzusätze sind möglich"),
+                ReferenzZeile.Bullet("Lange kühlen, mehrere Stunden. Große oder sehr heiße Speicher bis 24" + N + "h"),
+                ReferenzZeile.Bullet("Mit der Wärmebildkamera überwachen. Die Wärme im Inneren eines Moduls sieht sie nicht sicher"),
             ],
             [],
             "Quelle: " + Speichermerkblatt + "; " + AgbfDfv),
         new(
             "SPEICHER: SCHUTZ",
             [
-                Zeile.Bullet("Umluftunabhängiger Atemschutz und geschlossene Schutzkleidung"),
-                Zeile.Bullet("Gase mit Sprühwasser niederschlagen, den Raum möglichst schnell ins Freie lüften"),
-                Zeile.Bullet("Kein Hautkontakt mit Elektrolyt oder Zellbestandteilen. Danach mit viel Wasser abspülen, bei Flusssäure Calciumgluconat"),
+                ReferenzZeile.Bullet("Umluftunabhängiger Atemschutz und geschlossene Schutzkleidung"),
+                ReferenzZeile.Bullet("Gase mit Sprühwasser niederschlagen, den Raum möglichst schnell ins Freie lüften"),
+                ReferenzZeile.Bullet("Kein Hautkontakt mit Elektrolyt oder Zellbestandteilen. Danach mit viel Wasser abspülen, bei Flusssäure Calciumgluconat"),
             ],
             [],
             "Quelle: " + Speichermerkblatt + "; " + Vde0132 + ", 5.1.5"),
         new(
             "ÜBERGABE",
             [
-                Zeile.Bullet("Eine Fachfirma setzt PV-Anlage und Speicher in einen sicheren Zustand"),
-                Zeile.Bullet("Die Einsatzstelle mit Hinweisen zu den verbliebenen Gefahren an den Betreiber übergeben"),
-                Zeile.Bullet("Beschädigte Lithium-Speicher werden nach ADR, Sondervorschrift" + N + "661 befördert"),
+                ReferenzZeile.Bullet("Eine Fachfirma setzt PV-Anlage und Speicher in einen sicheren Zustand"),
+                ReferenzZeile.Bullet("Die Einsatzstelle mit Hinweisen zu den verbliebenen Gefahren an den Betreiber übergeben"),
+                ReferenzZeile.Bullet("Beschädigte Lithium-Speicher werden nach ADR, Sondervorschrift" + N + "661 befördert"),
             ],
             [],
             "Quelle: " + Dguv205019 + "; " + Speichermerkblatt),
     ];
 
-    public static IReadOnlyList<Abschnitt> EFahrzeug { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> EFahrzeug { get; } =
     [
         new(
             "ERKENNEN",
             [
-                Zeile.Bullet("Hochvoltkabel sind orange"),
-                Zeile.Bullet("Hochvoltbauteile tragen das Warnzeichen für gefährliche elektrische Spannung (IEC" + N + "60417-5036)"),
+                ReferenzZeile.Bullet("Hochvoltkabel sind orange"),
+                ReferenzZeile.Bullet("Hochvoltbauteile tragen das Warnzeichen für gefährliche elektrische Spannung (IEC" + N + "60417-5036)"),
             ],
             [],
             "Quelle: " + Vde0132 + ", Tabelle" + N + "1",
@@ -356,65 +358,65 @@ public static class Elektroinhalte
         new(
             "RESTGEFAHR",
             [
-                Zeile.Bullet("Die Hochvoltbatterie selbst bleibt unter Spannung"),
-                Zeile.Bullet("Eine beschädigte Batterie kann noch Stunden später durchgehen"),
-                Zeile.Bullet("Leitungen durchtrennen oder kurzschließen nur zur Rettung von Menschenleben und nur durch eine Elektrofachkraft"),
+                ReferenzZeile.Bullet("Die Hochvoltbatterie selbst bleibt unter Spannung"),
+                ReferenzZeile.Bullet("Eine beschädigte Batterie kann noch Stunden später durchgehen"),
+                ReferenzZeile.Bullet("Leitungen durchtrennen oder kurzschließen nur zur Rettung von Menschenleben und nur durch eine Elektrofachkraft"),
             ],
             [],
             "Quelle: " + Vde0132 + ", 5.1.5"),
         new(
             "LÖSCHEN",
             [
-                Zeile.Bullet("Mit Wasser. Löschmittelzusätze sind möglich"),
-                Zeile.Bullet("Danach den Bereich der Batterie engmaschig mit der Wärmebildkamera überwachen"),
-                Zeile.Bullet("Steigt die Temperatur, droht eine Rückzündung. Sinkt sie, ist eine Rückzündung trotzdem nicht ausgeschlossen"),
-                Zeile.Bullet("Die Batterie bis zur Übergabe an den Abschleppdienst kühlen und ihm sagen, dass es ein Elektrofahrzeug ist"),
-                Zeile.Bullet("In Garage oder Tiefgarage: ist eine Rückzündung nicht auszuschließen, das Fahrzeug möglichst ins Freie bringen"),
+                ReferenzZeile.Bullet("Mit Wasser. Löschmittelzusätze sind möglich"),
+                ReferenzZeile.Bullet("Danach den Bereich der Batterie engmaschig mit der Wärmebildkamera überwachen"),
+                ReferenzZeile.Bullet("Steigt die Temperatur, droht eine Rückzündung. Sinkt sie, ist eine Rückzündung trotzdem nicht ausgeschlossen"),
+                ReferenzZeile.Bullet("Die Batterie bis zur Übergabe an den Abschleppdienst kühlen und ihm sagen, dass es ein Elektrofahrzeug ist"),
+                ReferenzZeile.Bullet("In Garage oder Tiefgarage: ist eine Rückzündung nicht auszuschließen, das Fahrzeug möglichst ins Freie bringen"),
             ],
             [],
             "Quelle: " + AgbfDfv + "; " + Vde0132 + ", Tabelle" + N + "1"),
     ];
 
-    public static IReadOnlyList<Abschnitt> Einsatz { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> Einsatz { get; } =
     [
         new(
             "ERKUNDEN",
             [
-                Zeile.Bullet("Welche Spannung? Wechsel- oder Gleichspannung?"),
-                Zeile.Bullet("PV-Anlage oder Speicher am Gebäude? Ein Elektrofahrzeug beteiligt?"),
-                Zeile.Bullet("Leitungen beschädigt oder herabgefallen?"),
+                ReferenzZeile.Bullet("Welche Spannung? Wechsel- oder Gleichspannung?"),
+                ReferenzZeile.Bullet("PV-Anlage oder Speicher am Gebäude? Ein Elektrofahrzeug beteiligt?"),
+                ReferenzZeile.Bullet("Leitungen beschädigt oder herabgefallen?"),
             ],
             [],
             "Quelle: " + Dguv205018 + "; " + Vde0132),
         new(
             "BETREIBER HOLEN",
             [
-                Zeile.Bullet("Den Netz- oder Anlagenbetreiber verständigen. Seine Beauftragten müssen sich auf Anforderung der Feuerwehr zur Verfügung stellen"),
-                Zeile.Bullet("Abgeschlossene elektrische Betriebsstätten wie Umspannwerke nur mit der verantwortlichen Person der Anlage betreten"),
+                ReferenzZeile.Bullet("Den Netz- oder Anlagenbetreiber verständigen. Seine Beauftragten müssen sich auf Anforderung der Feuerwehr zur Verfügung stellen"),
+                ReferenzZeile.Bullet("Abgeschlossene elektrische Betriebsstätten wie Umspannwerke nur mit der verantwortlichen Person der Anlage betreten"),
             ],
             [],
             "Quelle: " + Vde0132 + ", 5.1.2 und" + N + "5.3.1; " + Brandwacht),
         new(
             "ÜBERFLUTUNG",
             [
-                Zeile.Bullet("Bereiche, in die Wasser kommt, rechtzeitig an sicherer Stelle abschalten"),
-                Zeile.Bullet("Überflutete Anlagen erst betreten, wenn die Spannungsfreiheit festgestellt ist. Den Netzbetreiber verständigen"),
-                Zeile.Bullet("Nur eigene Pumpen, vorrangig aus eigenen Stromerzeugern. Ein anderer Anschluss nur über einen SPE-PRCD nahe an der Entnahmestelle"),
+                ReferenzZeile.Bullet("Bereiche, in die Wasser kommt, rechtzeitig an sicherer Stelle abschalten"),
+                ReferenzZeile.Bullet("Überflutete Anlagen erst betreten, wenn die Spannungsfreiheit festgestellt ist. Den Netzbetreiber verständigen"),
+                ReferenzZeile.Bullet("Nur eigene Pumpen, vorrangig aus eigenen Stromerzeugern. Ein anderer Anschluss nur über einen SPE-PRCD nahe an der Entnahmestelle"),
             ],
             [],
             "Quelle: " + Vde0132 + ", 5.1.3"),
         new(
             "ÜBERGABE",
             [
-                Zeile.Bullet("Sagen, was noch unter Spannung steht"),
-                Zeile.Bullet("PV-Anlage und Speicher an eine Fachfirma, Hochspannungsanlagen an den Anlagenverantwortlichen"),
+                ReferenzZeile.Bullet("Sagen, was noch unter Spannung steht"),
+                ReferenzZeile.Bullet("PV-Anlage und Speicher an eine Fachfirma, Hochspannungsanlagen an den Anlagenverantwortlichen"),
             ],
             [],
             "Quelle: " + Vde0132 + ", 7.7; " + Dguv205019),
     ];
 
     /// <summary>The sections of a tab.</summary>
-    public static IReadOnlyList<Abschnitt> Of(ElektroSeite seite) => seite switch
+    public static IReadOnlyList<ReferenzAbschnitt> Of(ElektroSeite seite) => seite switch
     {
         ElektroSeite.Abstand => Abstand,
         ElektroSeite.Loeschen => Loeschen,
