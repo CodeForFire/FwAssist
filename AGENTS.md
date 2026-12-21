@@ -34,44 +34,16 @@ in front of the person who found the bug.
 
 ## Pull requests
 
-Every PR that touches the UI must include screenshots. The flow is:
-
-1. Render the affected view(s) to PNG at phone size using the headless Skia
-   harness in `tests/FwAssist.Acceptance.Tests` (`PhoneRender` +
-   `Window.CaptureRenderedFrame()` — `UseHeadlessDrawing = false` so embedded
-   fonts rasterize). `make phone-screenshots` renders `DemoFlowRenderTests`
-   into `out/phone-screenshots/`.
-2. Attach the PNGs directly with `gh`'s `--attach` flag — no manual pasting
-   needed. It uploads to `github.com/user-attachments/assets` (the same
-   pipeline the web UI's drag-and-drop uses) and rewrites any
-   `![alt](./path.png)` reference in the body to point at the uploaded asset:
-   - New PR: `gh pr create --attach './before.png#Before' --attach './after.png#After'`
-   - Existing PR body: `gh pr edit <number> --attach './screenshot.png#Alt text'`
-   - PR comment: `gh pr comment <number> --attach './screenshot.png#Alt text'`
-
-   If `gh` refuses the upload, drag the PNGs into the pull request's
-   description in the web UI instead; it is the same pipeline.
-3. Link each image to its own asset URL. GitHub renders a bare
-   `![alt](https://github.com/user-attachments/assets/<id>)` with a
-   click-through link to `private-user-images.githubusercontent.com` whose
-   token expires five minutes after the page loads, so opening a screenshot
-   full size later shows a 404. Wrapped as `[![alt](U)](U)`, the link stays on
-   `github.com/user-attachments/assets/<id>`, which signs a fresh URL on
-   every click:
-
-   ```bash
-   gh pr view <number> --json body --jq .body \
-     | perl -0pe 's{(?<!\[)!\[([^\]]*)\]\((https://github\.com/user-attachments/assets/[0-9a-f-]+)\)}{[![$1]($2)]($2)}g' \
-     > body.md && gh pr edit <number> --body-file body.md
-   ```
-
-For UI changes, provide a before/after pair. The render harness files are
-diagnostic-only and should not be committed unless they double as a real test.
-
-The README's screenshots come from one such test, `DemoFlowRenderTests`:
-regenerate them with `make screenshots` whenever a view they show changes, and
-the Play listing's with `make play-screenshots`. A new helper adds its page to
-that test.
+Every PR that touches the UI includes a before/after screenshot pair,
+rendered at phone size with the headless harness in
+`tests/FwAssist.Acceptance.Tests`; if `gh --attach` refuses the upload, drag
+the PNGs into the description in the web UI. The README's screenshots come from
+`DemoFlowRenderTests`: regenerate them with `make screenshots` whenever a view
+they show changes, and the Play listing's with `make play-screenshots`. **Before
+rendering or attaching screenshots, read
+[docs/agents/pull-request-screenshots.md](docs/agents/pull-request-screenshots.md)**:
+it has the harness settings, the `gh --attach` commands and the link wrapping
+that keeps images from 404ing.
 
 ## Helpers
 
@@ -79,28 +51,12 @@ The app is one Play listing with one helper per job. Each helper is its own
 module, so it can be split into a standalone app later by packaging alone, and
 each can have its own launcher icon on the phone's home screen.
 
-**Adding a helper** touches exactly these places:
-
-1. `src/Helpers/<Name>/FwAssist.Helpers.<Name>/`: the rules and view models,
-   plus a `sealed class <Name>Module : IHelperModule`. Its `Id` is lower-case
-   ASCII and permanent. It names the launcher alias, and renaming it removes
-   the icon from every home screen it was placed on.
-2. `src/Helpers/<Name>/FwAssist.Helpers.<Name>.Ui/`: the views, and a
-   `<Name>Views.Register(ViewRegistry)`.
-3. `CompositionRoot.Modules` and `CompositionRoot.RegisterViews`, and the
-   project reference in `FwAssist.Composition.csproj`.
-4. An `<activity-alias>` named `de.codeforfire.fwassist.launcher.<id>` in
-   `src/FwAssist.App.Android/AndroidManifest.xml`, with its icon as
-   `Resources/drawable/ic_helper_<id>.xml`, `ic_helper_<id>_foreground.xml` and
-   `drawable-anydpi-v26/ic_helper_<id>.xml` (copy the Stoppuhr's three files).
-   The `fwassist` in that name is the applicationId, `de.codeforfire.fwassist`,
-   and it is permanent: changing it would turn every installed copy into a
-   separate app that never receives an update.
-5. `tests/FwAssist.Helpers.<Name>.Tests/` with a `stryker-config.json`, and the
-   project in `MUTATE_PROJECTS` (Makefile) and in both lists in
-   `.github/workflows/mutation.yml`.
-6. The helper's page in `DemoFlowRenderTests`, and its line in the README and
-   in `docs/play/listing-de-DE.md`.
+**Adding a helper** touches a fixed list of places, from the module and its
+views to the launcher alias, the tests and the listings. Its `Id` is lower-case
+ASCII and permanent: it names the launcher alias, and renaming it removes the
+icon from every home screen it was placed on. The applicationId,
+`de.codeforfire.fwassist`, is permanent too. **Before adding a helper, read
+[docs/agents/adding-a-helper.md](docs/agents/adding-a-helper.md).**
 
 `HelperRegistrationTests` fails when the module list, the views and the
 manifest disagree. `AutomationPropertiesTests` walks every helper's page.
@@ -235,22 +191,10 @@ open a PR. Absolute rule, no exceptions.
 
 ## GitHub Actions workflows
 
-- Pin third-party actions to a full 40-char commit SHA, never a movable tag
-  (`uses: owner/action@<sha> # vX.Y.Z`). First-party internal reusable
-  workflows may follow repo convention.
-- Always pin to the latest release: resolve with
-  `gh api repos/<owner>/<action>/releases/latest --jq .tag_name`, then
-  `gh api repos/<owner>/<action>/commits/<tag> --jq .sha`. That resolves an
-  annotated tag to its commit; `git/refs/tags/<tag>` would hand back the tag
-  object's SHA instead.
-- Every repo needs `.github/dependabot.yml` covering the `github-actions`
-  ecosystem; add it if missing.
-- `zizmor.yml` audits every workflow and composite action, and its findings
-  arrive as code scanning alerts. Values from `needs`, `inputs` or
-  `github.event` reach a `run:` through `env:`, never as `${{ }}` inside the
-  script. A checkout sets `persist-credentials: false` unless the job pushes.
-  A finding accepted on purpose gets an inline `# zizmor: ignore[<audit>]`
-  with the reason in a comment beside it. Run it locally with `zizmor .`.
+Third-party actions are pinned to the full commit SHA of their latest release,
+never a movable tag, and every workflow passes `zizmor`. **Before editing a
+workflow or composite action, read
+[docs/agents/github-actions.md](docs/agents/github-actions.md).**
 
 ## Avalonia docs MCP
 
@@ -684,38 +628,12 @@ remove them and add to `.gitignore`.
 
 ## Changelog entries
 
-Any PR touching `src/` must add **exactly one** changelog entry, as its own
-file in `changelog.d/`, named `+<slug>.<type>.md`, where `<type>` is one of
-`added`, `changed`, `deprecated`, `removed`, `fixed` or `security`. The file
-holds the entry text as plain prose, with no leading `- `; reference issues
-inline (`(#302)`). CI enforces that an entry exists — the `changelog entry` job
-runs `towncrier check` — so do it in the same PR, not as a follow-up.
-
-The entry is **English** and **one sentence**. `CHANGELOG.md` is one language
-throughout, the way the README's user half is German for Feuerwehr crews and
-`SECURITY.md` is English for security researchers; German terms of art stay
-German — Stoppuhr, Atemschutz, Übung — because that is what the app says on
-screen. The same job warns when an entry looks German, but only warns: it
-cannot tell a Fachbegriff from a German sentence.
-
-**Never write a pull request link into the fragment.** The rendered bullet
-carries one — `- [#334](…/pull/334) - The PDF's Aufgaben section marks …` — but
-it is recovered from git by `scripts/changelog-prlinks.py` when the release is
-cut, because the number does not exist while the PR is open. An *issue*
-reference inline is a different thing and stays in the prose.
-
-One entry, not one per commit. A pull request is one change as far as the
-release notes are concerned, and the entry describes what it does for the
-reader, never the layers it was built in: a feature split across domain,
-persistence and UI commits is still a single entry. A PR that also carries an
-unrelated fix folds that into the same entry rather than adding a second file —
-if the two really do not belong together, they are two pull requests.
-
-Never edit `CHANGELOG.md` directly. It is assembled from `changelog.d/` by
-`towncrier build` when a release is cut. Editing it from a feature branch is
-what used to make every other open PR conflict, which is the whole reason for
-the split. The leading `+` in the filename is required: it keeps filenames
-unique so two PRs citing the same ticket cannot collide.
+Any PR touching `src/` adds **exactly one** English, one-sentence entry as
+`changelog.d/+<slug>.<type>.md` (the leading `+` is required); CI's
+`towncrier check` enforces that one exists. The file is plain prose with no
+leading `- `. Never write a pull request link into it, and never edit
+`CHANGELOG.md` directly. **Before writing the entry, read
+[docs/agents/changelog-entries.md](docs/agents/changelog-entries.md).**
 
 ## Lagebuch
 
