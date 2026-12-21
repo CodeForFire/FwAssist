@@ -446,8 +446,7 @@ public class DemoFlowRenderTests
     public void Reihenfolge_zuruecksetzen_offers_rueckgaengig()
     {
         var phone = new PhoneRender();
-        phone.Shell.Home.OpenSettingsCommand.Execute(null);
-        PhoneRender.Settle();
+        OpenSettings(phone, SettingsPage.Uebersicht);
         var order = Assert.IsType<HelperOrderSection>(Assert.IsType<SettingsViewModel>(phone.Shell.Current).Order);
         var before = order.Ids;
         var undo = (Button)Named(phone, "UndoResetOrder");
@@ -475,8 +474,7 @@ public class DemoFlowRenderTests
     public void Settings_list_a_launcher_icon_switch_per_helper()
     {
         var phone = new PhoneRender();
-        phone.Shell.Home.OpenSettingsCommand.Execute(null);
-        PhoneRender.Settle();
+        OpenSettings(phone, SettingsPage.Symbole);
 
         var toggles = phone.Window.GetVisualDescendants().OfType<ToggleSwitch>().ToList();
         Assert.Equal(CompositionRoot.Modules.Count, toggles.Count);
@@ -491,8 +489,7 @@ public class DemoFlowRenderTests
     public void A_tap_anywhere_on_a_launcher_icon_row_switches_it()
     {
         var phone = new PhoneRender();
-        phone.Shell.Home.OpenSettingsCommand.Execute(null);
-        PhoneRender.Settle();
+        OpenSettings(phone, SettingsPage.Symbole);
         var rows = phone.Window.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Classes.Contains("switch-row")).ToList();
         Assert.Equal(CompositionRoot.Modules.Count, rows.Count);
         var row = rows[0];
@@ -525,8 +522,7 @@ public class DemoFlowRenderTests
         var phone = new PhoneRender();
         var first = CompositionRoot.Modules[0].Title;
         var second = CompositionRoot.Modules[1].Title;
-        phone.Shell.Home.OpenSettingsCommand.Execute(null);
-        PhoneRender.Settle();
+        OpenSettings(phone, SettingsPage.Uebersicht);
         var buttons = Named(phone, "HelperOrderRows").GetVisualDescendants().OfType<Button>().ToList();
         var down = buttons.Single(b => AutomationProperties.GetName(b) == first + " nach unten");
         var up = buttons.Single(b => AutomationProperties.GetName(b) == first + " nach oben");
@@ -560,8 +556,7 @@ public class DemoFlowRenderTests
     public void A_kartenpaket_failure_a_notice_and_a_loading_list_each_look_their_part()
     {
         var phone = new PhoneRender();
-        phone.Shell.Home.OpenSettingsCommand.Execute(null);
-        PhoneRender.Settle();
+        OpenSettings(phone, SettingsPage.Karten);
         var maps = Assert.IsType<SettingsViewModel>(phone.Shell.Current).Maps;
         Assert.NotNull(maps);
         Assert.False(Named(phone, "MapPacksError").IsVisible);
@@ -610,10 +605,10 @@ public class DemoFlowRenderTests
         var index = CompositionRoot.Modules.ToList().FindIndex(m => m.Category != CompositionRoot.Modules[0].Category);
         var first = CompositionRoot.Modules[0].Title;
         var third = CompositionRoot.Modules[index].Title;
-        phone.Shell.Home.OpenSettingsCommand.Execute(null);
-        PhoneRender.Settle();
-        Named(phone, "ResetOrder").BringIntoView();
-        PhoneRender.Settle();
+
+        // On its own tab the list starts at the top, so the rows and the space above them are on
+        // the screen as the page opens (#247).
+        OpenSettings(phone, SettingsPage.Uebersicht);
         var grip = phone.Window.GetVisualDescendants().OfType<Border>()
             .Single(b => AutomationProperties.GetName(b) == third + " verschieben");
         var rowHeight = grip.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains("order-row")).Bounds.Height;
@@ -649,8 +644,7 @@ public class DemoFlowRenderTests
     // A drag in Einstellungen, picked up at the grip of the helper at index, and moved up by rows.
     private static (HelperOrderSection Order, Point At) StartDrag(PhoneRender phone, int index, double rows)
     {
-        phone.Shell.Home.OpenSettingsCommand.Execute(null);
-        PhoneRender.Settle();
+        OpenSettings(phone, SettingsPage.Uebersicht);
         var order = Assert.IsType<SettingsViewModel>(phone.Shell.Current).Order;
         Assert.NotNull(order);
         var grip = phone.Window.GetVisualDescendants().OfType<Border>()
@@ -1289,6 +1283,14 @@ public class DemoFlowRenderTests
         Named(phone, "Deich").GetVisualDescendants().OfType<ContentControl>()
             .Where(c => c is not ScrollViewer && c.GetVisualDescendants().OfType<Canvas>().Any())
             .ToList();
+
+    // Einstellungen at one of its tabs (#247): what is on the others is not laid out.
+    private static void OpenSettings(PhoneRender phone, SettingsPage page)
+    {
+        phone.Shell.Home.OpenSettingsCommand.Execute(null);
+        Assert.IsType<SettingsViewModel>(phone.Shell.Current).Page = page;
+        PhoneRender.Settle();
+    }
 
     private static Control Named(PhoneRender phone, string name) =>
         phone.Window.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name);
@@ -2477,8 +2479,7 @@ public class DemoFlowRenderTests
     public async Task Einstellungen_list_the_kartenpakete_and_fetch_the_offer_only_on_request()
     {
         var phone = new PhoneRender();
-        phone.Shell.Home.OpenSettingsCommand.Execute(null);
-        PhoneRender.Settle();
+        OpenSettings(phone, SettingsPage.Karten);
 
         Assert.Equal("1 installiert", ((TextBlock)Named(phone, "MapPacksSummary")).Text);
         Assert.Equal(["Landkreis Fürstenfeldbruck"], VisibleTexts(Named(phone, "MapPackRows")).Take(1));
@@ -2620,10 +2621,10 @@ public class DemoFlowRenderTests
         Tap(phone, action);
         PhoneRender.Settle();
 
-        // The button lands on what it names, not at SCHRIFTGRÖSSE at the top of the page (#215).
-        Assert.IsType<SettingsViewModel>(phone.Shell.Current);
+        // The button lands on what it names, KARTEN, not at ANZEIGE (#215, #247).
+        Assert.True(Assert.IsType<SettingsViewModel>(phone.Shell.Current).IsKarten);
+        Assert.True(((RadioButton)Named(phone, "KartenTab")).IsChecked);
         var scroller = (ScrollViewer)Named(phone, "Scroller");
-        Assert.True(scroller.Offset.Y > 0, "Einstellungen opened at the top.");
         Assert.True(OnScreen(scroller, Named(phone, "LoadCatalog")), "LISTE LADEN is not on the screen.");
         phone.Capture("einstellungen-kartenpakete-einsprung.png");
 
@@ -2641,6 +2642,7 @@ public class DemoFlowRenderTests
         phone.Shell.Home.OpenSettingsCommand.Execute(null);
         PhoneRender.Settle();
 
+        Assert.True(((RadioButton)Named(phone, "AnzeigeTab")).IsChecked);
         Assert.Equal(0, ((ScrollViewer)Named(phone, "Scroller")).Offset.Y, precision: 0);
     }
 

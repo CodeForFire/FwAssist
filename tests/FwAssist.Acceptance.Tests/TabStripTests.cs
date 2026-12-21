@@ -25,9 +25,13 @@ using FwAssist.Ui.Controls;
 namespace FwAssist.Acceptance.Tests;
 
 // A helper with several pages shows them as secondary tabs in the same place: at the top, directly
-// under the title bar, outside anything that scrolls, every tab visible at 412 dp (#100).
+// under the title bar, outside anything that scrolls, every tab visible at 412 dp (#100). So does
+// Einstellungen (#247).
 public class TabStripTests
 {
+    // Not a helper's Id: Open takes it for Einstellungen.
+    private const string Einstellungen = "einstellungen";
+
     public static TheoryData<string, int> HelpersWithPages => new()
     {
         { DekonPlatzModule.HelperId, 3 },
@@ -45,6 +49,7 @@ public class TabStripTests
         { SeilwindeModule.HelperId, 2 },
         { MotorsaegeModule.HelperId, 6 },
         { ElektroModule.HelperId, 7 },
+        { Einstellungen, 4 },
     };
 
     [AvaloniaTheory]
@@ -225,7 +230,15 @@ public class TabStripTests
             phone.Shell.TextSize.SystemScale = scale;
         }
 
-        phone.Shell.Open(helperId);
+        if (helperId == Einstellungen)
+        {
+            phone.Shell.Home.OpenSettingsCommand.Execute(null);
+        }
+        else
+        {
+            phone.Shell.Open(helperId);
+        }
+
         PhoneRender.Settle();
         var tabs = phone.Window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Tabs");
         return (phone, tabs);

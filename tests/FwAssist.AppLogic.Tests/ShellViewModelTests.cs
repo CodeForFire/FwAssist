@@ -1,5 +1,6 @@
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
+using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Testing;
 
@@ -10,9 +11,9 @@ public class ShellViewModelTests
     private readonly TestModule _stoppuhr = new("stoppuhr", "Stoppuhr");
     private readonly TestModule _other = new("other", "Anderes");
 
-    private ShellViewModel Shell(IScreenReader? screenReader = null) => new(
+    private ShellViewModel Shell(IScreenReader? screenReader = null, IRegionPackLibrary? maps = null) => new(
         [_stoppuhr, _other],
-        new HelperServices(new FakeTimeProvider(), new ManualTicker(), ScreenReader: screenReader),
+        new HelperServices(new FakeTimeProvider(), new ManualTicker(), Maps: maps, ScreenReader: screenReader),
         new FakeLauncherIcons(),
         new FakeExternalLinks(),
         "1.2.3");
@@ -275,12 +276,12 @@ public class ShellViewModelTests
     }
 
     // A helper that needs a Kartenpaket leads to Einstellungen, where they are loaded (#129), at
-    // the KARTENPAKETE, and system Back takes the user back to it with the pack (#215).
+    // KARTEN, and system Back takes the user back to it with the pack (#215).
     [Fact]
     public void A_helper_leads_to_the_kartenpakete_and_system_back_returns_to_it()
     {
         var reader = new FakeScreenReader();
-        var shell = Shell(reader);
+        var shell = Shell(reader, new FakeRegionPackLibrary());
         shell.Open("stoppuhr");
         var page = shell.Current;
         Assert.NotNull(_stoppuhr.Services?.OpenMapPacks);
@@ -288,7 +289,7 @@ public class ShellViewModelTests
         _stoppuhr.Services.OpenMapPacks();
 
         var settings = Assert.IsType<SettingsViewModel>(shell.Current);
-        Assert.True(settings.StartsAtMapPacks);
+        Assert.Equal(SettingsPage.Karten, settings.Page);
         Assert.Equal(SettingsViewModel.PageTitle, shell.Title);
         Assert.Equal(1, Assert.IsType<TestModule.Page>(page).Left);
         Assert.Equal([ShellViewModel.MapPacksAnnouncement], reader.Said);
@@ -326,7 +327,7 @@ public class ShellViewModelTests
         shell.GoHome();
         shell.Home.OpenSettingsCommand.Execute(null);
 
-        Assert.False(Assert.IsType<SettingsViewModel>(shell.Current).StartsAtMapPacks);
+        Assert.Equal(SettingsPage.Anzeige, Assert.IsType<SettingsViewModel>(shell.Current).Page);
         Assert.True(shell.HandleSystemBack());
         Assert.True(shell.IsHome);
     }

@@ -4,185 +4,214 @@
              xmlns:vm="clr-namespace:FwAssist.AppLogic.ViewModels;assembly=FwAssist.AppLogic"
              x:Class="FwAssist.Ui.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
-  <ScrollViewer x:Name="Scroller">
-    <StackPanel Margin="16" Spacing="12">
-      <!-- SCHRIFTGRÖSSE, for every page at once. RadioButtons: a screen reader hears which one is
-           chosen. -->
-      <Panel IsVisible="{Binding TextSize, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <StackPanel x:Name="TextSize" Spacing="12" Margin="0,0,0,12" DataContext="{Binding TextSize}"
-                    x:DataType="vm:TextSizeSection">
-          <TextBlock Classes="overline" Text="SCHRIFTGRÖSSE" />
-          <Grid ColumnDefinitions="*,8,*,8,*">
-            <RadioButton x:Name="TextSizeKlein" Grid.Column="0" GroupName="TextSize" Content="KLEIN"
-                         HorizontalAlignment="Stretch" IsChecked="{Binding IsKlein}" />
-            <RadioButton x:Name="TextSizeMittel" Grid.Column="2" GroupName="TextSize" Content="MITTEL"
-                         HorizontalAlignment="Stretch" IsChecked="{Binding IsMittel}" />
-            <RadioButton x:Name="TextSizeGross" Grid.Column="4" GroupName="TextSize" Content="GROSS"
-                         HorizontalAlignment="Stretch" IsChecked="{Binding IsGross}" />
-          </Grid>
-        </StackPanel>
-      </Panel>
+  <!-- One tab per section, at the top under the title bar as in every helper with pages, so the
+       page no longer grows by two rows with every helper (#247). From the app outward: how it
+       looks, how its overview is sorted, what it puts on the phone's home screen, what it
+       downloads. -->
+  <DockPanel Margin="16">
+    <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
+      <ctl:TabGrid Columns="4">
+        <RadioButton x:Name="AnzeigeTab" Classes="tab" GroupName="Seite" Content="ANZEIGE"
+                     IsChecked="{Binding IsAnzeige}" IsVisible="{Binding HasAnzeige}"
+                     IsCheckedChanged="OnPageChanged" />
+        <RadioButton x:Name="UebersichtTab" Classes="tab" GroupName="Seite" Content="ÜBERSICHT"
+                     IsChecked="{Binding IsUebersicht}" IsVisible="{Binding HasUebersicht}"
+                     IsCheckedChanged="OnPageChanged" />
+        <RadioButton x:Name="SymboleTab" Classes="tab" GroupName="Seite" Content="SYMBOLE"
+                     IsChecked="{Binding IsSymbole}" IsCheckedChanged="OnPageChanged" />
+        <RadioButton x:Name="KartenTab" Classes="tab" GroupName="Seite" Content="KARTEN"
+                     IsChecked="{Binding IsKarten}" IsVisible="{Binding HasKarten}"
+                     IsCheckedChanged="OnPageChanged" />
+      </ctl:TabGrid>
+    </Border>
 
-      <!-- DARSTELLUNG: light, dark, or as the phone is set. -->
-      <Panel IsVisible="{Binding Theme, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <StackPanel x:Name="ThemeChoice" Spacing="12" Margin="0,0,0,12" DataContext="{Binding Theme}"
-                    x:DataType="vm:ThemeSection">
-          <TextBlock Classes="overline" Text="DARSTELLUNG" />
-          <Grid ColumnDefinitions="*,8,*,8,*">
-            <RadioButton x:Name="ThemeSystem" Grid.Column="0" GroupName="Theme" Content="SYSTEM"
-                         HorizontalAlignment="Stretch" IsChecked="{Binding IsSystem}" />
-            <RadioButton x:Name="ThemeHell" Grid.Column="2" GroupName="Theme" Content="HELL"
-                         HorizontalAlignment="Stretch" IsChecked="{Binding IsHell}" />
-            <RadioButton x:Name="ThemeDunkel" Grid.Column="4" GroupName="Theme" Content="DUNKEL"
-                         HorizontalAlignment="Stretch" IsChecked="{Binding IsDunkel}" />
-          </Grid>
-        </StackPanel>
-      </Panel>
-
-      <TextBlock Classes="overline" Text="EIGENES SYMBOL AUF DEM STARTBILDSCHIRM" TextWrapping="Wrap" />
-      <TextBlock Classes="secondary" TextWrapping="Wrap"
-                 Text="Ein Helfer mit eigenem Symbol öffnet sich mit einem Tipp direkt." />
-      <TextBlock x:Name="Error" Classes="field-error" Text="{Binding Error}"
-                 IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-      <ItemsControl x:Name="LauncherIcons" ItemsSource="{Binding LauncherIcons}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:LauncherIconToggleViewModel">
-            <!-- The whole row is the control: a tap anywhere on it switches, and the 48 dp follow
-                 from the row. The switch inside only shows the state; it and the name are taken
-                 out of the screen reader's tree, which reads the row as one checkable stop (#129). -->
-            <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,4">
-              <ToggleButton Classes="switch-row" IsChecked="{Binding IsEnabled}"
-                            AutomationProperties.Name="{Binding Title}">
-                <ctl:SilentContent>
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsEnabled, Mode=OneWay}" Focusable="False"
-                                  OnContent="" OffContent="" />
-                  </Grid>
-                </ctl:SilentContent>
-              </ToggleButton>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-
-      <!-- The order of the helpers on the overview. The arrows move a row one place: a screen
-           reader, a switch and a gloved finger can press a button but not hold and drag (#129).
-           The grip at the right picks the row up, and it follows the finger until it is let go;
-           the rest of the row scrolls the page as usual. The drag itself lives in the code-behind,
-           the move in HelperOrderSection. -->
-      <Panel IsVisible="{Binding Order, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <StackPanel x:Name="HelperOrder" Spacing="12" Margin="0,12,0,0" DataContext="{Binding Order}"
-                    x:DataType="vm:HelperOrderSection">
-          <TextBlock Classes="overline" Text="REIHENFOLGE IN DER ÜBERSICHT" TextWrapping="Wrap" />
-          <TextBlock Classes="secondary" TextWrapping="Wrap"
-                     Text="Mit den Pfeilen verschieben, oder am Griff rechts festhalten und ziehen. In der Übersicht steht jeder Bereich dort, wo sein erster Helfer steht." />
-          <ItemsControl x:Name="HelperOrderRows" ItemsSource="{Binding Rows}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:HelperOrderRow">
-                <Border Classes="order-row" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1"
-                        Padding="0,4">
-                  <Grid ColumnDefinitions="*,Auto,Auto,Auto" MinHeight="{StaticResource ControlHeight}">
-                    <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                    <Button Grid.Column="1" Classes="icon-btn move-up" AutomationProperties.Name="{Binding UpName}"
-                            Command="{Binding $parent[ItemsControl].((vm:HelperOrderSection)DataContext).MoveUpCommand}"
-                            CommandParameter="{Binding}">
-                      <PathIcon Data="M12,5 L19.5,12.5 L18.1,13.9 L13,8.8 V19 H11 V8.8 L5.9,13.9 L4.5,12.5 Z" />
-                    </Button>
-                    <Button Grid.Column="2" Classes="icon-btn move-down" AutomationProperties.Name="{Binding DownName}"
-                            Command="{Binding $parent[ItemsControl].((vm:HelperOrderSection)DataContext).MoveDownCommand}"
-                            CommandParameter="{Binding}">
-                      <PathIcon Data="M12,19 L4.5,11.5 L5.9,10.1 L11,15.2 V5 H13 V15.2 L18.1,10.1 L19.5,11.5 Z" />
-                    </Button>
-                    <Border Grid.Column="3" Classes="drag-handle" AutomationProperties.Name="{Binding DragName}">
-                      <PathIcon Data="M8,5 H11 V8 H8 Z M13,5 H16 V8 H13 Z M8,10.5 H11 V13.5 H8 Z M13,10.5 H16 V13.5 H13 Z M8,16 H11 V19 H8 Z M13,16 H16 V19 H13 Z" />
-                    </Border>
-                  </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Button x:Name="UndoResetOrder" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
-                  Command="{Binding UndoResetCommand}" IsVisible="{Binding CanUndoReset}" />
-          <Button x:Name="ResetOrder" HorizontalAlignment="Stretch" Content="REIHENFOLGE ZURÜCKSETZEN"
-                  Command="{Binding ResetCommand}" />
-        </StackPanel>
-      </Panel>
-
-      <!-- The Kartenpakete: on this device, and on offer once the user asks for the list. -->
-      <Panel IsVisible="{Binding Maps, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <StackPanel x:Name="MapPacks" Spacing="12" Margin="0,12,0,0" DataContext="{Binding Maps}"
-                    x:DataType="vm:MapPacksSection">
-          <TextBlock Classes="overline" Text="KARTENPAKETE" />
-          <TextBlock Classes="secondary" TextWrapping="Wrap"
-                     Text="Für die Hydrantenkarte. Ein Paket je Landkreis, etwa 100 MB – am besten im WLAN laden. Bisher nur Bayern." />
-          <TextBlock x:Name="MapPacksSummary" Text="{Binding Summary}" />
-          <Button x:Name="LoadCatalog" HorizontalAlignment="Stretch" Content="LISTE LADEN"
-                  Command="{Binding LoadCatalogCommand}" />
-          <!-- Nothing else on the page says that the list is on its way. -->
-          <StackPanel x:Name="CatalogLoading" Spacing="6" IsVisible="{Binding IsCatalogLoading}">
-            <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Liste wird geladen" />
-            <TextBlock Classes="secondary" Text="Liste wird geladen …" />
-          </StackPanel>
-          <TextBlock x:Name="MapPacksStatus" Classes="secondary" TextWrapping="Wrap" Text="{Binding Status}"
-                     IsVisible="{Binding HasNotice}" />
-          <!-- A failure is framed and carries a warning sign, so it differs from "ist installiert"
-               by more than a colour. -->
-          <Border x:Name="MapPacksError" BorderBrush="{DynamicResource SignalBrush}" BorderThickness="1"
-                  CornerRadius="{StaticResource RadiusSm}" Padding="12" IsVisible="{Binding HasError}">
-            <Grid ColumnDefinitions="Auto,*">
-              <PathIcon Grid.Column="0" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top"
-                        Foreground="{DynamicResource SignalBrush}"
-                        Data="M12,2.5 L22.5,21 H1.5 Z M11,9 V15 H13 V9 Z M11,16.5 V18.5 H13 V16.5 Z" />
-              <TextBlock x:Name="MapPacksErrorText" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Status}" />
-            </Grid>
-          </Border>
-
-          <Border x:Name="ConfirmRemove" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" Padding="12"
-                  IsVisible="{Binding Removing, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <StackPanel Spacing="8">
-              <TextBlock TextWrapping="Wrap" Text="{Binding Removing.Name, StringFormat='„{0}“ vom Gerät löschen?'}" />
-              <Grid ColumnDefinitions="*,12,*">
-                <Button Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch" Content="WIRKLICH LÖSCHEN"
-                        Command="{Binding ConfirmRemoveCommand}" />
-                <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="BEHALTEN"
-                        Command="{Binding CancelRemoveCommand}" />
+    <!-- The ScrollViewer gives back the DockPanel's margin, so the page scrolls edge to edge. -->
+    <ScrollViewer x:Name="Scroller" Margin="-16,0,-16,-16">
+      <StackPanel Margin="16,0,16,16" Spacing="12">
+        <!-- ANZEIGE -->
+        <StackPanel x:Name="Anzeige" Spacing="12" IsVisible="{Binding IsAnzeige}">
+          <!-- SCHRIFTGRÖSSE, for every page at once. RadioButtons: a screen reader hears which one is
+               chosen. -->
+          <Panel IsVisible="{Binding TextSize, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel x:Name="TextSize" Spacing="12" Margin="0,0,0,12" DataContext="{Binding TextSize}"
+                        x:DataType="vm:TextSizeSection">
+              <TextBlock Classes="overline" Text="SCHRIFTGRÖSSE" />
+              <Grid ColumnDefinitions="*,8,*,8,*">
+                <RadioButton x:Name="TextSizeKlein" Grid.Column="0" GroupName="TextSize" Content="KLEIN"
+                             HorizontalAlignment="Stretch" IsChecked="{Binding IsKlein}" />
+                <RadioButton x:Name="TextSizeMittel" Grid.Column="2" GroupName="TextSize" Content="MITTEL"
+                             HorizontalAlignment="Stretch" IsChecked="{Binding IsMittel}" />
+                <RadioButton x:Name="TextSizeGross" Grid.Column="4" GroupName="TextSize" Content="GROSS"
+                             HorizontalAlignment="Stretch" IsChecked="{Binding IsGross}" />
               </Grid>
             </StackPanel>
-          </Border>
+          </Panel>
 
-          <ItemsControl x:Name="MapPackRows" ItemsSource="{Binding Packs}">
+          <!-- DARSTELLUNG: light, dark, or as the phone is set. -->
+          <Panel IsVisible="{Binding Theme, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel x:Name="ThemeChoice" Spacing="12" Margin="0,0,0,12" DataContext="{Binding Theme}"
+                        x:DataType="vm:ThemeSection">
+              <TextBlock Classes="overline" Text="DARSTELLUNG" />
+              <Grid ColumnDefinitions="*,8,*,8,*">
+                <RadioButton x:Name="ThemeSystem" Grid.Column="0" GroupName="Theme" Content="SYSTEM"
+                             HorizontalAlignment="Stretch" IsChecked="{Binding IsSystem}" />
+                <RadioButton x:Name="ThemeHell" Grid.Column="2" GroupName="Theme" Content="HELL"
+                             HorizontalAlignment="Stretch" IsChecked="{Binding IsHell}" />
+                <RadioButton x:Name="ThemeDunkel" Grid.Column="4" GroupName="Theme" Content="DUNKEL"
+                             HorizontalAlignment="Stretch" IsChecked="{Binding IsDunkel}" />
+              </Grid>
+            </StackPanel>
+          </Panel>
+        </StackPanel>
+
+        <!-- SYMBOLE -->
+        <StackPanel x:Name="Symbole" Spacing="12" IsVisible="{Binding IsSymbole}">
+          <TextBlock Classes="overline" Text="EIGENES SYMBOL AUF DEM STARTBILDSCHIRM" TextWrapping="Wrap" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap"
+                     Text="Ein Helfer mit eigenem Symbol öffnet sich mit einem Tipp direkt." />
+          <TextBlock x:Name="Error" Classes="field-error" Text="{Binding Error}"
+                     IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <ItemsControl x:Name="LauncherIcons" ItemsSource="{Binding LauncherIcons}">
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:MapPackRow">
-                <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,8">
-                  <StackPanel Spacing="6">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Classes="secondary" Text="{Binding Detail}" IsVisible="{Binding ShowsDetail}" TextWrapping="Wrap" />
-                    <TextBlock Classes="secondary" Text="{Binding UpdateReason}" TextWrapping="Wrap"
-                               IsVisible="{Binding UpdateReason, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    <StackPanel Spacing="6" IsVisible="{Binding IsDownloading}">
-                      <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" AutomationProperties.Name="{Binding ProgressText}" />
+              <DataTemplate x:DataType="vm:LauncherIconToggleViewModel">
+                <!-- The whole row is the control: a tap anywhere on it switches, and the 48 dp follow
+                     from the row. The switch inside only shows the state; it and the name are taken
+                     out of the screen reader's tree, which reads the row as one checkable stop (#129). -->
+                <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,4">
+                  <ToggleButton Classes="switch-row" IsChecked="{Binding IsEnabled}"
+                                AutomationProperties.Name="{Binding Title}">
+                    <ctl:SilentContent>
                       <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding ProgressText}" VerticalAlignment="Center" />
-                        <Button Grid.Column="1" Content="ABBRECHEN"
-                                Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).CancelInstallCommand}" />
+                        <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsEnabled, Mode=OneWay}" Focusable="False"
+                                      OnContent="" OffContent="" />
                       </Grid>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="*,12,*">
-                      <Button Grid.Column="0" HorizontalAlignment="Stretch" Content="{Binding ActionLabel}" IsVisible="{Binding ShowsAction}"
-                              Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).InstallCommand}"
-                              CommandParameter="{Binding}" />
-                      <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="LÖSCHEN" IsVisible="{Binding ShowsRemove}"
-                              Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).RemoveCommand}"
-                              CommandParameter="{Binding}" />
-                    </Grid>
-                  </StackPanel>
+                    </ctl:SilentContent>
+                  </ToggleButton>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
-      </Panel>
-    </StackPanel>
-  </ScrollViewer>
+
+        <!-- ÜBERSICHT: the order of the helpers on the overview. The arrows move a row one place: a screen
+             reader, a switch and a gloved finger can press a button but not hold and drag (#129).
+             The grip at the right picks the row up, and it follows the finger until it is let go;
+             the rest of the row scrolls the page as usual. The drag itself lives in the code-behind,
+             the move in HelperOrderSection. -->
+        <Panel IsVisible="{Binding IsUebersicht}">
+          <StackPanel x:Name="HelperOrder" Spacing="12" DataContext="{Binding Order}"
+                      x:DataType="vm:HelperOrderSection">
+            <TextBlock Classes="overline" Text="REIHENFOLGE IN DER ÜBERSICHT" TextWrapping="Wrap" />
+            <TextBlock Classes="secondary" TextWrapping="Wrap"
+                       Text="Mit den Pfeilen verschieben, oder am Griff rechts festhalten und ziehen. In der Übersicht steht jeder Bereich dort, wo sein erster Helfer steht." />
+            <ItemsControl x:Name="HelperOrderRows" ItemsSource="{Binding Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HelperOrderRow">
+                  <Border Classes="order-row" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1"
+                          Padding="0,4">
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" MinHeight="{StaticResource ControlHeight}">
+                      <TextBlock Grid.Column="0" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                      <Button Grid.Column="1" Classes="icon-btn move-up" AutomationProperties.Name="{Binding UpName}"
+                              Command="{Binding $parent[ItemsControl].((vm:HelperOrderSection)DataContext).MoveUpCommand}"
+                              CommandParameter="{Binding}">
+                        <PathIcon Data="M12,5 L19.5,12.5 L18.1,13.9 L13,8.8 V19 H11 V8.8 L5.9,13.9 L4.5,12.5 Z" />
+                      </Button>
+                      <Button Grid.Column="2" Classes="icon-btn move-down" AutomationProperties.Name="{Binding DownName}"
+                              Command="{Binding $parent[ItemsControl].((vm:HelperOrderSection)DataContext).MoveDownCommand}"
+                              CommandParameter="{Binding}">
+                        <PathIcon Data="M12,19 L4.5,11.5 L5.9,10.1 L11,15.2 V5 H13 V15.2 L18.1,10.1 L19.5,11.5 Z" />
+                      </Button>
+                      <Border Grid.Column="3" Classes="drag-handle" AutomationProperties.Name="{Binding DragName}">
+                        <PathIcon Data="M8,5 H11 V8 H8 Z M13,5 H16 V8 H13 Z M8,10.5 H11 V13.5 H8 Z M13,10.5 H16 V13.5 H13 Z M8,16 H11 V19 H8 Z M13,16 H16 V19 H13 Z" />
+                      </Border>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button x:Name="UndoResetOrder" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
+                    Command="{Binding UndoResetCommand}" IsVisible="{Binding CanUndoReset}" />
+            <Button x:Name="ResetOrder" HorizontalAlignment="Stretch" Content="REIHENFOLGE ZURÜCKSETZEN"
+                    Command="{Binding ResetCommand}" />
+          </StackPanel>
+        </Panel>
+
+        <!-- KARTEN: the Kartenpakete on this device, and on offer once the user asks for the list. -->
+        <Panel IsVisible="{Binding IsKarten}">
+          <StackPanel x:Name="MapPacks" Spacing="12" DataContext="{Binding Maps}"
+                      x:DataType="vm:MapPacksSection">
+            <TextBlock Classes="overline" Text="KARTENPAKETE" />
+            <TextBlock Classes="secondary" TextWrapping="Wrap"
+                       Text="Für die Hydrantenkarte. Ein Paket je Landkreis, etwa 100 MB – am besten im WLAN laden. Bisher nur Bayern." />
+            <TextBlock x:Name="MapPacksSummary" Text="{Binding Summary}" />
+            <Button x:Name="LoadCatalog" HorizontalAlignment="Stretch" Content="LISTE LADEN"
+                    Command="{Binding LoadCatalogCommand}" />
+            <!-- Nothing else on the page says that the list is on its way. -->
+            <StackPanel x:Name="CatalogLoading" Spacing="6" IsVisible="{Binding IsCatalogLoading}">
+              <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Liste wird geladen" />
+              <TextBlock Classes="secondary" Text="Liste wird geladen …" />
+            </StackPanel>
+            <TextBlock x:Name="MapPacksStatus" Classes="secondary" TextWrapping="Wrap" Text="{Binding Status}"
+                       IsVisible="{Binding HasNotice}" />
+            <!-- A failure is framed and carries a warning sign, so it differs from "ist installiert"
+                 by more than a colour. -->
+            <Border x:Name="MapPacksError" BorderBrush="{DynamicResource SignalBrush}" BorderThickness="1"
+                    CornerRadius="{StaticResource RadiusSm}" Padding="12" IsVisible="{Binding HasError}">
+              <Grid ColumnDefinitions="Auto,*">
+                <PathIcon Grid.Column="0" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top"
+                          Foreground="{DynamicResource SignalBrush}"
+                          Data="M12,2.5 L22.5,21 H1.5 Z M11,9 V15 H13 V9 Z M11,16.5 V18.5 H13 V16.5 Z" />
+                <TextBlock x:Name="MapPacksErrorText" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Status}" />
+              </Grid>
+            </Border>
+
+            <Border x:Name="ConfirmRemove" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" Padding="12"
+                    IsVisible="{Binding Removing, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <StackPanel Spacing="8">
+                <TextBlock TextWrapping="Wrap" Text="{Binding Removing.Name, StringFormat='„{0}“ vom Gerät löschen?'}" />
+                <Grid ColumnDefinitions="*,12,*">
+                  <Button Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch" Content="WIRKLICH LÖSCHEN"
+                          Command="{Binding ConfirmRemoveCommand}" />
+                  <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="BEHALTEN"
+                          Command="{Binding CancelRemoveCommand}" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <ItemsControl x:Name="MapPackRows" ItemsSource="{Binding Packs}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MapPackRow">
+                  <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                    <StackPanel Spacing="6">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <TextBlock Classes="secondary" Text="{Binding Detail}" IsVisible="{Binding ShowsDetail}" TextWrapping="Wrap" />
+                      <TextBlock Classes="secondary" Text="{Binding UpdateReason}" TextWrapping="Wrap"
+                                 IsVisible="{Binding UpdateReason, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      <StackPanel Spacing="6" IsVisible="{Binding IsDownloading}">
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" AutomationProperties.Name="{Binding ProgressText}" />
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Text="{Binding ProgressText}" VerticalAlignment="Center" />
+                          <Button Grid.Column="1" Content="ABBRECHEN"
+                                  Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).CancelInstallCommand}" />
+                        </Grid>
+                      </StackPanel>
+                      <Grid ColumnDefinitions="*,12,*">
+                        <Button Grid.Column="0" HorizontalAlignment="Stretch" Content="{Binding ActionLabel}" IsVisible="{Binding ShowsAction}"
+                                Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).InstallCommand}"
+                                CommandParameter="{Binding}" />
+                        <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="LÖSCHEN" IsVisible="{Binding ShowsRemove}"
+                                Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).RemoveCommand}"
+                                CommandParameter="{Binding}" />
+                      </Grid>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Panel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
 </UserControl>

@@ -48,9 +48,7 @@ public class AutomationPropertiesTests
         }
 
         phone.Shell.GoHome();
-        phone.Shell.Home.OpenSettingsCommand.Execute(null);
-        PhoneRender.Settle();
-        problems.AddRange(Unnamed(phone.Window).Select(p => "Einstellungen: " + p));
+        EinstellungenTabs.Visit(phone, tab => problems.AddRange(Unnamed(phone.Window).Select(p => tab + ": " + p)));
 
         phone.Shell.GoHome();
         phone.Shell.Home.OpenAboutCommand.Execute(null);
@@ -205,9 +203,7 @@ public class AutomationPropertiesTests
         }
 
         phone.Shell.GoHome();
-        phone.Shell.Home.OpenSettingsCommand.Execute(null);
-        PhoneRender.Settle();
-        problems.AddRange(ReadTwice(phone.Window).Select(p => "Einstellungen: " + p));
+        EinstellungenTabs.Visit(phone, tab => problems.AddRange(ReadTwice(phone.Window).Select(p => tab + ": " + p)));
 
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems.Distinct()));
     }
@@ -303,8 +299,7 @@ public class AutomationPropertiesTests
         }
 
         phone.Shell.GoHome();
-        phone.Shell.Home.OpenSettingsCommand.Execute(null);
-        Check("Einstellungen");
+        EinstellungenTabs.Visit(phone, Check);
         phone.Shell.GoHome();
         phone.Shell.Home.OpenAboutCommand.Execute(null);
         Check("Info");

@@ -1,3 +1,4 @@
+using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Testing;
 
@@ -100,5 +101,83 @@ public class SettingsViewModelTests
         var maps = Assert.IsType<MapPacksSection>(settings.Maps);
         Assert.Equal("ffb", Assert.Single(maps.Packs).Slug);
         Assert.False(maps.IsCatalogLoading);
+    }
+
+    private SettingsViewModel Full() => new(
+        [new TestModule("stoppuhr", "Stoppuhr")],
+        _icons,
+        new FakeRegionPackLibrary(),
+        new HelperOrderSection([new TestModule("stoppuhr", "Stoppuhr")], new InMemoryHelperSettings(), _ => { }),
+        new TextSizeSection(new InMemoryHelperSettings()),
+        theme: new ThemeSection(new InMemoryHelperSettings()));
+
+    [Fact]
+    public void The_page_opens_at_anzeige_and_shows_every_tab_whose_section_it_has()
+    {
+        var settings = Full();
+
+        Assert.Equal(SettingsPage.Anzeige, settings.Page);
+        Assert.True(settings.IsAnzeige);
+        Assert.True(settings.HasAnzeige);
+        Assert.True(settings.HasUebersicht);
+        Assert.True(settings.HasKarten);
+    }
+
+    [Fact]
+    public void Choosing_a_tab_shows_that_one_alone()
+    {
+        var settings = Full();
+
+        settings.IsSymbole = true;
+
+        Assert.Equal(SettingsPage.Symbole, settings.Page);
+        Assert.Equal([false, false, true, false], [settings.IsAnzeige, settings.IsUebersicht, settings.IsSymbole, settings.IsKarten]);
+    }
+
+    // A RadioButton writes false into the tab it leaves; that must not take the user anywhere.
+    [Fact]
+    public void Leaving_a_tab_by_writing_false_changes_nothing()
+    {
+        var settings = Full();
+        settings.IsUebersicht = true;
+
+        settings.IsAnzeige = false;
+        settings.IsUebersicht = false;
+
+        Assert.Equal(SettingsPage.Uebersicht, settings.Page);
+    }
+
+    [Fact]
+    public void A_helper_that_needs_a_kartenpaket_opens_the_page_at_karten()
+    {
+        var settings = Full();
+
+        settings.Refresh(atMapPacks: true);
+
+        Assert.Equal(SettingsPage.Karten, settings.Page);
+    }
+
+    [Fact]
+    public void Every_visit_starts_at_the_first_tab_again()
+    {
+        var settings = Full();
+        settings.IsSymbole = true;
+
+        settings.Refresh();
+
+        Assert.Equal(SettingsPage.Anzeige, settings.Page);
+    }
+
+    [Fact]
+    public void Without_sections_only_symbole_is_shown_and_the_page_opens_there_even_when_sent_for_kartenpakete()
+    {
+        var settings = Settings();
+
+        settings.Refresh(atMapPacks: true);
+
+        Assert.False(settings.HasAnzeige);
+        Assert.False(settings.HasUebersicht);
+        Assert.False(settings.HasKarten);
+        Assert.Equal(SettingsPage.Symbole, settings.Page);
     }
 }
