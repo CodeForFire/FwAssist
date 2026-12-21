@@ -12,7 +12,8 @@ namespace FwAssist.Ui.Controls;
 /// some label no longer fits its cell: with large text on a narrow phone, "FLUGUNFALL" moves to a
 /// row of its own instead of breaking into "FLUGUN" and "FALL" (#200). A child measured at no
 /// width reports none, so the longest word is measured from each label's own font. Unlike a
-/// <c>UniformGrid</c>, each row is only as tall as its own tallest tab.
+/// <c>UniformGrid</c>, each row is only as tall as its own tallest tab. A row of choices that is
+/// not a tab strip, such as the Stoppuhr's Zeitvorgaben, uses it for the same reason (#250).
 /// </summary>
 public sealed class TabGrid : Panel
 {

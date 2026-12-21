@@ -52,11 +52,13 @@
         <TextBlock x:Name="VorgabeGesperrt" Classes="secondary" TextWrapping="Wrap"
                    Text="{x:Static vm:StoppuhrViewModel.GesperrtText}"
                    IsVisible="{Binding !CanChangeVorgabe}" />
-        <!-- Seven choices in rows of three: the Leistungsprüfungen first, then EIGENE and OHNE. -->
+        <!-- Seven choices in rows of three: the Leistungsprüfungen first, then EIGENE and OHNE. Fewer to
+             a row once a word of a label no longer fits, as the tabs do: a UniformGrid kept three
+             and cut "BRAND III" at large text on a narrow phone (#250). -->
         <ItemsControl x:Name="Vorgaben" ItemsSource="{Binding Vorgaben}" IsEnabled="{Binding CanChangeVorgabe}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <UniformGrid Columns="3" />
+              <ctl:TabGrid Columns="3" />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
@@ -65,7 +67,7 @@
                            AutomationProperties.Name="{Binding Name}"
                            IsChecked="{Binding IsSelected}">
                 <ctl:SilentContent>
-                  <TextBlock Text="{Binding Label}" />
+                  <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
                 </ctl:SilentContent>
               </RadioButton>
             </DataTemplate>
