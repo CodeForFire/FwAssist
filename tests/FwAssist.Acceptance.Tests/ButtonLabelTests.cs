@@ -89,9 +89,8 @@ public class ButtonLabelTests
                 continue;
             }
 
-            foreach (var line in text.TextLayout.TextLines.Skip(1))
+            foreach (var at in text.TextLayout.TextLines.Skip(1).Select(l => l.FirstTextSourceIndex))
             {
-                var at = line.FirstTextSourceIndex;
                 if (at <= 0 || at >= label.Length || label[at - 1] is ' ' or '-' || label[at] == ' ')
                 {
                     continue;
