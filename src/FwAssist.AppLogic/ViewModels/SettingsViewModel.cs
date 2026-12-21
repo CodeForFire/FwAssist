@@ -14,7 +14,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     public const string PageTitle = "Einstellungen";
 
-    public SettingsViewModel(IReadOnlyList<IHelperModule> modules, ILauncherIcons launcherIcons, IRegionPackLibrary? maps = null, HelperOrderSection? order = null, TextSizeSection? textSize = null, IScreenReader? screenReader = null, ThemeSection? theme = null)
+    public SettingsViewModel(IReadOnlyList<IHelperModule> modules, ILauncherIcons launcherIcons, IRegionPackLibrary? maps = null, HelperOrderSection? order = null, TextSizeSection? textSize = null, IScreenReader? screenReader = null, ThemeSection? theme = null, LauncherIconsSection? icons = null)
     {
         ArgumentNullException.ThrowIfNull(modules);
         ArgumentNullException.ThrowIfNull(launcherIcons);
@@ -23,10 +23,33 @@ public sealed partial class SettingsViewModel : ObservableObject
         Order = order;
         TextSize = textSize;
         Theme = theme;
+        Icons = icons;
         Page = FirstPage;
+
+        // Turning every icon off or on again changes what each helper's switch has to show.
+        icons?.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(LauncherIconsSection.ShowsIcons))
+            {
+                OnPropertyChanged(nameof(ShowsHelperIcons));
+                foreach (var toggle in LauncherIcons)
+                {
+                    toggle.Refresh();
+                }
+            }
+        };
     }
 
     public IReadOnlyList<LauncherIconToggleViewModel> LauncherIcons { get; }
+
+    /// <summary>
+    /// The switches above the helpers in SYMBOLE, all icons and new helpers, or null where the
+    /// shell keeps none.
+    /// </summary>
+    public LauncherIconsSection? Icons { get; }
+
+    /// <summary>Whether SYMBOLE lists the helpers: not while every icon is turned off.</summary>
+    public bool ShowsHelperIcons => Icons?.ShowsIcons ?? true;
 
     /// <summary>SCHRIFTGRÖSSE, or null where the shell keeps none.</summary>
     public TextSizeSection? TextSize { get; }
