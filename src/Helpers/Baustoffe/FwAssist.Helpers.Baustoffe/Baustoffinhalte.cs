@@ -1,3 +1,5 @@
+using FwAssist.AppLogic.Referenz;
+
 namespace FwAssist.Helpers.Baustoffe;
 
 /// <summary>
@@ -22,33 +24,33 @@ public static class Baustoffinhalte
     public const string SourceNote = "In eigenen Worten zusammengefasst. Alle Werte sind Richtwerte.";
 
     /// <summary>What the HOLZ tab shows under its Rechner.</summary>
-    public static IReadOnlyList<Abschnitt> Holz { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> Holz { get; } =
     [
         new(
             "VERHALTEN IM BRAND",
             [
-                Zeile.Bullet("Brennbar, leitet die Wärme aber kaum und dehnt sich kaum aus"),
-                Zeile.Bullet("Verliert keine Festigkeit durch die Hitze, sondern weil der Querschnitt abbrennt"),
-                Zeile.Bullet("Holztreppen taugen im Brand eventuell nicht mehr als Angriffsweg"),
+                ReferenzZeile.Bullet("Brennbar, leitet die Wärme aber kaum und dehnt sich kaum aus"),
+                ReferenzZeile.Bullet("Verliert keine Festigkeit durch die Hitze, sondern weil der Querschnitt abbrennt"),
+                ReferenzZeile.Bullet("Holztreppen taugen im Brand eventuell nicht mehr als Angriffsweg"),
             ],
             [],
             Cgdis),
         new(
             "ANZEICHEN",
             [
-                Zeile.Bullet("Querschnitt kleiner geworden"),
-                Zeile.Bullet("Verformungen"),
-                Zeile.Bullet("Bauteil nicht mehr im Lot"),
-                Zeile.Bullet("Risse"),
-                Zeile.Bullet("Zerstörung an Knotenpunkten"),
-                Zeile.Bullet("Knarren, Knacken"),
+                ReferenzZeile.Bullet("Querschnitt kleiner geworden"),
+                ReferenzZeile.Bullet("Verformungen"),
+                ReferenzZeile.Bullet("Bauteil nicht mehr im Lot"),
+                ReferenzZeile.Bullet("Risse"),
+                ReferenzZeile.Bullet("Zerstörung an Knotenpunkten"),
+                ReferenzZeile.Bullet("Knarren, Knacken"),
             ],
             ["Knotenpunkte und Verbindungsmittel eigens ansehen."],
             Cgdis),
     ];
 
     /// <summary>The STAHL tab.</summary>
-    public static IReadOnlyList<Abschnitt> Stahl { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> Stahl { get; } =
     [
         new(
             "FESTIGKEIT BEI HITZE",
@@ -62,81 +64,81 @@ public static class Baustoffinhalte
         new(
             "VERHALTEN IM BRAND",
             [
-                Zeile.Bullet("Nicht brennbar, leitet die Wärme aber gut"),
-                Zeile.Bullet("Dehnt sich stark aus: etwa 6 mm je Meter bei 500 °C. Ein Träger von 10 m wird 6 cm länger."),
-                Zeile.Bullet("Verliert Tragfähigkeit durch Erwärmung und Ausdehnung: erhebliche Einsturzgefahr"),
+                ReferenzZeile.Bullet("Nicht brennbar, leitet die Wärme aber gut"),
+                ReferenzZeile.Bullet("Dehnt sich stark aus: etwa 6 mm je Meter bei 500 °C. Ein Träger von 10 m wird 6 cm länger."),
+                ReferenzZeile.Bullet("Verliert Tragfähigkeit durch Erwärmung und Ausdehnung: erhebliche Einsturzgefahr"),
             ],
             [],
             Cgdis),
         new(
             "ANZEICHEN",
             [
-                Zeile.Bullet("Verformungen"),
-                Zeile.Bullet("Längenänderungen"),
-                Zeile.Bullet("Bauteile nicht mehr im Lot"),
-                Zeile.Bullet("Risse"),
-                Zeile.Bullet("Sichtbare Zeichen der Hitze am Stahl"),
+                ReferenzZeile.Bullet("Verformungen"),
+                ReferenzZeile.Bullet("Längenänderungen"),
+                ReferenzZeile.Bullet("Bauteile nicht mehr im Lot"),
+                ReferenzZeile.Bullet("Risse"),
+                ReferenzZeile.Bullet("Sichtbare Zeichen der Hitze am Stahl"),
             ],
             [],
             Cgdis),
     ];
 
     /// <summary>The BETON tab.</summary>
-    public static IReadOnlyList<Abschnitt> Beton { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> Beton { get; } =
     [
         new(
             "STAHLBETON",
             [
-                Zeile.Bullet("Nicht brennbar. Der Beton trägt Druck, der Stahl darin Zug und Biegung."),
-                Zeile.Bullet("Ab etwa 600 °C ist mit Zerstörung zu rechnen"),
-                Zeile.Bullet("Der Beton platzt ab, der Stahl verliert Festigkeit: So geht die Tragfähigkeit verloren."),
+                ReferenzZeile.Bullet("Nicht brennbar. Der Beton trägt Druck, der Stahl darin Zug und Biegung."),
+                ReferenzZeile.Bullet("Ab etwa 600 °C ist mit Zerstörung zu rechnen"),
+                ReferenzZeile.Bullet("Der Beton platzt ab, der Stahl verliert Festigkeit: So geht die Tragfähigkeit verloren."),
             ],
             [],
             Cgdis),
         new(
             "ANZEICHEN",
             [
-                Zeile.Bullet("Abplatzungen"),
-                Zeile.Bullet("Risse"),
+                ReferenzZeile.Bullet("Abplatzungen"),
+                ReferenzZeile.Bullet("Risse"),
             ],
             ["Beton zeigt seine Temperatur nicht. Hier gibt es nichts zu rechnen, nur Anzeichen."],
             Cgdis),
     ];
 
     /// <summary>The MAUERWERK tab.</summary>
-    public static IReadOnlyList<Abschnitt> Mauerwerk { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> Mauerwerk { get; } =
     [
         new(
             "STEINE",
             [
-                Zeile.Bullet("Natursteine: Granit, Basalt, Sandstein, Schiefer"),
-                Zeile.Bullet("Gebrannte Steine: Ziegel, Klinker"),
-                Zeile.Bullet("Ungebrannte Steine: Kalksandstein, Betonstein"),
+                ReferenzZeile.Bullet("Natursteine: Granit, Basalt, Sandstein, Schiefer"),
+                ReferenzZeile.Bullet("Gebrannte Steine: Ziegel, Klinker"),
+                ReferenzZeile.Bullet("Ungebrannte Steine: Kalksandstein, Betonstein"),
             ],
             [],
             Cgdis),
         new(
             "VERHALTEN IM BRAND",
             [
-                Zeile.Bullet("Nicht brennbar, leitet die Wärme kaum und dehnt sich kaum aus"),
-                Zeile.Bullet("Natursteine verhalten sich schlecht: Beim Erhitzen entstehen Spannungen im Stein."),
-                Zeile.Bullet("Abplatzungen können die Tragfähigkeit mindern"),
-                Zeile.Bullet("Eine Wand, die nur von einer Seite im Feuer stand, ist einsturzgefährdet"),
+                ReferenzZeile.Bullet("Nicht brennbar, leitet die Wärme kaum und dehnt sich kaum aus"),
+                ReferenzZeile.Bullet("Natursteine verhalten sich schlecht: Beim Erhitzen entstehen Spannungen im Stein."),
+                ReferenzZeile.Bullet("Abplatzungen können die Tragfähigkeit mindern"),
+                ReferenzZeile.Bullet("Eine Wand, die nur von einer Seite im Feuer stand, ist einsturzgefährdet"),
             ],
             [],
             Cgdis),
         new(
             "ANZEICHEN",
             [
-                Zeile.Bullet("Risse"),
-                Zeile.Bullet("Schiefstellung"),
+                ReferenzZeile.Bullet("Risse"),
+                ReferenzZeile.Bullet("Schiefstellung"),
             ],
             ["Fachwerk: Die Balken sind Holz, für sie gilt HOLZ."],
             Cgdis),
     ];
 
     /// <summary>The sections of one tab.</summary>
-    public static IReadOnlyList<Abschnitt> Of(BaustoffeSeite seite) => seite switch
+    public static IReadOnlyList<ReferenzAbschnitt> Of(BaustoffeSeite seite) => seite switch
     {
         BaustoffeSeite.Holz => Holz,
         BaustoffeSeite.Stahl => Stahl,

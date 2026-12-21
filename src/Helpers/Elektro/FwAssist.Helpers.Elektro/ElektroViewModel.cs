@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 
 namespace FwAssist.Helpers.Elektro;
@@ -77,7 +78,7 @@ public sealed partial class ElektroViewModel : ObservableObject
     }
 
     /// <summary>The sections of the chosen tab.</summary>
-    public IReadOnlyList<Abschnitt> Abschnitte => Elektroinhalte.Of(Seite);
+    public IReadOnlyList<ReferenzAbschnitt> Abschnitte => Elektroinhalte.Of(Seite);
 
     partial void OnSeiteChanged(ElektroSeite value) => _settings.Set(SeiteKey, value.ToString());
 

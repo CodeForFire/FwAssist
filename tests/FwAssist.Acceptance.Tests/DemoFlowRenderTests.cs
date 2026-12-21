@@ -12,6 +12,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Licences;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Documents;
 using FwAssist.AppLogic.Services.Location;
@@ -30,7 +31,6 @@ using FwAssist.Helpers.Hydranten.Ui;
 using FwAssist.Helpers.Kennzeichnungen;
 using FwAssist.Helpers.Kennzeichnungen.Ui;
 using FwAssist.Helpers.Motorsaege;
-using FwAssist.Helpers.Motorsaege.Ui;
 using FwAssist.Helpers.RthLandeplatz;
 using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
@@ -41,7 +41,6 @@ using FwAssist.Helpers.Tuis;
 using FwAssist.Helpers.Zmz;
 using FwAssist.Ui.Controls;
 using FwAssist.Ui.Map;
-using ElektroZeichnung = FwAssist.Helpers.Elektro.Ui.ZeichnungControl;
 
 namespace FwAssist.Acceptance.Tests;
 
@@ -1781,7 +1780,7 @@ public class DemoFlowRenderTests
             Assert.All(Elektroinhalte.Quellen, q => Assert.Contains(q, texts));
             Assert.Contains(Elektroinhalte.SourceNote, texts);
 
-            var drawn = phone.Window.GetVisualDescendants().OfType<ElektroZeichnung>()
+            var drawn = phone.Window.GetVisualDescendants().OfType<ZeichnungControl>()
                 .Where(z => z.IsEffectivelyVisible).ToList();
             Assert.Equal(
                 abschnitte.Select(a => a.Zeichnung?.Key).OfType<string>(),
@@ -1808,7 +1807,7 @@ public class DemoFlowRenderTests
         ((RadioButton)Named(phone, tab)).IsChecked = true;
         PhoneRender.Settle();
 
-        var zeichnung = phone.Window.GetVisualDescendants().OfType<ElektroZeichnung>().Single(z => z.Key == key);
+        var zeichnung = phone.Window.GetVisualDescendants().OfType<ZeichnungControl>().Single(z => z.Key == key);
         zeichnung.BringIntoView();
         PhoneRender.Settle();
 
@@ -2093,7 +2092,7 @@ public class DemoFlowRenderTests
         Assert.Contains(BaustoffeRechenweg.Quelle, texts);
         phone.Capture("50-baustoffe-rechenweg.png");
 
-        var tabs = new (string Tab, IReadOnlyList<FwAssist.Helpers.Baustoffe.Abschnitt> Abschnitte, string? Shot)[]
+        var tabs = new (string Tab, IReadOnlyList<ReferenzAbschnitt> Abschnitte, string? Shot)[]
         {
             ("StahlTab", Baustoffinhalte.Stahl, "51-baustoffe-stahl.png"),
             ("BetonTab", Baustoffinhalte.Beton, null),

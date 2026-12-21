@@ -8,8 +8,7 @@ using Avalonia.Platform;
 using Avalonia.VisualTree;
 using FwAssist.Helpers.Elektro;
 using FwAssist.Helpers.Motorsaege;
-using FwAssist.Helpers.Motorsaege.Ui;
-using ElektroZeichnung = FwAssist.Helpers.Elektro.Ui.ZeichnungControl;
+using FwAssist.Ui.Controls;
 
 namespace FwAssist.Acceptance.Tests;
 
@@ -63,7 +62,7 @@ public class DrawingContrastTests
         {
             vm.Seite = seite;
             PhoneRender.Settle();
-            foreach (var zeichnung in phone.Window.GetVisualDescendants().OfType<ElektroZeichnung>().Where(z => z.IsEffectivelyVisible).ToList())
+            foreach (var zeichnung in phone.Window.GetVisualDescendants().OfType<ZeichnungControl>().Where(z => z.IsEffectivelyVisible).ToList())
             {
                 drawings++;
                 problems.AddRange(Check(phone.Window, zeichnung, zeichnung.Key));

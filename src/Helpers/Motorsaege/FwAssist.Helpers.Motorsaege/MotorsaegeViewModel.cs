@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 
 namespace FwAssist.Helpers.Motorsaege;
@@ -69,7 +70,7 @@ public sealed partial class MotorsaegeViewModel : ObservableObject
     }
 
     /// <summary>The sections of the chosen tab.</summary>
-    public IReadOnlyList<Abschnitt> Abschnitte => Motorsaegeinhalte.Of(Seite);
+    public IReadOnlyList<ReferenzAbschnitt> Abschnitte => Motorsaegeinhalte.Of(Seite);
 
     partial void OnSeiteChanged(MotorsaegeSeite value) => _settings.Set(SeiteKey, value.ToString());
 

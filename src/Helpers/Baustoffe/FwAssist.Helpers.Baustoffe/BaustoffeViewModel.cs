@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.ViewModels;
 
@@ -167,7 +168,7 @@ public sealed partial class BaustoffeViewModel : ObservableObject
     public string BrandseitenText => BaustoffeRechenweg.Name(Brandseiten);
 
     /// <summary>The sections of the chosen tab; on HOLZ, those under the Rechner.</summary>
-    public IReadOnlyList<Abschnitt> Abschnitte => Baustoffinhalte.Of(Seite);
+    public IReadOnlyList<ReferenzAbschnitt> Abschnitte => Baustoffinhalte.Of(Seite);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasResults))]

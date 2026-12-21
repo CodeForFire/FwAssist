@@ -1,19 +1,21 @@
+using FwAssist.AppLogic.Referenz;
+
 namespace FwAssist.Helpers.Motorsaege.Tests;
 
 public class MotorsaegeinhalteTests
 {
     public static TheoryData<MotorsaegeSeite> Seiten => new(Enum.GetValues<MotorsaegeSeite>());
 
-    private static IEnumerable<Abschnitt> Alle =>
+    private static IEnumerable<ReferenzAbschnitt> Alle =>
         Enum.GetValues<MotorsaegeSeite>().SelectMany(Motorsaegeinhalte.Of);
 
-    private static List<string> Texts(IReadOnlyList<Abschnitt> abschnitte) =>
+    private static List<string> Texts(IReadOnlyList<ReferenzAbschnitt> abschnitte) =>
         abschnitte.SelectMany(a => a.Zeilen.Select(z => z.Text).Concat(a.Hinweise)).ToList();
 
-    private static Abschnitt Section(IReadOnlyList<Abschnitt> abschnitte, string titel) =>
+    private static ReferenzAbschnitt Section(IReadOnlyList<ReferenzAbschnitt> abschnitte, string titel) =>
         Assert.Single(abschnitte, a => a.Titel == titel);
 
-    private static void AssertSaid(IReadOnlyList<Abschnitt> abschnitte, string fact) =>
+    private static void AssertSaid(IReadOnlyList<ReferenzAbschnitt> abschnitte, string fact) =>
         Assert.Contains(Texts(abschnitte), t => t.Contains(fact, StringComparison.Ordinal));
 
     [Theory]
@@ -217,7 +219,7 @@ public class MotorsaegeinhalteTests
     [Fact]
     public void There_are_seventeen_drawings_each_named_once()
     {
-        var zeichnungen = Alle.Select(a => a.Zeichnung).OfType<Zeichnung>().ToList();
+        var zeichnungen = Alle.Select(a => a.Zeichnung).OfType<ReferenzZeichnung>().ToList();
 
         Assert.Equal(17, zeichnungen.Count);
         Assert.Equal(17, zeichnungen.Select(z => z.Key).Distinct(StringComparer.Ordinal).Count());
@@ -240,11 +242,11 @@ public class MotorsaegeinhalteTests
     [Fact]
     public void A_plain_line_takes_the_bullet_and_refuses_no_text()
     {
-        Assert.Equal(new Zeile(Zeile.Punkt, "Keine Splintschnitte"), Zeile.Bullet("Keine Splintschnitte"));
+        Assert.Equal(new ReferenzZeile(ReferenzZeile.Punkt, "Keine Splintschnitte"), ReferenzZeile.Bullet("Keine Splintschnitte"));
 
         // The null is the point of the test: it is what a caller without nullable checks could pass.
 #pragma warning disable CS8625
-        Assert.Throws<ArgumentNullException>(() => Zeile.Bullet(null));
+        Assert.Throws<ArgumentNullException>(() => ReferenzZeile.Bullet(null));
 #pragma warning restore CS8625
     }
 }

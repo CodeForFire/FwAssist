@@ -1,3 +1,5 @@
+using FwAssist.AppLogic.Referenz;
+
 namespace FwAssist.Helpers.Motorsaege;
 
 /// <summary>
@@ -71,21 +73,21 @@ public static class Motorsaegeinhalte
 
     private const string N = Nbsp;
 
-    public static IReadOnlyList<Abschnitt> ModulA { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> ModulA { get; } =
     [
         new(
             "MODUL A",
-            [Zeile.Bullet("Grundlagen. Liegendes Holz und Schwachholz bis 20" + N + "cm BHD")],
+            [ReferenzZeile.Bullet("Grundlagen. Liegendes Holz und Schwachholz bis 20" + N + "cm BHD")],
             ["Ersetzt keine Ausbildung."],
             "Quelle: " + Dguv059 + ", Modul" + N + "A"),
         new(
             "BEVOR DIE SÄGE LÄUFT",
             [
-                Zeile.Bullet("Nie allein: immer in Ruf- oder Sichtweite von jemandem, der Hilfe holen kann"),
-                Zeile.Bullet("Niemand im Schwenkbereich, 2" + N + "m um die Säge"),
-                Zeile.Bullet("Nie über Schulterhöhe sägen"),
-                Zeile.Bullet("Beide Hände an der Säge, sicher stehen, nicht von der Leiter"),
-                Zeile.Bullet("Nicht mit der Schienenspitze schneiden: Rückschlag"),
+                ReferenzZeile.Bullet("Nie allein: immer in Ruf- oder Sichtweite von jemandem, der Hilfe holen kann"),
+                ReferenzZeile.Bullet("Niemand im Schwenkbereich, 2" + N + "m um die Säge"),
+                ReferenzZeile.Bullet("Nie über Schulterhöhe sägen"),
+                ReferenzZeile.Bullet("Beide Hände an der Säge, sicher stehen, nicht von der Leiter"),
+                ReferenzZeile.Bullet("Nicht mit der Schienenspitze schneiden: Rückschlag"),
             ],
             [],
             "Quelle: " + BaySf + ", S." + N + "9 und" + N + "19"),
@@ -104,8 +106,8 @@ public static class Motorsaegeinhalte
         new(
             "SCHRÄGSCHNITT",
             [
-                Zeile.Bullet("Sehr dünne Stämme bis etwa 12" + N + "cm BHD: ein Schnitt mit 20° bis 45°"),
-                Zeile.Bullet("Der Stamm rutscht von der Schiene ab. Dann zur Seite treten"),
+                ReferenzZeile.Bullet("Sehr dünne Stämme bis etwa 12" + N + "cm BHD: ein Schnitt mit 20° bis 45°"),
+                ReferenzZeile.Bullet("Der Stamm rutscht von der Schiene ab. Dann zur Seite treten"),
             ],
             [],
             "Quelle: " + Dguv046 + ", 6.2.5.5; " + Dguv059,
@@ -121,11 +123,11 @@ public static class Motorsaegeinhalte
         new(
             "DRUCKSEITE UND ZUGSEITE",
             [
-                Zeile.Bullet("Spannung ist gespeicherte Kraft. Schon ein kleiner Schnitt lässt den Stamm schnellen, reißen oder rollen"),
-                Zeile.Bullet("Auch liegendes Holz kann unter Spannung stehen"),
-                Zeile.Bullet("Immer zuerst die Druckseite, dann vorsichtig die Zugseite"),
-                Zeile.Bullet("Spannung zur Seite: nie auf der Zugseite stehen, nie dort, wo Stamm oder Ast ausschlagen kann"),
-                Zeile.Bullet("Am Hang den letzten Schnitt von oben"),
+                ReferenzZeile.Bullet("Spannung ist gespeicherte Kraft. Schon ein kleiner Schnitt lässt den Stamm schnellen, reißen oder rollen"),
+                ReferenzZeile.Bullet("Auch liegendes Holz kann unter Spannung stehen"),
+                ReferenzZeile.Bullet("Immer zuerst die Druckseite, dann vorsichtig die Zugseite"),
+                ReferenzZeile.Bullet("Spannung zur Seite: nie auf der Zugseite stehen, nie dort, wo Stamm oder Ast ausschlagen kann"),
+                ReferenzZeile.Bullet("Am Hang den letzten Schnitt von oben"),
             ],
             ["Auf der Druckseite klemmt die Schiene."],
             "Quelle: " + BaySf + ", S." + N + "33–35; " + Dguv046 + ", 6.4.2 und 11.5",
@@ -133,20 +135,20 @@ public static class Motorsaegeinhalte
         new(
             "HÄNGENGEBLIEBENER BAUM",
             [
-                Zeile.Bullet("Vor jeder anderen Arbeit zu Boden bringen"),
-                Zeile.Bullet("Erst beurteilen, dann die Bruchleiste durchtrennen"),
-                Zeile.Bullet("Den Stammfuß mit Hebebäumen über das Hindernis heben, mit dem großen Fällheber abdrehen oder mit Seilzug oder Seilwinde abziehen"),
-                Zeile.Bullet("Gelingt es nicht: mit Band absperren und übergeben"),
+                ReferenzZeile.Bullet("Vor jeder anderen Arbeit zu Boden bringen"),
+                ReferenzZeile.Bullet("Erst beurteilen, dann die Bruchleiste durchtrennen"),
+                ReferenzZeile.Bullet("Den Stammfuß mit Hebebäumen über das Hindernis heben, mit dem großen Fällheber abdrehen oder mit Seilzug oder Seilwinde abziehen"),
+                ReferenzZeile.Bullet("Gelingt es nicht: mit Band absperren und übergeben"),
             ],
             ["Nie darunter stehen, nie hinaufsteigen, nie den haltenden Baum fällen, keinen Baum darauf werfen, nicht stückweise absägen, nicht abstützen."],
             "Quelle: " + BaySf + ", S." + N + "29; " + Dguv046 + ", 6.3; " + Dguv059),
     ];
 
-    public static IReadOnlyList<Abschnitt> ModulB { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> ModulB { get; } =
     [
         new(
             "MODUL B",
-            [Zeile.Bullet("Fällen über 20" + N + "cm BHD. Setzt Modul" + N + "A voraus")],
+            [ReferenzZeile.Bullet("Fällen über 20" + N + "cm BHD. Setzt Modul" + N + "A voraus")],
             [],
             "Quelle: " + Dguv059 + ", Modul" + N + "B"),
         new(
@@ -197,24 +199,24 @@ public static class Motorsaegeinhalte
         new(
             "WELCHE TECHNIK",
             [
-                Zeile.Bullet("Normalbaum bis etwa 20" + N + "cm BHD: Fällheberschnitt, nie beim Rückhänger"),
-                Zeile.Bullet("Stock schmaler als eine Schienenlänge: einfacher Fächerschnitt"),
-                Zeile.Bullet("Eine bis zwei Schienenlängen: Fächerschnitt oder Stechschnitt, jeweils mit Kontrollschnitt"),
-                Zeile.Bullet("Zwei bis drei Schienenlängen: Herzstechschnitt"),
-                Zeile.Bullet("Vorhänger: Halteband"),
-                Zeile.Bullet("Hang zur Seite: Seithänger"),
-                Zeile.Bullet("Rückhänger: dünner Stock zwei Schnitte und Keil, dickerer Stock fächern und aufkeilen"),
-                Zeile.Bullet("Gewichtsverteilung unklar, vor allem Laubholz: Fällung mit Stützleiste"),
+                ReferenzZeile.Bullet("Normalbaum bis etwa 20" + N + "cm BHD: Fällheberschnitt, nie beim Rückhänger"),
+                ReferenzZeile.Bullet("Stock schmaler als eine Schienenlänge: einfacher Fächerschnitt"),
+                ReferenzZeile.Bullet("Eine bis zwei Schienenlängen: Fächerschnitt oder Stechschnitt, jeweils mit Kontrollschnitt"),
+                ReferenzZeile.Bullet("Zwei bis drei Schienenlängen: Herzstechschnitt"),
+                ReferenzZeile.Bullet("Vorhänger: Halteband"),
+                ReferenzZeile.Bullet("Hang zur Seite: Seithänger"),
+                ReferenzZeile.Bullet("Rückhänger: dünner Stock zwei Schnitte und Keil, dickerer Stock fächern und aufkeilen"),
+                ReferenzZeile.Bullet("Gewichtsverteilung unklar, vor allem Laubholz: Fällung mit Stützleiste"),
             ],
             ["Schienenlänge: die Schiene, die auf der Säge ist. Der Stechschnitt mit Kontrollschnitt ist anspruchsvoll, nur für Geübte."],
             "Quelle: " + Fbz + "; " + BaySf),
         new(
             "FÄCHERSCHNITT",
             [
-                Zeile.Bullet("Der Krallenanschlag bleibt als Drehpunkt im Holz, die Schiene schwenkt hinter die Bruchleiste"),
-                Zeile.Bullet("Ein kleiner Fallkerb, etwa 1/5" + N + "Ø, lässt Platz für den Keil"),
-                Zeile.Bullet("Über einer Schienenlänge trifft ein Kontrollschnitt von der anderen Seite den Fächer, damit in der Mitte kein Holz stehen bleibt"),
-                Zeile.Bullet("Den Keil vor dem letzten Teil des Schnitts setzen, wenn nötig einen zweiten"),
+                ReferenzZeile.Bullet("Der Krallenanschlag bleibt als Drehpunkt im Holz, die Schiene schwenkt hinter die Bruchleiste"),
+                ReferenzZeile.Bullet("Ein kleiner Fallkerb, etwa 1/5" + N + "Ø, lässt Platz für den Keil"),
+                ReferenzZeile.Bullet("Über einer Schienenlänge trifft ein Kontrollschnitt von der anderen Seite den Fächer, damit in der Mitte kein Holz stehen bleibt"),
+                ReferenzZeile.Bullet("Den Keil vor dem letzten Teil des Schnitts setzen, wenn nötig einen zweiten"),
             ],
             [],
             "Quelle: " + Fbz + ", Technik" + N + "2 und" + N + "3",
@@ -222,9 +224,9 @@ public static class Motorsaegeinhalte
         new(
             "STECHSCHNITT MIT KONTROLLSCHNITT",
             [
-                Zeile.Bullet("Deutlich hinter der Bruchleiste einstechen, mit Vollgas, in einem Zug"),
-                Zeile.Bullet("Die Säge genau waagerecht halten, sonst wird die Bruchleiste abgestochen"),
-                Zeile.Bullet("Dann Kontrollschnitt, Keil und der Rest"),
+                ReferenzZeile.Bullet("Deutlich hinter der Bruchleiste einstechen, mit Vollgas, in einem Zug"),
+                ReferenzZeile.Bullet("Die Säge genau waagerecht halten, sonst wird die Bruchleiste abgestochen"),
+                ReferenzZeile.Bullet("Dann Kontrollschnitt, Keil und der Rest"),
             ],
             ["Beim Einstechen droht Rückschlag."],
             "Quelle: " + Fbz + ", Technik" + N + "4"),
@@ -242,11 +244,11 @@ public static class Motorsaegeinhalte
         new(
             "SEITHÄNGER",
             [
-                Zeile.Bullet("Den Fällschnitt immer auf der Druckseite beginnen, der Seite, zu der er hängt: dort ist die Gefahr"),
-                Zeile.Bullet("Auf der Zugseite die Bruchleiste breiter lassen, höchstens doppelt so breit, und die Wurzelanläufe nicht beischneiden"),
-                Zeile.Bullet("Keine Splintschnitte"),
-                Zeile.Bullet("Keile auf der Druckseite, einen zweiten Keil, dann die Zugseite"),
-                Zeile.Bullet("Den Schnitt auf der Zugseite beenden, abseits der Kronenneigung. Die Rückweiche gegen die Neigung"),
+                ReferenzZeile.Bullet("Den Fällschnitt immer auf der Druckseite beginnen, der Seite, zu der er hängt: dort ist die Gefahr"),
+                ReferenzZeile.Bullet("Auf der Zugseite die Bruchleiste breiter lassen, höchstens doppelt so breit, und die Wurzelanläufe nicht beischneiden"),
+                ReferenzZeile.Bullet("Keine Splintschnitte"),
+                ReferenzZeile.Bullet("Keile auf der Druckseite, einen zweiten Keil, dann die Zugseite"),
+                ReferenzZeile.Bullet("Den Schnitt auf der Zugseite beenden, abseits der Kronenneigung. Die Rückweiche gegen die Neigung"),
             ],
             ["Bis etwa 2,5" + N + "m seitlicher Neigung der Krone. Zur anderen Seite spiegelbildlich."],
             "Quelle: " + Fbz + ", Technik" + N + "7 und" + N + "8; " + Faz,
@@ -254,10 +256,10 @@ public static class Motorsaegeinhalte
         new(
             "RÜCKHÄNGER",
             [
-                Zeile.Bullet("Fallkerb oben im Bereich, 60°: das Aufkeilen schließt ihn"),
-                Zeile.Bullet("Die Bruchleiste zuerst doppelt so breit lassen und beim Aufkeilen Schritt für Schritt auf ihr Maß bringen"),
-                Zeile.Bullet("Keile kräftig und abwechselnd eintreiben. Den Fällschnitt erst beenden, wenn die Keile den Baum aufgerichtet haben"),
-                Zeile.Bullet("Dünne Stämme: ein Keilschacht lässt den Keil seine volle Höhe heben, ohne die Bruchleiste zu treffen"),
+                ReferenzZeile.Bullet("Fallkerb oben im Bereich, 60°: das Aufkeilen schließt ihn"),
+                ReferenzZeile.Bullet("Die Bruchleiste zuerst doppelt so breit lassen und beim Aufkeilen Schritt für Schritt auf ihr Maß bringen"),
+                ReferenzZeile.Bullet("Keile kräftig und abwechselnd eintreiben. Den Fällschnitt erst beenden, wenn die Keile den Baum aufgerichtet haben"),
+                ReferenzZeile.Bullet("Dünne Stämme: ein Keilschacht lässt den Keil seine volle Höhe heben, ohne die Bruchleiste zu treffen"),
             ],
             [
                 "Mehr als 1,5" + N + "m Rückhang: mit Seilwinde.",
@@ -267,47 +269,47 @@ public static class Motorsaegeinhalte
         new(
             "FÄLLUNG MIT STÜTZLEISTE",
             [
-                Zeile.Bullet("Wie beim Vorhänger, aber das haltende Holz sitzt seitlich, nicht hinten. So passen die Keile besser"),
-                Zeile.Bullet("Die Stützleiste leicht von oben oder aus dem Schnitt heraus durchtrennen"),
+                ReferenzZeile.Bullet("Wie beim Vorhänger, aber das haltende Holz sitzt seitlich, nicht hinten. So passen die Keile besser"),
+                ReferenzZeile.Bullet("Die Stützleiste leicht von oben oder aus dem Schnitt heraus durchtrennen"),
             ],
             ["Für Bäume mit unklarer Gewichtsverteilung, meist Laubholz."],
             "Quelle: " + Fbz + ", Technik" + N + "10"),
         new(
             "DÜRRE ODER GESCHÄDIGTE BÄUME",
             [
-                Zeile.Bullet("Nicht mit Schlagkeilen umkeilen. Die Schläge lösen die Krone, und schon ein dünner fallender Ast tötet"),
-                Zeile.Bullet("Dürre Kronen und faule Wurzeln: der Baum kann zerbrechen oder unkontrolliert fallen, Teile auch gegen die Fällrichtung"),
-                Zeile.Bullet("Am sichersten: Harvester, dann Seilwinde mit hoch angeschlagenem Seil, dann ferngesteuerter Fällkeil"),
+                ReferenzZeile.Bullet("Nicht mit Schlagkeilen umkeilen. Die Schläge lösen die Krone, und schon ein dünner fallender Ast tötet"),
+                ReferenzZeile.Bullet("Dürre Kronen und faule Wurzeln: der Baum kann zerbrechen oder unkontrolliert fallen, Teile auch gegen die Fällrichtung"),
+                ReferenzZeile.Bullet("Am sichersten: Harvester, dann Seilwinde mit hoch angeschlagenem Seil, dann ferngesteuerter Fällkeil"),
             ],
             ["Beim geringsten Zweifel an Profis übergeben."],
             "Quelle: " + Lwf53 + "; " + LwfAktuell),
         new(
             "SEILUNTERSTÜTZTE FÄLLUNG",
             [
-                Zeile.Bullet("Wie die Sicherheitsfälltechnik, aber mit negativer Bruchstufe: der Fällschnitt liegt unter der Fallkerbsohle"),
-                Zeile.Bullet("Sicherungskeile vorsichtig setzen, dann das Sicherheitsband versetzt unter dem Fällschnitt durchtrennen"),
-                Zeile.Bullet("Vor dem Zug in die Rückweiche. Die Winde reißt die letzten Fasern, wenn alle den Gefahrenbereich verlassen haben"),
-                Zeile.Bullet("Hält die Winde den Baum, schrumpft der Gefahrenbereich auf einen Halbkreis"),
+                ReferenzZeile.Bullet("Wie die Sicherheitsfälltechnik, aber mit negativer Bruchstufe: der Fällschnitt liegt unter der Fallkerbsohle"),
+                ReferenzZeile.Bullet("Sicherungskeile vorsichtig setzen, dann das Sicherheitsband versetzt unter dem Fällschnitt durchtrennen"),
+                ReferenzZeile.Bullet("Vor dem Zug in die Rückweiche. Die Winde reißt die letzten Fasern, wenn alle den Gefahrenbereich verlassen haben"),
+                ReferenzZeile.Bullet("Hält die Winde den Baum, schrumpft der Gefahrenbereich auf einen Halbkreis"),
             ],
             ["Im Innenwinkel eines umgelenkten Seils bleibt es gefährlich, auch über die doppelte Baumlänge hinaus."],
             "Quelle: " + Lwf53,
             new("Seilunterstuetzt", "Seilunterstützte Fällung: Fällschnitt unter der Fallkerbsohle, die negative Bruchstufe")),
         new(
             "SPANNUNGEN BESEITIGEN",
-            [Zeile.Bullet("Auch im starken Holz und an geworfenen Bäumen: zuerst die Druckseite, dann vorsichtig die Zugseite")],
+            [ReferenzZeile.Bullet("Auch im starken Holz und an geworfenen Bäumen: zuerst die Druckseite, dann vorsichtig die Zugseite")],
             [],
             "Quelle: " + Dguv059 + ", Modul" + N + "B; " + BaySf + ", S." + N + "33–35"),
         new(
             "GEWORFENE UND GEBROCHENE BÄUME",
             [
-                Zeile.Bullet("Maschine vor Säge: kann es ein Harvester, Bagger oder Schlepper mit Seilwinde, macht er es. Sicherheit vor Holzverlust"),
-                Zeile.Bullet("Erst die Gefahr von oben beseitigen: gebrochene, gebogene und hängengebliebene Bäume. Dann liegende Bäume vom Wurzelteller trennen"),
-                Zeile.Bullet("Auf der Druckseite stehen, am Hang von oben arbeiten. Mit gestreckten Armen, einer starken Säge und langer Schiene"),
-                Zeile.Bullet("Spannung zur Seite: immer auf der Druckseite stehen. Die Zugseite ist tödlich, der Stamm schlägt seitlich aus"),
-                Zeile.Bullet("Stamm, der stark nach oben schnellt: Druckseite schneiden, von der unsicheren Seite verjüngen, von der sicheren Seite eine Bohle ausformen und sie zuletzt von der Zugseite trennen"),
-                Zeile.Bullet("Vorhänger und hängengebliebene Bäume nur mit Sicherheitsfälltechnik und Halteband, seitlich von oben. Mit der Seilwinde abgezogen: negative Bruchstufe"),
-                Zeile.Bullet("Gebrochen in Brusthöhe: schneiden und dabei die Seite des Stamms wechseln"),
-                Zeile.Bullet("Gebrochen über Brusthöhe: die Krone mit Seil oder Kran abziehen, dann den Stumpf mit Stützband und Herzschnitt fällen"),
+                ReferenzZeile.Bullet("Maschine vor Säge: kann es ein Harvester, Bagger oder Schlepper mit Seilwinde, macht er es. Sicherheit vor Holzverlust"),
+                ReferenzZeile.Bullet("Erst die Gefahr von oben beseitigen: gebrochene, gebogene und hängengebliebene Bäume. Dann liegende Bäume vom Wurzelteller trennen"),
+                ReferenzZeile.Bullet("Auf der Druckseite stehen, am Hang von oben arbeiten. Mit gestreckten Armen, einer starken Säge und langer Schiene"),
+                ReferenzZeile.Bullet("Spannung zur Seite: immer auf der Druckseite stehen. Die Zugseite ist tödlich, der Stamm schlägt seitlich aus"),
+                ReferenzZeile.Bullet("Stamm, der stark nach oben schnellt: Druckseite schneiden, von der unsicheren Seite verjüngen, von der sicheren Seite eine Bohle ausformen und sie zuletzt von der Zugseite trennen"),
+                ReferenzZeile.Bullet("Vorhänger und hängengebliebene Bäume nur mit Sicherheitsfälltechnik und Halteband, seitlich von oben. Mit der Seilwinde abgezogen: negative Bruchstufe"),
+                ReferenzZeile.Bullet("Gebrochen in Brusthöhe: schneiden und dabei die Seite des Stamms wechseln"),
+                ReferenzZeile.Bullet("Gebrochen über Brusthöhe: die Krone mit Seil oder Kran abziehen, dann den Stumpf mit Stützband und Herzschnitt fällen"),
             ],
             ["Ein einzelner geworfener Baum ist Modul" + N + "B, ein ganzer Windwurf nicht."],
             "Quelle: " + Windwurf + "; " + Dguv059),
@@ -326,34 +328,34 @@ public static class Motorsaegeinhalte
         new(
             "WURZELTELLER",
             [
-                Zeile.Bullet("Nie hinter einem ungesicherten Wurzelteller arbeiten"),
-                Zeile.Bullet("Mit gespanntem Seil sichern oder ein Sicherungsstück stehen lassen, mindestens so lang wie der Wurzelteller hoch ist. Länger, wenn der Baum hangabwärts geworfen wurde"),
-                Zeile.Bullet("Kippt er zurück: Druckseite schneiden, dann um den Wurzelteller herum auf die andere Seite gehen, nie über den Stamm, und fertig schneiden"),
-                Zeile.Bullet("Kippt er zum Stamm: zuerst mit einer Maschine sichern"),
-                Zeile.Bullet("Zapfenschnitt: ein haltender Zapfen als Sollbruchstelle, so ist die Säge aus dem Gefahrenbereich, bevor Stamm und Wurzelteller sich bewegen. Nicht bei Fäule oder starker Spannung"),
+                ReferenzZeile.Bullet("Nie hinter einem ungesicherten Wurzelteller arbeiten"),
+                ReferenzZeile.Bullet("Mit gespanntem Seil sichern oder ein Sicherungsstück stehen lassen, mindestens so lang wie der Wurzelteller hoch ist. Länger, wenn der Baum hangabwärts geworfen wurde"),
+                ReferenzZeile.Bullet("Kippt er zurück: Druckseite schneiden, dann um den Wurzelteller herum auf die andere Seite gehen, nie über den Stamm, und fertig schneiden"),
+                ReferenzZeile.Bullet("Kippt er zum Stamm: zuerst mit einer Maschine sichern"),
+                ReferenzZeile.Bullet("Zapfenschnitt: ein haltender Zapfen als Sollbruchstelle, so ist die Säge aus dem Gefahrenbereich, bevor Stamm und Wurzelteller sich bewegen. Nicht bei Fäule oder starker Spannung"),
             ],
             ["Nach dem Trennschnitt auf Restspannung achten: der Wurzelteller kann zurückkippen."],
             "Quelle: " + Windwurf + "; " + Dguv046 + ", 9",
             new("Wurzelteller", "Wurzelteller: das Sicherungsstück mindestens so lang wie der Wurzelteller hoch ist")),
     ];
 
-    public static IReadOnlyList<Abschnitt> ModulC { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> ModulC { get; } =
     [
         new(
             "MODUL C",
-            [Zeile.Bullet("Arbeitskorb, ohne stückweises Abtragen. Setzt Modul" + N + "A und die Befähigung für die Hubarbeitsbühne voraus")],
+            [ReferenzZeile.Bullet("Arbeitskorb, ohne stückweises Abtragen. Setzt Modul" + N + "A und die Befähigung für die Hubarbeitsbühne voraus")],
             ["Seilklettertechnik mit der Säge lehrt kein Modul."],
             "Quelle: " + Dguv059 + ", Modul" + N + "C"),
         new(
             "EIN EINZELNER AST",
-            [Zeile.Bullet("Gelegentlich einen einzelnen, gut erreichbaren Ast aus dem Drehleiterkorb absägen: Modul" + N + "A und" + N + "B genügen")],
+            [ReferenzZeile.Bullet("Gelegentlich einen einzelnen, gut erreichbaren Ast aus dem Drehleiterkorb absägen: Modul" + N + "A und" + N + "B genügen")],
             ["Beispiel: ein Ast droht auf einen Gehweg zu fallen."],
             "Quelle: " + Kuvb + ", IMS ID2-2212.022-1"),
         new(
             "GEFAHRENBEREICH",
             [
-                Zeile.Bullet("Doppelte Astlänge, mindestens 6" + N + "m, rund um die Stelle senkrecht unter dem Schnitt"),
-                Zeile.Bullet("Darin nur, wer sägt. Die Mannschaft am Boden bleibt draußen"),
+                ReferenzZeile.Bullet("Doppelte Astlänge, mindestens 6" + N + "m, rund um die Stelle senkrecht unter dem Schnitt"),
+                ReferenzZeile.Bullet("Darin nur, wer sägt. Die Mannschaft am Boden bleibt draußen"),
             ],
             [],
             "Quelle: " + Svlfg),
@@ -396,67 +398,67 @@ public static class Motorsaegeinhalte
         new(
             "ABSEILEN",
             [
-                Zeile.Bullet("Darf ein Stück nicht frei fallen oder lässt sich keins werfen: am Seil ablassen"),
-                Zeile.Bullet("Dafür Führungsseil, Ablassseil, Umlenkrolle, Knoten und Seilbremse"),
-                Zeile.Bullet("Ein erfahrenes Team mit abgesprochenen Kommandos, am besten über Funk"),
+                ReferenzZeile.Bullet("Darf ein Stück nicht frei fallen oder lässt sich keins werfen: am Seil ablassen"),
+                ReferenzZeile.Bullet("Dafür Führungsseil, Ablassseil, Umlenkrolle, Knoten und Seilbremse"),
+                ReferenzZeile.Bullet("Ein erfahrenes Team mit abgesprochenen Kommandos, am besten über Funk"),
             ],
             ["Modul" + N + "C lehrt nur einfaches Ablassen."],
             "Quelle: " + Svlfg + "; " + Dguv059),
         new(
             "DER KORB",
             [
-                Zeile.Bullet("Tür verriegelt"),
-                Zeile.Bullet("Den Korb nie zum Schwingen bringen, nie gegen Äste oder Stämme stoßen. Verhakt er in der Fahrt, kann das Gerät kippen"),
-                Zeile.Bullet("Nie auf das Geländer steigen, keine Leiter im Korb"),
-                Zeile.Bullet("Nicht mit abgesägtem Holz überladen"),
-                Zeile.Bullet("Das Notablassen regelmäßig üben. Meist hat es keine Überlastabschaltung"),
+                ReferenzZeile.Bullet("Tür verriegelt"),
+                ReferenzZeile.Bullet("Den Korb nie zum Schwingen bringen, nie gegen Äste oder Stämme stoßen. Verhakt er in der Fahrt, kann das Gerät kippen"),
+                ReferenzZeile.Bullet("Nie auf das Geländer steigen, keine Leiter im Korb"),
+                ReferenzZeile.Bullet("Nicht mit abgesägtem Holz überladen"),
+                ReferenzZeile.Bullet("Das Notablassen regelmäßig üben. Meist hat es keine Überlastabschaltung"),
             ],
             ["Bei der Drehleiter gelten zuerst die Regeln der Feuerwehr für die Drehleiter."],
             "Quelle: " + Svlfg),
         new(
             "IM KORB",
             [
-                Zeile.Bullet("Nur eine Person im Korb"),
-                Zeile.Bullet("Eine zweite Person trägt eine Schnittschutzjacke und Stulpenhandschuhe mit Schnittschutz, am besten auch Schnittschutzstulpen"),
-                Zeile.Bullet("Ein Trenngitter ersetzt diese Schutzausrüstung nicht"),
+                ReferenzZeile.Bullet("Nur eine Person im Korb"),
+                ReferenzZeile.Bullet("Eine zweite Person trägt eine Schnittschutzjacke und Stulpenhandschuhe mit Schnittschutz, am besten auch Schnittschutzstulpen"),
+                ReferenzZeile.Bullet("Ein Trenngitter ersetzt diese Schutzausrüstung nicht"),
             ],
             ["In anderen Bundesländern kann ein Trenngitter vorgeschrieben sein."],
             "Quelle: " + KuvbPsa),
     ];
 
-    public static IReadOnlyList<Abschnitt> ModulD { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> ModulD { get; } =
     [
         new(
             "MODUL D",
-            [Zeile.Bullet("Arbeitskorb, mit stückweisem Abtragen. Setzt Modul" + N + "B und die Befähigung für die Hubarbeitsbühne voraus")],
+            [ReferenzZeile.Bullet("Arbeitskorb, mit stückweisem Abtragen. Setzt Modul" + N + "B und die Befähigung für die Hubarbeitsbühne voraus")],
             [],
             "Quelle: " + Dguv059 + ", Modul" + N + "D"),
         new(
             "WANN MODUL D",
             [
-                Zeile.Bullet("Anspruchsvolle Arbeiten, etwa einen großen sturmgeschädigten Baum stückweise abtragen: Modul" + N + "C oder" + N + "D oder entsprechende berufliche Erfahrung"),
-                Zeile.Bullet("Der Einsatzleiter entscheidet erst nach sorgfältiger Erkundung, und nur wenn Absperren nicht reicht"),
+                ReferenzZeile.Bullet("Anspruchsvolle Arbeiten, etwa einen großen sturmgeschädigten Baum stückweise abtragen: Modul" + N + "C oder" + N + "D oder entsprechende berufliche Erfahrung"),
+                ReferenzZeile.Bullet("Der Einsatzleiter entscheidet erst nach sorgfältiger Erkundung, und nur wenn Absperren nicht reicht"),
             ],
             [],
             "Quelle: " + Kuvb),
         new(
             "WAS MODUL D LEHRT",
             [
-                Zeile.Bullet("Die Schnitte aus Modul" + N + "C, auch an Starkästen und Stammteilen"),
-                Zeile.Bullet("Starkäste und Stammteile stückweise absetzen"),
-                Zeile.Bullet("Stückweise Fällung, mit besonderen Fäll- und Trennschnitten am Stamm"),
-                Zeile.Bullet("Abseilen, was nicht frei fallen darf: mit Führungsseil, Ablassseil und Umlenkrolle"),
-                Zeile.Bullet("Den Fallbereich von Ästen und Baumteilen"),
+                ReferenzZeile.Bullet("Die Schnitte aus Modul" + N + "C, auch an Starkästen und Stammteilen"),
+                ReferenzZeile.Bullet("Starkäste und Stammteile stückweise absetzen"),
+                ReferenzZeile.Bullet("Stückweise Fällung, mit besonderen Fäll- und Trennschnitten am Stamm"),
+                ReferenzZeile.Bullet("Abseilen, was nicht frei fallen darf: mit Führungsseil, Ablassseil und Umlenkrolle"),
+                ReferenzZeile.Bullet("Den Fallbereich von Ästen und Baumteilen"),
             ],
             ["Die stückweise Fällung beschreibt keine der Quellen Schritt für Schritt. Es gelten die Schnitte aus Modul" + N + "C."],
             "Quelle: " + Dguv059 + ", Modul" + N + "D; " + Svlfg),
         new(
             "IM KORB",
             [
-                Zeile.Bullet("Nur eine Person im Korb"),
-                Zeile.Bullet("Eine zweite Person trägt eine Schnittschutzjacke und Stulpenhandschuhe mit Schnittschutz"),
-                Zeile.Bullet("Ein Trenngitter ersetzt diese Schutzausrüstung nicht"),
-                Zeile.Bullet("Nie über Schulterhöhe sägen"),
+                ReferenzZeile.Bullet("Nur eine Person im Korb"),
+                ReferenzZeile.Bullet("Eine zweite Person trägt eine Schnittschutzjacke und Stulpenhandschuhe mit Schnittschutz"),
+                ReferenzZeile.Bullet("Ein Trenngitter ersetzt diese Schutzausrüstung nicht"),
+                ReferenzZeile.Bullet("Nie über Schulterhöhe sägen"),
             ],
             ["In anderen Bundesländern kann ein Trenngitter vorgeschrieben sein."],
             "Quelle: " + KuvbPsa + "; " + Dguv059 + ", Modul" + N + "D"),
@@ -477,15 +479,15 @@ public static class Motorsaegeinhalte
         new(
             "KEIN NEGATIVES RIGGING",
             [
-                Zeile.Bullet("Der Umlenkpunkt liegt immer über dem Stück"),
-                Zeile.Bullet("Hängt das Stück über dem Umlenkpunkt, fällt es ins Seil. Die dynamischen Kräfte erreichen das 3- bis 10-fache seines Gewichts"),
+                ReferenzZeile.Bullet("Der Umlenkpunkt liegt immer über dem Stück"),
+                ReferenzZeile.Bullet("Hängt das Stück über dem Umlenkpunkt, fällt es ins Seil. Die dynamischen Kräfte erreichen das 3- bis 10-fache seines Gewichts"),
             ],
             [],
             "Quelle: " + Vorgabe),
         new(
             "GEWICHT ABSCHÄTZEN",
             [
-                Zeile.Bullet("Gewicht in t ≈ 0,8" + N + "×" + N + "Ø²" + N + "×" + N + "Länge" + N + "×" + N + "Frischgewicht, Ø und Länge in" + N + "m"),
+                ReferenzZeile.Bullet("Gewicht in t ≈ 0,8" + N + "×" + N + "Ø²" + N + "×" + N + "Länge" + N + "×" + N + "Frischgewicht, Ø und Länge in" + N + "m"),
                 new("Pappel", "0,7" + N + "t/m³"),
                 new("Fichte, Tanne", "0,8" + N + "t/m³"),
                 new("Kiefer", "0,9" + N + "t/m³"),
@@ -498,17 +500,17 @@ public static class Motorsaegeinhalte
             "Quelle: " + Lwf12 + ", bei 50" + N + "% Wassergehalt"),
     ];
 
-    public static IReadOnlyList<Abschnitt> Sicherheit { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> Sicherheit { get; } =
     [
         new(
             "GEFAHRENBEREICH",
             [
-                Zeile.Bullet("Ein Kreis um den Baum mit doppelter Baumlänge. Darin nur, wer fällt"),
-                Zeile.Bullet("Wege und Straßen sperren"),
-                Zeile.Bullet("Warnruf „Achtung, Baum fällt!“. Dabei Säge aus, Visier und Gehörschutz auf"),
-                Zeile.Bullet("Ein erster Warnruf mit Rundumblick, bevor der Fällschnitt beginnt, ein zweiter, bevor er fertig ist"),
-                Zeile.Bullet("Einen Weg sperren: ein Schild mitten auf dem Weg, ein Band über die ganze Breite in etwa 1" + N + "m Höhe"),
-                Zeile.Bullet("Warnposten, wenn ein Weg in Baumlänge nicht einsehbar ist und der Baum zu ihm hin fällt"),
+                ReferenzZeile.Bullet("Ein Kreis um den Baum mit doppelter Baumlänge. Darin nur, wer fällt"),
+                ReferenzZeile.Bullet("Wege und Straßen sperren"),
+                ReferenzZeile.Bullet("Warnruf „Achtung, Baum fällt!“. Dabei Säge aus, Visier und Gehörschutz auf"),
+                ReferenzZeile.Bullet("Ein erster Warnruf mit Rundumblick, bevor der Fällschnitt beginnt, ein zweiter, bevor er fertig ist"),
+                ReferenzZeile.Bullet("Einen Weg sperren: ein Schild mitten auf dem Weg, ein Band über die ganze Breite in etwa 1" + N + "m Höhe"),
+                ReferenzZeile.Bullet("Warnposten, wenn ein Weg in Baumlänge nicht einsehbar ist und der Baum zu ihm hin fällt"),
             ],
             [],
             "Quelle: " + BaySf + ", S." + N + "20–21; " + Bbv + "; " + Fbz,
@@ -516,9 +518,9 @@ public static class Motorsaegeinhalte
         new(
             "RÜCKWEICHE",
             [
-                Zeile.Bullet("Für jeden Beteiligten eine"),
-                Zeile.Bullet("Schräg nach hinten, mindestens bis aus der Kronenprojektion, frei geräumt, damit man sicher gehen kann"),
-                Zeile.Bullet("Werkzeug griffbereit, auf der Seite gegen die Fällrichtung"),
+                ReferenzZeile.Bullet("Für jeden Beteiligten eine"),
+                ReferenzZeile.Bullet("Schräg nach hinten, mindestens bis aus der Kronenprojektion, frei geräumt, damit man sicher gehen kann"),
+                ReferenzZeile.Bullet("Werkzeug griffbereit, auf der Seite gegen die Fällrichtung"),
             ],
             [],
             "Quelle: " + BaySf + ", S." + N + "21"),
@@ -535,9 +537,9 @@ public static class Motorsaegeinhalte
         new(
             "PRÜFEN MIT DEM METERSTAB",
             [
-                Zeile.Bullet("Etwa 80" + N + "cm davon als Lot zeigen die Neigung"),
-                Zeile.Bullet("Bei 1" + N + "m geknickt und an beide Enden der Fallkerbsehne gehalten, zeigt die Spitze die Fällrichtung"),
-                Zeile.Bullet("Zusammengeklappt ist er etwa 3,5" + N + "cm breit: die Bruchleiste eines Stamms mit 35" + N + "cm"),
+                ReferenzZeile.Bullet("Etwa 80" + N + "cm davon als Lot zeigen die Neigung"),
+                ReferenzZeile.Bullet("Bei 1" + N + "m geknickt und an beide Enden der Fallkerbsehne gehalten, zeigt die Spitze die Fällrichtung"),
+                ReferenzZeile.Bullet("Zusammengeklappt ist er etwa 3,5" + N + "cm breit: die Bruchleiste eines Stamms mit 35" + N + "cm"),
             ],
             [],
             "Quelle: " + Waldbauernschule),
@@ -552,46 +554,46 @@ public static class Motorsaegeinhalte
             "Quelle: " + KuvbPsa),
     ];
 
-    public static IReadOnlyList<Abschnitt> Einsatz { get; } =
+    public static IReadOnlyList<ReferenzAbschnitt> Einsatz { get; } =
     [
         new(
             "NUR WENN NÖTIG",
             [
-                Zeile.Bullet("Sägen nur zur Personenrettung, zur Schadensbekämpfung oder gegen unmittelbar drohende Gefahren"),
-                Zeile.Bullet("Absichern, Abräumen und Säubern nur so weit"),
-                Zeile.Bullet("Zuerst prüfen: reicht Absperren?"),
+                ReferenzZeile.Bullet("Sägen nur zur Personenrettung, zur Schadensbekämpfung oder gegen unmittelbar drohende Gefahren"),
+                ReferenzZeile.Bullet("Absichern, Abräumen und Säubern nur so weit"),
+                ReferenzZeile.Bullet("Zuerst prüfen: reicht Absperren?"),
             ],
             [],
             "Quelle: " + BayFwG + "; " + Kuvb),
         new(
             "FACHFIRMA",
             [
-                Zeile.Bullet("Keine Gefahr im Verzug: immer eine Fachfirma beauftragen"),
-                Zeile.Bullet("Bis die Fachfirma übernimmt, veranlasst die Feuerwehr Absperrungen, um den Gefahrenbereich zu sichern"),
-                Zeile.Bullet("Die Fachfirma hebt die Absperrung danach auf"),
+                ReferenzZeile.Bullet("Keine Gefahr im Verzug: immer eine Fachfirma beauftragen"),
+                ReferenzZeile.Bullet("Bis die Fachfirma übernimmt, veranlasst die Feuerwehr Absperrungen, um den Gefahrenbereich zu sichern"),
+                ReferenzZeile.Bullet("Die Fachfirma hebt die Absperrung danach auf"),
             ],
             ["Die Entscheidung trifft der Einsatzleiter."],
             "Quelle: " + Vorgabe + ", nach " + BayFwG),
         new(
             "DUNKELHEIT ODER STURM",
-            [Zeile.Bullet("Der Einsatzleiter entscheidet, ob zunächst nur abgesperrt wird. Die Arbeiten können dann am Folgetag oder nach Abflauen des Sturms erfolgen")],
+            [ReferenzZeile.Bullet("Der Einsatzleiter entscheidet, ob zunächst nur abgesperrt wird. Die Arbeiten können dann am Folgetag oder nach Abflauen des Sturms erfolgen")],
             ["Dunkelheit und Sturm erhöhen die Gefahr für die Einsatzkräfte erheblich."],
             "Quelle: " + Vorgabe + ", nach " + BaySf + ", S." + N + "9"),
         new(
             "GRENZEN",
             [
-                Zeile.Bullet("Die eigene Ausbildung, das Wissen und Können kennen. Wer Spannung im Holz erkennt, verhindert schwere Unfälle"),
-                Zeile.Bullet("Dürre oder geschädigte Bäume: keine Schlagkeile. Absperren und an Forst oder Fachfirma mit Harvester oder Seilwinde übergeben"),
-                Zeile.Bullet("Sturmholz über einen einzelnen geworfenen Baum hinaus: außerhalb der Module"),
-                Zeile.Bullet("Nur Motorsägenführer mit dem passenden Modul, nie allein, eine Rückweiche je Person"),
-                Zeile.Bullet("Aus dem Korb ein einzelner Ast mit Modul" + N + "A und" + N + "B, mehr nur mit Modul" + N + "C oder" + N + "D"),
+                ReferenzZeile.Bullet("Die eigene Ausbildung, das Wissen und Können kennen. Wer Spannung im Holz erkennt, verhindert schwere Unfälle"),
+                ReferenzZeile.Bullet("Dürre oder geschädigte Bäume: keine Schlagkeile. Absperren und an Forst oder Fachfirma mit Harvester oder Seilwinde übergeben"),
+                ReferenzZeile.Bullet("Sturmholz über einen einzelnen geworfenen Baum hinaus: außerhalb der Module"),
+                ReferenzZeile.Bullet("Nur Motorsägenführer mit dem passenden Modul, nie allein, eine Rückweiche je Person"),
+                ReferenzZeile.Bullet("Aus dem Korb ein einzelner Ast mit Modul" + N + "A und" + N + "B, mehr nur mit Modul" + N + "C oder" + N + "D"),
             ],
             [],
             "Quelle: " + Kuvb + "; " + Lwf53 + "; " + Dguv059),
     ];
 
     /// <summary>The sections of a tab.</summary>
-    public static IReadOnlyList<Abschnitt> Of(MotorsaegeSeite seite) => seite switch
+    public static IReadOnlyList<ReferenzAbschnitt> Of(MotorsaegeSeite seite) => seite switch
     {
         MotorsaegeSeite.ModulB => ModulB,
         MotorsaegeSeite.ModulC => ModulC,

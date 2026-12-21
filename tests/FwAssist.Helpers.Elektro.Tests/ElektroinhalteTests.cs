@@ -1,3 +1,5 @@
+using FwAssist.AppLogic.Referenz;
+
 namespace FwAssist.Helpers.Elektro.Tests;
 
 public class ElektroinhalteTests
@@ -6,19 +8,19 @@ public class ElektroinhalteTests
 
     public static TheoryData<ElektroSeite> Seiten => new(Enum.GetValues<ElektroSeite>());
 
-    private static IEnumerable<Abschnitt> Alle =>
+    private static IEnumerable<ReferenzAbschnitt> Alle =>
         Enum.GetValues<ElektroSeite>().SelectMany(Elektroinhalte.Of);
 
-    private static List<string> Texts(IReadOnlyList<Abschnitt> abschnitte) =>
+    private static List<string> Texts(IReadOnlyList<ReferenzAbschnitt> abschnitte) =>
         abschnitte.SelectMany(a => a.Zeilen.Select(z => z.Text).Concat(a.Hinweise)).ToList();
 
-    private static Abschnitt Section(IReadOnlyList<Abschnitt> abschnitte, string titel) =>
+    private static ReferenzAbschnitt Section(IReadOnlyList<ReferenzAbschnitt> abschnitte, string titel) =>
         Assert.Single(abschnitte, a => a.Titel == titel);
 
-    private static string Line(Abschnitt abschnitt, string schluessel) =>
+    private static string Line(ReferenzAbschnitt abschnitt, string schluessel) =>
         Assert.Single(abschnitt.Zeilen, z => z.Schluessel == schluessel).Text;
 
-    private static void AssertSaid(IReadOnlyList<Abschnitt> abschnitte, string fact) =>
+    private static void AssertSaid(IReadOnlyList<ReferenzAbschnitt> abschnitte, string fact) =>
         Assert.Contains(Texts(abschnitte), t => t.Contains(fact, StringComparison.Ordinal));
 
     [Theory]
@@ -186,7 +188,7 @@ public class ElektroinhalteTests
     [Fact]
     public void There_are_six_drawings_each_named_once()
     {
-        var zeichnungen = Alle.Select(a => a.Zeichnung).OfType<Zeichnung>().ToList();
+        var zeichnungen = Alle.Select(a => a.Zeichnung).OfType<ReferenzZeichnung>().ToList();
 
         Assert.Equal(
             ["Spannungstrichter", "Strahlrohrabstand", "Schaumteppich", "Freileitungen", "PvAnlage", "EFahrzeug"],
@@ -210,11 +212,11 @@ public class ElektroinhalteTests
     [Fact]
     public void A_plain_line_takes_the_bullet_and_refuses_no_text()
     {
-        Assert.Equal(new Zeile(Zeile.Punkt, "Module betreten"), Zeile.Bullet("Module betreten"));
+        Assert.Equal(new ReferenzZeile(ReferenzZeile.Punkt, "Module betreten"), ReferenzZeile.Bullet("Module betreten"));
 
         // The null is the point of the test: it is what a caller without nullable checks could pass.
 #pragma warning disable CS8625
-        Assert.Throws<ArgumentNullException>(() => Zeile.Bullet(null));
+        Assert.Throws<ArgumentNullException>(() => ReferenzZeile.Bullet(null));
 #pragma warning restore CS8625
     }
 }
