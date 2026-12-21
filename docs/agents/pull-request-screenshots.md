@@ -35,6 +35,16 @@ Every PR that touches the UI must include screenshots. The flow is:
      > body.md && gh pr edit <number> --body-file body.md
    ```
 
+   Screenshots attached with `gh pr comment` need the same rewrite in that
+   comment, or they still 404. `gh pr comment` prints the comment's URL; its
+   id is the number after `#issuecomment-`:
+
+   ```bash
+   gh api repos/{owner}/{repo}/issues/comments/<comment-id> --jq .body \
+     | perl -0pe 's{(?<!\[)!\[([^\]]*)\]\((https://github\.com/user-attachments/assets/[0-9a-f-]+)\)}{[![$1]($2)]($2)}g' \
+     > comment.md && gh api -X PATCH repos/{owner}/{repo}/issues/comments/<comment-id> -F body=@comment.md
+   ```
+
 For UI changes, provide a before/after pair. The render harness files are
 diagnostic-only and should not be committed unless they double as a real test.
 
