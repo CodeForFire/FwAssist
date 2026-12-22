@@ -91,6 +91,9 @@
       <Setter Property="Background" Value="#CCFFFFFF" />
     </Style>
     <!-- "± 100 m" on MEIN STANDORT: on its top left corner, out of the way of the icon. -->
+    <Style Selector="Button#Standort, Button#Standort /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="ClipToBounds" Value="False" />
+    </Style>
     <Style Selector="Border.badge">
       <Setter Property="Padding" Value="4,0" />
       <Setter Property="CornerRadius" Value="{DynamicResource RadiusSm}" />

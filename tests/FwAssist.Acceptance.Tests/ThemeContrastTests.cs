@@ -95,6 +95,21 @@ public class ThemeContrastTests
         Assert.Equal(FontWeight.Bold, quellen.FontWeight);
     }
 
+    // The badge stands out over the corner of its button, which would cut it off by default.
+    [AvaloniaFact]
+    public void The_accuracy_on_mein_standort_is_not_cut_off_by_its_button()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(HydrantenModule.HelperId);
+        PhoneRender.Settle();
+        var badge = phone.Window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "StandortBadge");
+
+        var around = badge.GetVisualAncestors().TakeWhile(v => v is not StackPanel).ToList();
+
+        Assert.Contains(around, v => v is Button { Name: "Standort" });
+        Assert.DoesNotContain(around, v => v.ClipToBounds);
+    }
+
     // Text and what it stands on, token against token: every pair a view puts together.
     [AvaloniaTheory]
     [MemberData(nameof(TextOnSurface))]
