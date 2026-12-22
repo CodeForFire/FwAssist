@@ -3,6 +3,7 @@ using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.Services.Map.Routing;
 using FwAssist.AppLogic.Tests;
 using FwAssist.Core.Map;
+using FwAssist.Testing;
 using static FwAssist.Testing.RoadFixtures;
 
 namespace FwAssist.Helpers.Hydranten.Tests;
@@ -40,6 +41,8 @@ public sealed class HydrantenkarteSchlauchwegTests
     private static WaterPoint Hydrant(GeoPoint at) =>
         new(at, WaterPointKind.Hydrant, string.Empty) { Details = [new WaterPointDetail(WaterPointDetail.TypeLabel, "Unterflur")] };
 
+    private readonly FakeLocationSource _location = new();
+
     private async Task<HydrantenkarteViewModel> Open(bool roads = true)
     {
         _library.Preinstall(new InstalledRegionPack(Ffb, Path.Join("regions", "ffb"), HasRoads: roads));
@@ -49,7 +52,7 @@ public sealed class HydrantenkarteSchlauchwegTests
             _library.Roads["ffb"] = Strassen();
         }
 
-        var vm = new HydrantenkarteViewModel(_library, _settings, openSettings: () => _opened++);
+        var vm = new HydrantenkarteViewModel(_library, _settings, _location, new FakeCompass(), new FakeTimeProvider(), openSettings: () => _opened++);
         await vm.Loading;
         vm.TapCommand.Execute(Einsatzstelle);
         return vm;
@@ -230,5 +233,54 @@ public sealed class HydrantenkarteSchlauchwegTests
                 "Luftlinie zum Vergleich: 150 m.",
             ],
             vm.Rechenweg);
+    }
+
+    private async Task<RichtungspfeilViewModel> PfeilVon(HydrantenkarteViewModel vm, GeoPoint phone)
+    {
+        await vm.PfeilStartenCommand.ExecuteAsync(null);
+        var pfeil = Assert.IsType<RichtungspfeilViewModel>(vm.Pfeil);
+        _location.Move(phone, DateTimeOffset.UnixEpoch);
+        await pfeil.Suche;
+        return pfeil;
+    }
+
+    [Fact]
+    public async Task The_richtungspfeil_follows_the_way_on_foot_read_around_the_phone_and_the_hydrant()
+    {
+        var vm = await Listed(await Open());
+        vm.WaehleCommand.Execute(vm.Nearest[1]);
+
+        var pfeil = await PfeilVon(vm, At(-100, 0));
+
+        Assert.NotNull(pfeil.Weg);
+        Assert.Equal(705, pfeil.Metres ?? 0, precision: 0);
+        var (window, mode) = _library.RoadReads[^1];
+        Assert.Equal(Fortbewegung.ZuFuss, mode);
+        Assert.True(window.Contains(At(-100 - 490, 0)) && window.Contains(At(0, 95 + 490)));
+    }
+
+    [Fact]
+    public async Task Without_the_road_graph_the_richtungspfeil_says_it_points_in_luftlinie()
+    {
+        var vm = await Listed(await Open(roads: false));
+        vm.WaehleCommand.Execute(vm.Nearest[0]);
+
+        var pfeil = await PfeilVon(vm, At(-100, 0));
+
+        Assert.Null(pfeil.Weg);
+        Assert.Equal(HydrantenkarteViewModel.PfeilOhneStrassennetzText, pfeil.Hinweis);
+    }
+
+    [Fact]
+    public async Task A_hydrant_too_far_to_walk_keeps_the_richtungspfeil_in_luftlinie()
+    {
+        var vm = await Listed(await Open());
+        vm.WaehleCommand.Execute(vm.Nearest[0]);
+
+        var pfeil = await PfeilVon(vm, At(-12_000, 0));
+
+        Assert.Null(pfeil.Weg);
+        Assert.Equal(HydrantenkarteViewModel.PfeilZuWeitText, pfeil.Hinweis);
+        Assert.Single(_library.RoadReads);
     }
 }

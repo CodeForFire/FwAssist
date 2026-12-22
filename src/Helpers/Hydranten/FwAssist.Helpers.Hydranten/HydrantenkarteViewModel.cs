@@ -42,6 +42,19 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// </summary>
     public const double SchlauchwegMaxMetres = 2_000;
 
+    /// <summary>The way on foot to a hydrant is searched in the box around the phone and the hydrant, this much wider to every side.</summary>
+    public const double FussRandMetres = 500;
+
+    /// <summary>A box wider than this, in metres, is no walk to a hydrant: the arrow keeps to the Luftlinie.</summary>
+    public const double FussMaxMetres = 10_000;
+
+    /// <summary>Said under the Richtungspfeil when the pack's road graph is not on the phone.</summary>
+    public const string PfeilOhneStrassennetzText =
+        "Ohne Straßennetz zeigt der Pfeil in Luftlinie. Unter Einstellungen → Kartenpakete STRASSENNETZ LADEN.";
+
+    /// <summary>Said under the Richtungspfeil when the hydrant is too far for a way on foot.</summary>
+    public const string PfeilZuWeitText = "Zu weit für einen Weg zu Fuß. Der Pfeil zeigt in Luftlinie.";
+
     /// <summary>Said where the distances stay Luftlinie because the pack's road graph is not on the phone.</summary>
     public const string OhneStrassennetzText =
         "Entfernungen in Luftlinie: kein Straßennetz geladen. Unter Einstellungen → Kartenpakete STRASSENNETZ LADEN.";
@@ -554,6 +567,32 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         }
     }
 
+    // The way on foot from the phone to the hydrant the Richtungspfeil guides to, read in the box
+    // around both. A failure becomes the reason the arrow keeps to the Luftlinie.
+    private async Task<Wegsuche> FussWegAsync(GeoPoint from, WaterPoint target, CancellationToken cancellationToken)
+    {
+        if (_maps is null || _packs.FirstOrDefault(p => p.Info.Covers(target.Position)) is not { HasRoads: true } pack)
+        {
+            return new Wegsuche(null, PfeilOhneStrassennetzText);
+        }
+
+        var window = GeoBox.Spanning(from, target.Position, FussRandMetres);
+        if (window.SpanMetres > FussMaxMetres)
+        {
+            return new Wegsuche(null, PfeilZuWeitText);
+        }
+
+        try
+        {
+            var network = await _maps.GetRoadsAsync(pack, window, Fortbewegung.ZuFuss, cancellationToken);
+            return new Wegsuche(await Task.Run(() => Router.Find(network, from, target.Position, Fortbewegung.ZuFuss), cancellationToken));
+        }
+        catch (RegionPackException e)
+        {
+            return new Wegsuche(null, e.Message);
+        }
+    }
+
     // The routes on foot from the Einsatzstelle, which is also where a hose is laid; null, and the
     // reason in WegHinweis, when there is no road graph to measure on.
     private async Task<IReadOnlyList<Route?>?> RoutesAsync(GeoPoint from, IReadOnlyList<GeoPoint> targets)
@@ -617,7 +656,15 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
         // The arrow takes the one position source over; a locate still waiting gives it up.
         CancelLocate(stop: false);
-        var pfeil = new RichtungspfeilViewModel(target, _location, _compass, _time, _signal, _screenReader, _systemSettings);
+        var pfeil = new RichtungspfeilViewModel(
+            target,
+            _location,
+            _compass,
+            _time,
+            _signal,
+            _screenReader,
+            _systemSettings,
+            (from, cancellationToken) => FussWegAsync(from, target, cancellationToken));
         Pfeil = pfeil;
         await pfeil.StartAsync();
     }

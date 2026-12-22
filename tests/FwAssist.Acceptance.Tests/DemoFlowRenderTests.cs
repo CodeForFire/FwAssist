@@ -2629,14 +2629,20 @@ public class DemoFlowRenderTests
         Assert.True(Named(phone, "PfeilStarten").IsEffectivelyVisible);
 
         await vm.PfeilStartenCommand.ExecuteAsync(null);
-        phone.Location.Move(FictionalRegionPack.Musterstrasse1, phone.Time.GetUtcNow(), accuracy: 6);
-        phone.Compass.Turn(30);
-        PhoneRender.Settle();
+
+        // Up the Hauptstraße, north of the Marktplatz: the way runs south, then left into the Bahnhofstraße.
+        phone.Location.Move(new Core.Map.GeoPoint(48.1800, 11.2555), phone.Time.GetUtcNow(), accuracy: 6);
+        phone.Compass.Turn(150);
+        var pfeil = Assert.IsType<RichtungspfeilViewModel>(vm.Pfeil);
+        PhoneRender.SettleUntil(() => pfeil.Weg is not null);
 
         Assert.True(Named(phone, "Arrow").IsEffectivelyVisible);
-        Assert.Equal("93 m", ((TextBlock)Named(phone, "Distance")).Text);
-        Assert.Equal("Richtung SO (119°)", ((TextBlock)Named(phone, "Direction")).Text);
-        Assert.Equal("Richtung SO (119°)", AutomationProperties.GetName(Named(phone, "Arrow")));
+        Assert.Equal("272 m", ((TextBlock)Named(phone, "Distance")).Text);
+        Assert.Equal("Luftlinie 226 m", ((TextBlock)Named(phone, "PfeilLuftlinie")).Text);
+        Assert.Equal("In 170 m leicht links, Bahnhofstraße", ((TextBlock)Named(phone, "Schritt")).Text);
+        Assert.Equal("Richtung S (180°)", ((TextBlock)Named(phone, "Direction")).Text);
+        Assert.Equal("Richtung S (180°)", AutomationProperties.GetName(Named(phone, "Arrow")));
+        Assert.Contains("Als Nächstes leicht links, Bahnhofstraße", phone.ScreenReader.Said);
 
         phone.Capture("14-hydrantenkarte-pfeil.png");
 

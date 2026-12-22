@@ -404,7 +404,8 @@
     </StackPanel>
 
     <!-- The Richtungspfeil covers the whole page while it guides: one large arrow from the phone to
-         the hydrant, the distance under it, and BEENDEN in thumb reach. The arrow turns with the
+         the hydrant, or along the way to it, the distance and the next turn under it, and BEENDEN
+         in thumb reach. The arrow turns with the
          compass, so it points the right way however the phone is held. At the hydrant AM HYDRANTEN
          stands over it in large letters, readable at arm's length, and the arrow shrinks but stays
          for the last metres. -->
@@ -427,10 +428,21 @@
             </Path.RenderTransform>
           </Path>
         </Viewbox>
-        <TextBlock x:Name="Distance" Grid.Row="3" Classes="metric" HorizontalAlignment="Center"
-                   Text="{Binding DistanceText}" IsVisible="{Binding DistanceText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <TextBlock x:Name="Direction" Grid.Row="4" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeLarge}"
-                   Text="{Binding DirectionText}" IsVisible="{Binding DirectionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <!-- Along a way the distance is what is left of it, with the Luftlinie under it. -->
+        <StackPanel Grid.Row="3" HorizontalAlignment="Center">
+          <TextBlock x:Name="Distance" Classes="metric" HorizontalAlignment="Center"
+                     Text="{Binding DistanceText}" IsVisible="{Binding DistanceText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock x:Name="PfeilLuftlinie" Classes="secondary" HorizontalAlignment="Center"
+                     Text="{Binding LuftlinieText}" IsVisible="{Binding LuftlinieText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+        <!-- The next turn of the way, then the direction, which also guides without a compass. -->
+        <StackPanel Grid.Row="4" HorizontalAlignment="Center" Spacing="4">
+          <TextBlock x:Name="Schritt" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                     FontSize="{DynamicResource FontSizeLarge}" FontWeight="SemiBold"
+                     Text="{Binding SchrittText}" IsVisible="{Binding SchrittText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock x:Name="Direction" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeLarge}"
+                     Text="{Binding DirectionText}" IsVisible="{Binding DirectionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
         <StackPanel Grid.Row="5" Spacing="4" Margin="0,8">
           <TextBlock x:Name="PfeilStatus" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="{DynamicResource FontSizeHeading}"
                      Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
