@@ -219,7 +219,9 @@ public sealed partial class ShareLibrary
         foreach (var (entry, art) in data.Wanted)
         {
             var local = LocalName(link, entry, started);
-            if (data.Old(entry.Path) is { } existing && IsUpToDate(existing, entry, local))
+
+            // The phone's copy is checked again too: one that no longer reads is fetched anew.
+            if (data.Old(entry.Path) is { } existing && IsUpToDate(existing, entry, local) && await StillReadsAsync(art, local, cancellationToken))
             {
                 data.Accept(ToDocument(entry, local));
             }
@@ -238,10 +240,10 @@ public sealed partial class ShareLibrary
         var committed = false;
         try
         {
+            progress?.Report(new SyncProgress(0, downloads.Count));
             var dataDone = await DownloadWehrdatenAsync(endpoint, dataDownloads, data, temps, cancellationToken);
             var done = new List<(ShareEntry Entry, string Local, string Temp)>();
             var finished = 0;
-            progress?.Report(new SyncProgress(0, downloads.Count));
             foreach (var (entry, local) in downloads)
             {
                 var temp = ResolveInRoot(local + TempSuffix);
@@ -342,10 +344,20 @@ public sealed partial class ShareLibrary
         {
             var temp = ResolveInRoot(local + TempSuffix);
             temps.Add(temp);
-            var (complete, _) = await DownloadAsync(endpoint, entry, temp, cancellationToken);
-            var problem = complete
-                ? art.Check(await File.ReadAllBytesAsync(temp, cancellationToken))
-                : $"{art.FileName} kam nicht vollständig an.";
+            string? problem;
+            try
+            {
+                var (complete, _) = await DownloadAsync(endpoint, entry, temp, cancellationToken);
+                problem = complete
+                    ? art.Check(await File.ReadAllBytesAsync(temp, cancellationToken))
+                    : $"{art.FileName} kam nicht vollständig an.";
+            }
+            catch (ShareException e)
+            {
+                // A server may refuse a hidden file alone; the documents still update.
+                problem = $"{art.FileName} konnte nicht geladen werden: {e.Message}";
+            }
+
             if (problem is null)
             {
                 done.Add((entry, local, temp));
@@ -358,6 +370,24 @@ public sealed partial class ShareLibrary
         }
 
         return done;
+    }
+
+    // Whether the phone's copy of a Wehrdaten file still passes its kind's check. A copy that cannot be
+    // read is no copy: false, and the sync fetches it again.
+    private async Task<bool> StillReadsAsync(WehrdatenArt art, string local, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return art.Check(await File.ReadAllBytesAsync(ResolveInRoot(local), cancellationToken)) is null;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     // Over the budget the shelf gave: the other Wehren are to blame when this share alone would fit.

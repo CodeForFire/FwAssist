@@ -427,7 +427,7 @@ downloaded or handed to a viewer. The share's reserved top-level folder `.fwassi
 only a file of a known name (`WehrdatenArt`, today `kontakte.json`) is downloaded, under its own cap of 256 KB, nothing
 below the folder is listed, and the kind's parser checks the file whole before the index commits (`KontaktlisteJson`:
 one set of `JsonDocumentOptions` with depth 8, duplicate keys refused, every text capped and free of control
-characters, numbers through `TelUri`, addresses through `MailUri`). A file that fails keeps the previous copy of
+characters, numbers through `PhoneNumber`, libphonenumber as in Lagebuch, and then `TelUri`, addresses through `MailUri`). A file that fails keeps the previous copy of
 its kind, and its message names the entry. The copy lives in `documents/`, one folder per Wehr (at most five), which is excluded
 from Android's backup, and the `FileProvider` that hands a file to the viewer
 serves that folder alone. The Dokumente use .NET's `SocketsHttpHandler` (Android's handler refuses

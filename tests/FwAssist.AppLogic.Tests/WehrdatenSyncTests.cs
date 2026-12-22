@@ -33,6 +33,7 @@ public sealed class WehrdatenSyncTests : IDisposable
 
     private readonly List<string> _gets = [];
     private readonly List<string> _listed = [];
+    private readonly HashSet<string> _failing = new(StringComparer.Ordinal);
 
     public WehrdatenSyncTests()
     {
@@ -80,6 +81,11 @@ public sealed class WehrdatenSyncTests : IDisposable
         if (request.Method.Method != "PROPFIND")
         {
             _gets.Add(relative);
+            if (_failing.Contains(relative))
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
             return files.TryGetValue(relative, out var remote)
                 ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(remote.Body) }
                 : new HttpResponseMessage(HttpStatusCode.NotFound);
@@ -180,6 +186,45 @@ public sealed class WehrdatenSyncTests : IDisposable
 
         Assert.StartsWith("kontakte.json ist kein gültiges JSON", Assert.Single(report.WehrdatenFehler ?? []), StringComparison.Ordinal);
         Assert.Equal("Plan.pdf", Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents).Path);
+    }
+
+    // A server may refuse a hidden file alone; that must not hold back the Wehr's documents.
+    [Fact]
+    public async Task A_kontakte_json_the_server_refuses_keeps_the_previous_copy_and_the_documents_still_update()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        ShareA[Kontakte] = Text("k", KontakteJson(Leitstelle));
+        var library = Library();
+        await library.SyncAsync(Link());
+        var before = Assert.Single(library.Current?.Wehrdaten ?? []);
+        ShareA["Liste.pdf"] = Text("b", "liste");
+        ShareA[Kontakte] = Text("k2", KontakteJson(Fachberater));
+        _failing.Add(Kontakte);
+
+        var report = await library.SyncAsync(Link());
+
+        Assert.Equal(["kontakte.json konnte nicht geladen werden: Der Server antwortet mit einem Fehler (HTTP 403). Die bisherigen Kontakte bleiben."], report.WehrdatenFehler);
+        Assert.Equal(2, Assert.IsType<ShareIndex>(library.Current).Documents.Count);
+        Assert.Equal(before, Assert.Single(library.Current?.Wehrdaten ?? []));
+    }
+
+    [Fact]
+    public async Task A_local_copy_that_no_longer_reads_is_downloaded_again_although_the_server_did_not_change()
+    {
+        ShareA[Kontakte] = Text("k", KontakteJson(Leitstelle));
+        var shelf = new ShareShelf(_http, _root, _time);
+        await shelf.AddAsync(Link());
+        var wehrdaten = new ShelfWehrdaten(shelf);
+        var wehr = Assert.Single(shelf.Wehren);
+        await File.WriteAllTextAsync(shelf.PathOf(wehr.Id, Assert.Single(wehr.Index.Wehrdaten ?? [])), "{ kaputt");
+        Assert.StartsWith("kontakte.json ist kein gültiges JSON", wehrdaten.StatusOf(wehr.Id), StringComparison.Ordinal);
+        _gets.Clear();
+
+        await shelf.SyncAllAsync();
+
+        Assert.Equal([Kontakte], _gets);
+        Assert.Equal("Wehrdaten: 1 Kontakt (Stand 01.12.2026)", wehrdaten.StatusOf(wehr.Id));
+        Assert.Single(wehrdaten.Kontakte);
     }
 
     [Fact]

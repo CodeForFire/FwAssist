@@ -35,7 +35,7 @@ public sealed class KontaktlisteJsonTests
         var liste = Parsed(File(
             """
             { "name": "Integrierte Leitstelle Musterkreis", "gruppe": "Leitstelle",
-              "telefon": [ { "art": "Einsatz", "nummer": "+49 1234 56789" }, { "art": "Verwaltung", "nummer": "01234 5678-0" } ],
+              "telefon": [ { "art": "Einsatz", "nummer": "+49 30 23125 000" }, { "art": "Verwaltung", "nummer": "030 23125 001" } ],
               "email": "leitstelle@musterkreis.example", "hinweis": "Bei Funkausfall" },
             { "name": "Max Mustermann", "funktion": "Fachberater Gefahrgut", "gruppe": "Fachberater",
               "funkrufname": "Florian Musterkreis 1-10-1", "telefon": [ { "art": "Mobil", "nummer": "0170 1234567" } ],
@@ -50,8 +50,8 @@ public sealed class KontaktlisteJsonTests
         Assert.Equal("leitstelle@musterkreis.example", leitstelle.Email);
         Assert.Equal("Bei Funkausfall", leitstelle.Hinweis);
         Assert.Equal<string?>(["Einsatz", "Verwaltung"], leitstelle.Telefon.Select(t => t.Art));
-        Assert.Equal(["+49 1234 56789", "01234 5678-0"], leitstelle.Telefon.Select(t => t.Nummer).ToArray());
-        Assert.Equal(["tel:+49123456789", "tel:0123456780"], leitstelle.Telefon.Select(t => t.Tel.OriginalString).ToArray());
+        Assert.Equal(["+49 30 23125 000", "030 23125 001"], leitstelle.Telefon.Select(t => t.Nummer).ToArray());
+        Assert.Equal(["tel:+493023125000", "tel:+493023125001"], leitstelle.Telefon.Select(t => t.Tel.OriginalString).ToArray());
         var berater = liste.Eintraege[1];
         Assert.Equal("Fachberater Gefahrgut", berater.Funktion);
         Assert.Equal("Florian Musterkreis 1-10-1", berater.Funkrufname);
@@ -76,11 +76,14 @@ public sealed class KontaktlisteJsonTests
     }
 
     [Theory]
-    [InlineData("08141 / 12345", "tel:0814112345")]
-    [InlineData("(08141) 123-45", "tel:0814112345")]
-    [InlineData("0171.1234567", "tel:01711234567")]
-    [InlineData("+49 (0) 8141 12345", "tel:+490814112345")]
-    public void Brackets_slashes_hyphens_and_dots_are_dropped_before_the_number_is_checked(string written, string tel)
+    [InlineData("08141 / 123456", "tel:+498141123456")]
+    [InlineData("(08141) 123-456", "tel:+498141123456")]
+    [InlineData("0171.1234567", "tel:+491711234567")]
+    [InlineData("+49 (0) 8141 123456", "tel:+498141123456")]
+    [InlineData("+49(0)8141-123456", "tel:+498141123456")]
+    [InlineData("030 23125 000", "tel:+493023125000")]
+    [InlineData("030\u00A023125\u00A0000", "tel:+493023125000")]
+    public void A_number_is_dialled_in_its_global_form_however_it_is_written(string written, string tel)
     {
         var nummer = Assert.Single(One(Named("Leitstelle", $$""" "telefon": [ { "nummer": "{{written}}" } ] """)).Telefon);
 
@@ -98,6 +101,10 @@ public sealed class KontaktlisteJsonTests
     [InlineData("0170 abc")]
     [InlineData("++49 170 1234567")]
     [InlineData("()")]
+    [InlineData("112")]
+    [InlineData("12345")]
+    [InlineData("01234 5678")]
+    [InlineData("030 23125\u2013000")]
     public void A_number_that_is_no_plain_number_fails_the_file(string written)
     {
         var error = Refused(File(Named("Max Mustermann", $$""" "telefon": [ { "nummer": "{{written}}" } ] """)));
@@ -151,7 +158,7 @@ public sealed class KontaktlisteJsonTests
     [Fact]
     public void The_art_of_a_number_holds_its_cap()
     {
-        string With(int length) => Named("Leitstelle", $$""" "telefon": [ { "art": "{{new string('a', length)}}", "nummer": "112" } ] """);
+        string With(int length) => Named("Leitstelle", $$""" "telefon": [ { "art": "{{new string('a', length)}}", "nummer": "030 23125 000" } ] """);
 
         Assert.Single(Parsed(File(With(KontaktlisteJson.MaxArt))).Eintraege);
         Assert.EndsWith("„art“ ist länger als 20 Zeichen.", Refused(File(With(KontaktlisteJson.MaxArt + 1))), StringComparison.Ordinal);
@@ -160,7 +167,7 @@ public sealed class KontaktlisteJsonTests
     [Fact]
     public void A_contact_has_at_most_five_numbers()
     {
-        string With(int count) => Named("Leitstelle", $"\"telefon\": [ {string.Join(", ", Enumerable.Repeat("""{ "nummer": "112" }""", count))} ]");
+        string With(int count) => Named("Leitstelle", $"\"telefon\": [ {string.Join(", ", Enumerable.Repeat("""{ "nummer": "030 23125 000" }""", count))} ]");
 
         Assert.Equal(5, One(With(KontaktlisteJson.MaxTelefon)).Telefon.Count);
         Assert.Equal("kontakte.json, Eintrag 1 (Leitstelle): mehr als 5 Telefonnummern.", Refused(File(With(KontaktlisteJson.MaxTelefon + 1))));
@@ -225,7 +232,7 @@ public sealed class KontaktlisteJsonTests
     {
         var json = """
             { "format": "fwassist.kontakte", "version": 1, "stand": "2026-12-01", "herausgeber": "FF Musterstadt",
-              "eintraege": [ { "name": "Leitstelle", "fax": "0123", "telefon": [ { "nummer": "112", "sms": true } ] } ] }
+              "eintraege": [ { "name": "Leitstelle", "fax": "0123", "telefon": [ { "nummer": "030 23125 000", "sms": true } ] } ] }
             """;
 
         Assert.Equal("Leitstelle", Assert.Single(Parsed(json).Eintraege).Name);
@@ -238,7 +245,7 @@ public sealed class KontaktlisteJsonTests
             {
               // Stand nach der Dienstversammlung
               "format": "fwassist.kontakte", "version": 1, "stand": "2026-12-01",
-              "eintraege": [ { "name": "Leitstelle", /* rund um die Uhr */ "telefon": [ { "nummer": "112", }, ], }, ],
+              "eintraege": [ { "name": "Leitstelle", /* rund um die Uhr */ "telefon": [ { "nummer": "030 23125 000", }, ], }, ],
             }
             """;
 
@@ -338,12 +345,22 @@ public sealed class KontaktlisteJsonTests
 
     // Valid JSON, but no text: a lone surrogate cannot become a string, wherever it stands.
     [Theory]
-    [InlineData("""{ "name": "Leit\uD800stelle", "telefon": [ { "nummer": "112" } ] }""")]
-    [InlineData("""{ "name": "Leitstelle", "telefon": [ { "nummer": "112" } ], "themen": [ "\uDC00" ] }""")]
-    [InlineData("""{ "name": "Leitstelle", "telefon": [ { "nummer": "112" } ], "\uD800": 1, "\uD800": 2 }""")]
+    [InlineData("""{ "name": "Leit\uD800stelle", "telefon": [ { "nummer": "030 23125 000" } ] }""")]
+    [InlineData("""{ "name": "Leitstelle", "telefon": [ { "nummer": "030 23125 000" } ], "themen": [ "\uDC00" ] }""")]
+    [InlineData("""{ "name": "Leitstelle", "telefon": [ { "nummer": "030 23125 000" } ], "\uD800": 1, "\uD800": 2 }""")]
     public void A_lone_surrogate_is_refused_as_broken_json_not_thrown(string entry)
     {
         Assert.StartsWith("kontakte.json ist kein gültiges JSON", Refused(File(entry)), StringComparison.Ordinal);
+    }
+
+    // Notepad and Excel on Windows save UTF-8 with a byte order mark.
+    [Fact]
+    public void A_file_saved_with_a_byte_order_mark_is_read()
+    {
+        byte[] bom = [0xEF, 0xBB, 0xBF];
+
+        Assert.True(KontaktlisteJson.TryParse(bom.Concat(Encoding.UTF8.GetBytes(File(Named("Leitstelle")))).ToArray(), out var liste, out var error), error);
+        Assert.Single(liste.Eintraege);
     }
 
     [Fact]

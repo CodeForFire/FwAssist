@@ -14,7 +14,7 @@ public sealed class ShelfWehrdaten : IWehrdaten
 
     private readonly IShareShelf _shelf;
 
-    // By local name: it carries the share, the path and the version, so a new version is a new key.
+    // By local name, until the shelf changes.
     private readonly Dictionary<string, (Kontaktliste? Liste, string? Problem)> _read = new(StringComparer.Ordinal);
     private IReadOnlyList<WehrKontakte>? _kontakte;
 
@@ -22,9 +22,12 @@ public sealed class ShelfWehrdaten : IWehrdaten
     {
         ArgumentNullException.ThrowIfNull(shelf);
         _shelf = shelf;
+
+        // Every change reads the files again: a copy the sync fetched anew keeps its name.
         _shelf.Changed += (_, _) =>
         {
             _kontakte = null;
+            _read.Clear();
             Changed?.Invoke(this, EventArgs.Empty);
         };
     }
@@ -65,23 +68,10 @@ public sealed class ShelfWehrdaten : IWehrdaten
     {
         var wehren = _shelf.Wehren;
         var names = ShelfNames.Of(wehren);
-        var kontakte = new List<WehrKontakte>();
-        foreach (var wehr in wehren)
-        {
-            if (Read(wehr).Liste is { Eintraege.Count: > 0 } liste)
-            {
-                kontakte.Add(new WehrKontakte(wehr.Id, names[wehr.Id], liste));
-            }
-        }
+        return wehren.SelectMany(wehr => Of(wehr, names[wehr.Id])).ToList();
 
-        // What no index lists any more is not asked for again.
-        var current = wehren.SelectMany(w => w.Index.Wehrdaten ?? []).Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal);
-        foreach (var gone in _read.Keys.Where(k => !current.Contains(k)).ToList())
-        {
-            _read.Remove(gone);
-        }
-
-        return kontakte;
+        IEnumerable<WehrKontakte> Of(ShelfWehr wehr, string name) =>
+            Read(wehr).Liste is { Eintraege.Count: > 0 } liste ? [new WehrKontakte(wehr.Id, name, liste)] : [];
     }
 
     private (Kontaktliste? Liste, string? Problem) Read(ShelfWehr wehr)

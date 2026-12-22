@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Text.Json;
 using FwAssist.Core;
 
@@ -56,9 +55,6 @@ public static class KontaktlisteJson
     /// </summary>
     public static IReadOnlyList<string> Themen { get; } = ["gefahrgut", "tuis", "zmz", "strahlenschutz", "rth", "wasser", "technik"];
 
-    // Written in the file for readability, dropped before TelUri decides: „08141 / 123-45“.
-    private static readonly char[] Separators = ['(', ')', '/', '-', '.'];
-
     /// <summary>The list in <paramref name="json"/>, or false with a German message that says where it fails.</summary>
     public static bool TryParse(ReadOnlyMemory<byte> json, [MaybeNullWhen(false)] out Kontaktliste liste, [MaybeNullWhen(true)] out string error) =>
         WehrdatenJson.TryRead(json, WehrdatenArt.Kontakte, ReadEntries, out liste, out error);
@@ -85,7 +81,7 @@ public static class KontaktlisteJson
             if (!TryReadEntry(entry, out var kontakt, out var name, out var problem))
             {
                 var where = name is null ? string.Empty : $" ({name})";
-                error = $"{file}, Eintrag {number.ToString(CultureInfo.InvariantCulture)}{where}: {problem}";
+                error = $"{file}, Eintrag {Formatting.Number(number)}{where}: {problem}";
                 return false;
             }
 
@@ -165,7 +161,8 @@ public static class KontaktlisteJson
                 return false;
             }
 
-            if (!TelUri.TryCreate(string.Concat(nummer.Split(Separators)), out var tel))
+            // libphonenumber decides, as in Lagebuch; TelUri builds the URI from its global form.
+            if (!PhoneNumber.TryGetGlobalNumber(nummer, out var global) || !TelUri.TryCreate(global, out var tel))
             {
                 problem = $"Telefonnummer „{nummer}“ ist keine Nummer.";
                 return false;

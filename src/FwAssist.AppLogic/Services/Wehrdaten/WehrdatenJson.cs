@@ -27,6 +27,8 @@ internal static class WehrdatenJson
         MaxDepth = MaxDepth,
     };
 
+    private static ReadOnlySpan<byte> Utf8Bom => [0xEF, 0xBB, 0xBF];
+
     /// <summary>Reads the entries of one kind's list; false with a message that says where it failed.</summary>
     internal delegate bool EntriesReader<T>(JsonElement entries, DateOnly stand, [MaybeNullWhen(false)] out T value, [MaybeNullWhen(true)] out string error);
 
@@ -43,6 +45,12 @@ internal static class WehrdatenJson
         {
             error = TooBig(art);
             return false;
+        }
+
+        // Notepad and Excel save UTF-8 with a byte order mark, which JsonDocument does not skip.
+        if (json.Span.StartsWith(Utf8Bom))
+        {
+            json = json[Utf8Bom.Length..];
         }
 
         try
@@ -99,7 +107,7 @@ internal static class WehrdatenJson
         catch (JsonException e)
         {
             error = e.LineNumber is { } line
-                ? $"{file} ist kein gültiges JSON (Zeile {(line + 1).ToString(CultureInfo.InvariantCulture)})."
+                ? $"{file} ist kein gültiges JSON (Zeile {Formatting.Number((int)Math.Min(line + 1, int.MaxValue))})."
                 : $"{file} ist kein gültiges JSON.";
             return false;
         }

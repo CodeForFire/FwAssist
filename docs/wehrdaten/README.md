@@ -75,8 +75,14 @@ Jeder Eintrag hat diese Felder:
 
 Für jedes Feld gilt außerdem:
 
-- **Nummern:** Ziffern und Leerzeichen, vorn höchstens ein `+`. Klammern,
-  `/`, `-` und `.` dürfen drinstehen, die App entfernt sie vor dem Wählen.
+- **Nummern:** eine vollständige Nummer mit Vorwahl (`08141 123456`) oder
+  mit Ländervorwahl (`+49 8141 123456`, `+43 1 234567`). Ziffern und
+  Leerzeichen, vorn höchstens ein `+`; Klammern, `/`, `-` und `.` dürfen
+  drinstehen. Eine `(0)` nach der Ländervorwahl, wie in
+  `+49 (0) 8141 123456`, lässt die App beim Wählen weg. Kurze Nummern ohne
+  Vorwahl wie `112` oder eine Nebenstelle allein gehen nicht: Von außen
+  wählbar ist nur die ganze Nummer. Ob eine Nummer gültig ist, prüft die App
+  mit den Vorwahlen der Bibliothek libphonenumber, wie das Lagebuch.
   `*` und `#` sind verboten: Damit würde aus der Nummer ein Code fürs Handy.
 - **Themen:** `gefahrgut`, `tuis`, `zmz`, `strahlenschutz`, `rth`, `wasser`
   und `technik`. Über ein Thema soll ein Kontakt später auch im passenden

@@ -59,7 +59,7 @@
       "properties": {
         "art": { "type": "string", "maxLength": 20 },
         "nummer": {
-          "description": "Ziffern und Leerzeichen, vorn höchstens ein +. Klammern, / , - und . sind erlaubt und werden vor dem Wählen entfernt. Kein * und kein #.",
+          "description": "Ziffern und Leerzeichen, vorn höchstens ein +. Klammern, / , - und . sind erlaubt und werden vor dem Wählen entfernt, eine (0) nach der Ländervorwahl ganz. Nur eine vollständige Nummer mit Vorwahl oder Ländervorwahl, keine Kurzwahl wie 112. Kein * und kein #.",
           "type": "string",
           "maxLength": 40,
           "pattern": "^\\+?[0-9 ()/.-]+$"

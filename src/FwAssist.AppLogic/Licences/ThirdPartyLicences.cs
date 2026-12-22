@@ -42,6 +42,7 @@ public static class ThirdPartyLicences
         new("Microsoft.Data.Sqlite", Mit, ["Microsoft.Data.Sqlite", "Microsoft.Data.Sqlite.Core"], [new("LICENSE.txt", "Microsoft.Data.Sqlite-LICENSE.txt")]),
         new("SQLitePCLRaw", Apache, ["SQLitePCLRaw.*"], [new("LICENSE.TXT", "SQLitePCLRaw-LICENSE.TXT")]),
         new("SQLite", "Gemeinfrei (Public Domain)", ["SQLite"], [new("copyright.html", "SQLite-copyright.txt")]),
+        new("libphonenumber-csharp", Apache, ["libphonenumber-csharp"], [new("LICENSE", "libphonenumber-csharp-LICENSE.txt")]),
         new(
             "SkiaSharp und HarfBuzzSharp, mit Skia, HarfBuzz und weiteren Bibliotheken",
             MitAndNotices,
