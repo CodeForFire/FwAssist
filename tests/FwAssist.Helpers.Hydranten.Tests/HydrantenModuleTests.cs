@@ -5,10 +5,10 @@ using FwAssist.Testing;
 
 namespace FwAssist.Helpers.Hydranten.Tests;
 
-// The Einsatzstelle is where a real Einsatz is, so it lives in the settings Android never backs up.
+// The vehicle stands where a real Einsatz is, so it lives in the settings Android never backs up.
 public class HydrantenModuleTests
 {
-    private const string Key = HydrantenkarteViewModel.EinsatzstelleKey;
+    private const string Key = HydrantenkarteViewModel.FahrzeugKey;
 
     private static readonly GeoPoint Marktplatz = new(48.1785, 11.2555);
     private static readonly GeoPoint Bahnhof = new(48.1702, 11.2489);
@@ -21,10 +21,10 @@ public class HydrantenModuleTests
             new HelperServices(new FakeTimeProvider(), new ManualTicker(), _backedUp, DeviceOnlySettings: _deviceOnly)));
 
     private static string? Shown(HydrantenkarteViewModel vm) =>
-        vm.Einsatzstelle is { } at ? HydrantenkarteViewModel.Persisted(at) : null;
+        vm.Fahrzeug is { } at ? HydrantenkarteViewModel.Persisted(at) : null;
 
     [Fact]
-    public void The_einsatzstelle_comes_from_the_device_only_settings()
+    public void The_vehicle_comes_from_the_device_only_settings()
     {
         _deviceOnly.Set(Key, HydrantenkarteViewModel.Persisted(Marktplatz));
 
@@ -32,40 +32,50 @@ public class HydrantenModuleTests
     }
 
     [Fact]
-    public void Clearing_the_einsatzstelle_writes_only_the_device_only_settings()
+    public void Clearing_the_vehicle_writes_only_the_device_only_settings()
     {
         _deviceOnly.Set(Key, HydrantenkarteViewModel.Persisted(Marktplatz));
         var vm = Open();
 
-        vm.EinsatzstelleLoeschenCommand.Execute(null);
+        vm.FahrzeugLoeschenCommand.Execute(null);
         Assert.Equal(HydrantenkarteViewModel.Persisted(Marktplatz), _deviceOnly.Get(Key));
-        vm.EinsatzstelleWirklichLoeschenCommand.Execute(null);
+        vm.FahrzeugWirklichLoeschenCommand.Execute(null);
 
         Assert.Equal(string.Empty, _deviceOnly.Get(Key));
         Assert.Null(_backedUp.Get(Key));
     }
 
+    // Once the start of every distance was the Einsatzstelle: another spot than the vehicle's,
+    // so it is not taken over, and as Einsatz data nobody can delete any more it does not stay behind.
     [Fact]
-    public void An_einsatzstelle_from_before_the_update_moves_out_of_the_backed_up_settings()
+    public void An_einsatzstelle_from_before_the_update_is_erased_from_both_settings_and_sets_no_vehicle()
     {
-        _backedUp.Set(Key, HydrantenkarteViewModel.Persisted(Marktplatz));
+        _backedUp.Set(HydrantenModule.AlteEinsatzstelleKey, HydrantenkarteViewModel.Persisted(Marktplatz));
+        _deviceOnly.Set(HydrantenModule.AlteEinsatzstelleKey, HydrantenkarteViewModel.Persisted(Bahnhof));
 
         var vm = Open();
 
-        Assert.Equal(HydrantenkarteViewModel.Persisted(Marktplatz), Shown(vm));
-        Assert.Equal(HydrantenkarteViewModel.Persisted(Marktplatz), _deviceOnly.Get(Key));
-        Assert.Equal(string.Empty, _backedUp.Get(Key));
+        Assert.Null(vm.Fahrzeug);
+        Assert.True(vm.IsPlacing);
+        Assert.Equal(string.Empty, _backedUp.Get(HydrantenModule.AlteEinsatzstelleKey));
+        Assert.Equal(string.Empty, _deviceOnly.Get(HydrantenModule.AlteEinsatzstelleKey));
     }
 
     [Fact]
-    public void A_device_only_einsatzstelle_wins_over_an_old_copy_which_is_still_removed()
+    public void Without_an_old_einsatzstelle_nothing_is_written()
     {
-        _backedUp.Set(Key, HydrantenkarteViewModel.Persisted(Marktplatz));
-        _deviceOnly.Set(Key, HydrantenkarteViewModel.Persisted(Bahnhof));
+        Open();
 
-        var vm = Open();
+        Assert.Null(_backedUp.Get(HydrantenModule.AlteEinsatzstelleKey));
+        Assert.Null(_deviceOnly.Get(HydrantenModule.AlteEinsatzstelleKey));
+    }
 
-        Assert.Equal(HydrantenkarteViewModel.Persisted(Bahnhof), Shown(vm));
-        Assert.Equal(string.Empty, _backedUp.Get(Key));
+    [Fact]
+    public void Erasing_the_old_einsatzstelle_leaves_the_vehicle_alone()
+    {
+        _deviceOnly.Set(HydrantenModule.AlteEinsatzstelleKey, HydrantenkarteViewModel.Persisted(Bahnhof));
+        _deviceOnly.Set(Key, HydrantenkarteViewModel.Persisted(Marktplatz));
+
+        Assert.Equal(HydrantenkarteViewModel.Persisted(Marktplatz), Shown(Open()));
     }
 }

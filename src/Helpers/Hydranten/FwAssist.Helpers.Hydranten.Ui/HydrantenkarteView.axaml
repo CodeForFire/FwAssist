@@ -11,15 +11,16 @@
              Classes="wide">
   <!-- "wide": a map is worth every dp, so this page is not held to the shell's column (#129). -->
   <UserControl.Styles>
-    <!-- The Einsatzstelle, as in Lagebuch: a pin whose head reads "ESt" and whose tip is the spot.
+    <!-- The vehicle that gets the water: a pin as Lagebuch's ESt, whose head reads "Fzg" and whose
+         tip is the spot.
          The panel is twice the pin's height with the tip at its centre, because MapMarkerPanel
          centres a mark on its spot. Taps go through it to the map. -->
-    <Style Selector="Panel.est-pin">
+    <Style Selector="Panel.fzg-pin">
       <Setter Property="Width" Value="40" />
       <Setter Property="Height" Value="96" />
       <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
-    <Style Selector="Panel.est-pin > Path">
+    <Style Selector="Panel.fzg-pin > Path">
       <Setter Property="Fill" Value="{DynamicResource SignalBrush}" />
       <Setter Property="Stroke" Value="White" />
       <Setter Property="StrokeThickness" Value="2.5" />
@@ -27,13 +28,17 @@
       <Setter Property="HorizontalAlignment" Value="Left" />
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
-    <Style Selector="Panel.est-pin > TextBlock">
-      <Setter Property="Foreground" Value="White" />
-      <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
+    <!-- A drawing keeps its size: at a larger text size "Fzg" would run out of the pin's head. -->
+    <Style Selector="Panel.fzg-pin > Viewbox">
+      <Setter Property="Height" Value="15" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Top" />
       <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+    <Style Selector="Panel.fzg-pin TextBlock">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
     </Style>
     <!-- What floats over the light day map keeps the map's colours, not the app's dark ones. -->
     <Style Selector="Border#Attribution">
@@ -127,7 +132,7 @@
       <Setter Property="StrokeThickness" Value="1.5" />
       <Setter Property="StrokeJoin" Value="Round" />
     </Style>
-    <!-- Where MEIN STANDORT found the phone: a blue dot, never taken for the red ESt pin. -->
+    <!-- Where MEIN STANDORT found the phone: a blue dot, never taken for the red Fzg pin. -->
     <Style Selector="Ellipse.standort-dot">
       <Setter Property="Width" Value="18" />
       <Setter Property="Height" Value="18" />
@@ -175,7 +180,7 @@
                             ViewChangedCommand="{Binding Map.ChangeViewCommand}"
                             TappedCommand="{Binding TapCommand}" />
 
-      <!-- The open hydrant's Schlauchweg from the Einsatzstelle, over the map. It stops a fingertip
+      <!-- The open hydrant's Schlauchweg from the vehicle, over the map. It stops a fingertip
            short of the hydrant and passes behind its flag and sign, so the label stays readable (#261). -->
       <map:MapRouteLine x:Name="SchlauchwegLinie" Points="{Binding Schlauchweg}"
                         EndClearance="{x:Static wp:WaterPointLayer.HitRadiusPixels}" Target="{Binding Selected}"
@@ -201,7 +206,7 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <!-- Beneath the ESt pin, so the pin stays readable where the two meet. -->
+      <!-- Beneath the Fzg pin, so the pin stays readable where the two meet. -->
       <ItemsControl x:Name="StandortDot" ItemsSource="{Binding StandortMarks}" IsHitTestVisible="False">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate x:DataType="vm:HydrantenkarteViewModel">
@@ -220,22 +225,24 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <ItemsControl x:Name="EinsatzstellePin" ItemsSource="{Binding EinsatzstelleMarks}" IsHitTestVisible="False">
+      <ItemsControl x:Name="FahrzeugPin" ItemsSource="{Binding FahrzeugMarks}" IsHitTestVisible="False">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate x:DataType="vm:HydrantenkarteViewModel">
             <map:MapMarkerPanel Center="{Binding Map.Center}" Zoom="{Binding Map.Zoom}" Rotation="{Binding Map.Rotation}" />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.Styles>
-          <Style Selector="ItemsControl#EinsatzstellePin > ContentPresenter" x:DataType="geo:GeoPoint">
+          <Style Selector="ItemsControl#FahrzeugPin > ContentPresenter" x:DataType="geo:GeoPoint">
             <Setter Property="map:MapMarkerPanel.Position" Value="{Binding}" />
           </Style>
         </ItemsControl.Styles>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="geo:GeoPoint">
-            <Panel Classes="est-pin">
+            <Panel Classes="fzg-pin">
               <Path Data="M20,48 L5.8,26.3 A17,17 0 1 1 34.2,26.3 Z" />
-              <TextBlock Text="ESt" />
+              <Viewbox>
+                <TextBlock Text="Fzg" />
+              </Viewbox>
             </Panel>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
@@ -460,6 +467,9 @@
       </ScrollViewer>
 
       <StackPanel x:Name="Actions" Spacing="8">
+      <!-- The person at the vehicle need not find it on the map; a tap on the map does it too. -->
+      <Button x:Name="FahrzeugHier" Classes="signal" HorizontalAlignment="Stretch" Content="FAHRZEUG STEHT HIER"
+              Command="{Binding FahrzeugHierCommand}" IsVisible="{Binding ShowsFahrzeugHier}" />
       <Button x:Name="CancelMove" HorizontalAlignment="Stretch" Content="ABBRECHEN"
               Command="{Binding VerschiebenAbbrechenCommand}"
               IsVisible="{Binding IsMoving}" />
@@ -470,9 +480,9 @@
           <TextBlock TextWrapping="Wrap" Text="{x:Static vm:HydrantenkarteViewModel.LoeschenFrage}" />
           <Grid ColumnDefinitions="*,12,*">
             <Button x:Name="ReallyLoeschen" Grid.Column="0" Classes="signal" HorizontalAlignment="Stretch" Content="WIRKLICH LÖSCHEN"
-                    Command="{Binding EinsatzstelleWirklichLoeschenCommand}" />
-            <Button x:Name="KeepEinsatzstelle" Grid.Column="2" HorizontalAlignment="Stretch" Content="BEHALTEN"
-                    Command="{Binding EinsatzstelleBehaltenCommand}" />
+                    Command="{Binding FahrzeugWirklichLoeschenCommand}" />
+            <Button x:Name="KeepFahrzeug" Grid.Column="2" HorizontalAlignment="Stretch" Content="BEHALTEN"
+                    Command="{Binding FahrzeugBehaltenCommand}" />
           </Grid>
         </StackPanel>
       </Border>
@@ -483,10 +493,10 @@
         <Button x:Name="Nearest" Classes="signal" HorizontalAlignment="Stretch" Content="NÄCHSTE HYDRANTEN"
                 Command="{Binding NaechsteHydrantenCommand}" />
         <Grid ColumnDefinitions="*,12,*">
-          <Button Grid.Column="0" HorizontalAlignment="Stretch" Content="ESt VERSCHIEBEN"
-                  Command="{Binding EinsatzstelleVerschiebenCommand}" />
-          <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="ESt LÖSCHEN"
-                  Command="{Binding EinsatzstelleLoeschenCommand}" />
+          <Button Grid.Column="0" HorizontalAlignment="Stretch" Content="FZG VERSCHIEBEN"
+                  Command="{Binding FahrzeugVerschiebenCommand}" />
+          <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="FZG LÖSCHEN"
+                  Command="{Binding FahrzeugLoeschenCommand}" />
         </Grid>
       </StackPanel>
       </StackPanel>

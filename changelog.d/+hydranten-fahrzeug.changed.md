@@ -1,0 +1,1 @@
+The Hydrantenkarte measures every Schlauchweg from the vehicle that gets the water instead of from the Einsatzstelle, and FAHRZEUG STEHT HIER sets that vehicle to the phone's current position, which is kept on the phone only, outside the backup, until it is deleted.

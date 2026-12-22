@@ -331,16 +331,16 @@ public class DemoFlowRenderTests
         phone.Capture("stoppuhr-nach-neustart.png");
     }
 
-    // One tap on ESt LÖSCHEN lost the Einsatzstelle; one on ZURÜCKSETZEN every number typed (#129).
+    // One tap on FZG LÖSCHEN lost the vehicle; one on ZURÜCKSETZEN every number typed (#129).
     [AvaloniaFact]
-    public void Est_loeschen_asks_before_the_einsatzstelle_is_gone()
+    public void Fzg_loeschen_asks_before_the_vehicle_is_gone()
     {
         var phone = new PhoneRender();
         var vm = OpenHydrantenkarte(phone);
         vm.TapCommand.Execute(FictionalRegionPack.Musterstrasse1);
         PhoneRender.Settle();
         Assert.False(Named(phone, "ConfirmLoeschen").IsEffectivelyVisible);
-        var loeschen = phone.Window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "ESt LÖSCHEN"));
+        var loeschen = phone.Window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "FZG LÖSCHEN"));
 
         loeschen.Command?.Execute(null);
         PhoneRender.Settle();
@@ -350,14 +350,14 @@ public class DemoFlowRenderTests
         Assert.False(Named(phone, "Nearest").IsEffectivelyVisible);
         Assert.Contains(HydrantenkarteViewModel.LoeschenFrage, VisibleTexts(Named(phone, "ConfirmLoeschen")));
         var really = (Button)Named(phone, "ReallyLoeschen");
-        var keep = (Button)Named(phone, "KeepEinsatzstelle");
+        var keep = (Button)Named(phone, "KeepFahrzeug");
         Assert.True(really.Bounds.Height >= 48 && keep.Bounds.Height >= 48, "A button of the question is lower than 48.");
-        phone.Capture("hydranten-est-loeschen-frage.png");
+        phone.Capture("hydranten-fzg-loeschen-frage.png");
 
         keep.Command?.Execute(null);
         PhoneRender.Settle();
 
-        Assert.Equal(FictionalRegionPack.Musterstrasse1, vm.Einsatzstelle);
+        Assert.Equal(FictionalRegionPack.Musterstrasse1, vm.Fahrzeug);
         Assert.False(Named(phone, "ConfirmLoeschen").IsEffectivelyVisible);
         Assert.True(loeschen.IsEffectivelyVisible);
 
@@ -365,7 +365,7 @@ public class DemoFlowRenderTests
         really.Command?.Execute(null);
         PhoneRender.Settle();
 
-        Assert.Null(vm.Einsatzstelle);
+        Assert.Null(vm.Fahrzeug);
         Assert.False(Named(phone, "ConfirmLoeschen").IsEffectivelyVisible);
         Assert.Equal(HydrantenkarteViewModel.PlacingText, ((TextBlock)Named(phone, "StatusText")).Text);
     }
@@ -2519,7 +2519,7 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
-    public void The_hydrantenkarte_shows_the_pack_and_asks_for_the_einsatzstelle_first()
+    public void The_hydrantenkarte_shows_the_pack_and_asks_for_the_vehicle_first()
     {
         var phone = new PhoneRender();
 
@@ -2530,10 +2530,27 @@ public class DemoFlowRenderTests
         Assert.Equal(HydrantenkarteViewModel.PlacingText, ((TextBlock)Named(phone, "StatusText")).Text);
         Assert.Equal(FictionalRegionPack.Attribution, vm.Map.Attribution);
         Assert.False(Named(phone, "Nearest").IsEffectivelyVisible);
+
+        // The person at the vehicle pins it with one tap in thumb reach.
+        var hier = (Button)Named(phone, "FahrzeugHier");
+        Assert.True(hier.IsEffectivelyVisible);
+        Assert.True(hier.Bounds.Height >= 48, "FAHRZEUG STEHT HIER is lower than 48.");
+        Assert.False(Named(phone, "CancelMove").IsEffectivelyVisible);
+        phone.Capture("hydrantenkarte-fahrzeug-setzen.png");
+
+        vm.TapCommand.Execute(FictionalRegionPack.Musterstrasse1);
+        PhoneRender.Settle();
+        Assert.False(hier.IsEffectivelyVisible);
+
+        vm.FahrzeugVerschiebenCommand.Execute(null);
+        PhoneRender.Settle();
+        Assert.True(hier.IsEffectivelyVisible);
+        Assert.True(Named(phone, "CancelMove").IsEffectivelyVisible);
+        phone.Capture("hydrantenkarte-fahrzeug-verschieben.png");
     }
 
     [AvaloniaFact]
-    public void A_tapped_einsatzstelle_lists_the_nearest_hydranten_with_their_b_schlaeuche()
+    public void A_tapped_vehicle_lists_the_nearest_hydranten_with_their_b_schlaeuche()
     {
         var phone = new PhoneRender();
         var vm = OpenHydrantenkarte(phone);
@@ -2545,7 +2562,7 @@ public class DemoFlowRenderTests
         PhoneRender.SettleUntil(() => vm.Nearest[0].HasWeg);
 
         Assert.False(Named(phone, "StatusBanner").IsVisible);
-        Assert.Equal(1, Named(phone, "EinsatzstellePin").GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "ESt"));
+        Assert.Equal(1, Named(phone, "FahrzeugPin").GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "Fzg"));
         var rows = VisibleTexts(Named(phone, "NearestRows"));
         Assert.Equal(
             ["1", "Unterflurhydrant DN 100", "56 m Schlauchweg · 3 B-Schläuche (Luftlinie 56 m)", "2", "Überflurhydrant DN 150", "105 m Schlauchweg · 6 B-Schläuche (Luftlinie 93 m)", "3", "Unterflurhydrant DN 80", "234 m Schlauchweg · 12 B-Schläuche (Luftlinie 167 m)"],
@@ -2567,7 +2584,7 @@ public class DemoFlowRenderTests
         Assert.Equal("105 m Schlauchweg", ((TextBlock)Named(phone, "StreckeText")).Text);
         Assert.Equal("6 B-Schläuche · Luftlinie 93 m", ((TextBlock)Named(phone, "StreckeNeben")).Text);
 
-        // One hydrant, one action: the ESt buttons give way to the Pfeil (#261).
+        // One hydrant, one action: the Fzg buttons give way to the Pfeil (#261).
         Assert.False(Named(phone, "Nearest").IsEffectivelyVisible);
         Assert.Equal("Schließen", AutomationProperties.GetName(Named(phone, "KarteSchliessen")));
         Assert.Contains("B-Schläuche: 105 m ÷ 20 m = 5,3, aufgerundet 6.", VisibleTexts(Named(phone, "KarteRechenweg")));
@@ -2746,7 +2763,7 @@ public class DemoFlowRenderTests
         PhoneRender.Settle();
 
         var action = (Button)Named(phone, "StatusAction");
-        Assert.Equal(HydrantenkarteViewModel.NoPackForEinsatzstelleText, ((TextBlock)Named(phone, "StatusText")).Text);
+        Assert.Equal(HydrantenkarteViewModel.NoPackForFahrzeugText, ((TextBlock)Named(phone, "StatusText")).Text);
         Assert.True(action.IsEffectivelyVisible);
         Assert.Equal(HydrantenkarteViewModel.KartenpaketeLabel, action.Content);
         Assert.True(action.Bounds.Height >= 48 - 0.5, $"The button is {action.Bounds.Height} high.");
@@ -2762,11 +2779,11 @@ public class DemoFlowRenderTests
         Assert.True(OnScreen(scroller, Named(phone, "LoadCatalog")), "LISTE LADEN is not on the screen.");
         phone.Capture("einstellungen-kartenpakete-einsprung.png");
 
-        // System Back returns to the map, the Einsatzstelle still set.
+        // System Back returns to the map, the vehicle still set.
         Assert.True(phone.Shell.HandleSystemBack());
         PhoneRender.Settle();
         Assert.Same(vm, phone.Shell.Current);
-        Assert.True(vm.HasEinsatzstelle);
+        Assert.True(vm.HasFahrzeug);
     }
 
     [AvaloniaFact]

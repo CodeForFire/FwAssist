@@ -4,7 +4,7 @@ namespace FwAssist.AppLogic.Services.Map.Routing;
 
 /// <summary>
 /// Shortest routes over a <see cref="RoadNetwork"/>, by length. A point is first put on the
-/// nearest way its <see cref="Fortbewegung"/> may use: neither an Einsatzstelle nor a hydrant lies
+/// nearest way its <see cref="Fortbewegung"/> may use: neither the start nor a hydrant lies
 /// exactly on one. A vehicle keeps to one-way streets and does not pass a bollard or the like, but
 /// may end at one; its route ends where the drivable network comes closest to the destination, and
 /// the rest is on foot (#60).

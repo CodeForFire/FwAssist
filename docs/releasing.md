@@ -341,8 +341,9 @@ the app does.
   ours, no telemetry, no crash reporting, no ads or analytics SDKs; the vendor
   receives nothing. Four permissions exist, and none collects anything:
   *Standort* (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`) feeds the
-  Hydrantenkarte's Richtungspfeil and Mein Standort on the device only, and the
-  position is never stored or sent; *Internet* downloads a Kartenpaket, or the
+  Hydrantenkarte's Richtungspfeil, Mein Standort and FAHRZEUG STEHT HIER on the
+  device only; the position is never sent, and stored only as the vehicle's
+  position the user sets with it, outside the backup, until deleted; *Internet* downloads a Kartenpaket, or the
   documents of a Wehr's Nextcloud public share, when the user asks for them,
   over https, sending nothing but the request; *Vibrieren* signals the arrival
   at a hydrant; *Kamera* (`CAMERA`) reads a Wehr's QR code in the Dokumente

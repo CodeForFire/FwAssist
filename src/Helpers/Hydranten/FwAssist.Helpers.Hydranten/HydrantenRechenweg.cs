@@ -14,8 +14,8 @@ public static class HydrantenRechenweg
     /// <summary>The rule, before a hydrant is chosen.</summary>
     public static IReadOnlyList<string> Regel { get; } =
     [
-        "Schlauchweg: über Straßen und Wege von der Einsatzstelle bis zum Hydranten, so wie die Leitung "
-            + "verlegt wird. Vom nächsten Weg zum Hydranten gerade.",
+        "Schlauchweg: über Straßen und Wege vom Fahrzeug, das das Wasser bekommt, bis zum Hydranten, "
+            + "so wie die Leitung verlegt wird. Vom nächsten Weg zum Hydranten gerade.",
         $"B-Schläuche: Schlauchweg ÷ {Laenge} m je B-Schlauch, aufgerundet. Jede angefangene Länge zählt.",
         "Ohne Straßennetz zählt die Luftlinie, die gerade Linie über Grund. Die Leitung ist länger, darum steht „mind.“ davor.",
     ];

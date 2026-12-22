@@ -57,14 +57,14 @@ public class HydrantenkarteViewModelTests
     }
 
     [Fact]
-    public async Task With_a_pack_and_no_einsatzstelle_the_user_is_asked_to_tap_one()
+    public async Task With_a_pack_and_no_vehicle_the_user_is_asked_to_tap_one()
     {
         var vm = await Open(North(1));
 
         Assert.True(vm.HasMap);
         Assert.True(vm.IsPlacing);
         Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
-        Assert.Empty(vm.EinsatzstelleMarks);
+        Assert.Empty(vm.FahrzeugMarks);
         Assert.False(vm.NaechsteHydrantenCommand.CanExecute(null));
     }
 
@@ -80,30 +80,30 @@ public class HydrantenkarteViewModelTests
     }
 
     [Fact]
-    public async Task A_tap_while_placing_sets_the_einsatzstelle_keeps_it_and_moves_the_map_there()
+    public async Task A_tap_while_placing_sets_the_vehicle_keeps_it_and_moves_the_map_there()
     {
         var vm = await Open(North(1));
 
         vm.TapCommand.Execute(Marktplatz);
 
-        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+        Assert.Equal(Marktplatz, vm.Fahrzeug);
         Assert.False(vm.IsPlacing);
         Assert.Null(vm.Status);
-        Assert.Equal(Marktplatz, Assert.Single(vm.EinsatzstelleMarks));
+        Assert.Equal(Marktplatz, Assert.Single(vm.FahrzeugMarks));
         Assert.Equal(Marktplatz, vm.Map.Center);
         Assert.True(vm.Map.Zoom >= HydrantenkarteViewModel.CloseZoom);
-        Assert.Equal(HydrantenkarteViewModel.Persisted(Marktplatz), _settings.Get(HydrantenkarteViewModel.EinsatzstelleKey));
+        Assert.Equal(HydrantenkarteViewModel.Persisted(Marktplatz), _settings.Get(HydrantenkarteViewModel.FahrzeugKey));
     }
 
     [Fact]
-    public async Task The_einsatzstelle_survives_the_process_being_killed()
+    public async Task The_vehicle_survives_the_process_being_killed()
     {
         var first = await Open(North(1));
         first.TapCommand.Execute(Marktplatz);
 
         var again = new HydrantenkarteViewModel(_library, _settings);
 
-        Assert.Equal(Marktplatz, again.Einsatzstelle);
+        Assert.Equal(Marktplatz, again.Fahrzeug);
         Assert.False(again.IsPlacing);
         Assert.Equal(Marktplatz, again.Map.Center);
         Assert.Equal(HydrantenkarteViewModel.CloseZoom, again.Map.Zoom);
@@ -119,11 +119,11 @@ public class HydrantenkarteViewModelTests
     [InlineData("91,11")]
     [InlineData("48,181")]
     [InlineData("NaN,11")]
-    public void A_damaged_stored_einsatzstelle_means_none(string? stored) =>
+    public void A_damaged_stored_vehicle_means_none(string? stored) =>
         Assert.Null(HydrantenkarteViewModel.Rehydrate(stored));
 
     [Fact]
-    public void A_stored_einsatzstelle_reads_back_exactly_whatever_the_culture()
+    public void A_stored_vehicle_reads_back_exactly_whatever_the_culture()
     {
         var point = new GeoPoint(48.178512345678, -11.255598765432);
 
@@ -315,15 +315,15 @@ public class HydrantenkarteViewModelTests
     }
 
     [Fact]
-    public async Task A_list_measured_from_another_einsatzstelle_does_not_come_back()
+    public async Task A_list_measured_from_another_vehicle_does_not_come_back()
     {
         var vm = await Open(North(2));
         vm.TapCommand.Execute(Marktplatz);
         vm.NaechsteHydrantenCommand.Execute(null);
         vm.WaehleCommand.Execute(vm.Nearest[0]);
 
-        vm.EinsatzstelleLoeschenCommand.Execute(null);
-        vm.EinsatzstelleWirklichLoeschenCommand.Execute(null);
+        vm.FahrzeugLoeschenCommand.Execute(null);
+        vm.FahrzeugWirklichLoeschenCommand.Execute(null);
         vm.KarteSchliessenCommand.Execute(null);
 
         Assert.False(vm.HasNearest);
@@ -338,74 +338,74 @@ public class HydrantenkarteViewModelTests
 
         vm.TapCommand.Execute(hydrant.Position);
         Assert.Same(hydrant, vm.Selected);
-        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+        Assert.Equal(Marktplatz, vm.Fahrzeug);
 
         vm.TapCommand.Execute(Marktplatz);
         Assert.Null(vm.Selected);
     }
 
     [Fact]
-    public async Task Verschieben_lets_the_next_tap_move_the_einsatzstelle_and_clears_the_old_list()
+    public async Task Verschieben_lets_the_next_tap_move_the_vehicle_and_clears_the_old_list()
     {
         var vm = await Open(North(2));
         vm.TapCommand.Execute(Marktplatz);
         vm.NaechsteHydrantenCommand.Execute(null);
         Assert.False(vm.VerschiebenAbbrechenCommand.CanExecute(null));
 
-        vm.EinsatzstelleVerschiebenCommand.Execute(null);
+        vm.FahrzeugVerschiebenCommand.Execute(null);
         Assert.True(vm.IsMoving);
-        Assert.False(vm.EinsatzstelleVerschiebenCommand.CanExecute(null));
+        Assert.False(vm.FahrzeugVerschiebenCommand.CanExecute(null));
         Assert.False(vm.NaechsteHydrantenCommand.CanExecute(null));
         var moved = new GeoPoint(48.18, 11.26);
         vm.TapCommand.Execute(moved);
 
-        Assert.Equal(moved, vm.Einsatzstelle);
+        Assert.Equal(moved, vm.Fahrzeug);
         Assert.False(vm.IsMoving);
         Assert.False(vm.HasNearest);
-        Assert.Equal(HydrantenkarteViewModel.Persisted(moved), _settings.Get(HydrantenkarteViewModel.EinsatzstelleKey));
+        Assert.Equal(HydrantenkarteViewModel.Persisted(moved), _settings.Get(HydrantenkarteViewModel.FahrzeugKey));
     }
 
     [Fact]
-    public async Task Moving_can_be_called_off_and_the_einsatzstelle_stays()
+    public async Task Moving_can_be_called_off_and_the_vehicle_stays()
     {
         var vm = await Open(North(2));
         vm.TapCommand.Execute(Marktplatz);
-        vm.EinsatzstelleVerschiebenCommand.Execute(null);
+        vm.FahrzeugVerschiebenCommand.Execute(null);
 
         vm.VerschiebenAbbrechenCommand.Execute(null);
 
         Assert.False(vm.IsPlacing);
-        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+        Assert.Equal(Marktplatz, vm.Fahrzeug);
     }
 
     [Fact]
-    public async Task Loeschen_removes_the_einsatzstelle_for_good_and_asks_for_a_new_one()
+    public async Task Loeschen_removes_the_vehicle_for_good_and_asks_for_a_new_one()
     {
         var vm = await Open(North(2));
-        Assert.False(vm.EinsatzstelleLoeschenCommand.CanExecute(null));
+        Assert.False(vm.FahrzeugLoeschenCommand.CanExecute(null));
         vm.TapCommand.Execute(Marktplatz);
         vm.NaechsteHydrantenCommand.Execute(null);
 
-        vm.EinsatzstelleLoeschenCommand.Execute(null);
-        vm.EinsatzstelleWirklichLoeschenCommand.Execute(null);
+        vm.FahrzeugLoeschenCommand.Execute(null);
+        vm.FahrzeugWirklichLoeschenCommand.Execute(null);
 
         Assert.False(vm.IsConfirmingLoeschen);
-        Assert.Null(vm.Einsatzstelle);
+        Assert.Null(vm.Fahrzeug);
         Assert.True(vm.IsPlacing);
         Assert.False(vm.IsMoving);
         Assert.False(vm.HasNearest);
         Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
-        Assert.Null(new HydrantenkarteViewModel(_library, _settings).Einsatzstelle);
+        Assert.Null(new HydrantenkarteViewModel(_library, _settings).Fahrzeug);
     }
 
     [Fact]
-    public async Task An_einsatzstelle_outside_every_pack_says_that_a_pack_is_missing()
+    public async Task A_vehicle_outside_every_pack_says_that_a_pack_is_missing()
     {
         var vm = await Open(North(2));
 
         vm.TapCommand.Execute(new GeoPoint(52.52, 13.40));
 
-        Assert.Equal(HydrantenkarteViewModel.NoPackForEinsatzstelleText, vm.Status);
+        Assert.Equal(HydrantenkarteViewModel.NoPackForFahrzeugText, vm.Status);
     }
 
     [Fact]
@@ -557,7 +557,7 @@ public class HydrantenkarteViewModelTests
 
         vm.Leave();
 
-        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+        Assert.Equal(Marktplatz, vm.Fahrzeug);
         Assert.Null(vm.Pfeil);
     }
 
@@ -588,7 +588,7 @@ public class HydrantenkarteViewModelTests
     }
 
     [Fact]
-    public async Task An_einsatzstelle_outside_every_pack_leads_to_the_kartenpakete_too()
+    public async Task A_vehicle_outside_every_pack_leads_to_the_kartenpakete_too()
     {
         var opened = 0;
         _library.Preinstall(Ffb);
@@ -601,7 +601,7 @@ public class HydrantenkarteViewModelTests
 
         vm.TapCommand.Execute(new GeoPoint(50.0, 8.0));
 
-        Assert.Equal(HydrantenkarteViewModel.NoPackForEinsatzstelleText, vm.Status);
+        Assert.Equal(HydrantenkarteViewModel.NoPackForFahrzeugText, vm.Status);
         Assert.Equal(HydrantenkarteViewModel.KartenpaketeLabel, vm.StatusActionLabel);
         Assert.Contains(nameof(HydrantenkarteViewModel.StatusActionLabel), heard);
         vm.StatusActionCommand.Execute(null);
@@ -1153,7 +1153,7 @@ public class HydrantenkarteViewModelTests
 
     // Opening the map shows where the phone is, as MEIN STANDORT would (#180).
     [Fact]
-    public async Task Coming_to_the_page_without_an_einsatzstelle_centres_the_map_on_the_phone()
+    public async Task Coming_to_the_page_without_a_vehicle_centres_the_map_on_the_phone()
     {
         var (vm, location) = await OpenWithLocation(North(2));
         var here = new GeoPoint(48.20, 11.30);
@@ -1171,7 +1171,7 @@ public class HydrantenkarteViewModelTests
     }
 
     [Fact]
-    public async Task Coming_to_the_page_with_an_einsatzstelle_leaves_the_map_on_it()
+    public async Task Coming_to_the_page_with_a_vehicle_leaves_the_map_on_it()
     {
         var (vm, location) = await OpenWithLocation(North(2));
         vm.TapCommand.Execute(Marktplatz);
@@ -1245,7 +1245,7 @@ public class HydrantenkarteViewModelTests
     }
 
     [Fact]
-    public async Task An_einsatzstelle_set_during_the_search_on_opening_ends_it_and_keeps_the_map_on_the_pin()
+    public async Task A_vehicle_set_during_the_search_on_opening_ends_it_and_keeps_the_map_on_the_pin()
     {
         var (vm, location) = await OpenWithLocation(North(2));
         vm.Enter();
@@ -1335,9 +1335,9 @@ public class HydrantenkarteViewModelTests
         public void Remove(InstalledRegionPack pack) => throw new NotSupportedException();
     }
 
-    // The Einsatzstelle is Einsatz data, and ESt LÖSCHEN sits beside ESt VERSCHIEBEN (#129).
+    // The vehicle is Einsatz data, and FZG LÖSCHEN sits beside FZG VERSCHIEBEN (#129).
     [Fact]
-    public async Task Est_loeschen_asks_first_and_behalten_keeps_everything()
+    public async Task Fzg_loeschen_asks_first_and_behalten_keeps_everything()
     {
         var reader = new FakeScreenReader();
         _library.Preinstall(Ffb);
@@ -1350,21 +1350,21 @@ public class HydrantenkarteViewModelTests
         var changed = new List<string?>();
         vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-        vm.EinsatzstelleLoeschenCommand.Execute(null);
+        vm.FahrzeugLoeschenCommand.Execute(null);
 
         Assert.True(vm.IsConfirmingLoeschen);
         Assert.False(vm.ShowsActions);
         Assert.Contains(nameof(vm.ShowsActions), changed);
-        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+        Assert.Equal(Marktplatz, vm.Fahrzeug);
         Assert.True(vm.HasNearest);
         Assert.Equal(HydrantenkarteViewModel.LoeschenFrage, reader.Said[^1]);
-        Assert.Equal(HydrantenkarteViewModel.Persisted(Marktplatz), _settings.Get(HydrantenkarteViewModel.EinsatzstelleKey));
+        Assert.Equal(HydrantenkarteViewModel.Persisted(Marktplatz), _settings.Get(HydrantenkarteViewModel.FahrzeugKey));
 
-        vm.EinsatzstelleBehaltenCommand.Execute(null);
+        vm.FahrzeugBehaltenCommand.Execute(null);
 
         Assert.False(vm.IsConfirmingLoeschen);
         Assert.True(vm.ShowsActions);
-        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+        Assert.Equal(Marktplatz, vm.Fahrzeug);
         Assert.False(vm.IsPlacing);
         Assert.True(vm.HasNearest);
     }
@@ -1375,20 +1375,20 @@ public class HydrantenkarteViewModelTests
         var vm = await Open(North(2));
         vm.TapCommand.Execute(Marktplatz);
 
-        vm.EinsatzstelleWirklichLoeschenCommand.Execute(null);
+        vm.FahrzeugWirklichLoeschenCommand.Execute(null);
 
-        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+        Assert.Equal(Marktplatz, vm.Fahrzeug);
         Assert.False(vm.IsPlacing);
 
-        vm.EinsatzstelleLoeschenCommand.Execute(null);
-        vm.EinsatzstelleBehaltenCommand.Execute(null);
-        vm.EinsatzstelleWirklichLoeschenCommand.Execute(null);
+        vm.FahrzeugLoeschenCommand.Execute(null);
+        vm.FahrzeugBehaltenCommand.Execute(null);
+        vm.FahrzeugWirklichLoeschenCommand.Execute(null);
 
-        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+        Assert.Equal(Marktplatz, vm.Fahrzeug);
     }
 
     [Fact]
-    public async Task While_the_einsatzstelle_is_placed_the_actions_are_not_shown()
+    public async Task While_the_vehicle_is_placed_the_actions_are_not_shown()
     {
         var vm = await Open(North(2));
         Assert.False(vm.ShowsActions);
@@ -1403,7 +1403,7 @@ public class HydrantenkarteViewModelTests
 
     // #261: one hydrant, one action. The bar under the card offers only the way to it.
     [Fact]
-    public async Task Opening_a_hydrant_hides_the_einsatzstelle_actions_and_offers_the_pfeil()
+    public async Task Opening_a_hydrant_hides_the_vehicle_actions_and_offers_the_pfeil()
     {
         var (vm, _) = await OpenWithLocation(North(30));
         vm.TapCommand.Execute(Marktplatz);
@@ -1426,14 +1426,14 @@ public class HydrantenkarteViewModelTests
     {
         var (vm, _) = await OpenWithLocation(North(30));
         vm.TapCommand.Execute(Marktplatz);
-        vm.EinsatzstelleLoeschenCommand.Execute(null);
+        vm.FahrzeugLoeschenCommand.Execute(null);
 
         vm.TapCommand.Execute(North(30).Position);
 
         Assert.True(vm.ShowsPfeil);
         Assert.False(vm.IsConfirmingLoeschen);
-        vm.EinsatzstelleWirklichLoeschenCommand.Execute(null);
-        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+        vm.FahrzeugWirklichLoeschenCommand.Execute(null);
+        Assert.Equal(Marktplatz, vm.Fahrzeug);
 
         vm.KarteSchliessenCommand.Execute(null);
 
@@ -1441,7 +1441,7 @@ public class HydrantenkarteViewModelTests
     }
 
     [Fact]
-    public async Task Closing_the_hydrant_brings_the_einsatzstelle_actions_back()
+    public async Task Closing_the_hydrant_brings_the_vehicle_actions_back()
     {
         var (vm, _) = await OpenWithLocation(North(30));
         vm.TapCommand.Execute(Marktplatz);
