@@ -81,11 +81,11 @@
     <Style Selector="Button.close">
       <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
     </Style>
-    <!-- Over the light day map, as the licence line beside it. -->
+    <!-- Over the light day map, as the licence line beside it. Upright: the display font has no
+         italic, and a slanted "i" is cut off at the width of the upright one. -->
     <Style Selector="Button.quellen">
-      <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
       <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="FontStyle" Value="Italic" />
       <Setter Property="Foreground" Value="#FF333333" />
     </Style>
     <Style Selector="Button.quellen /template/ ContentPresenter#PART_ContentPresenter">
