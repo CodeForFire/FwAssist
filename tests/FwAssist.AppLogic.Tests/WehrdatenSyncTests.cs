@@ -283,6 +283,24 @@ public sealed class WehrdatenSyncTests : IDisposable
         Assert.Single(wehrdaten.Kontakte);
     }
 
+    // The new copy takes the broken one's name, which the old index still lists: undoing the run must leave it.
+    [Fact]
+    public async Task A_failed_index_write_does_not_delete_a_kontakte_json_the_old_index_lists()
+    {
+        ShareA[Kontakte] = Text("k", KontakteJson(Leitstelle));
+        var library = Library();
+        await library.SyncAsync(Link());
+        var path = Path.Join(_root, Assert.Single(library.Current?.Wehrdaten ?? []).LocalFile);
+        await File.WriteAllTextAsync(path, "{ kaputt");
+
+        // A directory where the index is staged makes the index write fail after the files moved.
+        Directory.CreateDirectory(Path.Join(_root, "index.json.tmp"));
+        await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
+
+        Assert.True(File.Exists(path));
+        Assert.Equal(KontakteJson(Leitstelle), await File.ReadAllTextAsync(path));
+    }
+
     [Fact]
     public async Task A_kontakte_json_over_the_cap_is_refused_without_a_download()
     {
