@@ -30,7 +30,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 |---|---|
 | **Schaummittel** | Rechnet in beide Richtungen: wie viel Schaum der Vorrat ergibt und wie viel Wasser und Schaummittel ein Raum braucht. |
 | **Baustoffe im Brand** | Was ein Holzbalken nach einer Brenndauer noch hat, nach DIN EN 1995-1-2: Abbrandtiefe, Restquerschnitt, Restfläche und Rest-Biegewiderstand als Richtwert, mit Zeichnung und Rechenweg. Sagt nicht, ob das Bauteil trägt. Dazu für Stahl, Beton und Mauerwerk das Verhalten im Brand und die Anzeichen für Einsturzgefahr. |
-| **Hydrantenkarte** | Hydranten rund um die Einsatzstelle auf einer Offline-Karte aus OpenStreetMap: die nächsten mit Bauart, Nennweite, Entfernung (Luftlinie) und Mindestzahl der B-Schläuche, und ein Richtungspfeil vom eigenen Standort zum gewählten Hydranten. Kartenpakete gibt es bisher für Landkreise in Bayern. |
+| **Hydrantenkarte** | Hydranten rund um die Einsatzstelle auf einer Offline-Karte aus OpenStreetMap: die nächsten mit Bauart, Nennweite, Schlauchweg über Straßen und Wege und Zahl der B-Schläuche (mit geladenem Straßennetz, sonst Luftlinie und Mindestzahl), und ein Richtungspfeil vom eigenen Standort zum gewählten Hydranten. Kartenpakete gibt es bisher für Landkreise in Bayern. |
 
 ### THL
 

@@ -22,24 +22,30 @@ namespace FwAssist.Acceptance.Tests;
 /// </summary>
 internal sealed class PhoneRender
 {
+    private static string InstallMaps(bool roads)
+    {
+        var root = Path.Join(Directory.CreateTempSubdirectory("fwassist-phone-").FullName, "maps");
+        FictionalRegionPack.Install(root, roads);
+        return root;
+    }
+
     // Medium_Phone_API_35: 1080 px at 420 dpi is 411 dp wide.
     private const int DefaultWidth = 412;
     private const int DefaultHeight = 915;
 
-    // The made-up Fürstenfeldbruck pack, installed once per test run. Every phone shares it and
-    // the catalogue below: nothing here ever reaches the network.
-    private static readonly Lazy<string> MapRoot = new(() =>
-    {
-        var root = Path.Join(Directory.CreateTempSubdirectory("fwassist-phone-").FullName, "maps");
-        FictionalRegionPack.Install(root);
-        return root;
-    });
+    // The made-up Fürstenfeldbruck pack, installed once per test run, with its road graph and
+    // without. Every phone shares one of them and the catalogue below: nothing here ever reaches
+    // the network.
+    private static readonly Lazy<string> MapRoot = new(() => InstallMaps(roads: true));
+
+    private static readonly Lazy<string> MapRootWithoutRoads = new(() => InstallMaps(roads: false));
 
     private static readonly HttpClient Http = new(new FictionalCatalogue());
 
-    public PhoneRender()
+    /// <param name="roads">Whether the pack's road graph is on the phone, as after STRASSENNETZ LADEN.</param>
+    public PhoneRender(bool roads = true)
     {
-        Maps = new RegionPackLibrary(Http, MapRoot.Value);
+        Maps = new RegionPackLibrary(Http, roads ? MapRoot.Value : MapRootWithoutRoads.Value);
         Shell = CompositionRoot.CreateShell(
             new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader, SystemSettings: SystemSettings, Awake: Awake, Documents: Documents, DocumentViewer: DocumentViewer, QrScanner: QrScanner, Dialer: Dialer),
             Icons,

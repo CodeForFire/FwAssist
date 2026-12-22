@@ -5,6 +5,7 @@ using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
+using FwAssist.AppLogic.Services.Map.Routing;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Core;
 using FwAssist.Core.Map;
@@ -28,6 +29,22 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     /// <summary>How many hydrants the list of the nearest offers.</summary>
     public const int NearestCount = 5;
+
+    /// <summary>
+    /// How many hydrants, nearest by Luftlinie, are measured along the ways for the list: one a
+    /// little further off may be the nearer by hose.
+    /// </summary>
+    public const int RoutedCandidates = 20;
+
+    /// <summary>
+    /// The road graph is read this far around the Einsatzstelle, and no Schlauchweg is longer (#60):
+    /// a hose line of more than 2 km is a Förderstrecke, no longer the nearest hydrant.
+    /// </summary>
+    public const double SchlauchwegMaxMetres = 2_000;
+
+    /// <summary>Said where the distances stay Luftlinie because the pack's road graph is not on the phone.</summary>
+    public const string OhneStrassennetzText =
+        "Entfernungen in Luftlinie: kein Straßennetz geladen. Unter Einstellungen → Kartenpakete STRASSENNETZ LADEN.";
 
     /// <summary>Close enough that every hydrant around the pin shows as a flag with its numbers.</summary>
     public const int CloseZoom = 17;
@@ -80,6 +97,16 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     // Counts the loads, so a slow one that finishes after a newer one does not overwrite it.
     private int _generation;
+
+    // Count the routings of the list and of the card, so one that finishes late never overwrites
+    // what a newer one, or the user closing the list, left.
+    private int _listRun;
+    private int _streckeRun;
+
+    // The ways around the Einsatzstelle last read, and for which pack edition and spot: reading
+    // them again for every list and every card would take a moment each time.
+    private (string Slug, int Version, GeoPoint From)? _networkKey;
+    private RoadNetwork? _network;
 
     // Counts the locates. One that ended while its start was still awaited (a fix arrived, the page
     // was left, the Richtungspfeil took over) finds a newer count when the start returns.
@@ -172,6 +199,20 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyPropertyChangedFor(nameof(ShowsActions))]
     private bool _isConfirmingLoeschen;
 
+    /// <summary>
+    /// How far the open hydrant is from the Einsatzstelle, along the ways once they are measured;
+    /// null without a card or an Einsatzstelle.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Schlauchweg))]
+    [NotifyPropertyChangedFor(nameof(Rechenweg))]
+    private HydrantRow? _strecke;
+
+    /// <summary>Why the distances are Luftlinie, in German; null when they are measured along the ways.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ZeigtKartenpakete))]
+    private string? _wegHinweis;
+
     /// <summary>The hydrant whose card is open; null for none.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelected))]
@@ -235,6 +276,18 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     public IReadOnlyList<GeoPoint> EinsatzstelleMarks => Einsatzstelle is { } e ? [e] : [];
 
     public bool HasSelected => Selected is not null;
+
+    /// <summary>The open hydrant's Schlauchweg for the line over the map, ending at the hydrant; empty without one.</summary>
+    public IReadOnlyList<GeoPoint> Schlauchweg => Strecke?.Weg is { } weg ? [.. weg.Points, weg.Ziel] : [];
+
+    /// <summary>SO WIRD GERECHNET on the card: the open hydrant's own numbers.</summary>
+    public IReadOnlyList<string> Rechenweg => HydrantenRechenweg.Zeilen(Strecke);
+
+    /// <summary>The hint says the road graph is missing, and the way to the Kartenpakete is there.</summary>
+    public bool ZeigtKartenpakete => _openSettings is not null && WegHinweis == OhneStrassennetzText;
+
+    /// <summary>The list's and the card's routing, for a test to await; done when nothing is measured.</summary>
+    public Task Routing { get; private set; } = Task.CompletedTask;
 
     /// <summary>Where the phone was when MEIN STANDORT last found it; null before that and after leaving the page.</summary>
     public GeoPoint? Standort => StandortFix?.Position;
@@ -439,12 +492,101 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
         // The list takes an open card's place; see Tap.
         Selected = null;
-        Nearest = Hydranten
-            .Select(h => (Point: h, Metres: (int)Math.Round(Schlauchbedarf.Metres(from, h.Position))))
+
+        // The Luftlinie at once; the Schlauchweg replaces it as soon as it is measured.
+        var candidates = Hydranten
+            .Select(h => new HydrantRow(h, Luftlinie(from, h)))
             .OrderBy(r => r.Metres)
-            .Take(NearestCount)
-            .Select((r, i) => new HydrantRow(r.Point, r.Metres, i + 1))
+            .Take(RoutedCandidates)
             .ToList();
+        Nearest = Numbered(candidates);
+        Routing = RouteListAsync(from, candidates, ++_listRun);
+    }
+
+    /// <summary>The way to the Kartenpakete, from the hint that the road graph is missing.</summary>
+    [RelayCommand]
+    private void KartenpaketeOeffnen() => _openSettings?.Invoke();
+
+    private static int Luftlinie(GeoPoint from, WaterPoint to) => (int)Math.Round(Schlauchbedarf.Metres(from, to.Position));
+
+    private static List<HydrantRow> Numbered(IEnumerable<HydrantRow> rows) =>
+        rows.Take(NearestCount).Select((r, i) => r with { Nummer = i + 1 }).ToList();
+
+    // Measures the candidates along the ways and lists the nearest by hose: those with a Schlauchweg
+    // first, then those without one by Luftlinie.
+    private async Task RouteListAsync(GeoPoint from, List<HydrantRow> candidates, int run)
+    {
+        var routes = await RoutesAsync(from, candidates.Select(c => c.Point.Position).ToList());
+        if (routes is null || run != _listRun || !HasNearest)
+        {
+            return;
+        }
+
+        Nearest = Numbered(candidates
+            .Select((c, i) => routes[i] is { } route ? c with { WegMetres = (int)Math.Round(route.TotalMetres), Weg = route } : c)
+            .OrderBy(r => !r.HasWeg)
+            .ThenBy(r => r.WegMetres ?? r.Metres));
+    }
+
+    // The card's distance: the Luftlinie at once, the Schlauchweg once measured.
+    private void UpdateStrecke(HydrantRow? known = null)
+    {
+        var run = ++_streckeRun;
+        if (Selected is not { } hydrant || Einsatzstelle is not { } from)
+        {
+            Strecke = null;
+            return;
+        }
+
+        Strecke = known ?? new HydrantRow(hydrant, Luftlinie(from, hydrant));
+        if (!Strecke.HasWeg)
+        {
+            Routing = RouteStreckeAsync(from, Strecke, run);
+        }
+    }
+
+    private async Task RouteStreckeAsync(GeoPoint from, HydrantRow row, int run)
+    {
+        var routes = await RoutesAsync(from, [row.Point.Position]);
+        if (routes?[0] is { } route && run == _streckeRun)
+        {
+            Strecke = row with { WegMetres = (int)Math.Round(route.TotalMetres), Weg = route };
+        }
+    }
+
+    // The routes on foot from the Einsatzstelle, which is also where a hose is laid; null, and the
+    // reason in WegHinweis, when there is no road graph to measure on.
+    private async Task<IReadOnlyList<Route?>?> RoutesAsync(GeoPoint from, IReadOnlyList<GeoPoint> targets)
+    {
+        if (_maps is null || _packs.FirstOrDefault(p => p.Info.Covers(from)) is not { } pack)
+        {
+            return null;
+        }
+
+        if (!pack.HasRoads)
+        {
+            WegHinweis = OhneStrassennetzText;
+            return null;
+        }
+
+        try
+        {
+            var key = (pack.Info.Slug, pack.Info.Version, from);
+            if (_network is not { } network || _networkKey != key)
+            {
+                network = await _maps.GetRoadsAsync(pack, GeoBox.Around(from, SchlauchwegMaxMetres), Fortbewegung.ZuFuss);
+                (_network, _networkKey) = (network, key);
+            }
+
+            var routes = await Task.Run(() => Router.FindMany(network, from, targets, Fortbewegung.ZuFuss, SchlauchwegMaxMetres));
+            WegHinweis = null;
+            return routes;
+        }
+        catch (RegionPackException e)
+        {
+            WegHinweis = e.Message;
+            return null;
+        }
     }
 
     /// <summary>The user's choice from the list: its card opens and the map moves to it.</summary>
@@ -457,6 +599,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         }
 
         Selected = row.Point;
+        UpdateStrecke(row);
         Nearest = [];
         Map.ChangeViewCommand.Execute(new MapViewChange(row.Point.Position, Math.Max(Map.Zoom, CloseZoom)));
     }
@@ -486,6 +629,10 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         Pfeil?.Stop();
         Pfeil = null;
     }
+
+    partial void OnSelectedChanged(WaterPoint? value) => UpdateStrecke();
+
+    partial void OnEinsatzstelleChanged(GeoPoint? value) => UpdateStrecke();
 
     // The arrow is followed on foot, with the phone in the hand and no finger on it: the screen
     // must not go dark on the way, which would also stop the GPS (#129).
@@ -768,6 +915,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             LoadError = e.Message;
         }
 
+        // A pack or its road graph may have come or gone: the ways are read again when next needed.
+        (_network, _networkKey) = (null, null);
+        WegHinweis = null;
         Map.ShowAll(_packs, centerOnPacks: Einsatzstelle is null);
         OnPropertyChanged(nameof(HasMap));
         OnPropertyChanged(nameof(Status));

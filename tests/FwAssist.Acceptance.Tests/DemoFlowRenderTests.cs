@@ -620,7 +620,7 @@ public class DemoFlowRenderTests
     [AvaloniaFact]
     public async Task An_installed_kartenpaket_offers_its_road_graph_in_its_row()
     {
-        var phone = new PhoneRender();
+        var phone = new PhoneRender(roads: false);
         OpenSettings(phone, SettingsPage.Karten);
         var maps = Assert.IsType<SettingsViewModel>(phone.Shell.Current).Maps;
         Assert.NotNull(maps);
@@ -2542,13 +2542,13 @@ public class DemoFlowRenderTests
         PhoneRender.Settle();
         Assert.True(Named(phone, "Nearest").IsEffectivelyVisible);
         vm.NaechsteHydrantenCommand.Execute(null);
-        PhoneRender.Settle();
+        PhoneRender.SettleUntil(() => vm.Nearest[0].HasWeg);
 
         Assert.False(Named(phone, "StatusBanner").IsVisible);
         Assert.Equal(1, Named(phone, "EinsatzstellePin").GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "ESt"));
         var rows = VisibleTexts(Named(phone, "NearestRows"));
         Assert.Equal(
-            ["1", "Unterflurhydrant · DN 100", "56 m Luftlinie · mind. 3 B-Schläuche", "2", "Überflurhydrant · DN 150", "93 m Luftlinie · mind. 5 B-Schläuche", "3", "Unterflurhydrant · DN 80", "167 m Luftlinie · mind. 9 B-Schläuche"],
+            ["1", "Unterflurhydrant · DN 100", "56 m Schlauchweg · 3 B-Schläuche (Luftlinie 56 m)", "2", "Überflurhydrant · DN 150", "105 m Schlauchweg · 6 B-Schläuche (Luftlinie 93 m)", "3", "Unterflurhydrant · DN 80", "234 m Schlauchweg · 12 B-Schläuche (Luftlinie 167 m)"],
             rows);
 
         // The flags carry the list's numbers while it is open, and only then (#213).
@@ -2557,14 +2557,45 @@ public class DemoFlowRenderTests
 
         phone.Capture("12-hydrantenkarte-naechste.png");
 
-        vm.WaehleCommand.Execute(vm.Nearest[0]);
+        Assert.Contains(HydrantenRechenweg.Regel[1], VisibleTexts(Named(phone, "ListeRechenweg")));
+        Assert.False(Named(phone, "ListeWegHinweis").IsVisible);
+
+        vm.WaehleCommand.Execute(vm.Nearest[1]);
         PhoneRender.Settle();
         Assert.True(Named(phone, "HydrantCard").IsVisible);
-        Assert.Contains("DN 100", VisibleTexts(Named(phone, "HydrantCard")));
+        Assert.Contains("DN 150", VisibleTexts(Named(phone, "HydrantCard")));
+        Assert.Equal("105 m Schlauchweg · 6 B-Schläuche (Luftlinie 93 m)", ((TextBlock)Named(phone, "StreckeText")).Text);
+        Assert.Contains("B-Schläuche: 105 m ÷ 20 m = 5,3, aufgerundet 6.", VisibleTexts(Named(phone, "KarteRechenweg")));
+        Assert.NotEmpty(Assert.IsType<MapRouteLine>(Named(phone, "SchlauchwegLinie")).Points ?? []);
         Assert.DoesNotContain("OSM", VisibleTexts(Named(phone, "HydrantCard")));
         Assert.Null(map.WaterPointNumbers);
 
         phone.Capture("13-hydrantenkarte-hydrant.png");
+    }
+
+    // Without the road graph the list stays Luftlinie and says where the road graph is (#60).
+    [AvaloniaFact]
+    public void Without_the_road_graph_the_list_says_luftlinie_and_leads_to_the_kartenpakete()
+    {
+        var phone = new PhoneRender(roads: false);
+        var vm = OpenHydrantenkarte(phone);
+
+        vm.TapCommand.Execute(FictionalRegionPack.Musterstrasse1);
+        vm.NaechsteHydrantenCommand.Execute(null);
+        PhoneRender.SettleUntil(() => vm.WegHinweis is not null);
+
+        Assert.Contains("56 m Luftlinie · mind. 3 B-Schläuche", VisibleTexts(Named(phone, "NearestRows")));
+        Assert.Equal(HydrantenkarteViewModel.OhneStrassennetzText, ((TextBlock)Named(phone, "ListeWegHinweis")).Text);
+        var button = (Button)Named(phone, "Kartenpakete");
+        Assert.True(button.IsEffectivelyVisible);
+        Assert.True(button.Bounds.Height >= 48);
+        button.BringIntoView();
+        PhoneRender.Settle();
+        phone.Capture("hydrantenkarte-ohne-strassennetz.png");
+
+        button.Command?.Execute(null);
+        PhoneRender.Settle();
+        Assert.IsType<SettingsViewModel>(phone.Shell.Current);
     }
 
     [AvaloniaFact]
