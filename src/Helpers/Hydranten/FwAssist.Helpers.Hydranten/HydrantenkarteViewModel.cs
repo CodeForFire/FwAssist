@@ -809,12 +809,21 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         ZeigtQuellen = false;
     }
 
-    /// <summary>Back ends the Richtungspfeil, which covers the card, then closes the card (#261).</summary>
+    /// <summary>
+    /// Back ends the Richtungspfeil, which covers the card, then closes the map's sources, then the
+    /// card (#261).
+    /// </summary>
     public bool TryGoBack()
     {
         if (HasPfeil)
         {
             PfeilBeenden();
+            return true;
+        }
+
+        if (ZeigtQuellen)
+        {
+            ZeigtQuellen = false;
             return true;
         }
 

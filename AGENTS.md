@@ -143,7 +143,8 @@ first and checked on a tablet second (`make emulator-tablet`).
   gesture returns to the overview from a helper opened there, and leaves the
   app from a helper opened by its own icon (`ShellViewModel.HandleSystemBack`).
   Before either, it closes what the helper has open on its page, one thing at a time
-  (`IHelperPage.TryGoBack`): on the Hydrantenkarte the Richtungspfeil, then a hydrant's card (#261).
+  (`IHelperPage.TryGoBack`): on the Hydrantenkarte the Richtungspfeil, then the
+  map's sources, then a hydrant's card (#261).
   From Einstellungen opened by a helper at the KARTENPAKETE (`HelperServices.OpenMapPacks`), it
   returns to that helper (#215).
   The app's own icon always lands on the overview.

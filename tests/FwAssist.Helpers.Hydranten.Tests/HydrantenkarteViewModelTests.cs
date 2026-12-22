@@ -1549,6 +1549,24 @@ public class HydrantenkarteViewModelTests
         Assert.False(vm.ZeigtQuellen);
     }
 
+    [Fact]
+    public async Task Back_closes_the_sources_then_the_hydrant_under_them_then_leaves()
+    {
+        var vm = await Open(North(30));
+        vm.TapCommand.Execute(Marktplatz);
+        vm.TapCommand.Execute(North(30).Position);
+        vm.QuellenZeigenCommand.Execute(null);
+
+        Assert.True(vm.TryGoBack());
+        Assert.False(vm.ZeigtQuellen);
+        Assert.True(vm.HasSelected);
+
+        Assert.True(vm.TryGoBack());
+        Assert.False(vm.HasSelected);
+
+        Assert.False(vm.TryGoBack());
+    }
+
     // #261: the result is the biggest text, the B-Schläuche and the Luftlinie under it.
     [Fact]
     public void A_row_with_a_schlauchweg_leads_with_it_and_says_the_rest_under_it()

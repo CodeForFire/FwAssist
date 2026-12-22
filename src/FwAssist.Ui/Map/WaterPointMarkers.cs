@@ -298,7 +298,7 @@ public static class WaterPointMarkers
         /// Whether the marker carries text a map name must keep clear of: a flag with text or a
         /// number, and the chosen one's Hydrantenschild. A disc or a bare flag (#261) does not.
         /// </summary>
-        public bool HasText => SignText is not null || (IsFlag && (Primary.Width > 0 || Number is not null));
+        public bool HasText => SignText is not null || (IsFlag && (Primary.Width > 0 || Secondary is not null || Number is not null));
 
         /// <summary>Whether the marker is a flag, with or without text, not a disc.</summary>
         public bool IsFlag => Level != WaterPointDetailLevel.Punkt;
