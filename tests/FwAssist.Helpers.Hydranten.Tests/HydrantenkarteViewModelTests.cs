@@ -1346,6 +1346,25 @@ public class HydrantenkarteViewModelTests
     }
 
     [Fact]
+    public async Task Opening_a_hydrant_over_the_loeschen_question_drops_the_question()
+    {
+        var (vm, _) = await OpenWithLocation(North(30));
+        vm.TapCommand.Execute(Marktplatz);
+        vm.EinsatzstelleLoeschenCommand.Execute(null);
+
+        vm.TapCommand.Execute(North(30).Position);
+
+        Assert.True(vm.ShowsPfeil);
+        Assert.False(vm.IsConfirmingLoeschen);
+        vm.EinsatzstelleWirklichLoeschenCommand.Execute(null);
+        Assert.Equal(Marktplatz, vm.Einsatzstelle);
+
+        vm.KarteSchliessenCommand.Execute(null);
+
+        Assert.True(vm.ShowsActions);
+    }
+
+    [Fact]
     public async Task Closing_the_hydrant_brings_the_einsatzstelle_actions_back()
     {
         var (vm, _) = await OpenWithLocation(North(30));

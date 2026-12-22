@@ -724,7 +724,17 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         Pfeil = null;
     }
 
-    partial void OnSelectedChanged(WaterPoint? value) => UpdateStrecke();
+    partial void OnSelectedChanged(WaterPoint? value)
+    {
+        // A hydrant opened over WIRKLICH LÖSCHEN? answers it with no: the bar is the Pfeil's now, and
+        // a question left open would stand beside it (#261).
+        if (value is not null)
+        {
+            IsConfirmingLoeschen = false;
+        }
+
+        UpdateStrecke();
+    }
 
     partial void OnEinsatzstelleChanged(GeoPoint? value) => UpdateStrecke();
 

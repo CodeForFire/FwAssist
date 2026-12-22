@@ -77,11 +77,12 @@
       <Setter Property="Padding" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.close TextBlock">
+    <!-- Set on the button: a selector for its TextBlock does not reach the one its text content makes. -->
+    <Style Selector="Button.close">
       <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
     </Style>
     <!-- Over the light day map, as the licence line beside it. -->
-    <Style Selector="Button.quellen TextBlock">
+    <Style Selector="Button.quellen">
       <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
       <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="FontStyle" Value="Italic" />
@@ -100,7 +101,7 @@
       <Setter Property="Background" Value="{DynamicResource IncomingBrush}" />
     </Style>
     <Style Selector="Border.badge > TextBlock">
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Foreground" Value="{DynamicResource AppBgBrush}" />
       <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
     </Style>
@@ -176,9 +177,9 @@
                             TappedCommand="{Binding TapCommand}" />
 
       <!-- The open hydrant's Schlauchweg from the Einsatzstelle, over the map. It stops a fingertip
-           short of the hydrant, so it ends at the mark and never runs under its sign (#261). -->
+           short of the hydrant and passes behind its flag and sign, so the label stays readable (#261). -->
       <map:MapRouteLine x:Name="SchlauchwegLinie" Points="{Binding Schlauchweg}"
-                        EndClearance="{x:Static wp:WaterPointLayer.HitRadiusPixels}"
+                        EndClearance="{x:Static wp:WaterPointLayer.HitRadiusPixels}" Target="{Binding Selected}"
                         Center="{Binding Map.Center}" Zoom="{Binding Map.Zoom}" Rotation="{Binding Map.Rotation}" />
 
       <!-- How far off the dot may be: the circle Android's accuracy gives, beneath the dot. -->

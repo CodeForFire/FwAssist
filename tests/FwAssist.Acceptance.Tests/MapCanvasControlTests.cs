@@ -319,6 +319,38 @@ public class MapCanvasControlTests
         Assert.Empty(MapRouteLine.TrimEnd(line, 200));
     }
 
+    // #261: a way that comes in from the north runs straight at the sign.
+    [AvaloniaFact]
+    public void The_schlauchweg_passes_behind_the_open_hydrant_s_schild()
+    {
+        var hydrant = Hydrant();
+        var violet = Color.FromRgb(0x6A, 0x1B, 0x9A);
+        var (window, control, _) = ShowWaterPoints(WaterPointLayer.MediumMinZoom, hydrant);
+        control.SelectedWaterPoint = hydrant;
+        var line = new MapRouteLine
+        {
+            Points = [new GeoPoint(Fuerstenfeldbruck.Latitude + 0.01, Fuerstenfeldbruck.Longitude), hydrant.Position],
+            Center = Fuerstenfeldbruck,
+            Zoom = WaterPointLayer.MediumMinZoom,
+            EndClearance = WaterPointLayer.HitRadiusPixels,
+        };
+        window.Content = null;
+        window.Content = new Panel { Children = { control, line } };
+        Dispatcher.UIThread.RunJobs();
+        using (var over = window.CaptureRenderedFrame()!)
+        {
+            Assert.True(Has(over, MediumSign, violet));
+        }
+
+        line.Target = hydrant;
+        Dispatcher.UIThread.RunJobs();
+
+        using var frame = window.CaptureRenderedFrame()!;
+        Assert.False(Has(frame, MediumSign, violet));
+        Assert.True(Has(frame, MediumSign, Schild));
+        Assert.True(Has(frame, new PixelRect(195, 10, 10, 50), violet));
+    }
+
     [AvaloniaFact]
     public void Out_of_service_the_flag_loses_its_colour_and_is_struck_through_red()
     {
