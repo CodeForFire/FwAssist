@@ -4,7 +4,7 @@ namespace FwAssist.AppLogic.Tests;
 
 // Ported with PhoneNumber from Lagebuch (lagebuch #700): a written number becomes an RFC 3966
 // global number, or nothing.
-public class PhoneNumberTests
+public sealed class PhoneNumberTests
 {
     [Theory]
     [InlineData("0171 2345678", "+491712345678")]
@@ -36,6 +36,10 @@ public class PhoneNumberTests
     [InlineData("1234-56")]
     [InlineData("6535823")]
     [InlineData("891234567")]
+
+    // A country code without its + or 00 is no country code.
+    [InlineData("49 89 1234567")]
+    [InlineData("491712345678")]
 
     // An international prefix with no country code behind it.
     [InlineData("+0171 2345678")]

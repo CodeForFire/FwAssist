@@ -34,6 +34,7 @@ public sealed class WehrdatenSyncTests : IDisposable
     private readonly List<string> _gets = [];
     private readonly List<string> _listed = [];
     private readonly HashSet<string> _failing = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _redirecting = new(StringComparer.Ordinal);
 
     public WehrdatenSyncTests()
     {
@@ -84,6 +85,11 @@ public sealed class WehrdatenSyncTests : IDisposable
             if (_failing.Contains(relative))
             {
                 return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            if (_redirecting.Contains(relative))
+            {
+                return new HttpResponseMessage(HttpStatusCode.Found);
             }
 
             return files.TryGetValue(relative, out var remote)
@@ -206,6 +212,56 @@ public sealed class WehrdatenSyncTests : IDisposable
         Assert.Equal(["kontakte.json konnte nicht geladen werden: Der Server antwortet mit einem Fehler (HTTP 403). Die bisherigen Kontakte bleiben."], report.WehrdatenFehler);
         Assert.Equal(2, Assert.IsType<ShareIndex>(library.Current).Documents.Count);
         Assert.Equal(before, Assert.Single(library.Current?.Wehrdaten ?? []));
+    }
+
+    // A redirect is the server pointing elsewhere; for a data file as for a document, the sync stops.
+    [Fact]
+    public async Task A_kontakte_json_the_server_redirects_fails_the_sync_and_keeps_everything()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        ShareA[Kontakte] = Text("k", KontakteJson(Leitstelle));
+        var library = Library();
+        await library.SyncAsync(Link());
+        var before = library.Current;
+        ShareA[Kontakte] = Text("k2", KontakteJson(Fachberater));
+        _redirecting.Add(Kontakte);
+
+        var error = await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
+
+        Assert.Equal("Der Server leitet auf eine andere Adresse um. Abgebrochen.", error.Message);
+        Assert.Equal(before, library.Current);
+    }
+
+    // The broken copy is no copy to keep: the message does not promise it, and the index drops it.
+    [Fact]
+    public async Task A_broken_local_copy_is_not_kept_when_the_new_one_fails_too()
+    {
+        ShareA[Kontakte] = Text("k", KontakteJson(Leitstelle));
+        var library = Library();
+        await library.SyncAsync(Link());
+        var copy = Assert.Single(library.Current?.Wehrdaten ?? []);
+        await File.WriteAllTextAsync(Path.Join(_root, copy.LocalFile), "{ kaputt");
+        _failing.Add(Kontakte);
+
+        var report = await library.SyncAsync(Link());
+
+        Assert.Equal(["kontakte.json konnte nicht geladen werden: Der Server antwortet mit einem Fehler (HTTP 403)."], report.WehrdatenFehler);
+        Assert.Empty(library.Current?.Wehrdaten ?? []);
+    }
+
+    // Each shelf change asks again; a file that did not change is not parsed again.
+    [Fact]
+    public async Task An_unchanged_kontakte_json_is_parsed_once_across_shelf_changes()
+    {
+        ShareA[Kontakte] = Text("k", KontakteJson(Leitstelle));
+        var shelf = new ShareShelf(_http, _root, _time);
+        await shelf.AddAsync(Link());
+        var wehrdaten = new ShelfWehrdaten(shelf);
+        var first = Assert.Single(wehrdaten.Kontakte).Liste;
+
+        await shelf.SyncAllAsync();
+
+        Assert.Same(first, Assert.Single(wehrdaten.Kontakte).Liste);
     }
 
     [Fact]

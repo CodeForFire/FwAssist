@@ -141,7 +141,7 @@ public sealed partial class ShareLibrary
 
         // The old copy counts only when it is of this share; a copy of another share keeps nothing.
         var previous = old is not null && NextcloudShareLink.TryParse(old.Link, out var oldLink) && oldLink.IsSameShare(link) ? old : null;
-        var data = new WehrdatenRun(previous?.Wehrdaten, local => File.Exists(ResolveInRoot(local)));
+        var data = new WehrdatenRun(previous?.Wehrdaten, StillReads);
         var skipped = new List<string>();
         var wanted = new List<ShareEntry>();
         var ignored = 0;
@@ -175,6 +175,10 @@ public sealed partial class ShareLibrary
         Directory.CreateDirectory(_root);
         var started = _time.GetUtcNow();
         var live = old?.Documents.Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal) ?? [];
+
+        // The old index's Wehrdaten files. One fetched anew under the same name replaces a copy that no
+        // longer reads, but a failed run must not delete it: the old index still points at it.
+        var liveData = old?.Wehrdaten?.Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal) ?? [];
         var kept = new Dictionary<string, SharedDocument>(StringComparer.Ordinal);
         if (previous is not null)
         {
@@ -220,8 +224,8 @@ public sealed partial class ShareLibrary
         {
             var local = LocalName(link, entry, started);
 
-            // The phone's copy is checked again too: one that no longer reads is fetched anew.
-            if (data.Old(entry.Path) is { } existing && IsUpToDate(existing, entry, local) && await StillReadsAsync(art, local, cancellationToken))
+            // Old is only a copy that still reads; one that no longer does is fetched anew.
+            if (data.Old(art) is { } existing && IsUpToDate(existing, entry, local))
             {
                 data.Accept(ToDocument(entry, local));
             }
@@ -301,7 +305,7 @@ public sealed partial class ShareLibrary
                 if (!live.Contains(local) || !File.Exists(ResolveInRoot(local)))
                 {
                     File.Move(temp, ResolveInRoot(local), overwrite: true);
-                    if (!live.Contains(local))
+                    if (!live.Contains(local) && !liveData.Contains(local))
                     {
                         created.Add(ResolveInRoot(local));
                     }
@@ -352,9 +356,10 @@ public sealed partial class ShareLibrary
                     ? art.Check(await File.ReadAllBytesAsync(temp, cancellationToken))
                     : $"{art.FileName} kam nicht vollständig an.";
             }
-            catch (ShareException e)
+            catch (ShareException e) when (!string.Equals(e.Message, RedirectedMessage, StringComparison.Ordinal))
             {
-                // A server may refuse a hidden file alone; the documents still update.
+                // A server may refuse a hidden file alone; the documents still update. A redirect
+                // still ends the sync, as it does for a document.
                 problem = $"{art.FileName} konnte nicht geladen werden: {e.Message}";
             }
 
@@ -372,13 +377,14 @@ public sealed partial class ShareLibrary
         return done;
     }
 
-    // Whether the phone's copy of a Wehrdaten file still passes its kind's check. A copy that cannot be
-    // read is no copy: false, and the sync fetches it again.
-    private async Task<bool> StillReadsAsync(WehrdatenArt art, string local, CancellationToken cancellationToken)
+    // Whether the phone's copy of a Wehrdaten file is there and still passes its kind's check. A copy
+    // that cannot be read is no copy: false, and the sync fetches it again rather than keep it.
+    private bool StillReads(WehrdatenArt art, string local)
     {
         try
         {
-            return art.Check(await File.ReadAllBytesAsync(ResolveInRoot(local), cancellationToken)) is null;
+            var path = ResolveInRoot(local);
+            return File.Exists(path) && art.Check(File.ReadAllBytes(path)) is null;
         }
         catch (IOException)
         {

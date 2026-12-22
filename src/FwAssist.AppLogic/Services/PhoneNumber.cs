@@ -63,10 +63,15 @@ public static class PhoneNumber
         try
         {
             // libphonenumber takes a national number without its trunk 0 too, so "6535823" would
-            // become 06535 823. Here a number with neither the 0 nor a country code is local.
+            // become 06535 823. Here a number with neither the 0 nor a country code is local. It
+            // also reads a leading "49" as the country code without + or 00, so "49 89 1234567", a
+            // local number or a slip, would be dialled abroad: a country code needs its + or 00.
             var parsed = Util.ParseAndKeepRawInput(raw, DefaultRegion);
-            var national = parsed.CountryCodeSource == ParsedNumber.Types.CountryCodeSource.FROM_DEFAULT_COUNTRY;
-            if ((national && raw.First(char.IsAsciiDigit) != '0') || !Util.IsValidNumber(parsed))
+            var source = parsed.CountryCodeSource;
+            var national = source == ParsedNumber.Types.CountryCodeSource.FROM_DEFAULT_COUNTRY;
+            if ((national && raw.First(char.IsAsciiDigit) != '0')
+                || source == ParsedNumber.Types.CountryCodeSource.FROM_NUMBER_WITHOUT_PLUS_SIGN
+                || !Util.IsValidNumber(parsed))
             {
                 return false;
             }

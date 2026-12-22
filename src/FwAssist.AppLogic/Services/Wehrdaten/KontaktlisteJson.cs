@@ -55,6 +55,9 @@ public static class KontaktlisteJson
     /// </summary>
     public static IReadOnlyList<string> Themen { get; } = ["gefahrgut", "tuis", "zmz", "strahlenschutz", "rth", "wasser", "technik"];
 
+    // What a written number may hold besides digits; anything else makes it no number at all.
+    private static string NumberSigns => "  .()/-+";
+
     /// <summary>The list in <paramref name="json"/>, or false with a German message that says where it fails.</summary>
     public static bool TryParse(ReadOnlyMemory<byte> json, [MaybeNullWhen(false)] out Kontaktliste liste, [MaybeNullWhen(true)] out string error) =>
         WehrdatenJson.TryRead(json, WehrdatenArt.Kontakte, ReadEntries, out liste, out error);
@@ -164,7 +167,11 @@ public static class KontaktlisteJson
             // libphonenumber decides, as in Lagebuch; TelUri builds the URI from its global form.
             if (!PhoneNumber.TryGetGlobalNumber(nummer, out var global) || !TelUri.TryCreate(global, out var tel))
             {
-                problem = $"Telefonnummer „{nummer}“ ist keine Nummer.";
+                // Written as a number, it lacks the Vorwahl or has one that does not exist: say so,
+                // so the Wehr knows what to add.
+                problem = nummer.Any(char.IsAsciiDigit) && nummer.All(c => char.IsAsciiDigit(c) || NumberSigns.Contains(c, StringComparison.Ordinal))
+                    ? $"Telefonnummer „{nummer}“ ist nicht vollständig: Es fehlt die Vorwahl, oder es gibt sie nicht. Kurzwahlen wie 112 oder 116 117 gehen nicht."
+                    : $"Telefonnummer „{nummer}“ ist keine Nummer.";
                 return false;
             }
 

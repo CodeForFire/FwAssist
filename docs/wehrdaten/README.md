@@ -79,8 +79,9 @@ Für jedes Feld gilt außerdem:
   mit Ländervorwahl (`+49 8141 123456`, `+43 1 234567`). Ziffern und
   Leerzeichen, vorn höchstens ein `+`; Klammern, `/`, `-` und `.` dürfen
   drinstehen. Eine `(0)` nach der Ländervorwahl, wie in
-  `+49 (0) 8141 123456`, lässt die App beim Wählen weg. Kurze Nummern ohne
-  Vorwahl wie `112` oder eine Nebenstelle allein gehen nicht: Von außen
+  `+49 (0) 8141 123456`, lässt die App beim Wählen weg. Die Ländervorwahl
+  braucht ihr `+` oder `00` davor. Kurze Nummern ohne Vorwahl wie `112`,
+  `115` oder `116 117` und eine Nebenstelle allein gehen nicht: Von außen
   wählbar ist nur die ganze Nummer. Ob eine Nummer gültig ist, prüft die App
   mit den Vorwahlen der Bibliothek libphonenumber, wie das Lagebuch.
   `*` und `#` sind verboten: Damit würde aus der Nummer ein Code fürs Handy.

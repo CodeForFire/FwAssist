@@ -5,8 +5,8 @@ namespace FwAssist.AppLogic.Services.Wehrdaten;
 
 /// <summary>
 /// The Wehrdaten the shelf holds. The sync already checked every file before it kept it; this reads
-/// it again with the same parser when it is first asked for, and keeps the result until the shelf
-/// changes. A file that cannot be read gives a status line on QUELLE, never an exception.
+/// it again with the same parser when it is first asked for, and keeps the result while the file is
+/// unchanged on the phone. A file that cannot be read gives a status line on QUELLE, never an exception.
 /// </summary>
 public sealed class ShelfWehrdaten : IWehrdaten
 {
@@ -14,8 +14,9 @@ public sealed class ShelfWehrdaten : IWehrdaten
 
     private readonly IShareShelf _shelf;
 
-    // By local name, until the shelf changes.
-    private readonly Dictionary<string, (Kontaktliste? Liste, string? Problem)> _read = new(StringComparer.Ordinal);
+    // By local name, with the file's length and write time: a sync that fetched a copy anew under the
+    // same name wrote it again. Only a file that could be read is kept, so a failure is retried.
+    private readonly Dictionary<string, (FileStamp Stamp, Kontaktliste? Liste, string? Problem)> _read = new(StringComparer.Ordinal);
     private IReadOnlyList<WehrKontakte>? _kontakte;
 
     public ShelfWehrdaten(IShareShelf shelf)
@@ -23,11 +24,10 @@ public sealed class ShelfWehrdaten : IWehrdaten
         ArgumentNullException.ThrowIfNull(shelf);
         _shelf = shelf;
 
-        // Every change reads the files again: a copy the sync fetched anew keeps its name.
         _shelf.Changed += (_, _) =>
         {
             _kontakte = null;
-            _read.Clear();
+            Forget();
             Changed?.Invoke(this, EventArgs.Empty);
         };
     }
@@ -83,13 +83,51 @@ public sealed class ShelfWehrdaten : IWehrdaten
             return (null, null);
         }
 
-        if (!_read.TryGetValue(document.LocalFile, out var result))
+        var stamp = StampOf(wehr.Id, document);
+        if (stamp is not null && _read.TryGetValue(document.LocalFile, out var known) && known.Stamp == stamp)
         {
-            result = Parse(wehr.Id, document, art);
-            _read[document.LocalFile] = result;
+            return (known.Liste, known.Problem);
         }
 
-        return result;
+        var (liste, problem) = stamp is null ? (null, Unreadable) : Parse(wehr.Id, document, art);
+        if (stamp is not null)
+        {
+            _read[document.LocalFile] = (stamp, liste, problem);
+        }
+
+        return (liste, problem);
+    }
+
+    // What no index lists any more is not kept.
+    private void Forget()
+    {
+        var current = _shelf.Wehren.SelectMany(w => w.Index.Wehrdaten ?? []).Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal);
+        foreach (var gone in _read.Keys.Where(k => !current.Contains(k)).ToList())
+        {
+            _read.Remove(gone);
+        }
+    }
+
+    // Null when the phone's copy cannot be looked at; Parse then is not tried.
+    private FileStamp? StampOf(string wehrId, SharedDocument document)
+    {
+        try
+        {
+            var file = new FileInfo(_shelf.PathOf(wehrId, document));
+            return file.Exists ? new FileStamp(file.Length, file.LastWriteTimeUtc) : null;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     // A failure to read the phone's own copy surfaces as the QUELLE line Unreadable; the helpers then
@@ -121,4 +159,6 @@ public sealed class ShelfWehrdaten : IWehrdaten
             return (null, Unreadable);
         }
     }
+
+    private sealed record FileStamp(long Length, DateTime Written);
 }

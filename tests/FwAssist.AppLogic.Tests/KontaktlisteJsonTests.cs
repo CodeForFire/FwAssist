@@ -99,17 +99,29 @@ public sealed class KontaktlisteJsonTests
     [InlineData("0170,1234")]
     [InlineData("tel:112")]
     [InlineData("0170 abc")]
-    [InlineData("++49 170 1234567")]
     [InlineData("()")]
-    [InlineData("112")]
-    [InlineData("12345")]
-    [InlineData("01234 5678")]
     [InlineData("030 23125\u2013000")]
     public void A_number_that_is_no_plain_number_fails_the_file(string written)
     {
         var error = Refused(File(Named("Max Mustermann", $$""" "telefon": [ { "nummer": "{{written}}" } ] """)));
 
         Assert.Equal($"kontakte.json, Eintrag 1 (Max Mustermann): Telefonnummer „{written}“ ist keine Nummer.", error);
+    }
+
+    // Written as a number, but no Vorwahl, one that does not exist, or a country code without its +:
+    // the message says what to add.
+    [Theory]
+    [InlineData("112")]
+    [InlineData("116 117")]
+    [InlineData("12345")]
+    [InlineData("01234 5678")]
+    [InlineData("++49 170 1234567")]
+    [InlineData("49 89 1234567")]
+    public void A_number_without_its_vorwahl_fails_the_file_and_says_so(string written)
+    {
+        var error = Refused(File(Named("Max Mustermann", $$""" "telefon": [ { "nummer": "{{written}}" } ] """)));
+
+        Assert.Equal($"kontakte.json, Eintrag 1 (Max Mustermann): Telefonnummer „{written}“ ist nicht vollständig: Es fehlt die Vorwahl, oder es gibt sie nicht. Kurzwahlen wie 112 oder 116 117 gehen nicht.", error);
     }
 
     [Fact]

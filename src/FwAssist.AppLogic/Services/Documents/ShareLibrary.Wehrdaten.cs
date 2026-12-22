@@ -11,13 +11,13 @@ public sealed partial class ShareLibrary
     {
         private readonly Dictionary<string, SharedDocument> _old = new(StringComparer.Ordinal);
         private readonly Dictionary<string, SharedDocument> _accepted = new(StringComparer.Ordinal);
-        private readonly Func<string, bool> _exists;
+        private readonly Func<WehrdatenArt, string, bool> _usable;
 
-        // old is the previous index's list, null when it was another share or there was none; exists
-        // tells whether a local name still has its file.
-        public WehrdatenRun(IReadOnlyList<SharedDocument>? old, Func<string, bool> exists)
+        // old is the previous index's list, null when it was another share or there was none; usable
+        // tells whether the file of a local name is still there and still passes its kind's check.
+        public WehrdatenRun(IReadOnlyList<SharedDocument>? old, Func<WehrdatenArt, string, bool> usable)
         {
-            _exists = exists;
+            _usable = usable;
             foreach (var document in old ?? [])
             {
                 _old.TryAdd(document.Path, document);
@@ -51,16 +51,18 @@ public sealed partial class ShareLibrary
             }
         }
 
-        /// <summary>The previous copy of <paramref name="path"/>, if the phone has one.</summary>
-        public SharedDocument? Old(string path) => _old.GetValueOrDefault(path);
+        /// <summary>The previous copy of <paramref name="art"/>, if the phone has one it can still use.</summary>
+        public SharedDocument? Old(WehrdatenArt art) =>
+            _old.TryGetValue(art.Path, out var existing) && _usable(art, existing.LocalFile) ? existing : null;
 
         public void Accept(SharedDocument document) => _accepted[document.Path] = document;
 
-        /// <summary>Records why a file of <paramref name="art"/> was refused, and keeps the copy the phone had.</summary>
+        /// <summary>Records why a file of <paramref name="art"/> was refused, and keeps the copy the phone had if it still reads.</summary>
         public void Refuse(WehrdatenArt art, string message)
         {
+            // A copy that no longer reads is not kept, and not said to be.
             var kept = false;
-            if (_old.TryGetValue(art.Path, out var existing) && _exists(existing.LocalFile))
+            if (Old(art) is { } existing)
             {
                 _accepted[art.Path] = existing;
                 kept = true;
