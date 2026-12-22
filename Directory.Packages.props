@@ -23,7 +23,7 @@
     <PackageVersion Include="Avalonia.Skia" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.1" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="StyleCop.Analyzers" Version="1.3.180" />
     <!-- Floors for the head's AndroidX graph. Avalonia.Android 12.2.x's AppCompat 1.7.1.3 needs
          Core >= 1.17.0.2 and Activity >= 1.12.4.1. CameraX 1.6.2 (below) raises them: it needs
