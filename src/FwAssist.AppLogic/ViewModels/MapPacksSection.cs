@@ -177,6 +177,11 @@ public sealed partial class MapPacksSection : ObservableObject
                     Say($"„{offered.Name}“ ist installiert, das Straßennetz nicht: {e.Message}", isError: true);
                     return;
                 }
+                catch (OperationCanceledException)
+                {
+                    Say($"„{offered.Name}“ ist installiert, der Download des Straßennetzes abgebrochen.");
+                    return;
+                }
             }
 
             Say($"„{offered.Name}“ ist installiert.");
@@ -402,11 +407,11 @@ public sealed partial class MapPackRow : ObservableObject
 
     /// <summary>
     /// The road graph this row can load: the one the installed edition was announced with, or the
-    /// catalogue's for that very edition. Null for a pack not installed, and while an update waits
-    /// whose graph would not fit the map on the device.
+    /// catalogue's for that very edition. Null for a pack not installed, and while an update waits:
+    /// the update replaces the edition, and its graph with it.
     /// </summary>
     public RegionPackRoads? RoadsOffered =>
-        Installed is null ? null : Installed.Info.Roads ?? (IsCurrent ? Offered?.Roads : null);
+        IsCurrent ? Installed?.Info.Roads ?? Offered?.Roads : null;
 
     /// <summary>The label of the road graph's download button, or null when there is nothing to load.</summary>
     public string? RoadsActionLabel => !HasRoads && RoadsOffered is not null ? "STRASSENNETZ LADEN" : null;

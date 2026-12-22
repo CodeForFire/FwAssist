@@ -230,8 +230,17 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
         // The folder and the edition come from the disk, not from the caller: the graph has to fit
         // the map that is installed.
         var folder = PackFolder(pack.Info.Slug);
-        if (!new JsonFileStore<RegionPackInfo>(Path.Join(folder, InfoFileName)).TryRead(out var info)
-            || !string.Equals(info.Slug, pack.Info.Slug, StringComparison.Ordinal))
+        RegionPackInfo? info;
+        try
+        {
+            _ = new JsonFileStore<RegionPackInfo>(Path.Join(folder, InfoFileName)).TryRead(out info);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new RegionPackException($"„{pack.Info.Name}“ ist nicht lesbar.", e);
+        }
+
+        if (info is null || !string.Equals(info.Slug, pack.Info.Slug, StringComparison.Ordinal))
         {
             throw new RegionPackException($"„{pack.Info.Name}“ ist nicht installiert. Erst das Kartenpaket laden.");
         }
@@ -257,12 +266,7 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
 
             UnpackRoads(zipPath, staging, info);
 
-            // The description goes first and comes back last, so a graph cut off half-way is never
-            // taken for one that fits the pack.
-            var manifest = Path.Join(folder, InstalledRegionPack.RoadsManifestFileName);
-            File.Delete(manifest);
-            File.Move(Path.Join(staging, InstalledRegionPack.RoadsFileName), Path.Join(folder, InstalledRegionPack.RoadsFileName), overwrite: true);
-            File.Move(Path.Join(staging, InstalledRegionPack.RoadsManifestFileName), manifest);
+            ReplaceRoads(staging, folder);
             progress?.Report(1);
             InstalledChanged?.Invoke(this, EventArgs.Empty);
             return new InstalledRegionPack(info, folder, HasRoads: true);
@@ -486,6 +490,38 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
         }
     }
 
+    // Puts the unpacked graph in the place of an older one, which comes back when a move fails. The
+    // description goes first and comes back last, so a graph cut off half-way is never taken for
+    // one that fits the pack.
+    private static void ReplaceRoads(string staging, string folder)
+    {
+        var graph = Path.Join(folder, InstalledRegionPack.RoadsFileName);
+        var manifest = Path.Join(folder, InstalledRegionPack.RoadsManifestFileName);
+        var olderGraph = Path.Join(staging, "older.gpkg");
+        var olderManifest = Path.Join(staging, "older.json");
+        try
+        {
+            MoveIfThere(manifest, olderManifest);
+            MoveIfThere(graph, olderGraph);
+            File.Move(Path.Join(staging, InstalledRegionPack.RoadsFileName), graph);
+            File.Move(Path.Join(staging, InstalledRegionPack.RoadsManifestFileName), manifest);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            MoveIfThere(olderGraph, graph);
+            MoveIfThere(olderManifest, manifest);
+            throw;
+        }
+    }
+
+    private static void MoveIfThere(string from, string to)
+    {
+        if (File.Exists(from))
+        {
+            File.Move(from, to, overwrite: true);
+        }
+    }
+
     // Whether a roads.json names this very edition of the pack: its slug and its version.
     private static bool IsEdition(JsonElement root, RegionPackInfo pack) =>
         root.TryGetProperty("slug", out var slug) && slug.ValueKind == JsonValueKind.String
@@ -506,7 +542,7 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllBytes(manifest.FullName));
-            return IsEdition(doc.RootElement, pack);
+            return doc.RootElement.ValueKind == JsonValueKind.Object && IsEdition(doc.RootElement, pack);
         }
         catch (JsonException)
         {

@@ -948,6 +948,58 @@ public sealed class RegionPackLibraryTests : IDisposable
         Assert.Equal(["ffb"], Directory.GetFileSystemEntries(Root).Select(Path.GetFileName));
     }
 
+    // A folder where one of the two files belongs makes its move fail, after the older files were
+    // put aside.
+    [Theory]
+    [InlineData("roads.gpkg", "roads.json")]
+    [InlineData("roads.json", "roads.gpkg")]
+    public async Task A_road_graph_that_cannot_be_put_in_place_leaves_the_older_files(string blocked, string kept)
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var first = RoadsZip("first");
+        _handler.Respond(_ => Ok(first));
+        await library.InstallRoadsAsync(pack, Roads(first));
+        var before = await File.ReadAllTextAsync(Path.Join(Root, "ffb", kept));
+        File.Delete(Path.Join(Root, "ffb", blocked));
+        Directory.CreateDirectory(Path.Join(Root, "ffb", blocked));
+        var second = RoadsZip("second");
+        _handler.Respond(_ => Ok(second));
+
+        await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, Roads(second)));
+
+        Assert.Equal(before, await File.ReadAllTextAsync(Path.Join(Root, "ffb", kept)));
+    }
+
+    [Fact]
+    public async Task A_road_graph_for_a_pack_whose_record_cannot_be_read_fails_with_a_message()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = RoadsZip();
+        await using var locked = new FileStream(Path.Join(Root, "ffb", "installed.json"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, Roads(zip)));
+
+        Assert.Equal("„Landkreis Fürstenfeldbruck“ ist nicht lesbar.", e.Message);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("{")]
+    public async Task A_damaged_road_graph_description_counts_as_no_graph(string json)
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = RoadsZip();
+        _handler.Respond(_ => Ok(zip));
+        await library.InstallRoadsAsync(pack, Roads(zip));
+        await File.WriteAllTextAsync(Path.Join(Root, "ffb", "roads.json"), json);
+
+        Assert.False(Assert.Single(library.GetInstalled()).HasRoads);
+    }
+
     private RegionPackLibrary Library() => new(_http, Root);
 
     private async Task<InstalledRegionPack> InstalledPack(RegionPackLibrary library)
