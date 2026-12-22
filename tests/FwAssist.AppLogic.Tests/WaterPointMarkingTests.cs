@@ -18,6 +18,18 @@ public class WaterPointMarkingTests
     public void The_hydrantenschild_carries_the_din_4066_letters_of_the_kind(WaterPointSymbol symbol, string code) =>
         Assert.Equal(code, WaterPointMarking.SignCode(Hydrant with { Symbol = symbol }));
 
+    // #261: the one label on the map while a hydrant is open, type and DN together.
+    [Theory]
+    [InlineData(WaterPointSymbol.Ueberflurhydrant, 150, "ÜH 150")]
+    [InlineData(WaterPointSymbol.Unterflurhydrant, 1000, "UH 1000")]
+    [InlineData(WaterPointSymbol.Unterflurhydrant, null, "UH")]
+    public void The_hydrantenschild_reads_type_and_dn_or_the_type_alone(WaterPointSymbol symbol, int? dn, string expected) =>
+        Assert.Equal(expected, WaterPointMarking.SignText(Hydrant with { Symbol = symbol, NominalDiameter = dn }));
+
+    [Fact]
+    public void A_sign_over_a_tank_says_no_dn() =>
+        Assert.Equal("ZI", WaterPointMarking.SignText(new WaterPoint(Hydrant.Position, WaterPointKind.Loeschwasserbehaelter, string.Empty) { NominalDiameter = 100 }));
+
     [Theory]
     [InlineData(100, "DN 100")]
     [InlineData(null, "DN ?")]

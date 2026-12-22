@@ -1,0 +1,1 @@
+With a hydrant open, the Hydrantenkarte labels only that hydrant, shows PFEIL ZUM HYDRANTEN as the one action at the bottom, leads its card with the Schlauchweg, puts the position's accuracy on MEIN STANDORT and keeps the map's licence line to one line with the full text behind an (i) (#261).

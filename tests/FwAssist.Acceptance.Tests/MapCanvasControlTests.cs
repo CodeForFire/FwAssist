@@ -288,6 +288,37 @@ public class MapCanvasControlTests
         Assert.False(HasText(frame, new PixelRect(frameRight + 1, top - 4, 399 - frameRight, bottom - top + 8)));
     }
 
+    // #261: with a card open the other hydrants keep their glyph and lose their DN.
+    [AvaloniaFact]
+    public void With_a_card_open_another_flag_shows_its_glyph_but_no_dn()
+    {
+        var other = Hydrant();
+        var open = Hydrant() with { Position = new GeoPoint(Fuerstenfeldbruck.Latitude - 0.01, Fuerstenfeldbruck.Longitude) };
+        var (window, control, _) = ShowWaterPoints(WaterPointLayer.MediumMinZoom, other, open);
+        var textArea = new PixelRect(225, 122, 40, 20);
+        using (var labelled = window.CaptureRenderedFrame()!)
+        {
+            Assert.True(HasText(labelled, textArea));
+        }
+
+        control.SelectedWaterPoint = open;
+        Dispatcher.UIThread.RunJobs();
+
+        using var bare = window.CaptureRenderedFrame()!;
+        AssertNear(Red, PixelAt(bare, MediumField.X, MediumField.Y));
+        Assert.False(HasText(bare, textArea));
+    }
+
+    [Fact]
+    public void The_schlauchweg_stops_short_of_its_end_by_the_clearance()
+    {
+        Point[] line = [new(0, 0), new(100, 0), new(100, 10)];
+
+        Assert.Equal([new Point(0, 0), new Point(86, 0)], MapRouteLine.TrimEnd(line, 24));
+        Assert.Equal(line, MapRouteLine.TrimEnd(line, 0));
+        Assert.Empty(MapRouteLine.TrimEnd(line, 200));
+    }
+
     [AvaloniaFact]
     public void Out_of_service_the_flag_loses_its_colour_and_is_struck_through_red()
     {
@@ -304,7 +335,9 @@ public class MapCanvasControlTests
     {
         var hydrant = Hydrant();
         var (window, control, _) = ShowWaterPoints(WaterPointLayer.MediumMinZoom, hydrant);
-        var frameTop = new PixelRect(225, 119, 20, 6);
+
+        // With its card open the flag carries no text (#261): the frame runs along the field, x 200 to 220.
+        var frameTop = new PixelRect(204, 119, 12, 6);
         using (var before = window.CaptureRenderedFrame()!)
         {
             Assert.False(Has(before, frameTop, Color.FromRgb(0x21, 0x21, 0x21)));
@@ -390,7 +423,7 @@ public class MapCanvasControlTests
     }
 
     [AvaloniaFact]
-    public void On_the_night_map_the_open_card_s_flag_keeps_its_white_body_and_is_framed_light()
+    public void On_the_night_map_the_open_card_s_flag_keeps_its_colour_and_is_framed_light()
     {
         var hydrant = Hydrant();
         var (window, control, _) = ShowWaterPoints(WaterPointLayer.MediumMinZoom, hydrant);
@@ -400,8 +433,8 @@ public class MapCanvasControlTests
 
         using var frame = window.CaptureRenderedFrame()!;
 
-        Assert.True(Has(frame, new PixelRect(225, 119, 20, 6), Color.FromRgb(0xE4, 0xE4, 0xE4)));
-        Assert.True(Has(frame, new PixelRect(225, 126, 20, 12), Colors.White));
+        Assert.True(Has(frame, new PixelRect(204, 119, 12, 6), Color.FromRgb(0xE4, 0xE4, 0xE4)));
+        AssertNear(Red, PixelAt(frame, MediumField.X, MediumField.Y));
     }
 
     [AvaloniaFact]

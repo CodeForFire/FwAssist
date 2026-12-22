@@ -194,12 +194,12 @@ public class HydrantenkarteViewModelTests
     }
 
     [Theory]
-    [InlineData("Überflur", 150, "Überflurhydrant · DN 150")]
-    [InlineData("Unterflur", 80, "Unterflurhydrant · DN 80")]
+    [InlineData("Überflur", 150, "Überflurhydrant DN 150")]
+    [InlineData("Unterflur", 80, "Unterflurhydrant DN 80")]
     [InlineData("Unterflur", null, "Unterflurhydrant")]
-    [InlineData("unknown", 100, "Hydrant · DN 100")]
+    [InlineData("unknown", 100, "Hydrant DN 100")]
     [InlineData("unknown", null, "Hydrant")]
-    [InlineData("Unterflur", 1000, "Unterflurhydrant · DN 1000")]
+    [InlineData("Unterflur", 1000, "Unterflurhydrant DN 1000")]
     public void A_row_is_headed_with_the_bauart_and_the_dn_and_leaves_out_what_osm_does_not_know(string type, int? dn, string title)
     {
         var row = new HydrantRow(North(1, type) with { NominalDiameter = dn }, 11, 1);
@@ -890,15 +890,16 @@ public class HydrantenkarteViewModelTests
         var (vm, location) = await OpenWithLocation(clock, North(2));
         var best = new GeoPoint(48.20, 11.30);
         await vm.StandortZeigenCommand.ExecuteAsync(null);
-        location.Move(best, DateTimeOffset.UnixEpoch, accuracy: 30);
+        location.Move(best, DateTimeOffset.UnixEpoch, accuracy: 100);
 
         clock.Advance(HydrantenkarteViewModel.SuchdauerMax);
-        location.Move(new GeoPoint(48.21, 11.31), DateTimeOffset.UnixEpoch, accuracy: 45);
+        location.Move(new GeoPoint(48.21, 11.31), DateTimeOffset.UnixEpoch, accuracy: 120);
 
         Assert.Equal(best, vm.Standort);
         Assert.False(vm.IsLocating);
         Assert.False(location.IsRunning);
-        Assert.Equal(HydrantenkarteViewModel.StandortUngenauText(30), vm.Status);
+        Assert.Equal(HydrantenkarteViewModel.StandortUngenauText(100), vm.Status);
+        Assert.Equal("± 100 m", vm.StandortBadge);
     }
 
     [Fact]
@@ -1322,5 +1323,203 @@ public class HydrantenkarteViewModelTests
 
         Assert.True(vm.ShowsActions);
         Assert.Contains(nameof(vm.ShowsActions), changed);
+    }
+
+    // #261: one hydrant, one action. The bar under the card offers only the way to it.
+    [Fact]
+    public async Task Opening_a_hydrant_hides_the_einsatzstelle_actions_and_offers_the_pfeil()
+    {
+        var (vm, _) = await OpenWithLocation(North(30));
+        vm.TapCommand.Execute(Marktplatz);
+        Assert.True(vm.ShowsActions);
+        Assert.False(vm.ShowsPfeil);
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        vm.TapCommand.Execute(North(30).Position);
+
+        Assert.True(vm.HasSelected);
+        Assert.False(vm.ShowsActions);
+        Assert.True(vm.ShowsPfeil);
+        Assert.Contains(nameof(vm.ShowsActions), changed);
+        Assert.Contains(nameof(vm.ShowsPfeil), changed);
+    }
+
+    [Fact]
+    public async Task Closing_the_hydrant_brings_the_einsatzstelle_actions_back()
+    {
+        var (vm, _) = await OpenWithLocation(North(30));
+        vm.TapCommand.Execute(Marktplatz);
+        vm.TapCommand.Execute(North(30).Position);
+
+        vm.KarteSchliessenCommand.Execute(null);
+
+        Assert.True(vm.ShowsActions);
+        Assert.False(vm.ShowsPfeil);
+    }
+
+    [Fact]
+    public async Task Without_a_location_service_an_open_hydrant_offers_no_pfeil()
+    {
+        var vm = await Open(North(30));
+        vm.TapCommand.Execute(Marktplatz);
+
+        vm.TapCommand.Execute(North(30).Position);
+
+        Assert.False(vm.ShowsPfeil);
+        Assert.False(vm.ShowsActions);
+    }
+
+    // #261: the circle already says it; a badge on MEIN STANDORT keeps the number, the map stays free.
+    [Fact]
+    public async Task A_search_ending_good_enough_for_a_way_shows_a_badge_not_a_sentence()
+    {
+        var clock = new FakeTimeProvider();
+        var (vm, location) = await OpenWithLocation(clock, North(2));
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+        location.Move(new GeoPoint(48.20, 11.30), DateTimeOffset.UnixEpoch, accuracy: 30);
+        Assert.Null(vm.StandortBadge);
+
+        clock.Advance(HydrantenkarteViewModel.SuchdauerMax);
+        location.Move(new GeoPoint(48.21, 11.31), DateTimeOffset.UnixEpoch, accuracy: 45);
+
+        Assert.False(vm.IsLocating);
+        Assert.Equal("± 30 m", vm.StandortBadge);
+        Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
+    }
+
+    [Fact]
+    public async Task An_accurate_fix_needs_no_badge()
+    {
+        var (vm, location) = await OpenWithLocation(North(2));
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        location.Move(new GeoPoint(48.20, 11.30), DateTimeOffset.UnixEpoch, accuracy: 6);
+
+        Assert.Null(vm.StandortBadge);
+    }
+
+    [Fact]
+    public async Task The_badge_leaves_with_the_page()
+    {
+        var clock = new FakeTimeProvider();
+        var (vm, location) = await OpenWithLocation(clock, North(2));
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+        location.Move(new GeoPoint(48.20, 11.30), DateTimeOffset.UnixEpoch, accuracy: 30);
+        clock.Advance(HydrantenkarteViewModel.SuchdauerMax);
+        location.Move(new GeoPoint(48.20, 11.30), DateTimeOffset.UnixEpoch, accuracy: 30);
+        Assert.NotNull(vm.StandortBadge);
+
+        vm.Leave();
+
+        Assert.Null(vm.StandortBadge);
+    }
+
+    // #261: the licence line takes one line on the map; the full text is one tap away.
+    [Fact]
+    public async Task The_sources_open_and_close_and_are_closed_on_leaving()
+    {
+        var vm = await Open(North(2));
+        Assert.False(vm.ZeigtQuellen);
+
+        vm.QuellenZeigenCommand.Execute(null);
+        Assert.True(vm.ZeigtQuellen);
+
+        vm.QuellenZeigenCommand.Execute(null);
+        Assert.False(vm.ZeigtQuellen);
+
+        vm.QuellenZeigenCommand.Execute(null);
+        vm.Leave();
+        Assert.False(vm.ZeigtQuellen);
+    }
+
+    // #261: the result is the biggest text, the B-Schläuche and the Luftlinie under it.
+    [Fact]
+    public void A_row_with_a_schlauchweg_leads_with_it_and_says_the_rest_under_it()
+    {
+        var row = new HydrantRow(North(1), 93, 0, 105);
+
+        Assert.Equal("105 m Schlauchweg", row.ErgebnisText);
+        Assert.Equal("6 B-Schläuche · Luftlinie 93 m", row.NebenText);
+    }
+
+    [Fact]
+    public void A_row_without_a_schlauchweg_leads_with_the_luftlinie_and_says_mindestens()
+    {
+        var row = new HydrantRow(North(1), 11, 0);
+
+        Assert.Equal("11 m Luftlinie", row.ErgebnisText);
+        Assert.Equal("mind. 1 B-Schlauch", row.NebenText);
+    }
+
+    // #261: the card says Bauart and DN once, in its heading, and Lage and Abgänge on one line.
+    [Fact]
+    public async Task The_card_is_headed_with_type_and_dn_and_lists_only_what_the_heading_and_the_lage_line_leave()
+    {
+        var hydrant = North(30) with
+        {
+            NominalDiameter = 150,
+            Lage = "Gehweg",
+            Outlets = "2×B",
+            IsPrivate = true,
+            Details =
+            [
+                new WaterPointDetail(WaterPointDetail.TypeLabel, "Überflur"),
+                new WaterPointDetail("Durchmesser", "DN 150"),
+                new WaterPointDetail("Druck", "6 bar"),
+                new WaterPointDetail("Abgänge", "2×B"),
+                new WaterPointDetail("Lage", "Gehweg"),
+                new WaterPointDetail("Nummer", "H 12"),
+                new WaterPointDetail("Zugang", "privat"),
+            ],
+        };
+        var vm = await Open(hydrant);
+        vm.TapCommand.Execute(Marktplatz);
+        Assert.Null(vm.KartenTitel);
+
+        vm.TapCommand.Execute(hydrant.Position);
+
+        Assert.Equal("Überflurhydrant DN 150", vm.KartenTitel);
+        Assert.Equal("Gehweg · 2×B · privat", vm.KartenLage);
+        Assert.Equal(["Druck", "Nummer"], vm.WeitereAngaben.Select(d => d.Label));
+    }
+
+    [Fact]
+    public async Task A_card_keeps_a_bauart_or_a_diameter_its_heading_cannot_say()
+    {
+        var hydrant = North(30) with
+        {
+            Details =
+            [
+                new WaterPointDetail(WaterPointDetail.TypeLabel, "Steigrohr"),
+                new WaterPointDetail("Durchmesser", "Rohr groß"),
+            ],
+        };
+        var vm = await Open(hydrant);
+        vm.TapCommand.Execute(Marktplatz);
+
+        vm.TapCommand.Execute(hydrant.Position);
+
+        Assert.Equal("Hydrant", vm.KartenTitel);
+        Assert.Null(vm.KartenLage);
+        Assert.Equal([WaterPointDetail.TypeLabel, "Durchmesser"], vm.WeitereAngaben.Select(d => d.Label));
+    }
+
+    // OSM's access=no makes the hydrant private, which the Lage line says, but "kein" Zugang says more.
+    [Fact]
+    public async Task A_card_keeps_a_zugang_the_word_privat_does_not_cover()
+    {
+        var hydrant = North(30) with
+        {
+            IsPrivate = true,
+            Details = [new WaterPointDetail("Zugang", "kein")],
+        };
+        var vm = await Open(hydrant);
+        vm.TapCommand.Execute(Marktplatz);
+
+        vm.TapCommand.Execute(hydrant.Position);
+
+        Assert.Equal("privat", vm.KartenLage);
+        Assert.Equal(["Zugang"], vm.WeitereAngaben.Select(d => d.Label));
     }
 }

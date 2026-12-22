@@ -218,6 +218,46 @@ public class WaterPointLayerTests
         Assert.Null(WaterPointLayer.At([hydrant], onScreenBody, 18));
     }
 
+    // #261: with a hydrant open the flags carry no text, so their body is only the glyph's field.
+    [Theory]
+    [InlineData(17)]
+    [InlineData(18)]
+    public void With_a_hydrant_open_a_tap_where_a_flag_s_text_would_be_misses_it(int zoom)
+    {
+        var hydrant = new WaterPoint(Marktplatz, WaterPointKind.Hydrant, "UH 100");
+        var open = new WaterPoint(Offset(Marktplatz, zoom, 0, 400), WaterPointKind.Hydrant, "UH 150");
+        var flag = WaterPointLayer.FlagFor(WaterPointLayer.LevelAt(zoom) ?? throw new InvalidOperationException("No marker at this zoom."))
+            ?? throw new InvalidOperationException("No flag at this zoom.");
+        var onText = Offset(Marktplatz, zoom, flag.NominalWidth - 6, -(flag.MastLength + (flag.BodyHeight / 2)));
+
+        Assert.Same(hydrant, WaterPointLayer.At([hydrant, open], onText, zoom));
+        Assert.Null(WaterPointLayer.At([hydrant, open], onText, zoom, selected: open));
+    }
+
+    [Theory]
+    [InlineData(17)]
+    [InlineData(18)]
+    public void With_a_hydrant_open_a_tap_on_another_flag_s_field_opens_it(int zoom)
+    {
+        var hydrant = new WaterPoint(Marktplatz, WaterPointKind.Hydrant, "UH 100");
+        var open = new WaterPoint(Offset(Marktplatz, zoom, 0, 400), WaterPointKind.Hydrant, "UH 150");
+        var flag = WaterPointLayer.FlagFor(WaterPointLayer.LevelAt(zoom) ?? throw new InvalidOperationException("No marker at this zoom."))
+            ?? throw new InvalidOperationException("No flag at this zoom.");
+
+        // The field's far edge, above the body: beyond a fingertip from the point itself.
+        var onField = Offset(Marktplatz, zoom, flag.BareWidth, -(flag.MastLength + flag.BodyHeight + 4));
+
+        Assert.Same(hydrant, WaterPointLayer.At([hydrant, open], onField, zoom, selected: open));
+    }
+
+    [Fact]
+    public void A_bare_flag_is_its_glyph_field_and_a_sliver_of_white()
+    {
+        Assert.Equal(18, WaterPointLayer.MediumFlag.FieldWidth, precision: 3);
+        Assert.Equal(20, WaterPointLayer.MediumFlag.BareWidth, precision: 3);
+        Assert.Equal(29, WaterPointLayer.FullFlag.FieldWidth, precision: 3);
+    }
+
     private static GeoPoint Offset(GeoPoint point, int zoom, double pixelsEast, double pixelsSouth = 0)
     {
         var (x, y) = WebMercator.ToWorldPixel(point, zoom);
