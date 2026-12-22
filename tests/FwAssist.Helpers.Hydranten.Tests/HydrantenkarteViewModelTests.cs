@@ -1454,6 +1454,27 @@ public class HydrantenkarteViewModelTests
     }
 
     [Fact]
+    public async Task Back_ends_the_pfeil_then_closes_the_card_to_the_list_and_then_leaves_the_page()
+    {
+        var (vm, _) = await OpenWithLocation(North(30));
+        vm.TapCommand.Execute(Marktplatz);
+        vm.NaechsteHydrantenCommand.Execute(null);
+        vm.WaehleCommand.Execute(vm.Nearest[0]);
+        await vm.PfeilStartenCommand.ExecuteAsync(null);
+        Assert.True(vm.HasPfeil);
+
+        Assert.True(vm.TryGoBack());
+        Assert.False(vm.HasPfeil);
+        Assert.True(vm.HasSelected);
+
+        Assert.True(vm.TryGoBack());
+        Assert.False(vm.HasSelected);
+        Assert.True(vm.HasNearest);
+
+        Assert.False(vm.TryGoBack());
+    }
+
+    [Fact]
     public async Task Without_a_location_service_an_open_hydrant_offers_no_pfeil()
     {
         var vm = await Open(North(30));

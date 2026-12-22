@@ -156,9 +156,15 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>
     /// The system Back gesture. <see langword="true"/> when the shell handled it; <see langword="false"/>
     /// tells the platform to do its own thing, which on Android sends the app to the background.
+    /// What a helper has open on its page closes first, however the helper was opened.
     /// </summary>
     public bool HandleSystemBack()
     {
+        if (Current is IHelperPage page && page.TryGoBack())
+        {
+            return true;
+        }
+
         if (IsHome || _openedFromLauncher)
         {
             return false;

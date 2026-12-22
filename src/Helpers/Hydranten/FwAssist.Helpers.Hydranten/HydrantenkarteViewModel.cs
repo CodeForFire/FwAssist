@@ -809,6 +809,24 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         ZeigtQuellen = false;
     }
 
+    /// <summary>Back ends the Richtungspfeil, which covers the card, then closes the card (#261).</summary>
+    public bool TryGoBack()
+    {
+        if (HasPfeil)
+        {
+            PfeilBeenden();
+            return true;
+        }
+
+        if (HasSelected)
+        {
+            KarteSchliessen();
+            return true;
+        }
+
+        return false;
+    }
+
     // While the page's own quiet locate waits, the button stays: it then says that it searches.
     // While a fix is being refined it stays too, and brings the map back to the dot.
     private bool CanStandortZeigen =>
