@@ -116,6 +116,10 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     private int _listRun;
     private int _streckeRun;
 
+    // The list the open card took the place of, for when the card is closed; empty for a hydrant
+    // opened from the bare map.
+    private IReadOnlyList<HydrantRow> _listBehindCard = [];
+
     // The ways around the Einsatzstelle last read, and for which pack edition and spot: reading
     // them again for every list and every card would take a moment each time.
     private (string Slug, int Version, GeoPoint From)? _networkKey;
@@ -488,12 +492,23 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             return;
         }
 
-        Selected = WaterPointLayer.At(Hydranten, at, Map.Zoom, Map.Rotation, Selected, Nummern);
-
-        // The card takes the list's place, as it does when the hydrant is chosen from the list:
-        // both open together leave no map on a small phone (#129).
-        if (Selected is not null)
+        if (WaterPointLayer.At(Hydranten, at, Map.Zoom, Map.Rotation, Selected, Nummern) is { } hit)
         {
+            Selected = hit;
+            CoverList();
+        }
+        else
+        {
+            KarteSchliessen();
+        }
+    }
+
+    // The card takes the list's place: both open together leave no map on a small phone (#129).
+    private void CoverList()
+    {
+        if (HasNearest)
+        {
+            _listBehindCard = Nearest;
             Nearest = [];
         }
     }
@@ -577,15 +592,23 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     private async Task RouteListAsync(GeoPoint from, List<HydrantRow> candidates, int run)
     {
         var routes = await RoutesAsync(from, candidates.Select(c => c.Point.Position).ToList());
-        if (routes is null || run != _listRun || !HasNearest)
+        if (routes is null || run != _listRun)
         {
             return;
         }
 
-        Nearest = Numbered(candidates
+        var measured = Numbered(candidates
             .Select((c, i) => routes[i] is { } route ? c with { WegMetres = (int)Math.Round(route.TotalMetres), Weg = route } : c)
             .OrderBy(r => !r.HasWeg)
             .ThenBy(r => r.WegMetres ?? r.Metres));
+        if (HasNearest)
+        {
+            Nearest = measured;
+        }
+        else if (_listBehindCard.Count > 0)
+        {
+            _listBehindCard = measured;
+        }
     }
 
     // The card's distance: the Luftlinie at once, the Schlauchweg once measured.
@@ -686,7 +709,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
         Selected = row.Point;
         UpdateStrecke(row);
-        Nearest = [];
+        CoverList();
         Map.ChangeViewCommand.Execute(new MapViewChange(row.Point.Position, Math.Max(Map.Zoom, CloseZoom)));
     }
 
@@ -732,11 +755,20 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         {
             IsConfirmingLoeschen = false;
         }
+        else
+        {
+            _listBehindCard = [];
+        }
 
         UpdateStrecke();
     }
 
-    partial void OnEinsatzstelleChanged(GeoPoint? value) => UpdateStrecke();
+    partial void OnEinsatzstelleChanged(GeoPoint? value)
+    {
+        // Its distances were measured from the old one.
+        _listBehindCard = [];
+        UpdateStrecke();
+    }
 
     // The arrow is followed on foot, with the phone in the hand and no finger on it: the screen
     // must not go dark on the way, which would also stop the GPS (#129).
@@ -1004,8 +1036,19 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [RelayCommand]
     private void ListeSchliessen() => Nearest = [];
 
+    /// <summary>Closes the card, back to the list it was opened from, or to the map without one (#261).</summary>
     [RelayCommand]
-    private void KarteSchliessen() => Selected = null;
+    private void KarteSchliessen()
+    {
+        if (!HasSelected)
+        {
+            return;
+        }
+
+        var list = _listBehindCard;
+        Selected = null;
+        Nearest = list;
+    }
 
     // Whether the heading or the Lage line already says this row of the card.
     private static bool SaysElsewhere(WaterPoint point, WaterPointDetail detail) => detail.Label switch

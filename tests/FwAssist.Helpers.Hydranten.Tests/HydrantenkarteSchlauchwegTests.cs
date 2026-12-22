@@ -125,6 +125,23 @@ public sealed class HydrantenkarteSchlauchwegTests
     }
 
     [Fact]
+    public async Task A_list_measured_behind_an_open_card_comes_back_with_its_schlauchwege()
+    {
+        var vm = await Open();
+        _library.RoadsReadGate = new TaskCompletionSource();
+        vm.NaechsteHydrantenCommand.Execute(null);
+        var list = vm.Routing;
+        vm.WaehleCommand.Execute(vm.Nearest[0]);
+
+        _library.RoadsReadGate.SetResult();
+        await list;
+        Assert.False(vm.HasNearest);
+
+        vm.KarteSchliessenCommand.Execute(null);
+        Assert.Equal([160, 605, null], vm.Nearest.Select(r => r.WegMetres));
+    }
+
+    [Fact]
     public async Task Without_the_road_graph_the_list_stays_luftlinie_and_says_where_to_load_it()
     {
         var vm = await Listed(await Open(roads: false));

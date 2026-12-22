@@ -254,6 +254,82 @@ public class HydrantenkarteViewModelTests
     }
 
     [Fact]
+    public async Task Closing_a_hydrant_chosen_from_the_list_brings_the_list_and_its_numbers_back()
+    {
+        var vm = await Open(North(2), North(40));
+        vm.TapCommand.Execute(Marktplatz);
+        vm.NaechsteHydrantenCommand.Execute(null);
+        var listed = vm.Nearest;
+        vm.WaehleCommand.Execute(vm.Nearest[1]);
+        Assert.False(vm.HasNearest);
+
+        vm.KarteSchliessenCommand.Execute(null);
+
+        Assert.False(vm.HasSelected);
+        Assert.Equal(listed, vm.Nearest);
+        Assert.NotNull(vm.Nummern);
+
+        // Without a card there is nothing to close, and the list stays.
+        vm.KarteSchliessenCommand.Execute(null);
+        Assert.True(vm.HasNearest);
+
+        vm.ListeSchliessenCommand.Execute(null);
+        vm.KarteSchliessenCommand.Execute(null);
+        Assert.False(vm.HasNearest);
+    }
+
+    [Fact]
+    public async Task A_tap_beside_a_hydrant_opened_over_the_list_brings_the_list_back_too()
+    {
+        var near = North(2);
+        var other = North(40);
+        var vm = await Open(near, other);
+        vm.TapCommand.Execute(Marktplatz);
+        vm.NaechsteHydrantenCommand.Execute(null);
+        vm.TapCommand.Execute(near.Position);
+        vm.TapCommand.Execute(other.Position);
+        Assert.Same(other, vm.Selected);
+
+        vm.TapCommand.Execute(new GeoPoint(Marktplatz.Latitude - 0.01, Marktplatz.Longitude));
+
+        Assert.False(vm.HasSelected);
+        Assert.Equal([near, other], vm.Nearest.Select(r => r.Point));
+    }
+
+    [Fact]
+    public async Task A_hydrant_opened_from_the_bare_map_closes_to_the_map()
+    {
+        var near = North(2);
+        var vm = await Open(near);
+        vm.TapCommand.Execute(Marktplatz);
+        vm.NaechsteHydrantenCommand.Execute(null);
+        vm.WaehleCommand.Execute(vm.Nearest[0]);
+        vm.KarteSchliessenCommand.Execute(null);
+        vm.ListeSchliessenCommand.Execute(null);
+
+        vm.TapCommand.Execute(near.Position);
+        vm.KarteSchliessenCommand.Execute(null);
+
+        Assert.False(vm.HasSelected);
+        Assert.False(vm.HasNearest);
+    }
+
+    [Fact]
+    public async Task A_list_measured_from_another_einsatzstelle_does_not_come_back()
+    {
+        var vm = await Open(North(2));
+        vm.TapCommand.Execute(Marktplatz);
+        vm.NaechsteHydrantenCommand.Execute(null);
+        vm.WaehleCommand.Execute(vm.Nearest[0]);
+
+        vm.EinsatzstelleLoeschenCommand.Execute(null);
+        vm.EinsatzstelleWirklichLoeschenCommand.Execute(null);
+        vm.KarteSchliessenCommand.Execute(null);
+
+        Assert.False(vm.HasNearest);
+    }
+
+    [Fact]
     public async Task A_tap_on_a_hydrant_after_placing_opens_its_card_and_a_tap_beside_it_closes_it()
     {
         var hydrant = North(30);
