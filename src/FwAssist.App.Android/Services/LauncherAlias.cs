@@ -12,4 +12,11 @@ internal static class LauncherAlias
         componentClassName is not null && componentClassName.StartsWith(Prefix, StringComparison.Ordinal)
             ? componentClassName[Prefix.Length..]
             : null;
+
+    /// <summary>
+    /// Whether switching off a helper's alias closes the window: Android finishes the task an
+    /// alias started once that alias is disabled, whatever DontKillApp says.
+    /// </summary>
+    public static bool ClosesWindow(string helperId, string? openedAs) =>
+        string.Equals(HelperIdOf(openedAs), helperId, StringComparison.Ordinal);
 }

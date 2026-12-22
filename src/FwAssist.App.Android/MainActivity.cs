@@ -44,6 +44,7 @@ public class MainActivity : AvaloniaMainActivity
     private static AndroidScreenReader? _screenReader;
     private static AndroidScreenAwake? _awake;
     private static AndroidQrScanner? _qrScanner;
+    private static AndroidLauncherIcons? _launcherIcons;
 
     protected override void OnCreate(global::Android.OS.Bundle? savedInstanceState)
     {
@@ -62,6 +63,8 @@ public class MainActivity : AvaloniaMainActivity
         _awake.Activity = this;
         _qrScanner ??= new AndroidQrScanner();
         _qrScanner.Activity = this;
+        _launcherIcons ??= new AndroidLauncherIcons(context);
+        _launcherIcons.Activity = this;
         _location.Activity = this;
         _compass.Activity = this;
         _shell ??= CompositionRoot.CreateShell(
@@ -81,7 +84,7 @@ public class MainActivity : AvaloniaMainActivity
                 DocumentViewer: new AndroidDocumentViewer(context),
                 QrScanner: _qrScanner,
                 Dialer: new AndroidPhoneDialer(context)),
-            new AndroidLauncherIcons(context),
+            _launcherIcons,
             new AndroidExternalLinks(context),
             AppVersionText.Of(typeof(MainActivity).Assembly));
         var shell = _shell;
