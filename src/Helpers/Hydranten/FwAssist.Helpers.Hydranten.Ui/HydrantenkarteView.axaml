@@ -77,7 +77,6 @@
       <Setter Property="Padding" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
-    <!-- Set on the button: a selector for its TextBlock does not reach the one its text content makes. -->
     <Style Selector="Button.close">
       <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
     </Style>
@@ -93,9 +92,6 @@
     </Style>
     <!-- "± 100 m" on MEIN STANDORT: on its top left corner, out of the way of the icon. -->
     <Style Selector="Border.badge">
-      <Setter Property="HorizontalAlignment" Value="Left" />
-      <Setter Property="VerticalAlignment" Value="Top" />
-      <Setter Property="Margin" Value="-12,-8,0,0" />
       <Setter Property="Padding" Value="4,0" />
       <Setter Property="CornerRadius" Value="{DynamicResource RadiusSm}" />
       <Setter Property="Background" Value="{DynamicResource IncomingBrush}" />
@@ -271,16 +267,20 @@
         <!-- Drawn for this app: a ring with four ticks and a centre dot, filled even-odd. -->
         <!-- How far off the dot may be stands on the button as "± 100 m", the circle on the map shows
              it too, so the map stays free of a sentence (#261). -->
-        <Panel>
-          <Button x:Name="Standort" Classes="zoom" Command="{Binding StandortZeigenCommand}"
-                  IsVisible="{Binding CanGuide}" AutomationProperties.Name="{Binding StandortName}">
+        <Button x:Name="Standort" Classes="zoom" Command="{Binding StandortZeigenCommand}"
+                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                IsVisible="{Binding CanGuide}" AutomationProperties.Name="{Binding StandortName}">
+          <Panel>
             <PathIcon Data="F0 M12,5 A7,7 0 1 0 12,19 A7,7 0 1 0 12,5 Z M12,7 A5,5 0 1 1 12,17 A5,5 0 1 1 12,7 Z M11,1 H13 V5 H11 Z M11,19 H13 V23 H11 Z M1,11 H5 V13 H1 Z M19,11 H23 V13 H19 Z M12,10 A2,2 0 1 0 12,14 A2,2 0 1 0 12,10 Z" />
-          </Button>
-          <Border x:Name="StandortBadge" Classes="badge" IsHitTestVisible="False"
-                  IsVisible="{Binding StandortBadge, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Text="{Binding StandortBadge}" />
-          </Border>
-        </Panel>
+            <!-- The button's name says the accuracy, so the badge is not a stop of its own. -->
+            <ctl:SilentContent HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-12,-8,0,0"
+                               IsVisible="{Binding StandortBadge, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Border x:Name="StandortBadge" Classes="badge">
+                <TextBlock Text="{Binding StandortBadge}" />
+              </Border>
+            </ctl:SilentContent>
+          </Panel>
+        </Button>
         <Button x:Name="ZoomIn" Classes="zoom" Command="{Binding Map.ZoomInCommand}"
                 AutomationProperties.Name="Vergrößern">
           <ctl:SilentContent>
@@ -301,7 +301,11 @@
             Margin="0,0,72,0"
             IsVisible="{Binding Map.Attribution, Converter={x:Static ObjectConverters.IsNotNull}}">
         <Button x:Name="QuellenZeigen" Classes="ghost quellen" Command="{Binding QuellenZeigenCommand}"
-                AutomationProperties.Name="Quellen der Karte" Content="i" />
+                AutomationProperties.Name="Quellen der Karte">
+          <ctl:SilentContent>
+            <TextBlock Text="i" />
+          </ctl:SilentContent>
+        </Button>
         <Border x:Name="Attribution" Grid.Column="1" VerticalAlignment="Bottom" Padding="4,1">
           <TextBlock Text="{Binding Map.Attribution}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxLines="1" />
         </Border>
@@ -312,7 +316,11 @@
         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
           <TextBlock Classes="overline" Text="QUELLEN DER KARTE" VerticalAlignment="Center" />
           <Button x:Name="QuellenSchliessen" Grid.Column="1" Classes="ghost close" Command="{Binding QuellenZeigenCommand}"
-                  AutomationProperties.Name="Schließen" Content="✕" />
+                  AutomationProperties.Name="Schließen">
+            <ctl:SilentContent>
+              <TextBlock Text="✕" />
+            </ctl:SilentContent>
+          </Button>
           <TextBlock x:Name="QuellenText" Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Map.Attribution}" TextWrapping="Wrap" />
         </Grid>
       </Border>
@@ -338,7 +346,11 @@
             <TextBlock x:Name="KartenTitel" Classes="overline" Text="{Binding KartenTitel}" TextWrapping="Wrap"
                        VerticalAlignment="Center" />
             <Button x:Name="KarteSchliessen" Grid.Column="1" Classes="ghost close" Command="{Binding KarteSchliessenCommand}"
-                    AutomationProperties.Name="Schließen" Content="✕" />
+                    AutomationProperties.Name="Schließen">
+              <ctl:SilentContent>
+                <TextBlock Text="✕" />
+              </ctl:SilentContent>
+            </Button>
           </Grid>
           <StackPanel IsVisible="{Binding Strecke, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock x:Name="StreckeText" Classes="metric" Text="{Binding Strecke.ErgebnisText, FallbackValue=''}" TextWrapping="Wrap" />
