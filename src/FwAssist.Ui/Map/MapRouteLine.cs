@@ -3,6 +3,7 @@ using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using FwAssist.AppLogic.Services.Map;
 using FwAssist.Core.Map;
 
 namespace FwAssist.Ui.Map;
@@ -32,6 +33,14 @@ public sealed class MapRouteLine : Control
     public static readonly StyledProperty<double> RotationProperty =
         AvaloniaProperty.Register<MapRouteLine, double>(nameof(Rotation));
 
+    /// <summary>How far short of its last point the line stops, in dp, so it ends at a mark's edge and not under its label (#261).</summary>
+    public static readonly StyledProperty<double> EndClearanceProperty =
+        AvaloniaProperty.Register<MapRouteLine, double>(nameof(EndClearance));
+
+    /// <summary>The water point the line leads to, whose card is open: the line passes behind its flag and Hydrantenschild (#261).</summary>
+    public static readonly StyledProperty<WaterPoint?> TargetProperty =
+        AvaloniaProperty.Register<MapRouteLine, WaterPoint?>(nameof(Target));
+
     private static readonly IPen Casing = new ImmutablePen(
         new ImmutableSolidColorBrush(Colors.White), LineWidth * 2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
 
@@ -44,7 +53,7 @@ public sealed class MapRouteLine : Control
 
     static MapRouteLine()
     {
-        AffectsRender<MapRouteLine>(PointsProperty, CenterProperty, ZoomProperty, RotationProperty);
+        AffectsRender<MapRouteLine>(PointsProperty, CenterProperty, ZoomProperty, RotationProperty, EndClearanceProperty, TargetProperty);
         IsHitTestVisibleProperty.OverrideDefaultValue<MapRouteLine>(false);
         ClipToBoundsProperty.OverrideDefaultValue<MapRouteLine>(true);
     }
@@ -73,6 +82,44 @@ public sealed class MapRouteLine : Control
         set => SetValue(RotationProperty, value);
     }
 
+    public double EndClearance
+    {
+        get => GetValue(EndClearanceProperty);
+        set => SetValue(EndClearanceProperty, value);
+    }
+
+    public WaterPoint? Target
+    {
+        get => GetValue(TargetProperty);
+        set => SetValue(TargetProperty, value);
+    }
+
+    /// <summary>
+    /// <paramref name="line"/> with <paramref name="clearance"/> pixels taken off its end, along
+    /// the line; fewer than two points when the whole line is shorter than that.
+    /// </summary>
+    public static IReadOnlyList<Point> TrimEnd(IReadOnlyList<Point> line, double clearance)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var points = line.ToList();
+        var left = clearance;
+        while (left > 0 && points.Count > 1)
+        {
+            var (last, before) = (points[^1], points[^2]);
+            var length = Point.Distance(before, last);
+            if (length > left)
+            {
+                points[^1] = last + ((before - last) * (left / length));
+                break;
+            }
+
+            left -= length;
+            points.RemoveAt(points.Count - 1);
+        }
+
+        return points.Count > 1 ? points : [];
+    }
+
     public override void Render(DrawingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -82,19 +129,50 @@ public sealed class MapRouteLine : Control
         }
 
         var size = Bounds.Size;
+        var screen = TrimEnd([.. points.Select(p => MapDrawing.ToScreen(center, Zoom, size, p, Rotation))], EndClearance);
+        if (screen.Count < 2)
+        {
+            return;
+        }
+
         var geometry = new StreamGeometry();
         using (var g = geometry.Open())
         {
-            g.BeginFigure(MapDrawing.ToScreen(center, Zoom, size, points[0], Rotation), isFilled: false);
-            for (var i = 1; i < points.Count; i++)
+            g.BeginFigure(screen[0], isFilled: false);
+            for (var i = 1; i < screen.Count; i++)
             {
-                g.LineTo(MapDrawing.ToScreen(center, Zoom, size, points[i], Rotation));
+                g.LineTo(screen[i]);
             }
 
             g.EndFigure(isClosed: false);
         }
 
-        context.DrawGeometry(null, Casing, geometry);
-        context.DrawGeometry(null, Line, geometry);
+        using (context.PushGeometryClip(Uncovered(center, size)))
+        {
+            context.DrawGeometry(null, Casing, geometry);
+            context.DrawGeometry(null, Line, geometry);
+        }
+    }
+
+    // The map is one control beneath this one and draws the marker, so the line leaves its place free.
+    private Geometry Uncovered(GeoPoint center, Size size)
+    {
+        var all = new RectangleGeometry(new Rect(size));
+        if (Target is not { } target)
+        {
+            return all;
+        }
+
+        var at = MapDrawing.ToScreen(center, Zoom, size, target.Position, Rotation);
+        var marker = WaterPointMarkers.Marker.For(target, WaterPointLayer.SelectedLevelAt(Zoom), at, isSelected: true, bare: true);
+        var covered = new GeometryGroup { FillRule = FillRule.NonZero };
+        covered.Children.Add(new RectangleGeometry(marker.Sign.Inflate(2)));
+        covered.Children.Add(marker.Shaft);
+        if (marker.IsFlag)
+        {
+            covered.Children.Add(new RectangleGeometry(marker.Body.Inflate(3)));
+        }
+
+        return new CombinedGeometry(GeometryCombineMode.Exclude, all, covered);
     }
 }

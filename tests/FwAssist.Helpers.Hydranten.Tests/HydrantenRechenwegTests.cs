@@ -36,6 +36,21 @@ public class HydrantenRechenwegTests
         }
     }
 
+    // The card shows ErgebnisText and NebenText (#261): every number in them is worked through.
+    [Theory]
+    [MemberData(nameof(Rows))]
+    public void Every_number_on_the_card_appears_in_its_rechenweg(int metres, int? weg)
+    {
+        var row = new HydrantRow(Hydrant, metres, 0, weg, weg is null ? null : Weg);
+
+        var text = string.Join(" ", HydrantenRechenweg.Zeilen(row));
+
+        foreach (var number in System.Text.RegularExpressions.Regex.Matches(row.ErgebnisText + " " + row.NebenText, @"\d[\d.]*").Select(m => m.Value))
+        {
+            Assert.Contains(number, text, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void Each_step_starts_from_the_rounded_metres_the_screen_shows()
     {

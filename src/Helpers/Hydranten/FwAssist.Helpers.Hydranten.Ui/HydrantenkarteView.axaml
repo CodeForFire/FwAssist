@@ -70,6 +70,40 @@
       <Setter Property="FontSize" Value="{DynamicResource FontSizeDisplay}" />
       <Setter Property="Padding" Value="0" />
     </Style>
+    <!-- The ✕ that closes a card, and the (i) of the licence line: a full touch target, a small mark. -->
+    <Style Selector="Button.close, Button.quellen">
+      <Setter Property="Width" Value="{StaticResource ControlHeight}" />
+      <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.close">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
+    </Style>
+    <!-- Over the light day map, as the licence line beside it. Upright: the display font has no
+         italic, and a slanted "i" is cut off at the width of the upright one. -->
+    <Style Selector="Button.quellen">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="#FF333333" />
+    </Style>
+    <Style Selector="Button.quellen /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#CCFFFFFF" />
+    </Style>
+    <!-- "± 100 m" on MEIN STANDORT: on its top left corner, out of the way of the icon. -->
+    <Style Selector="Button#Standort, Button#Standort /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+    <Style Selector="Border.badge">
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="CornerRadius" Value="{DynamicResource RadiusSm}" />
+      <Setter Property="Background" Value="{DynamicResource IncomingBrush}" />
+    </Style>
+    <Style Selector="Border.badge > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource AppBgBrush}" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+    </Style>
     <Style Selector="Button.zoom PathIcon">
       <Setter Property="Width" Value="22" />
       <Setter Property="Height" Value="22" />
@@ -141,10 +175,13 @@
                             ViewChangedCommand="{Binding Map.ChangeViewCommand}"
                             TappedCommand="{Binding TapCommand}" />
 
-      <!-- How far off the dot may be: the circle Android's accuracy gives, beneath the dot. -->
-      <!-- The open hydrant's Schlauchweg from the Einsatzstelle, over the map and under the marks. -->
+      <!-- The open hydrant's Schlauchweg from the Einsatzstelle, over the map. It stops a fingertip
+           short of the hydrant and passes behind its flag and sign, so the label stays readable (#261). -->
       <map:MapRouteLine x:Name="SchlauchwegLinie" Points="{Binding Schlauchweg}"
+                        EndClearance="{x:Static wp:WaterPointLayer.HitRadiusPixels}" Target="{Binding Selected}"
                         Center="{Binding Map.Center}" Zoom="{Binding Map.Zoom}" Rotation="{Binding Map.Rotation}" />
+
+      <!-- How far off the dot may be: the circle Android's accuracy gives, beneath the dot. -->
 
       <ItemsControl x:Name="StandortKreis" ItemsSource="{Binding StandortKreise}" IsHitTestVisible="False">
         <ItemsControl.ItemsPanel>
@@ -231,9 +268,21 @@
           </Panel>
         </Button>
         <!-- Drawn for this app: a ring with four ticks and a centre dot, filled even-odd. -->
+        <!-- How far off the dot may be stands on the button as "± 100 m", the circle on the map shows
+             it too, so the map stays free of a sentence (#261). -->
         <Button x:Name="Standort" Classes="zoom" Command="{Binding StandortZeigenCommand}"
-                IsVisible="{Binding CanGuide}" AutomationProperties.Name="Mein Standort">
-          <PathIcon Data="F0 M12,5 A7,7 0 1 0 12,19 A7,7 0 1 0 12,5 Z M12,7 A5,5 0 1 1 12,17 A5,5 0 1 1 12,7 Z M11,1 H13 V5 H11 Z M11,19 H13 V23 H11 Z M1,11 H5 V13 H1 Z M19,11 H23 V13 H19 Z M12,10 A2,2 0 1 0 12,14 A2,2 0 1 0 12,10 Z" />
+                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                IsVisible="{Binding CanGuide}" AutomationProperties.Name="{Binding StandortName}">
+          <Panel>
+            <PathIcon Data="F0 M12,5 A7,7 0 1 0 12,19 A7,7 0 1 0 12,5 Z M12,7 A5,5 0 1 1 12,17 A5,5 0 1 1 12,7 Z M11,1 H13 V5 H11 Z M11,19 H13 V23 H11 Z M1,11 H5 V13 H1 Z M19,11 H23 V13 H19 Z M12,10 A2,2 0 1 0 12,14 A2,2 0 1 0 12,10 Z" />
+            <!-- The button's name says the accuracy, so the badge is not a stop of its own. -->
+            <ctl:SilentContent HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-12,-8,0,0"
+                               IsVisible="{Binding StandortBadge, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Border x:Name="StandortBadge" Classes="badge">
+                <TextBlock Text="{Binding StandortBadge}" />
+              </Border>
+            </ctl:SilentContent>
+          </Panel>
         </Button>
         <Button x:Name="ZoomIn" Classes="zoom" Command="{Binding Map.ZoomInCommand}"
                 AutomationProperties.Name="Vergrößern">
@@ -249,9 +298,34 @@
         </Button>
       </StackPanel>
 
-      <Border x:Name="Attribution" VerticalAlignment="Bottom" HorizontalAlignment="Left" Padding="4,1"
-              IsVisible="{Binding Map.Attribution, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <TextBlock Text="{Binding Map.Attribution}" TextWrapping="Wrap" />
+      <!-- The licence line on one line, left of the map's buttons; the (i) opens it whole. The
+           licences ask for it to be reachable from the map, not printed in full over it (#261). -->
+      <Grid x:Name="AttributionBar" VerticalAlignment="Bottom" HorizontalAlignment="Left" ColumnDefinitions="Auto,*"
+            Margin="0,0,72,0"
+            IsVisible="{Binding Map.Attribution, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Button x:Name="QuellenZeigen" Classes="ghost quellen" Command="{Binding QuellenZeigenCommand}"
+                AutomationProperties.Name="Quellen der Karte">
+          <ctl:SilentContent>
+            <TextBlock Text="i" />
+          </ctl:SilentContent>
+        </Button>
+        <Border x:Name="Attribution" Grid.Column="1" VerticalAlignment="Bottom" Padding="4,1">
+          <TextBlock Text="{Binding Map.Attribution}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxLines="1" />
+        </Border>
+      </Grid>
+
+      <Border x:Name="Quellen" Classes="map-banner" VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
+              IsVisible="{Binding ZeigtQuellen}">
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+          <TextBlock Classes="overline" Text="QUELLEN DER KARTE" VerticalAlignment="Center" />
+          <Button x:Name="QuellenSchliessen" Grid.Column="1" Classes="ghost close" Command="{Binding QuellenZeigenCommand}"
+                  AutomationProperties.Name="Schließen">
+            <ctl:SilentContent>
+              <TextBlock Text="✕" />
+            </ctl:SilentContent>
+          </Button>
+          <TextBlock x:Name="QuellenText" Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Map.Attribution}" TextWrapping="Wrap" />
+        </Grid>
       </Border>
     </Grid>
 
@@ -267,36 +341,30 @@
           </MultiBinding>
         </ScrollViewer.MaxHeight>
       <StackPanel Spacing="8">
-      <!-- The open hydrant's card. -->
+      <!-- The open hydrant's card: type and DN in the heading, the Schlauchweg as the largest
+           text, the rest under it, and SO WIRD GERECHNET right below (#261). -->
       <Border x:Name="HydrantCard" Classes="map-banner" Margin="0" IsVisible="{Binding HasSelected}">
-        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
-          <TextBlock Grid.Column="0" Classes="overline" Text="{Binding Selected.Title, FallbackValue=''}"
-                     VerticalAlignment="Center" />
-          <Button Grid.Column="1" Classes="ghost" Content="SCHLIESSEN" Command="{Binding KarteSchliessenCommand}" />
-          <Button x:Name="PfeilStarten" Grid.Row="3" Grid.ColumnSpan="2" Classes="signal" Margin="0,8,0,0"
-                  HorizontalAlignment="Stretch" Content="PFEIL ZUM HYDRANTEN"
-                  Command="{Binding PfeilStartenCommand}" IsVisible="{Binding CanGuide}" />
-          <ItemsControl Grid.Row="1" Grid.ColumnSpan="2" ItemsSource="{Binding Selected.Details, FallbackValue={x:Null}}"
-                        Grid.IsSharedSizeScope="True">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="wp:WaterPointDetail">
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" SharedSizeGroup="DetailLabel" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock Grid.Column="0" Classes="secondary" Text="{Binding Label}" Margin="0,0,12,0" />
-                  <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <!-- How far the hydrant is from the Einsatzstelle, and how that is worked out. -->
-          <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,8,0,0" IsVisible="{Binding Strecke, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock x:Name="StreckeText" Text="{Binding Strecke.Text, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock x:Name="KarteWegHinweis" Classes="secondary" Text="{Binding WegHinweis}" TextWrapping="Wrap"
-                       IsVisible="{Binding WegHinweis, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          <StackPanel x:Name="KarteRechenweg" Spacing="6" Margin="0,8,0,0">
+        <StackPanel Spacing="4">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock x:Name="KartenTitel" Classes="overline" Text="{Binding KartenTitel}" TextWrapping="Wrap"
+                       VerticalAlignment="Center" />
+            <Button x:Name="KarteSchliessen" Grid.Column="1" Classes="ghost close" Command="{Binding KarteSchliessenCommand}"
+                    AutomationProperties.Name="Schließen">
+              <ctl:SilentContent>
+                <TextBlock Text="✕" />
+              </ctl:SilentContent>
+            </Button>
+          </Grid>
+          <StackPanel IsVisible="{Binding Strecke, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock x:Name="StreckeText" Classes="metric" Text="{Binding Strecke.ErgebnisText, FallbackValue=''}" TextWrapping="Wrap" />
+            <TextBlock x:Name="StreckeNeben" Text="{Binding Strecke.NebenText, FallbackValue=''}" TextWrapping="Wrap" />
+          </StackPanel>
+          <TextBlock x:Name="KartenLage" Classes="secondary" Text="{Binding KartenLage}" TextWrapping="Wrap"
+                     IsVisible="{Binding KartenLage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock x:Name="KarteWegHinweis" Classes="secondary" Text="{Binding WegHinweis}" TextWrapping="Wrap"
+                     IsVisible="{Binding WegHinweis, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <StackPanel x:Name="KarteRechenweg" Spacing="6" Margin="0,8,0,0"
+                      IsVisible="{Binding Strecke, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
             <ItemsControl ItemsSource="{Binding Rechenweg}">
               <ItemsControl.ItemsPanel>
@@ -311,8 +379,26 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
+          <!-- What else OSM holds, beyond what the heading and the Lage line say. -->
+          <StackPanel x:Name="WeitereAngaben" Spacing="6" Margin="0,8,0,0"
+                      IsVisible="{Binding HasWeitereAngaben}">
+            <TextBlock Classes="overline" Text="WEITERE ANGABEN" />
+            <ItemsControl ItemsSource="{Binding WeitereAngaben}" Grid.IsSharedSizeScope="True">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="wp:WaterPointDetail">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="DetailLabel" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Classes="secondary" Text="{Binding Label}" Margin="0,0,12,0" />
+                    <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
-        </Grid>
+        </StackPanel>
       </Border>
 
       <!-- The nearest hydrants: tapping one is the user's choice. -->
@@ -390,6 +476,9 @@
           </Grid>
         </StackPanel>
       </Border>
+      <!-- With a hydrant open its one action, in thumb reach (#261). -->
+      <Button x:Name="PfeilStarten" Classes="signal" HorizontalAlignment="Stretch" Content="PFEIL ZUM HYDRANTEN"
+              Command="{Binding PfeilStartenCommand}" IsVisible="{Binding ShowsPfeil}" />
       <StackPanel Spacing="8" IsVisible="{Binding ShowsActions}">
         <Button x:Name="Nearest" Classes="signal" HorizontalAlignment="Stretch" Content="NÄCHSTE HYDRANTEN"
                 Command="{Binding NaechsteHydrantenCommand}" />

@@ -72,6 +72,18 @@ public static class WaterPointMarking
         };
     }
 
+    /// <summary>
+    /// What the Hydrantenschild over the chosen water point says, its only label while its card is
+    /// open (#261): a hydrant's letters and DN, "ÜH 150", or the letters alone, "UH", without one.
+    /// </summary>
+    public static string SignText(WaterPoint point)
+    {
+        ArgumentNullException.ThrowIfNull(point);
+        return point.Kind == WaterPointKind.Hydrant && point.NominalDiameter is { } dn
+            ? $"{SignCode(point)} {Formatting.UngroupedNumber(dn)}"
+            : SignCode(point);
+    }
+
     /// <summary>"DN 100", or "DN ?" when the Nennweite is unknown.</summary>
     public static string DiameterText(WaterPoint point)
     {

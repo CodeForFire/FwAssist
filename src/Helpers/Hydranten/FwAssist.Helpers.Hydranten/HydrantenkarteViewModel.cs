@@ -116,6 +116,10 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     private int _listRun;
     private int _streckeRun;
 
+    // The list the open card took the place of, for when the card is closed; empty for a hydrant
+    // opened from the bare map.
+    private IReadOnlyList<HydrantRow> _listBehindCard = [];
+
     // The ways around the Einsatzstelle last read, and for which pack edition and spot: reading
     // them again for every list and every card would take a moment each time.
     private (string Slug, int Version, GeoPoint From)? _networkKey;
@@ -229,6 +233,12 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// <summary>The hydrant whose card is open; null for none.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelected))]
+    [NotifyPropertyChangedFor(nameof(KartenTitel))]
+    [NotifyPropertyChangedFor(nameof(KartenLage))]
+    [NotifyPropertyChangedFor(nameof(WeitereAngaben))]
+    [NotifyPropertyChangedFor(nameof(HasWeitereAngaben))]
+    [NotifyPropertyChangedFor(nameof(ShowsActions))]
+    [NotifyPropertyChangedFor(nameof(ShowsPfeil))]
     [NotifyCanExecuteChangedFor(nameof(PfeilStartenCommand))]
     private WaterPoint? _selected;
 
@@ -245,13 +255,21 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyPropertyChangedFor(nameof(StandortGenauigkeit))]
     [NotifyPropertyChangedFor(nameof(StandortMarks))]
     [NotifyPropertyChangedFor(nameof(StandortKreise))]
+    [NotifyPropertyChangedFor(nameof(StandortBadge))]
+    [NotifyPropertyChangedFor(nameof(StandortName))]
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
     private GeoFix? _standortFix;
 
     /// <summary>MEIN STANDORT waits for a fix.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StandortBadge))]
+    [NotifyPropertyChangedFor(nameof(StandortName))]
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
     private bool _isLocating;
+
+    /// <summary>The full licence line of the map is open over it (#261).</summary>
+    [ObservableProperty]
+    private bool _zeigtQuellen;
 
     /// <summary>The wait for a fix started by coming to the page, which says nothing until MEIN STANDORT is tapped.</summary>
     [ObservableProperty]
@@ -282,13 +300,34 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// <summary>The next tap moves an Einsatzstelle already set; ABBRECHEN leaves it where it was.</summary>
     public bool IsMoving => IsPlacing && HasEinsatzstelle;
 
-    /// <summary>NÄCHSTE HYDRANTEN and the two ESt buttons: not while placing, and not while the question is open.</summary>
-    public bool ShowsActions => !IsPlacing && !IsConfirmingLoeschen;
+    /// <summary>
+    /// NÄCHSTE HYDRANTEN and the two ESt buttons: not while placing, not while the question is
+    /// open, and not while a hydrant's card is, whose one action is the Pfeil (#261).
+    /// </summary>
+    public bool ShowsActions => !IsPlacing && !IsConfirmingLoeschen && !HasSelected;
+
+    /// <summary>PFEIL ZUM HYDRANTEN in the bar: a hydrant is open and the platform can tell where the phone is (#261).</summary>
+    public bool ShowsPfeil => HasSelected && CanGuide;
 
     /// <summary>The Einsatzstelle as a list of one, for the pin layer over the map; empty without one.</summary>
     public IReadOnlyList<GeoPoint> EinsatzstelleMarks => Einsatzstelle is { } e ? [e] : [];
 
     public bool HasSelected => Selected is not null;
+
+    /// <summary>The card's heading, "Überflurhydrant DN 150"; null without a card (#261).</summary>
+    public string? KartenTitel => Selected is { } s ? HydrantRow.TitleOf(s) : null;
+
+    /// <summary>"Gehweg · 2×B · privat": the card's one muted line; null without a card or when OSM says none of it.</summary>
+    public string? KartenLage => Selected is { } s && WaterPointMarking.SecondaryText(s) is { Length: > 0 } lage ? lage : null;
+
+    /// <summary>
+    /// The rows of the card's WEITERE ANGABEN: what OSM holds beyond what <see cref="KartenTitel"/>
+    /// and <see cref="KartenLage"/> already say, so nothing is said twice and nothing is lost.
+    /// </summary>
+    public IReadOnlyList<WaterPointDetail> WeitereAngaben => Selected is { } s ? [.. s.Details.Where(d => !SaysElsewhere(s, d))] : [];
+
+    /// <summary>The card has <see cref="WeitereAngaben"/> to show.</summary>
+    public bool HasWeitereAngaben => WeitereAngaben.Count > 0;
 
     /// <summary>The open hydrant's Schlauchweg for the line over the map, ending at the hydrant; empty without one.</summary>
     public IReadOnlyList<GeoPoint> Schlauchweg => Strecke?.Weg is { } weg ? [.. weg.Points, weg.Ziel] : [];
@@ -325,6 +364,18 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             return durchmesser > KreisMinDurchmesser ? [new StandortKreis(fix.Position, durchmesser)] : [];
         }
     }
+
+    /// <summary>
+    /// "± 100 m" on MEIN STANDORT once the search has ended with a fix less accurate than
+    /// <see cref="GenauGenugMetres"/>; null while it searches, with an accurate fix and without one.
+    /// The circle on the map shows the same, so the sentence over the map is kept for a fix too
+    /// poor to place on a way (#261).
+    /// </summary>
+    public string? StandortBadge =>
+        !IsLocating && StandortFix is { AccuracyMetres: > GenauGenugMetres } fix ? $"± {Meter(fix.AccuracyMetres)} m" : null;
+
+    /// <summary>What a screen reader says for MEIN STANDORT: the badge with it, as the eye reads them together.</summary>
+    public string StandortName => StandortBadge is { } badge ? $"Mein Standort, auf {badge} genau" : "Mein Standort";
 
     /// <summary>The phone's located position as a list of one, for the dot over the map; empty without one.</summary>
     public IReadOnlyList<GeoPoint> StandortMarks => Standort is { } s ? [s] : [];
@@ -441,12 +492,23 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             return;
         }
 
-        Selected = WaterPointLayer.At(Hydranten, at, Map.Zoom, Map.Rotation, Selected, Nummern);
-
-        // The card takes the list's place, as it does when the hydrant is chosen from the list:
-        // both open together leave no map on a small phone (#129).
-        if (Selected is not null)
+        if (WaterPointLayer.At(Hydranten, at, Map.Zoom, Map.Rotation, Selected, Nummern) is { } hit)
         {
+            Selected = hit;
+            CoverList();
+        }
+        else
+        {
+            KarteSchliessen();
+        }
+    }
+
+    // The card takes the list's place: both open together leave no map on a small phone (#129).
+    private void CoverList()
+    {
+        if (HasNearest)
+        {
+            _listBehindCard = Nearest;
             Nearest = [];
         }
     }
@@ -530,15 +592,23 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     private async Task RouteListAsync(GeoPoint from, List<HydrantRow> candidates, int run)
     {
         var routes = await RoutesAsync(from, candidates.Select(c => c.Point.Position).ToList());
-        if (routes is null || run != _listRun || !HasNearest)
+        if (routes is null || run != _listRun)
         {
             return;
         }
 
-        Nearest = Numbered(candidates
+        var measured = Numbered(candidates
             .Select((c, i) => routes[i] is { } route ? c with { WegMetres = (int)Math.Round(route.TotalMetres), Weg = route } : c)
             .OrderBy(r => !r.HasWeg)
             .ThenBy(r => r.WegMetres ?? r.Metres));
+        if (HasNearest)
+        {
+            Nearest = measured;
+        }
+        else if (_listBehindCard.Count > 0)
+        {
+            _listBehindCard = measured;
+        }
     }
 
     // The card's distance: the Luftlinie at once, the Schlauchweg once measured.
@@ -639,7 +709,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
         Selected = row.Point;
         UpdateStrecke(row);
-        Nearest = [];
+        CoverList();
         Map.ChangeViewCommand.Execute(new MapViewChange(row.Point.Position, Math.Max(Map.Zoom, CloseZoom)));
     }
 
@@ -677,9 +747,28 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         Pfeil = null;
     }
 
-    partial void OnSelectedChanged(WaterPoint? value) => UpdateStrecke();
+    partial void OnSelectedChanged(WaterPoint? value)
+    {
+        // A hydrant opened over WIRKLICH LÖSCHEN? answers it with no: the bar is the Pfeil's now, and
+        // a question left open would stand beside it (#261).
+        if (value is not null)
+        {
+            IsConfirmingLoeschen = false;
+        }
+        else
+        {
+            _listBehindCard = [];
+        }
 
-    partial void OnEinsatzstelleChanged(GeoPoint? value) => UpdateStrecke();
+        UpdateStrecke();
+    }
+
+    partial void OnEinsatzstelleChanged(GeoPoint? value)
+    {
+        // Its distances were measured from the old one.
+        _listBehindCard = [];
+        UpdateStrecke();
+    }
 
     // The arrow is followed on foot, with the phone in the hand and no finger on it: the screen
     // must not go dark on the way, which would also stop the GPS (#129).
@@ -717,6 +806,34 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         PfeilBeenden();
         CancelLocate(stop: true);
         StandortFix = null;
+        ZeigtQuellen = false;
+    }
+
+    /// <summary>
+    /// Back ends the Richtungspfeil, which covers the card, then closes the map's sources, then the
+    /// card (#261).
+    /// </summary>
+    public bool TryGoBack()
+    {
+        if (HasPfeil)
+        {
+            PfeilBeenden();
+            return true;
+        }
+
+        if (ZeigtQuellen)
+        {
+            ZeigtQuellen = false;
+            return true;
+        }
+
+        if (HasSelected)
+        {
+            KarteSchliessen();
+            return true;
+        }
+
+        return false;
     }
 
     // While the page's own quiet locate waits, the button stays: it then says that it searches.
@@ -915,8 +1032,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         {
             StandortMeldung = StandortUngefaehrText;
         }
-        else if (!genau && !quiet)
+        else if (genauigkeit > RichtungspfeilViewModel.AbseitsMetres && !quiet)
         {
+            // Good enough to find a way on, the badge on MEIN STANDORT says it; worse, the sentence too.
             StandortMeldung = StandortUngenauText(genauigkeit);
         }
     }
@@ -945,8 +1063,34 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [RelayCommand]
     private void ListeSchliessen() => Nearest = [];
 
+    /// <summary>Closes the card, back to the list it was opened from, or to the map without one (#261).</summary>
     [RelayCommand]
-    private void KarteSchliessen() => Selected = null;
+    private void KarteSchliessen()
+    {
+        if (!HasSelected)
+        {
+            return;
+        }
+
+        var list = _listBehindCard;
+        Selected = null;
+        Nearest = list;
+    }
+
+    // Whether the heading or the Lage line already says this row of the card.
+    private static bool SaysElsewhere(WaterPoint point, WaterPointDetail detail) => detail.Label switch
+    {
+        WaterPointDetail.TypeLabel => point.Title != "Hydrant" || point.Kind != WaterPointKind.Hydrant,
+        "Durchmesser" => point.NominalDiameter is not null,
+        "Lage" => point.Lage is not null,
+        "Abgänge" => point.Outlets is not null,
+        "Zugang" => point.IsPrivate && detail.Value == "privat",
+        _ => false,
+    };
+
+    /// <summary>The (i) beside the licence line: opens the full text over the map, or closes it.</summary>
+    [RelayCommand]
+    private void QuellenZeigen() => ZeigtQuellen = !ZeigtQuellen;
 
     // Shows the installed packs and starts reading their hydrants.
     private void Reload()

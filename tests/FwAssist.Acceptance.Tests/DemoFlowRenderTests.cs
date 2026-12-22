@@ -2548,7 +2548,7 @@ public class DemoFlowRenderTests
         Assert.Equal(1, Named(phone, "EinsatzstellePin").GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "ESt"));
         var rows = VisibleTexts(Named(phone, "NearestRows"));
         Assert.Equal(
-            ["1", "Unterflurhydrant · DN 100", "56 m Schlauchweg · 3 B-Schläuche (Luftlinie 56 m)", "2", "Überflurhydrant · DN 150", "105 m Schlauchweg · 6 B-Schläuche (Luftlinie 93 m)", "3", "Unterflurhydrant · DN 80", "234 m Schlauchweg · 12 B-Schläuche (Luftlinie 167 m)"],
+            ["1", "Unterflurhydrant DN 100", "56 m Schlauchweg · 3 B-Schläuche (Luftlinie 56 m)", "2", "Überflurhydrant DN 150", "105 m Schlauchweg · 6 B-Schläuche (Luftlinie 93 m)", "3", "Unterflurhydrant DN 80", "234 m Schlauchweg · 12 B-Schläuche (Luftlinie 167 m)"],
             rows);
 
         // The flags carry the list's numbers while it is open, and only then (#213).
@@ -2563,8 +2563,13 @@ public class DemoFlowRenderTests
         vm.WaehleCommand.Execute(vm.Nearest[1]);
         PhoneRender.Settle();
         Assert.True(Named(phone, "HydrantCard").IsVisible);
-        Assert.Contains("DN 150", VisibleTexts(Named(phone, "HydrantCard")));
-        Assert.Equal("105 m Schlauchweg · 6 B-Schläuche (Luftlinie 93 m)", ((TextBlock)Named(phone, "StreckeText")).Text);
+        Assert.Equal("Überflurhydrant DN 150", ((TextBlock)Named(phone, "KartenTitel")).Text);
+        Assert.Equal("105 m Schlauchweg", ((TextBlock)Named(phone, "StreckeText")).Text);
+        Assert.Equal("6 B-Schläuche · Luftlinie 93 m", ((TextBlock)Named(phone, "StreckeNeben")).Text);
+
+        // One hydrant, one action: the ESt buttons give way to the Pfeil (#261).
+        Assert.False(Named(phone, "Nearest").IsEffectivelyVisible);
+        Assert.Equal("Schließen", AutomationProperties.GetName(Named(phone, "KarteSchliessen")));
         Assert.Contains("B-Schläuche: 105 m ÷ 20 m = 5,3, aufgerundet 6.", VisibleTexts(Named(phone, "KarteRechenweg")));
         Assert.NotEmpty(Assert.IsType<MapRouteLine>(Named(phone, "SchlauchwegLinie")).Points ?? []);
         Assert.DoesNotContain("OSM", VisibleTexts(Named(phone, "HydrantCard")));
@@ -2925,7 +2930,10 @@ public class DemoFlowRenderTests
 
         Assert.True(kompass.IsEffectivelyVisible);
         Assert.Equal("Karte nach Norden ausrichten", AutomationProperties.GetName(kompass));
-        Assert.True(kompass.Bounds.Bottom <= Named(phone, "Standort").Bounds.Top, "The compass sits above MEIN STANDORT.");
+        var standort = Named(phone, "Standort");
+        var buttons = kompass.GetVisualParent() ?? throw new InvalidOperationException("The compass stands in no column.");
+        var standortTop = standort.TranslatePoint(default, buttons) ?? throw new InvalidOperationException("MEIN STANDORT is not beside the compass.");
+        Assert.True(kompass.Bounds.Bottom <= standortTop.Y, "The compass sits above MEIN STANDORT.");
         Assert.True(kompass.Bounds.Height >= 48, "The compass is at least 48 dp.");
         Assert.Equal(0, nadel.Angle, precision: 3);
 

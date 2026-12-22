@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Helpers.Funkalphabet;
+using FwAssist.Helpers.Hydranten;
 using FwAssist.Helpers.Stoppuhr;
 
 namespace FwAssist.Acceptance.Tests;
@@ -71,6 +72,42 @@ public class ThemeContrastTests
         var fill = Assert.IsAssignableFrom<IGradientBrush>(start.Background);
 
         Assert.All(fill.GradientStops, stop => AssertContrast(TextMinimum, label, stop.Color));
+    }
+
+    // #261: the accuracy on MEIN STANDORT, and the (i) that is a button's whole label.
+    [AvaloniaTheory]
+    [InlineData(AppTheme.Dunkel)]
+    [InlineData(AppTheme.Hell)]
+    public void The_marks_over_the_hydrantenkarte_can_be_read(AppTheme theme)
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Theme.Selected = theme;
+        phone.Shell.Open(HydrantenModule.HelperId);
+        PhoneRender.Settle();
+        var controls = phone.Window.GetVisualDescendants().OfType<Control>().ToList();
+        var badge = Assert.IsType<Border>(controls.Single(c => c.Name == "StandortBadge"));
+        var quellen = controls.Single(c => c.Name == "QuellenZeigen").GetVisualDescendants().OfType<TextBlock>().Single();
+
+        AssertContrast(TextMinimum, Solid(Assert.IsType<TextBlock>(badge.Child).Foreground), Solid(badge.Background));
+
+        // It stands on the light day map in either theme.
+        AssertContrast(TextMinimum, Solid(quellen.Foreground), Colors.White);
+        Assert.Equal(FontWeight.Bold, quellen.FontWeight);
+    }
+
+    // The badge stands out over the corner of its button, which would cut it off by default.
+    [AvaloniaFact]
+    public void The_accuracy_on_mein_standort_is_not_cut_off_by_its_button()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(HydrantenModule.HelperId);
+        PhoneRender.Settle();
+        var badge = phone.Window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "StandortBadge");
+
+        var around = badge.GetVisualAncestors().TakeWhile(v => v is not StackPanel).ToList();
+
+        Assert.Contains(around, v => v is Button { Name: "Standort" });
+        Assert.DoesNotContain(around, v => v.ClipToBounds);
     }
 
     // Text and what it stands on, token against token: every pair a view puts together.

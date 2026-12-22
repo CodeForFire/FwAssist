@@ -86,6 +86,8 @@ public static class WaterPointLayer
     /// Null when none is that close. Further out than <see cref="MinZoom"/> only
     /// <paramref name="selected"/> is drawn, so only it can be tapped there. A point in
     /// <paramref name="numbers"/> carries its number on a wider flag, and the tap counts on that width.
+    /// While <paramref name="selected"/> is open every flag is drawn without text, and the tap counts
+    /// on its <see cref="WaterPointFlag.BareWidth"/> (#261).
     /// </summary>
     public static WaterPoint? At(IReadOnlyList<WaterPoint> points, GeoPoint tap, int zoom, double rotation = 0, WaterPoint? selected = null, IReadOnlyDictionary<WaterPoint, int>? numbers = null)
     {
@@ -115,7 +117,7 @@ public static class WaterPointLayer
 
             // Where the tap lies from the point on the screen, which the flag is upright on.
             var (screenX, screenY) = ((dx * cos) - (dy * sin), (dx * sin) + (dy * cos));
-            var hit = squared <= HitRadiusPixels * HitRadiusPixels || (flag is not null && OnFlag(flag, numbers?.ContainsKey(point) == true, screenX, screenY));
+            var hit = squared <= HitRadiusPixels * HitRadiusPixels || (flag is not null && OnFlag(flag, FlagWidth(flag, point, selected, numbers), screenX, screenY));
 
             // Later markers of the same rank are drawn over earlier ones, so a tie goes to the later.
             var onTop = nearest is not null && point.Position == nearest.Position && StackRank(point, selected) >= StackRank(nearest, selected);
@@ -129,14 +131,23 @@ public static class WaterPointLayer
         return nearest;
     }
 
+    // How wide a tap counts the body of point's flag: bare while a card is open, else wider by a number.
+    private static double FlagWidth(WaterPointFlag flag, WaterPoint point, WaterPoint? selected, IReadOnlyDictionary<WaterPoint, int>? numbers) =>
+        HasBareFlags(selected) ? flag.BareWidth : flag.NominalWidth + (numbers?.ContainsKey(point) == true ? flag.NumberWidth : 0);
+
+    /// <summary>
+    /// Whether the flags carry no text: while a card is open, only its Hydrantenschild is labelled,
+    /// so the one hydrant the crew works with stands out (#261).
+    /// </summary>
+    public static bool HasBareFlags(WaterPoint? selected) => selected is not null;
+
     // The body above and right of the foot, the mast from it down to the foot, each with a few
     // pixels to spare for a finger. Above, the body gets as much as makes it TouchTarget high.
     // Beside the mast, under the body, is still the map.
-    private static bool OnFlag(WaterPointFlag flag, bool numbered, double x, double y)
+    private static bool OnFlag(WaterPointFlag flag, double width, double x, double y)
     {
         const double spare = 4;
         var above = Math.Max(spare, TouchTarget - flag.BodyHeight - spare);
-        var width = flag.NominalWidth + (numbered ? flag.NumberWidth : 0);
         var onBody = x >= -spare && x <= width + spare
             && y >= -(flag.MastLength + flag.BodyHeight + above) && y <= -flag.MastLength + spare;
         var onMast = x >= -spare && x <= MastWidth + spare && y >= -flag.MastLength && y <= spare;

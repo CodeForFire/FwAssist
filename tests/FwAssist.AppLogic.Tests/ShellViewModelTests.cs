@@ -151,6 +151,32 @@ public class ShellViewModelTests
         Assert.Equal("Stoppuhr", shell.Title);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void System_back_closes_what_a_helper_has_open_before_it_leaves_the_helper(bool byItsOwnIcon)
+    {
+        var shell = Shell();
+        if (byItsOwnIcon)
+        {
+            shell.OpenFromLauncher("stoppuhr");
+        }
+        else
+        {
+            shell.Open("stoppuhr");
+        }
+
+        var page = Assert.IsType<TestModule.Page>(shell.Current);
+        page.HasSomethingOpen = true;
+
+        Assert.True(shell.HandleSystemBack());
+        Assert.Same(page, shell.Current);
+        Assert.False(page.HasSomethingOpen);
+
+        Assert.Equal(!byItsOwnIcon, shell.HandleSystemBack());
+        Assert.Equal(!byItsOwnIcon, shell.IsHome);
+    }
+
     [Fact]
     public void The_arrow_goes_home_even_from_a_helper_opened_by_its_own_icon()
     {

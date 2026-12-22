@@ -36,6 +36,16 @@ internal sealed class TestModule(string id, string title, HelperCategory? catego
 
         public void Enter() => Entered++;
 
+        /// <summary>Something is open on the page that Back closes before it leaves.</summary>
+        public bool HasSomethingOpen { get; set; }
+
         public void Leave() => Left++;
+
+        public bool TryGoBack()
+        {
+            var closed = HasSomethingOpen;
+            HasSomethingOpen = false;
+            return closed;
+        }
     }
 }

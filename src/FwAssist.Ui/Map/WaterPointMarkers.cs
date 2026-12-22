@@ -27,9 +27,6 @@ public static class WaterPointMarkers
     private const double DiscRadius = 4;
     private const double DiscReach = 6;
 
-    // Where a flag has no text, the field alone, with this much white after it.
-    private const double EmptyTextWidth = 2;
-
     // How thick the outline of the chosen water point is.
     private const double SelectedOutline = 3.5;
 
@@ -132,7 +129,8 @@ public static class WaterPointMarkers
     /// <summary>
     /// The markers of the <paramref name="points"/> inside the visible map, in the order they are
     /// drawn: by <see cref="WaterPointLayer.StackRank"/>, and the one whose card is open last.
-    /// Below <see cref="WaterPointLayer.MinZoom"/> only the one whose card is open.
+    /// Below <see cref="WaterPointLayer.MinZoom"/> only the one whose card is open. While a card is
+    /// open the flags carry no text and its Hydrantenschild is the one label (#261).
     /// </summary>
     internal static List<Marker> LayOut(IReadOnlyList<WaterPoint> points, GeoPoint center, int zoom, Size size, WaterPoint? selected, double rotation, IReadOnlyDictionary<WaterPoint, int>? numbers = null)
     {
@@ -148,6 +146,7 @@ public static class WaterPointMarkers
         }
 
         var level = WaterPointLayer.SelectedLevelAt(zoom);
+        var bare = WaterPointLayer.HasBareFlags(selected);
 
         // Compared in degrees first: thousands of points, a few dozen of them on screen. On a
         // turned map the screen's corners are no longer north-west and south-east, so take all four.
@@ -167,7 +166,7 @@ public static class WaterPointMarkers
 
             var at = MapDrawing.ToScreen(center, zoom, size, p, rotation);
             int? number = numbers is not null && numbers.TryGetValue(point, out var n) ? n : null;
-            markers.Add(Marker.For(point, level, at, ReferenceEquals(point, selected), number));
+            markers.Add(Marker.For(point, level, at, ReferenceEquals(point, selected), number, bare));
         }
 
         return [.. markers.OrderBy(m => WaterPointLayer.StackRank(m.Point, selected))];
@@ -295,8 +294,14 @@ public static class WaterPointMarkers
     /// </summary>
     internal sealed record Marker(WaterPoint Point, WaterPointDetailLevel Level, Point At, bool IsSelected, Rect Body, double FieldWidth, FormattedText Primary, FormattedText? Secondary, FormattedText? SignText, FormattedText? Number = null, double NumberWidth = 0)
     {
-        /// <summary>Whether the marker carries text a map name must keep clear of: every flag, no disc.</summary>
-        public bool HasText => Level != WaterPointDetailLevel.Punkt;
+        /// <summary>
+        /// Whether the marker carries text a map name must keep clear of: a flag with text or a
+        /// number, and the chosen one's Hydrantenschild. A disc or a bare flag (#261) does not.
+        /// </summary>
+        public bool HasText => SignText is not null || (IsFlag && (Primary.Width > 0 || Secondary is not null || Number is not null));
+
+        /// <summary>Whether the marker is a flag, with or without text, not a disc.</summary>
+        public bool IsFlag => Level != WaterPointDetailLevel.Punkt;
 
         /// <summary>The marker's colour: its source's, or grey out of service.</summary>
         public IImmutableBrush Colour => SourceBrush(Point);
@@ -318,7 +323,7 @@ public static class WaterPointMarkers
                 }
 
                 var width = Math.Ceiling(SignText.Width + (2 * (SignPadding + SignFrame)));
-                var bottom = (HasText ? Body.Top - 1 - (SelectedOutline / 2) : At.Y - SelectedReach) - SignGap;
+                var bottom = (IsFlag ? Body.Top - 1 - (SelectedOutline / 2) : At.Y - SelectedReach) - SignGap;
                 return new Rect(At.X - (width / 2), bottom - SignHeight, width, SignHeight);
             }
         }
@@ -347,7 +352,7 @@ public static class WaterPointMarkers
         {
             get
             {
-                var bounds = HasText
+                var bounds = IsFlag
                     ? Body.Union(new Rect(At.X, Body.Bottom, WaterPointLayer.MastWidth, At.Y - Body.Bottom)).Inflate(Halo)
                     : new Rect(At.X - Reach, At.Y - Reach, 2 * Reach, 2 * Reach);
                 return SignText is null
@@ -361,24 +366,24 @@ public static class WaterPointMarkers
 
         private double Reach => IsSelected ? SelectedReach : DiscReach;
 
-        public static Marker For(WaterPoint point, WaterPointDetailLevel level, Point at, bool isSelected, int? number = null)
+        public static Marker For(WaterPoint point, WaterPointDetailLevel level, Point at, bool isSelected, int? number = null, bool bare = false)
         {
-            var primaryText = WaterPointMarking.PrimaryText(point);
-            var sign = isSelected ? Text(WaterPointMarking.SignCode(point), SignFontSize, SignBrush, Bold) : null;
+            var primaryText = bare ? string.Empty : WaterPointMarking.PrimaryText(point);
+            var sign = isSelected ? Text(WaterPointMarking.SignText(point), SignFontSize, SignBrush, Bold) : null;
             if (WaterPointLayer.FlagFor(level) is not { } flag)
             {
                 return new Marker(point, level, at, isSelected, default, 0, Text(primaryText, 12, Ink), null, sign);
             }
 
-            var fieldWidth = Math.Round(flag.BodyHeight * 0.9);
+            var fieldWidth = flag.FieldWidth;
             var full = level == WaterPointDetailLevel.Voll;
             var primary = Text(primaryText, full ? 14 : 13, Ink);
-            var secondaryText = full ? WaterPointMarking.SecondaryText(point) : string.Empty;
+            var secondaryText = full && !bare ? WaterPointMarking.SecondaryText(point) : string.Empty;
             var secondary = secondaryText.Length > 0 ? Text(secondaryText, 10, Ink) : null;
             var numberText = number is { } n ? Text(n.ToString(De), full ? FullNumberFontSize : NumberFontSize, Ink, Bold) : null;
             var numberWidth = numberText is null ? 0 : flag.NumberWidth;
             var textWidth = Math.Max(primary.Width, secondary?.Width ?? 0);
-            var width = textWidth > 0 ? Math.Ceiling(fieldWidth + numberWidth + 5 + textWidth + 6) : fieldWidth + numberWidth + EmptyTextWidth;
+            var width = textWidth > 0 ? Math.Ceiling(fieldWidth + numberWidth + 5 + textWidth + 6) : fieldWidth + numberWidth + WaterPointFlag.EmptyTextWidth;
             var body = new Rect(at.X, at.Y - flag.MastLength - flag.BodyHeight, width, flag.BodyHeight);
             return new Marker(point, level, at, isSelected, body, fieldWidth, primary, secondary, sign, numberText, numberWidth);
         }
