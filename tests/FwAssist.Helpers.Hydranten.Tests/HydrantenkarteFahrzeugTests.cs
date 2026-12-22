@@ -359,6 +359,54 @@ public class HydrantenkarteFahrzeugTests
     }
 
     [Fact]
+    public async Task The_bar_runs_from_the_tap_until_a_fix_is_accurate_enough()
+    {
+        var vm = await Open();
+        var heard = new List<string?>();
+        vm.PropertyChanged += (_, e) => heard.Add(e.PropertyName);
+        Assert.False(vm.ZeigtSuche);
+
+        await vm.FahrzeugHierCommand.ExecuteAsync(null);
+        Assert.True(vm.ZeigtSuche);
+        Assert.Contains(nameof(HydrantenkarteViewModel.ZeigtSuche), heard);
+
+        Fix(Daneben, 40);
+        Assert.True(vm.ZeigtSuche);
+
+        heard.Clear();
+        Fix(Hier, 5);
+        Assert.False(vm.ZeigtSuche);
+        Assert.Contains(nameof(HydrantenkarteViewModel.ZeigtSuche), heard);
+    }
+
+    [Fact]
+    public async Task The_bar_stays_away_from_the_search_on_opening_until_the_user_asks_for_it()
+    {
+        var vm = await Open();
+        vm.Enter();
+        Assert.True(vm.IsLocating);
+        Assert.False(vm.ZeigtSuche);
+        var heard = new List<string?>();
+        vm.PropertyChanged += (_, e) => heard.Add(e.PropertyName);
+
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        Assert.True(vm.ZeigtSuche);
+        Assert.Contains(nameof(HydrantenkarteViewModel.ZeigtSuche), heard);
+    }
+
+    [Fact]
+    public async Task The_bar_does_not_run_under_a_message_about_something_else()
+    {
+        var vm = await Open();
+        await vm.FahrzeugHierCommand.ExecuteAsync(null);
+
+        vm.LoadError = "Kaputt.";
+
+        Assert.False(vm.ZeigtSuche);
+    }
+
+    [Fact]
     public async Task Without_a_location_service_only_the_map_sets_the_vehicle()
     {
         _library.Preinstall(FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck"));

@@ -2803,6 +2803,37 @@ public class DemoFlowRenderTests
         && top.Y >= 0
         && top.Y + control.Bounds.Height <= scroller.Viewport.Height + 0.5;
 
+    // Waiting for an accurate fix can take 20 seconds; a sentence alone looks as if nothing happened.
+    [AvaloniaFact]
+    public async Task While_the_gps_gets_more_accurate_a_bar_runs_under_the_message()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenHydrantenkarte(phone);
+        Assert.False(Named(phone, "Suche").IsEffectivelyVisible);
+
+        await vm.FahrzeugHierCommand.ExecuteAsync(null);
+        phone.Location.Move(FictionalRegionPack.Musterstrasse1, DateTimeOffset.UnixEpoch, accuracy: 40);
+        PhoneRender.Settle();
+
+        var bar = Named(phone, "Suche").GetVisualDescendants().OfType<ProgressBar>().Single();
+        Assert.True(bar.IsEffectivelyVisible);
+        Assert.True(bar.IsIndeterminate);
+        Assert.Equal(HydrantenkarteViewModel.StandortVerfeinertText(40), ((TextBlock)Named(phone, "StatusText")).Text);
+        phone.Capture("hydrantenkarte-standort-sucht.png");
+
+        // With animations removed the sentence is what is left.
+        phone.Shell.ReduceMotion = true;
+        PhoneRender.Settle();
+        Assert.False(bar.IsEffectivelyVisible);
+        Assert.True(Named(phone, "StatusText").IsEffectivelyVisible);
+        phone.Shell.ReduceMotion = false;
+
+        phone.Location.Move(FictionalRegionPack.Musterstrasse1, DateTimeOffset.UnixEpoch, accuracy: 5);
+        PhoneRender.Settle();
+        Assert.False(bar.IsEffectivelyVisible);
+        Assert.True(vm.HasFahrzeug);
+    }
+
     // Refused for good, the page said "in den Android-Einstellungen erteilen" and had no way there (#129).
     [AvaloniaFact]
     public async Task A_refused_standort_explains_first_and_then_leads_to_android_s_settings()

@@ -254,6 +254,11 @@
              Kartenpakete, to the permission, to Android's settings (#129). -->
         <StackPanel Spacing="8">
           <TextBlock x:Name="StatusText" Text="{Binding Status}" TextWrapping="Wrap" />
+          <!-- How long the GPS takes cannot be known, so the bar runs without an end. The panel holds
+               IsVisible, because reduce-motion hides the bar itself. -->
+          <Panel x:Name="Suche" IsVisible="{Binding ZeigtSuche}">
+            <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Standort wird gesucht" />
+          </Panel>
           <Button x:Name="StatusAction" HorizontalAlignment="Stretch" Content="{Binding StatusActionLabel}"
                   Command="{Binding StatusActionCommand}"
                   IsVisible="{Binding StatusActionLabel, Converter={x:Static ObjectConverters.IsNotNull}}" />

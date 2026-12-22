@@ -288,6 +288,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyPropertyChangedFor(nameof(StandortName))]
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
     [NotifyCanExecuteChangedFor(nameof(FahrzeugHierCommand))]
+    [NotifyPropertyChangedFor(nameof(ZeigtSuche))]
     private bool _isLocating;
 
     /// <summary>The full licence line of the map is open over it (#261).</summary>
@@ -297,6 +298,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// <summary>The wait for a fix started by coming to the page, which says nothing until MEIN STANDORT is tapped.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
+    [NotifyPropertyChangedFor(nameof(ZeigtSuche))]
     private bool _isLocatingQuietly;
 
     /// <summary>What MEIN STANDORT has to say, in German; null when it has nothing to say.</summary>
@@ -316,6 +318,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
     [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
+    [NotifyPropertyChangedFor(nameof(ZeigtSuche))]
     private string? _loadError;
 
     public bool HasFahrzeug => Fahrzeug is not null;
@@ -434,6 +437,12 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             Fahrzeug is { } e && !_packs.Any(p => p.Info.Covers(e)) ? NoPackForFahrzeugText :
             IsPlacing ? PlacingText :
             null);
+
+    /// <summary>
+    /// The bar under <see cref="Status"/> runs: the user waits for a fix, or for an accurate one.
+    /// Not for the search on opening the page, which says nothing, nor under another message.
+    /// </summary>
+    public bool ZeigtSuche => IsLocating && !IsLocatingQuietly && LoadError is null;
 
     /// <summary>
     /// The label of the button under <see cref="Status"/> that does something about it: to the
