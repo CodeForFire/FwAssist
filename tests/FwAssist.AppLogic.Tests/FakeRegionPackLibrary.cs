@@ -27,6 +27,15 @@ internal sealed class FakeRegionPackLibrary : IRegionPackLibrary
 
     public int InstallCount { get; private set; }
 
+    /// <summary>Every road graph download, by the slug of its pack, in order.</summary>
+    public List<string> RoadsInstalls { get; } = [];
+
+    /// <summary>When set, a road graph download fails with it; the pack stays.</summary>
+    public RegionPackException? RoadsFailure { get; set; }
+
+    /// <summary>When set, a road graph download waits for it.</summary>
+    public TaskCompletionSource? RoadsGate { get; set; }
+
     /// <summary>Every pack's water points; a pack missing here has none.</summary>
     public Dictionary<string, IReadOnlyList<WaterPoint>> WaterPoints { get; } = new(StringComparer.Ordinal);
 
@@ -37,6 +46,10 @@ internal sealed class FakeRegionPackLibrary : IRegionPackLibrary
 
     public static RegionPackInfo Pack(string slug, string name, int version = 1) =>
         new(name, slug, version, $"https://example.org/{slug}.zip", 16 * 1024 * 1024, new string('a', 64), 10.99, 48.08, 11.41, 48.29, 0, 15, "2026-10-27T20:15:49Z", "© OpenStreetMap contributors");
+
+    /// <summary>A pack whose catalogue entry announces a road graph of 15 MB.</summary>
+    public static RegionPackInfo PackWithRoads(string slug, string name, int version = 1) =>
+        Pack(slug, name, version) with { Roads = new RegionPackRoads($"https://example.org/{slug}-roads.zip", 15 * 1024 * 1024, new string('b', 64)) };
 
     public void Preinstall(RegionPackInfo info) => _installed.Add(new InstalledRegionPack(info, Path.Join("regions", info.Slug)));
 
@@ -73,6 +86,27 @@ internal sealed class FakeRegionPackLibrary : IRegionPackLibrary
         _installed.RemoveAll(p => p.Info.Slug == pack.Slug);
         var installed = new InstalledRegionPack(pack, Path.Join("regions", pack.Slug));
         _installed.Add(installed);
+        InstalledChanged?.Invoke(this, EventArgs.Empty);
+        return installed;
+    }
+
+    public async Task<InstalledRegionPack> InstallRoadsAsync(InstalledRegionPack pack, RegionPackRoads roads, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+    {
+        RoadsInstalls.Add(pack.Info.Slug);
+        progress?.Report(0.5);
+        if (RoadsGate is { } gate)
+        {
+            await gate.Task.WaitAsync(cancellationToken);
+        }
+
+        if (RoadsFailure is { } failure)
+        {
+            throw failure;
+        }
+
+        var index = _installed.FindIndex(p => p.Info.Slug == pack.Info.Slug);
+        var installed = _installed[index] with { HasRoads = true };
+        _installed[index] = installed;
         InstalledChanged?.Invoke(this, EventArgs.Empty);
         return installed;
     }

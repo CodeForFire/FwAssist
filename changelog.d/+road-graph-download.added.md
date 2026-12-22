@@ -1,0 +1,1 @@
+Einstellungen offers STRASSENNETZ LADEN for each installed Kartenpaket whose build carries a road graph, which is downloaded, checked against the catalogue's checksum and kept beside the pack, and is fetched again with a pack update once loaded (#60).

@@ -230,7 +230,7 @@
                       x:DataType="vm:MapPacksSection">
             <TextBlock Classes="overline" Text="KARTENPAKETE" />
             <TextBlock Classes="secondary" TextWrapping="Wrap"
-                       Text="Für die Hydrantenkarte. Ein Paket je Landkreis, etwa 100 MB – am besten im WLAN laden. Bisher nur Bayern." />
+                       Text="Für die Hydrantenkarte. Ein Paket je Landkreis, etwa 100 MB – am besten im WLAN laden. Bisher nur Bayern. Das Straßennetz für Routen ist ein eigener Download." />
             <TextBlock x:Name="MapPacksSummary" Text="{Binding Summary}" />
             <Button x:Name="LoadCatalog" HorizontalAlignment="Stretch" Content="LISTE LADEN"
                     Command="{Binding LoadCatalogCommand}" />
@@ -275,6 +275,8 @@
                       <TextBlock Classes="secondary" Text="{Binding Detail}" IsVisible="{Binding ShowsDetail}" TextWrapping="Wrap" />
                       <TextBlock Classes="secondary" Text="{Binding UpdateReason}" TextWrapping="Wrap"
                                  IsVisible="{Binding UpdateReason, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      <TextBlock x:Name="RoadsText" Classes="secondary" Text="{Binding RoadsText}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ShowsRoadsText}" />
                       <StackPanel Spacing="6" IsVisible="{Binding IsDownloading}">
                         <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" AutomationProperties.Name="{Binding ProgressText}" />
                         <Grid ColumnDefinitions="*,Auto">
@@ -291,6 +293,11 @@
                                 Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).RemoveCommand}"
                                 CommandParameter="{Binding}" />
                       </Grid>
+                      <!-- The road graph is a download of its own, for routes over streets; the map works without it. -->
+                      <Button x:Name="InstallRoads" HorizontalAlignment="Stretch" Content="{Binding RoadsActionLabel}"
+                              IsVisible="{Binding ShowsRoadsAction}"
+                              Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).InstallRoadsCommand}"
+                              CommandParameter="{Binding}" />
                     </StackPanel>
                   </Border>
                 </DataTemplate>

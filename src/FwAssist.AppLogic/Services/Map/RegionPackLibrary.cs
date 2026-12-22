@@ -15,7 +15,8 @@ namespace FwAssist.AppLogic.Services.Map;
 /// SHA-256 its own <c>pack.json</c> declares.
 /// </summary>
 /// <remarks>
-/// The only network calls FwAssist makes, and only when the user asks for the list or a pack.
+/// The only network calls FwAssist makes, and only when the user asks for the list, a pack or its
+/// road graph.
 /// Neither request carries anything about the user or an Einsatz. Of the files a pack carries, only
 /// the ones a phone draws from are kept: the map, the water points and the boundary. The DGM5 heights
 /// and the address index are checked against the pack's own list of files but never unpacked.
@@ -33,6 +34,12 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
 
     /// <summary>A pack's own <c>pack.json</c> larger than this is not a description of its files.</summary>
     public const long MaxManifestBytes = 64 * 1024;
+
+    /// <summary>The largest road graph zip accepted; the build refuses one past 60 MB.</summary>
+    public const long MaxRoadsBytes = 256L * 1024 * 1024;
+
+    /// <summary>The most a road graph may unpack to.</summary>
+    public const long MaxRoadsUnpackedBytes = 1024L * 1024 * 1024;
 
     // The app's record of the catalogue entry; pack.json is the publisher's and is kept as it came.
     private const string InfoFileName = "installed.json";
@@ -62,6 +69,13 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
     // Everything a zip holds, at its root: FORMAT.md says exactly these, and a zip with any other
     // entry is refused. Each is written under this fixed name, so no entry name reaches a path.
     private static readonly string[] PackFiles = [ManifestFileName, "ATTRIBUTION.md", .. DataFiles];
+
+    // Everything a road graph zip holds, at its root. Only the graph and its description are kept.
+    private static readonly string[] RoadsZipFiles = [InstalledRegionPack.RoadsManifestFileName, InstalledRegionPack.RoadsFileName, "ATTRIBUTION.md"];
+
+    private static readonly Archive PackArchive = new("Das Kartenpaket", ManifestFileName, MaxUnpackedBytes);
+
+    private static readonly Archive RoadsArchive = new("Das Straßennetz", InstalledRegionPack.RoadsManifestFileName, MaxRoadsUnpackedBytes);
 
     /// <summary>The vector tile schema this app styles: the Protomaps basemap, version 4.</summary>
     public const string VectorSchema = "protomaps-basemap";
@@ -122,7 +136,7 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
 
                 // A folder from before the packs carried vector tiles has no map to draw; leaving
                 // it out offers the pack for download again, which installs over it.
-                var pack = new InstalledRegionPack(info, folder);
+                var pack = new InstalledRegionPack(info, folder, HoldsRoadsOf(folder, info));
                 if (File.Exists(pack.VectorTilesPath))
                 {
                     packs.Add(pack);
@@ -207,6 +221,67 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
         }
     }
 
+    public async Task<InstalledRegionPack> InstallRoadsAsync(InstalledRegionPack pack, RegionPackRoads roads, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(pack);
+        ArgumentNullException.ThrowIfNull(roads);
+        var url = CheckedRoadsUrl(roads);
+
+        // The folder and the edition come from the disk, not from the caller: the graph has to fit
+        // the map that is installed.
+        var folder = PackFolder(pack.Info.Slug);
+        RegionPackInfo? info;
+        try
+        {
+            _ = new JsonFileStore<RegionPackInfo>(Path.Join(folder, InfoFileName)).TryRead(out info);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new RegionPackException($"„{pack.Info.Name}“ ist nicht lesbar.", e);
+        }
+
+        if (info is null || !string.Equals(info.Slug, pack.Info.Slug, StringComparison.Ordinal))
+        {
+            throw new RegionPackException($"„{pack.Info.Name}“ ist nicht installiert. Erst das Kartenpaket laden.");
+        }
+
+        var zipPath = Path.Join(_root, $".{info.Slug}.roads.download");
+        var staging = Path.Join(_root, $".{info.Slug}.roads.staging");
+        progress?.Report(0);
+        try
+        {
+            DeleteDirectory(staging);
+            using (var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            {
+                await using (var file = new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    await DownloadAsync(url, file, roads.SizeBytes, hash, progress, RoadsArchive.What, cancellationToken);
+                }
+
+                if (!SameHash(hash.GetHashAndReset(), roads.Sha256))
+                {
+                    throw new RegionPackException("Das Straßennetz ist beschädigt (Prüfsumme stimmt nicht). Erneut herunterladen.");
+                }
+            }
+
+            UnpackRoads(zipPath, staging, info);
+
+            ReplaceRoads(staging, folder);
+            progress?.Report(1);
+            InstalledChanged?.Invoke(this, EventArgs.Empty);
+            return new InstalledRegionPack(info, folder, HasRoads: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new RegionPackException("Das Straßennetz konnte nicht gespeichert werden. Freien Speicher prüfen.", e);
+        }
+        finally
+        {
+            TryDelete(zipPath);
+            TryDeleteDirectory(staging);
+        }
+    }
+
     public async Task<IReadOnlyList<WaterPoint>> GetWaterPointsAsync(InstalledRegionPack pack, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(pack);
@@ -277,6 +352,21 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
         return url;
     }
 
+    private static Uri CheckedRoadsUrl(RegionPackRoads roads)
+    {
+        if (!Uri.TryCreate(roads.DownloadUrl, UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new RegionPackException("Das Straßennetz hat keine gültige https-Adresse.");
+        }
+
+        if (roads.SizeBytes is <= 0 or > MaxRoadsBytes)
+        {
+            throw new RegionPackException($"Das Straßennetz ist größer als {MaxRoadsBytes / (1024 * 1024)} MB und wird nicht geladen.");
+        }
+
+        return url;
+    }
+
     // Reads the body into target, refusing it as soon as it outgrows maxBytes -- a missing or
     // lying Content-Length must not let it grow without bound. Every byte also goes into hash.
     private async Task DownloadAsync(Uri url, Stream target, long maxBytes, IncrementalHash? hash, IProgress<double>? progress, string what, CancellationToken cancellationToken)
@@ -336,41 +426,146 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
             var names = zip.Entries.Select(e => e.FullName).ToList();
             if (!HoldsExactly(names, PackFiles))
             {
-                throw new RegionPackException("Das Kartenpaket hat einen unerwarteten Inhalt und wird nicht installiert.");
+                throw PackArchive.Unexpected();
             }
 
             var manifestPath = Path.Join(staging, ManifestFileName);
-            Extract(zip, ManifestFileName, manifestPath, MaxManifestBytes, ref total);
-            var declared = ReadManifest(manifestPath, pack, DataFiles);
+            Extract(PackArchive, zip, ManifestFileName, manifestPath, MaxManifestBytes, ref total);
+            var declared = ReadManifest(PackArchive, manifestPath, DataFiles, root =>
+            {
+                if (!root.TryGetProperty("slug", out var slug) || slug.ValueKind != JsonValueKind.String
+                    || !string.Equals(slug.GetString(), pack.Slug, StringComparison.Ordinal))
+                {
+                    throw PackArchive.Damaged();
+                }
+            });
 
             // The vector tiles are the only map a pack has, so a schema this app cannot style is a
             // pack it cannot show.
             if (!StylesVectorMap(manifestPath))
             {
-                throw new RegionPackException("Das Kartenpaket braucht eine neuere FwAssist-Version. FwAssist aktualisieren.");
+                throw PackArchive.NeedsNewerApp();
             }
 
-            Extract(zip, "ATTRIBUTION.md", Path.Join(staging, "ATTRIBUTION.md"), MaxManifestBytes, ref total);
+            Extract(PackArchive, zip, "ATTRIBUTION.md", Path.Join(staging, "ATTRIBUTION.md"), MaxManifestBytes, ref total);
             foreach (var name in UnpackedFiles)
             {
-                var (bytes, sha256) = declared[name];
-                var (written, hash) = Extract(zip, name, Path.Join(staging, name), bytes, ref total);
-                if (written != bytes || !SameHash(hash, sha256))
-                {
-                    throw Damaged();
-                }
+                ExtractDeclared(PackArchive, zip, name, staging, declared, ref total);
             }
         }
         catch (InvalidDataException e)
         {
-            throw new RegionPackException("Das Kartenpaket ist beschädigt.", e);
+            throw new RegionPackException(PackArchive.Broken().Message, e);
         }
     }
 
-    // Writes one entry, refusing it once it outgrows limit or the pack outgrows MaxUnpackedBytes.
-    private static (long Bytes, byte[] Sha256) Extract(ZipArchive zip, string name, string path, long limit, ref long total)
+    // Unpacks roads.json and roads.gpkg, the graph only up to the size roads.json declares and
+    // only when that roads.json names the installed edition of the pack.
+    private static void UnpackRoads(string zipPath, string staging, RegionPackInfo pack)
     {
-        var entry = zip.GetEntry(name) ?? throw new RegionPackException("Das Kartenpaket ist beschädigt.");
+        Directory.CreateDirectory(staging);
+        long total = 0;
+        try
+        {
+            using var zip = ZipFile.OpenRead(zipPath);
+            if (!HoldsExactly(zip.Entries.Select(e => e.FullName).ToList(), RoadsZipFiles))
+            {
+                throw RoadsArchive.Unexpected();
+            }
+
+            var manifestPath = Path.Join(staging, InstalledRegionPack.RoadsManifestFileName);
+            Extract(RoadsArchive, zip, InstalledRegionPack.RoadsManifestFileName, manifestPath, MaxManifestBytes, ref total);
+            var declared = ReadManifest(RoadsArchive, manifestPath, [InstalledRegionPack.RoadsFileName], root =>
+            {
+                if (!IsEdition(root, pack))
+                {
+                    throw new RegionPackException("Das Straßennetz gehört zu einer anderen Ausgabe des Kartenpakets. Kartenpaket aktualisieren.");
+                }
+            });
+            ExtractDeclared(RoadsArchive, zip, InstalledRegionPack.RoadsFileName, staging, declared, ref total);
+        }
+        catch (InvalidDataException e)
+        {
+            throw new RegionPackException(RoadsArchive.Broken().Message, e);
+        }
+    }
+
+    // Puts the unpacked graph in the place of an older one, which comes back when a move fails. The
+    // description goes first and comes back last, so a graph cut off half-way is never taken for
+    // one that fits the pack.
+    private static void ReplaceRoads(string staging, string folder)
+    {
+        var graph = Path.Join(folder, InstalledRegionPack.RoadsFileName);
+        var manifest = Path.Join(folder, InstalledRegionPack.RoadsManifestFileName);
+        var olderGraph = Path.Join(staging, "older.gpkg");
+        var olderManifest = Path.Join(staging, "older.json");
+        try
+        {
+            MoveIfThere(manifest, olderManifest);
+            MoveIfThere(graph, olderGraph);
+            File.Move(Path.Join(staging, InstalledRegionPack.RoadsFileName), graph);
+            File.Move(Path.Join(staging, InstalledRegionPack.RoadsManifestFileName), manifest);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            MoveIfThere(olderGraph, graph);
+            MoveIfThere(olderManifest, manifest);
+            throw;
+        }
+    }
+
+    private static void MoveIfThere(string from, string to)
+    {
+        if (File.Exists(from))
+        {
+            File.Move(from, to, overwrite: true);
+        }
+    }
+
+    // Whether a roads.json names this very edition of the pack: its slug and its version.
+    private static bool IsEdition(JsonElement root, RegionPackInfo pack) =>
+        root.TryGetProperty("slug", out var slug) && slug.ValueKind == JsonValueKind.String
+        && string.Equals(slug.GetString(), pack.Slug, StringComparison.Ordinal)
+        && root.TryGetProperty("version", out var version) && version.ValueKind == JsonValueKind.Number
+        && version.TryGetInt32(out var number) && number == pack.Version;
+
+    // Whether the folder holds the road graph of the pack installed there. One of an older edition
+    // stays on disk until the pack is replaced, but is not used.
+    private static bool HoldsRoadsOf(string folder, RegionPackInfo pack)
+    {
+        var manifest = new FileInfo(Path.Join(folder, InstalledRegionPack.RoadsManifestFileName));
+        if (!manifest.Exists || manifest.Length > MaxManifestBytes || !File.Exists(Path.Join(folder, InstalledRegionPack.RoadsFileName)))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(manifest.FullName));
+            return doc.RootElement.ValueKind == JsonValueKind.Object && IsEdition(doc.RootElement, pack);
+        }
+        catch (JsonException)
+        {
+            // A damaged description counts as no graph: the row offers the download again.
+            return false;
+        }
+    }
+
+    // Unpacks one data file and checks it against the size and SHA-256 its manifest declares.
+    private static void ExtractDeclared(Archive archive, ZipArchive zip, string name, string staging, Dictionary<string, (long Bytes, string Sha256)> declared, ref long total)
+    {
+        var (bytes, sha256) = declared[name];
+        var (written, hash) = Extract(archive, zip, name, Path.Join(staging, name), bytes, ref total);
+        if (written != bytes || !SameHash(hash, sha256))
+        {
+            throw archive.Damaged();
+        }
+    }
+
+    // Writes one entry, refusing it once it outgrows limit or the archive outgrows its cap.
+    private static (long Bytes, byte[] Sha256) Extract(Archive archive, ZipArchive zip, string name, string path, long limit, ref long total)
+    {
+        var entry = zip.GetEntry(name) ?? throw archive.Broken();
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         using var source = entry.Open();
         using var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
@@ -381,14 +576,14 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
         {
             bytes += n;
             total += n;
-            if (total > MaxUnpackedBytes)
+            if (total > archive.MaxUnpackedBytes)
             {
-                throw new RegionPackException("Das Kartenpaket ist entpackt zu groß und wird nicht installiert.");
+                throw archive.TooLarge();
             }
 
             if (bytes > limit)
             {
-                throw Damaged();
+                throw archive.Damaged();
             }
 
             hash.AppendData(chunk, 0, n);
@@ -398,9 +593,10 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
         return (bytes, hash.GetHashAndReset());
     }
 
-    // The pack's own pack.json must describe the pack the catalogue offered and declare a size and
-    // SHA-256 for each of names: a zip swapped on the way, or built wrongly, is not installed.
-    private static Dictionary<string, (long Bytes, string Sha256)> ReadManifest(string path, RegionPackInfo pack, IReadOnlyList<string> names)
+    // The archive's own description, pack.json or roads.json, must name what the catalogue offered
+    // (checkIdentity throws otherwise) and declare a size and SHA-256 for each of names: a zip
+    // swapped on the way, or built wrongly, is not installed.
+    private static Dictionary<string, (long Bytes, string Sha256)> ReadManifest(Archive archive, string path, IReadOnlyList<string> names, Action<JsonElement> checkIdentity)
     {
         try
         {
@@ -409,19 +605,18 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
             if (root.ValueKind != JsonValueKind.Object
                 || !root.TryGetProperty("formatVersion", out var format) || format.ValueKind != JsonValueKind.Number)
             {
-                throw Damaged();
+                throw archive.Damaged();
             }
 
             if (!format.TryGetInt32(out var version) || version != RegionPackCatalogJson.FormatVersion)
             {
-                throw new RegionPackException("Das Kartenpaket braucht eine neuere FwAssist-Version. FwAssist aktualisieren.");
+                throw archive.NeedsNewerApp();
             }
 
-            if (!root.TryGetProperty("slug", out var slug) || slug.ValueKind != JsonValueKind.String
-                || !string.Equals(slug.GetString(), pack.Slug, StringComparison.Ordinal)
-                || !root.TryGetProperty("files", out var files) || files.ValueKind != JsonValueKind.Object)
+            checkIdentity(root);
+            if (!root.TryGetProperty("files", out var files) || files.ValueKind != JsonValueKind.Object)
             {
-                throw Damaged();
+                throw archive.Damaged();
             }
 
             var declared = new Dictionary<string, (long Bytes, string Sha256)>(StringComparer.Ordinal);
@@ -433,7 +628,7 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
                     || !file.TryGetProperty("sha256", out var sha) || sha.ValueKind != JsonValueKind.String
                     || sha.GetString() is not { } sha256 || !RegionPackCatalogJson.IsSha256(sha256))
                 {
-                    throw Damaged();
+                    throw archive.Damaged();
                 }
 
                 declared[name] = (bytes, sha256);
@@ -443,7 +638,7 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
         }
         catch (JsonException e)
         {
-            throw new RegionPackException(Damaged().Message, e);
+            throw new RegionPackException(archive.Damaged().Message, e);
         }
     }
 
@@ -464,8 +659,6 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
             && int.TryParse(text.Split('.')[0], NumberStyles.None, CultureInfo.InvariantCulture, out var major)
             && major == VectorSchemaMajorVersion;
     }
-
-    private static RegionPackException Damaged() => new("Das Kartenpaket ist beschädigt (pack.json passt nicht zum Inhalt).");
 
     // The pack's area, as its zip carried it: it has to be an area, or the pack is not installed.
     private static void CheckBoundary(string path)
@@ -510,5 +703,19 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
         {
             // Best-effort: a leftover staging folder is deleted by the next install before it starts.
         }
+    }
+
+    // A zip the library unpacks, the pack or its road graph, by the words its failures are said in.
+    private sealed record Archive(string What, string ManifestName, long MaxUnpackedBytes)
+    {
+        public RegionPackException Broken() => new($"{What} ist beschädigt.");
+
+        public RegionPackException Damaged() => new($"{What} ist beschädigt ({ManifestName} passt nicht zum Inhalt).");
+
+        public RegionPackException Unexpected() => new($"{What} hat einen unerwarteten Inhalt und wird nicht installiert.");
+
+        public RegionPackException TooLarge() => new($"{What} ist entpackt zu groß und wird nicht installiert.");
+
+        public RegionPackException NeedsNewerApp() => new($"{What} braucht eine neuere FwAssist-Version. FwAssist aktualisieren.");
     }
 }

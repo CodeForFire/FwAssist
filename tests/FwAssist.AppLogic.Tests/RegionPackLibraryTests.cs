@@ -718,7 +718,335 @@ public sealed class RegionPackLibraryTests : IDisposable
         Assert.True(Directory.Exists(Root));
     }
 
+    [Fact]
+    public async Task An_installed_road_graph_lies_beside_its_pack_and_is_listed_with_it()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = RoadsZip(gpkg: "graph");
+        _handler.Respond(_ => Ok(zip));
+        var changes = 0;
+        library.InstalledChanged += (_, _) => changes++;
+
+        var installed = await library.InstallRoadsAsync(pack, Roads(zip));
+
+        Assert.True(installed.HasRoads);
+        Assert.Equal(Path.Join(pack.FolderPath, "roads.gpkg"), installed.RoadsPath);
+        Assert.Equal("graph", await File.ReadAllTextAsync(installed.RoadsPath));
+        Assert.True(Assert.Single(library.GetInstalled()).HasRoads);
+        Assert.Equal(1, changes);
+        Assert.Equal(["ffb"], Directory.GetFileSystemEntries(Root).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public async Task A_pack_without_a_road_graph_is_listed_without_one()
+    {
+        var library = Library();
+        await InstalledPack(library);
+
+        Assert.False(Assert.Single(library.GetInstalled()).HasRoads);
+    }
+
+    // A pack.json of the next edition replaces the folder, and with it the graph built for the
+    // last one: a graph is only ever used with the map it was built with.
+    [Fact]
+    public async Task A_newer_edition_of_the_pack_drops_the_road_graph_of_the_older_one()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var roads = RoadsZip();
+        _handler.Respond(_ => Ok(roads));
+        await library.InstallRoadsAsync(pack, Roads(roads));
+
+        var v2 = PackZip("tiles-v2");
+        _handler.Respond(_ => Ok(v2));
+        await library.InstallAsync(Pack(v2) with { Version = 2 });
+
+        Assert.False(Assert.Single(library.GetInstalled()).HasRoads);
+    }
+
+    [Fact]
+    public async Task A_road_graph_whose_checksum_is_not_the_catalogues_is_never_unpacked()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = RoadsZip();
+        _handler.Respond(_ => Ok(zip));
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, Roads(zip) with { Sha256 = new string('c', 64) }));
+
+        Assert.Equal("Das Straßennetz ist beschädigt (Prüfsumme stimmt nicht). Erneut herunterladen.", e.Message);
+        Assert.False(File.Exists(pack.RoadsPath));
+        Assert.Equal(["ffb"], Directory.GetFileSystemEntries(Root).Select(Path.GetFileName));
+    }
+
+    [Theory]
+    [InlineData("../../evil.txt")]
+    [InlineData("map.pmtiles")]
+    public async Task A_road_graph_zip_with_an_entry_format_md_does_not_name_is_refused(string extra)
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = Zip([.. RoadsFiles(), (extra, "x")]);
+        _handler.Respond(_ => Ok(zip));
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, Roads(zip)));
+
+        Assert.Equal("Das Straßennetz hat einen unerwarteten Inhalt und wird nicht installiert.", e.Message);
+        Assert.Empty(Directory.GetFiles(_dir, "evil*", SearchOption.AllDirectories));
+        Assert.Equal("tiles", await File.ReadAllTextAsync(pack.VectorTilesPath));
+        Assert.False(File.Exists(pack.RoadsPath));
+    }
+
+    [Theory]
+    [InlineData("roads.json")]
+    [InlineData("roads.gpkg")]
+    [InlineData("ATTRIBUTION.md")]
+    public async Task A_road_graph_zip_missing_one_of_its_files_is_refused(string missing)
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = Zip([.. RoadsFiles().Where(f => f.Name != missing)]);
+        _handler.Respond(_ => Ok(zip));
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, Roads(zip)));
+
+        Assert.Equal("Das Straßennetz hat einen unerwarteten Inhalt und wird nicht installiert.", e.Message);
+    }
+
+    // Built for another Landkreis, or for another edition of this one: its edges would not lie on
+    // the map that is drawn.
+    [Theory]
+    [InlineData("\"slug\": \"ffb\"", "\"slug\": \"sta\"")]
+    [InlineData("\"version\": 1", "\"version\": 2")]
+    public async Task A_road_graph_of_another_pack_or_edition_is_refused(string field, string replacement)
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = Zip([.. RoadsFiles(shapeManifest: m => m.Replace(field, replacement, StringComparison.Ordinal))]);
+        _handler.Respond(_ => Ok(zip));
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, Roads(zip)));
+
+        Assert.Equal("Das Straßennetz gehört zu einer anderen Ausgabe des Kartenpakets. Kartenpaket aktualisieren.", e.Message);
+        Assert.False(File.Exists(pack.RoadsPath));
+    }
+
+    [Fact]
+    public async Task A_road_graph_whose_bytes_differ_from_roads_json_is_refused()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = Zip([.. RoadsFiles(shapeManifest: m => m.Replace(Sha("graph"), Sha("other"), StringComparison.Ordinal))]);
+        _handler.Respond(_ => Ok(zip));
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, Roads(zip)));
+
+        Assert.Equal("Das Straßennetz ist beschädigt (roads.json passt nicht zum Inhalt).", e.Message);
+        Assert.False(File.Exists(pack.RoadsPath));
+    }
+
+    [Fact]
+    public async Task A_road_graph_that_expands_past_its_declared_size_is_cut_off_there()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = RoadsZipWithBomb(64L * 1024 * 1024);
+        _handler.Respond(_ => Ok(zip));
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, Roads(zip)));
+
+        Assert.Equal("Das Straßennetz ist beschädigt (roads.json passt nicht zum Inhalt).", e.Message);
+        Assert.Empty(Directory.GetFiles(Root, "*.gpkg", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task A_road_graph_of_a_newer_format_asks_for_a_newer_app()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = Zip([.. RoadsFiles(shapeManifest: m => m.Replace("\"formatVersion\": 2", "\"formatVersion\": 3", StringComparison.Ordinal))]);
+        _handler.Respond(_ => Ok(zip));
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, Roads(zip)));
+
+        Assert.Equal("Das Straßennetz braucht eine neuere FwAssist-Version. FwAssist aktualisieren.", e.Message);
+    }
+
+    [Theory]
+    [InlineData("http://example.org/ffb-roads-v1.zip")]
+    [InlineData("file:///etc/passwd")]
+    [InlineData("roads.zip")]
+    public async Task A_road_graph_address_that_is_not_https_is_refused_before_any_request(string address)
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var requests = _handler.Requests;
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, new RegionPackRoads(address, 100, new string('b', 64))));
+
+        Assert.Equal("Das Straßennetz hat keine gültige https-Adresse.", e.Message);
+        Assert.Equal(requests, _handler.Requests);
+    }
+
+    [Fact]
+    public async Task A_road_graph_announced_larger_than_the_cap_is_refused_before_any_request()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var requests = _handler.Requests;
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, new RegionPackRoads("https://example.org/r.zip", RegionPackLibrary.MaxRoadsBytes + 1, new string('b', 64))));
+
+        Assert.Equal("Das Straßennetz ist größer als 256 MB und wird nicht geladen.", e.Message);
+        Assert.Equal(requests, _handler.Requests);
+    }
+
+    [Fact]
+    public async Task A_road_graph_for_a_pack_that_is_not_installed_is_refused_before_any_request()
+    {
+        var library = Library();
+        Directory.CreateDirectory(Root);
+        var zip = RoadsZip();
+        var pack = new InstalledRegionPack(Pack(1), Path.Join(Root, "ffb"));
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, Roads(zip)));
+
+        Assert.Equal("„Landkreis Fürstenfeldbruck“ ist nicht installiert. Erst das Kartenpaket laden.", e.Message);
+        Assert.Equal(0, _handler.Requests);
+    }
+
+    [Fact]
+    public async Task A_road_graph_install_reports_progress_from_nothing_to_done()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = RoadsZip();
+        _handler.Respond(_ => Ok(zip));
+        var progress = new RecordingProgress();
+
+        await library.InstallRoadsAsync(pack, Roads(zip), progress);
+
+        Assert.Equal(0, progress.Reports[0]);
+        Assert.Equal(1, progress.Reports[^1]);
+    }
+
+    [Fact]
+    public async Task A_second_road_graph_install_replaces_the_first()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var first = RoadsZip(gpkg: "first");
+        _handler.Respond(_ => Ok(first));
+        await library.InstallRoadsAsync(pack, Roads(first));
+
+        var second = RoadsZip(gpkg: "second");
+        _handler.Respond(_ => Ok(second));
+        var installed = await library.InstallRoadsAsync(pack, Roads(second));
+
+        Assert.Equal("second", await File.ReadAllTextAsync(installed.RoadsPath));
+        Assert.Equal(["ffb"], Directory.GetFileSystemEntries(Root).Select(Path.GetFileName));
+    }
+
+    // A folder where one of the two files belongs makes its move fail, after the older files were
+    // put aside.
+    [Theory]
+    [InlineData("roads.gpkg", "roads.json")]
+    [InlineData("roads.json", "roads.gpkg")]
+    public async Task A_road_graph_that_cannot_be_put_in_place_leaves_the_older_files(string blocked, string kept)
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var first = RoadsZip("first");
+        _handler.Respond(_ => Ok(first));
+        await library.InstallRoadsAsync(pack, Roads(first));
+        var before = await File.ReadAllTextAsync(Path.Join(Root, "ffb", kept));
+        File.Delete(Path.Join(Root, "ffb", blocked));
+        Directory.CreateDirectory(Path.Join(Root, "ffb", blocked));
+        var second = RoadsZip("second");
+        _handler.Respond(_ => Ok(second));
+
+        await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, Roads(second)));
+
+        Assert.Equal(before, await File.ReadAllTextAsync(Path.Join(Root, "ffb", kept)));
+    }
+
+    [Fact]
+    public async Task A_road_graph_for_a_pack_whose_record_cannot_be_read_fails_with_a_message()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = RoadsZip();
+        await using var locked = new FileStream(Path.Join(Root, "ffb", "installed.json"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.InstallRoadsAsync(pack, Roads(zip)));
+
+        Assert.Equal("„Landkreis Fürstenfeldbruck“ ist nicht lesbar.", e.Message);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("{")]
+    public async Task A_damaged_road_graph_description_counts_as_no_graph(string json)
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = RoadsZip();
+        _handler.Respond(_ => Ok(zip));
+        await library.InstallRoadsAsync(pack, Roads(zip));
+        await File.WriteAllTextAsync(Path.Join(Root, "ffb", "roads.json"), json);
+
+        Assert.False(Assert.Single(library.GetInstalled()).HasRoads);
+    }
+
     private RegionPackLibrary Library() => new(_http, Root);
+
+    private async Task<InstalledRegionPack> InstalledPack(RegionPackLibrary library)
+    {
+        var zip = PackZip();
+        _handler.Respond(_ => Ok(zip));
+        return await library.InstallAsync(Pack(zip));
+    }
+
+    private static RegionPackRoads Roads(byte[] zip) => new("https://example.org/ffb-roads-v1.zip", zip.Length, Sha(zip));
+
+    private static byte[] RoadsZip(string gpkg = "graph") => Zip([.. RoadsFiles(gpkg)]);
+
+    // The files of a well-formed road graph for version 1 of ffb, roads.json declaring roads.gpkg
+    // truly. shapeManifest bends that roads.json into one that lies.
+    private static List<(string Name, string Content)> RoadsFiles(string gpkg = "graph", Func<string, string>? shapeManifest = null)
+    {
+        var file = $$"""{"bytes": {{Encoding.UTF8.GetByteCount(gpkg)}}, "sha256": "{{Sha(gpkg)}}"}""";
+        var manifest = """{"formatVersion": 2, "slug": "ffb", "name": "Landkreis Fürstenfeldbruck", "version": 1, "graph": {"nodes": 2, "edges": 1}, "files": {"roads.gpkg": """ + file + "}}";
+        return [("roads.json", shapeManifest?.Invoke(manifest) ?? manifest), ("roads.gpkg", gpkg), ("ATTRIBUTION.md", "© OpenStreetMap-Mitwirkende")];
+    }
+
+    // A road graph whose roads.gpkg holds `size` zeros while roads.json declares five bytes.
+    private static byte[] RoadsZipWithBomb(long size)
+    {
+        using var buffer = new MemoryStream();
+        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (name, content) in RoadsFiles())
+            {
+                using var entry = zip.CreateEntry(name, CompressionLevel.Fastest).Open();
+                if (name != "roads.gpkg")
+                {
+                    entry.Write(Encoding.UTF8.GetBytes(content));
+                    continue;
+                }
+
+                var zeros = new byte[1024 * 1024];
+                for (long written = 0; written < size; written += zeros.Length)
+                {
+                    entry.Write(zeros, 0, (int)Math.Min(zeros.Length, size - written));
+                }
+            }
+        }
+
+        return buffer.ToArray();
+    }
 
     private InstalledRegionPack WithWater(string json)
     {

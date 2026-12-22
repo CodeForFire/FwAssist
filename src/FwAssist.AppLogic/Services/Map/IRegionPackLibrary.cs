@@ -26,6 +26,16 @@ public interface IRegionPackLibrary
     /// <exception cref="RegionPackException">The download or installation failed; an older copy stays in place.</exception>
     Task<InstalledRegionPack> InstallAsync(RegionPackInfo pack, IProgress<double>? progress = null, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Downloads the road graph built with <paramref name="pack"/> and puts it beside the pack,
+    /// replacing an older one. <paramref name="progress"/> runs from 0 to 1.
+    /// </summary>
+    /// <exception cref="RegionPackException">
+    /// The pack is not installed, the graph belongs to another edition of it, or the download or
+    /// installation failed; the pack stays as it was.
+    /// </exception>
+    Task<InstalledRegionPack> InstallRoadsAsync(InstalledRegionPack pack, RegionPackRoads roads, IProgress<double>? progress = null, CancellationToken cancellationToken = default);
+
     /// <summary>The Hydranten and other Wasserentnahmestellen of an installed pack, read off the UI thread.</summary>
     /// <exception cref="RegionPackException">The pack's <c>water.geojson</c> is missing, too large or no FeatureCollection.</exception>
     Task<IReadOnlyList<WaterPoint>> GetWaterPointsAsync(InstalledRegionPack pack, CancellationToken cancellationToken = default);

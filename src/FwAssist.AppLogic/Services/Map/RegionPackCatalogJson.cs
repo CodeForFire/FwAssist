@@ -91,9 +91,20 @@ public static partial class RegionPackCatalogJson
             return false;
         }
 
-        pack = new RegionPackInfo(name, slug, version, downloadUrl, sizeBytes, sha256, west, south, east, north, minZoom, maxZoom, builtAt, attribution);
+        pack = new RegionPackInfo(name, slug, version, downloadUrl, sizeBytes, sha256, west, south, east, north, minZoom, maxZoom, builtAt, attribution, Roads(entry));
         return true;
     }
+
+    // The optional road graph. One announced wrongly is left out, and the pack with it stays: the
+    // map works without it.
+    private static RegionPackRoads? Roads(JsonElement entry) =>
+        entry.TryGetProperty("roads", out var roads) && roads.ValueKind == JsonValueKind.Object
+        && TryGetText(roads, "downloadUrl", out var downloadUrl)
+        && TryGetText(roads, "sha256", out var sha256) && IsSha256(sha256)
+        && roads.TryGetProperty("sizeBytes", out var size) && size.ValueKind == JsonValueKind.Number
+        && size.TryGetInt64(out var sizeBytes) && sizeBytes > 0
+            ? new RegionPackRoads(downloadUrl, sizeBytes, sha256)
+            : null;
 
     private static bool TryGetText(JsonElement e, string property, [MaybeNullWhen(false)] out string value)
     {

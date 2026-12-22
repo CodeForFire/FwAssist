@@ -615,6 +615,29 @@ public class DemoFlowRenderTests
             AutomationProperties.GetName(GroupHeaders(phone)[1]));
     }
 
+    // The road graph is a download of its own, offered in the row of the installed pack it was
+    // built with (#60).
+    [AvaloniaFact]
+    public async Task An_installed_kartenpaket_offers_its_road_graph_in_its_row()
+    {
+        var phone = new PhoneRender();
+        OpenSettings(phone, SettingsPage.Karten);
+        var maps = Assert.IsType<SettingsViewModel>(phone.Shell.Current).Maps;
+        Assert.NotNull(maps);
+
+        await maps.LoadCatalogCommand.ExecuteAsync(null);
+        PhoneRender.Settle();
+
+        var button = phone.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "InstallRoads" && b.IsEffectivelyVisible);
+        Assert.Equal("STRASSENNETZ LADEN", button.Content);
+        Assert.Same(maps.Packs.Single(p => p.Slug == "ffb"), button.DataContext);
+        Assert.Contains("Straßennetz für Routen: 16 MB", Texts(phone.Window).ToList());
+        Assert.True(button.Bounds.Height >= 48);
+        button.BringIntoView();
+        PhoneRender.Settle();
+        phone.Capture("einstellungen-kartenpakete-strassennetz.png");
+    }
+
     // A failure and "ist installiert" were the same grey line. A failure is framed and carries a
     // sign now, and a list on its way shows that it is (#129).
     [AvaloniaFact]

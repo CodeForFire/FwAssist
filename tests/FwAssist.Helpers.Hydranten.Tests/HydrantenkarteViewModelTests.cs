@@ -1222,6 +1222,9 @@ public class HydrantenkarteViewModelTests
         public Task<InstalledRegionPack> InstallAsync(RegionPackInfo pack, IProgress<double>? progress = null, CancellationToken cancellationToken = default) =>
             inner.InstallAsync(pack, progress, cancellationToken);
 
+        public Task<InstalledRegionPack> InstallRoadsAsync(InstalledRegionPack pack, RegionPackRoads roads, IProgress<double>? progress = null, CancellationToken cancellationToken = default) =>
+            inner.InstallRoadsAsync(pack, roads, progress, cancellationToken);
+
         public Task<IReadOnlyList<WaterPoint>> GetWaterPointsAsync(InstalledRegionPack pack, CancellationToken cancellationToken = default) =>
             Gate ?? inner.GetWaterPointsAsync(pack, cancellationToken);
 
@@ -1241,6 +1244,8 @@ public class HydrantenkarteViewModelTests
         public IReadOnlyList<InstalledRegionPack> GetInstalled() => throw new RegionPackException("Die installierten Kartenpakete sind nicht lesbar.");
 
         public Task<InstalledRegionPack> InstallAsync(RegionPackInfo pack, IProgress<double>? progress = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<InstalledRegionPack> InstallRoadsAsync(InstalledRegionPack pack, RegionPackRoads roads, IProgress<double>? progress = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<WaterPoint>> GetWaterPointsAsync(InstalledRegionPack pack, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 

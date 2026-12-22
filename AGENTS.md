@@ -410,9 +410,10 @@ memory. The rules below are the ones this app has learned the hard way.
 ## Security
 
 **Threat model.** Two inputs cross a trust boundary today, both downloaded on
-request through the `INTERNET` permission. The Hydrantenkarte's Kartenpakete are
-checked by `RegionPackLibrary` (https only, size caps, SHA-256, fixed file
-names). The Dokumente helper's Nextcloud share comes from any Wehr's own server
+request through the `INTERNET` permission. The Hydrantenkarte's Kartenpakete, and
+the road graph built with each (a download of its own), are checked by
+`RegionPackLibrary` (https only, size caps, SHA-256, fixed file names, and a graph
+only for the installed edition of its pack). The Dokumente helper's Nextcloud share comes from any Wehr's own server
 and is checked by `NextcloudShareLink`, `DavMultistatus`, `ShareLibrary` and `ShareShelf`:
 https only, no redirects followed, caps on every listing, file, file and folder
 count and the total, every href decoded and confined to the share (a listing
