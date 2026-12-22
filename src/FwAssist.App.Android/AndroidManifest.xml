@@ -17,7 +17,7 @@
 
     <!-- The Hydrantenkarte's Richtungspfeil, which points from where the phone is to the chosen
          hydrant, its Mein Standort button, which centres the map on the phone once, and its
-         FAHRZEUG STEHT HIER, which pins the vehicle where the phone is. Asked for only when one of
+         STANDORT ÜBERNEHMEN, which pins the vehicle where the phone is. Asked for only when one of
          them is first used, used only while the arrow is open or a button waits for its fix and the
          app is in front, never sent, and stored only as the vehicle position the user sets with it. Coarse is listed with fine
          because Android 12 lets the user grant only the approximate position. -->

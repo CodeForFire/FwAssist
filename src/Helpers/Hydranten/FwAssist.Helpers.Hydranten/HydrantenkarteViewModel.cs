@@ -68,11 +68,11 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     public const string PlacingText = "Fahrzeug setzen, das das Wasser bekommt: tippe auf die Karte.";
 
-    /// <summary>Said by a screen reader once FAHRZEUG STEHT HIER has set the vehicle.</summary>
+    /// <summary>Said by a screen reader once STANDORT ÜBERNEHMEN has set the vehicle.</summary>
     public const string GesetztText = "Fahrzeug gesetzt.";
 
-    /// <summary><see cref="StandortErklaerungText"/> for FAHRZEUG STEHT HIER, which does store the spot.</summary>
-    public const string FahrzeugErklaerungText = "FAHRZEUG STEHT HIER braucht den Standort des Handys. Er wird nur als Fahrzeugposition auf diesem Handy gespeichert, bis du sie löschst, und nicht gesendet.";
+    /// <summary><see cref="StandortErklaerungText"/> for STANDORT ÜBERNEHMEN, which does store the spot.</summary>
+    public const string FahrzeugErklaerungText = "STANDORT ÜBERNEHMEN braucht den Standort des Handys. Er wird nur als Fahrzeugposition auf diesem Handy gespeichert, bis du sie löschst, und nicht gesendet.";
 
     /// <summary>Said when only the approximate position is granted: too far off to measure a Schlauchweg from.</summary>
     public const string FahrzeugUngefaehrText = "Nur der ungefähre Standort ist freigegeben, zu ungenau für das Fahrzeug. Tippe auf die Karte oder erlaube den genauen Standort in den Android-Einstellungen.";
@@ -229,7 +229,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     private bool _isPlacing;
 
     /// <summary>
-    /// FAHRZEUG STEHT HIER was tapped: the fix the search ends with becomes the vehicle's position.
+    /// STANDORT ÜBERNEHMEN was tapped: the fix the search ends with becomes the vehicle's position.
     /// It stays set over the explanation before the permission dialog and over a search that failed,
     /// until the vehicle is set or the user does something else.
     /// </summary>
@@ -339,7 +339,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     public bool ShowsActions => !IsPlacing && !IsConfirmingLoeschen && !HasSelected;
 
     /// <summary>
-    /// FAHRZEUG STEHT HIER in the bar: the vehicle is being placed on a map and the platform can
+    /// STANDORT ÜBERNEHMEN in the bar: the vehicle is being placed on a map and the platform can
     /// tell where the phone is. Not over a hydrant's card, whose one action is the Pfeil (#261).
     /// </summary>
     public bool ShowsFahrzeugHier => IsPlacing && !HasSelected && CanGuide && HasMap;
@@ -523,7 +523,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             SetzeFahrzeug(at);
 
             // The map is on the pin now; a late fix of the search on opening must not pull it away,
-            // nor one of FAHRZEUG STEHT HIER replace what the user tapped.
+            // nor one of STANDORT ÜBERNEHMEN replace what the user tapped.
             if (IsLocatingQuietly)
             {
                 CancelLocate(stop: true);
@@ -557,7 +557,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     private bool CanFahrzeugHier => ShowsFahrzeugHier && !(IsLocating && SetztFahrzeug);
 
     /// <summary>
-    /// FAHRZEUG STEHT HIER: the vehicle is pinned where the phone is now, once a fix is accurate to
+    /// STANDORT ÜBERNEHMEN: the vehicle is pinned where the phone is now, once a fix is accurate to
     /// <see cref="GenauGenugMetres"/>, or after <see cref="SuchdauerMax"/> with the best one if that
     /// is good enough to place on a way. The pin does not follow the phone afterwards. Asks for the
     /// location permission the first time.
@@ -584,7 +584,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         StandortMeldung = StandortFix is { } fix ? StandortVerfeinertText(fix.AccuracyMetres) : StandortSuchtText;
     }
 
-    // Drops FAHRZEUG STEHT HIER, its search and what it had to say; a MEIN STANDORT is left alone.
+    // Drops STANDORT ÜBERNEHMEN, its search and what it had to say; a MEIN STANDORT is left alone.
     private void VerwerfeFahrzeugSuche()
     {
         if (!SetztFahrzeug)
@@ -1095,7 +1095,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     public static string StandortUngenauText(double genauigkeitMetres) =>
         $"Standort nur auf ± {Meter(genauigkeitMetres)} m genau: der Punkt kann daneben liegen.";
 
-    /// <summary>Said once FAHRZEUG STEHT HIER ended without a fix good enough to place the vehicle on a way.</summary>
+    /// <summary>Said once STANDORT ÜBERNEHMEN ended without a fix good enough to place the vehicle on a way.</summary>
     public static string FahrzeugUngenauText(double genauigkeitMetres) =>
         $"Standort nur auf ± {Meter(genauigkeitMetres)} m genau, zu ungenau für das Fahrzeug. Tippe auf die Karte.";
 

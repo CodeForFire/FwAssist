@@ -2534,13 +2534,18 @@ public class DemoFlowRenderTests
         // The person at the vehicle pins it with one tap in thumb reach.
         var hier = (Button)Named(phone, "FahrzeugHier");
         Assert.True(hier.IsEffectivelyVisible);
-        Assert.True(hier.Bounds.Height >= 48, "FAHRZEUG STEHT HIER is lower than 48.");
+        Assert.True(hier.Bounds.Height >= 48, "STANDORT ÜBERNEHMEN is lower than 48.");
+        Assert.Equal(["STANDORT ÜBERNEHMEN"], VisibleTexts(hier));
         Assert.False(Named(phone, "CancelMove").IsEffectivelyVisible);
         phone.Capture("hydrantenkarte-fahrzeug-setzen.png");
+        var icon = hier.GetVisualDescendants().OfType<PathIcon>().Single().Data;
 
         vm.TapCommand.Execute(FictionalRegionPack.Musterstrasse1);
         PhoneRender.Settle();
         Assert.False(hier.IsEffectivelyVisible);
+
+        // The pin shows what the button showed: that is what tells the two belong together.
+        Assert.Same(icon, Named(phone, "FahrzeugPin").GetVisualDescendants().OfType<PathIcon>().Single().Data);
 
         vm.FahrzeugVerschiebenCommand.Execute(null);
         PhoneRender.Settle();
@@ -2562,7 +2567,7 @@ public class DemoFlowRenderTests
         PhoneRender.SettleUntil(() => vm.Nearest[0].HasWeg);
 
         Assert.False(Named(phone, "StatusBanner").IsVisible);
-        Assert.Equal(1, Named(phone, "FahrzeugPin").GetVisualDescendants().OfType<TextBlock>().Count(t => t.Text == "Fzg"));
+        Assert.Single(Named(phone, "FahrzeugPin").GetVisualDescendants().OfType<PathIcon>());
         var rows = VisibleTexts(Named(phone, "NearestRows"));
         Assert.Equal(
             ["1", "Unterflurhydrant DN 100", "56 m Schlauchweg · 3 B-Schläuche (Luftlinie 56 m)", "2", "Überflurhydrant DN 150", "105 m Schlauchweg · 6 B-Schläuche (Luftlinie 93 m)", "3", "Unterflurhydrant DN 80", "234 m Schlauchweg · 12 B-Schläuche (Luftlinie 167 m)"],

@@ -35,10 +35,10 @@ address the issue before any public disclosure.
   and `VIBRATE`, which only signals the arrival at a hydrant and reads nothing.
   `ACCESS_FINE_LOCATION` (with
   `ACCESS_COARSE_LOCATION`) is asked for only when the Hydrantenkarte's
-  Richtungspfeil, its Mein Standort button or FAHRZEUG STEHT HIER is first used. The position is
+  Richtungspfeil, its Mein Standort button or STANDORT ÜBERNEHMEN is first used. The position is
   used only while the arrow is on screen or the map waits for one fix, and only
   while the app is in the foreground; it is never sent. It is stored only when
-  the user sets it as the vehicle's position with FAHRZEUG STEHT HIER: on the
+  the user sets it as the vehicle's position with STANDORT ÜBERNEHMEN: on the
   phone alone, outside Android's backup, until the user deletes it.
   A way to make the app read or pass on the position otherwise is in scope.
 - **`INTERNET`** is used for two things, both only when the user asks.

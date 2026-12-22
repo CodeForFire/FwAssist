@@ -8,7 +8,7 @@ using FwAssist.Testing;
 
 namespace FwAssist.Helpers.Hydranten.Tests;
 
-// FAHRZEUG STEHT HIER: the phone's position becomes the position of the vehicle that gets the water.
+// STANDORT ÜBERNEHMEN: the phone's position becomes the position of the vehicle that gets the water.
 public class HydrantenkarteFahrzeugTests
 {
     private static readonly GeoPoint Marktplatz = new(48.1785, 11.2555);

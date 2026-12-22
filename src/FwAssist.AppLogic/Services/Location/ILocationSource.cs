@@ -3,7 +3,7 @@ namespace FwAssist.AppLogic.Services.Location;
 /// <summary>
 /// The phone's live position, only while something has started it. Nothing leaves the
 /// device: a fix goes to the view model that asked for it and nowhere else, and is stored only where
-/// the user asks for that, as with the Hydrantenkarte's FAHRZEUG STEHT HIER.
+/// the user asks for that, as with the Hydrantenkarte's STANDORT ÜBERNEHMEN.
 /// </summary>
 public interface ILocationSource
 {

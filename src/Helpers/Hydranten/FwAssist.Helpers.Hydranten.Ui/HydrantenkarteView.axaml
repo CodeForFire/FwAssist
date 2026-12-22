@@ -10,9 +10,14 @@
              x:DataType="vm:HydrantenkarteViewModel"
              Classes="wide">
   <!-- "wide": a map is worth every dp, so this page is not held to the shell's column (#129). -->
+  <UserControl.Resources>
+    <!-- Drawn for this app: a fire engine from the side, ladder on the roof. The button that sets the
+         vehicle and its pin on the map show the same one, so the one says what the other will be. -->
+    <StreamGeometry x:Key="FahrzeugIcon">F0 M2,4 H14 V6 H2 Z M1,7.5 H14 V17 H9.5 A3,3 0 0 0 3.5,17 H1 Z M15,7.5 H19.5 L23,12 V17 H21.5 A3,3 0 0 0 15.5,17 H15 Z M17,9.5 V12.5 H20.9 L18.6,9.5 Z M6.5,15.5 A2,2 0 1 0 6.5,19.5 A2,2 0 1 0 6.5,15.5 Z M18.5,15.5 A2,2 0 1 0 18.5,19.5 A2,2 0 1 0 18.5,15.5 Z</StreamGeometry>
+  </UserControl.Resources>
   <UserControl.Styles>
-    <!-- The vehicle that gets the water: a pin as Lagebuch's ESt, whose head reads "Fzg" and whose
-         tip is the spot.
+    <!-- The vehicle that gets the water: a pin as Lagebuch's ESt, whose head shows a fire engine and
+         whose tip is the spot.
          The panel is twice the pin's height with the tip at its centre, because MapMarkerPanel
          centres a mark on its spot. Taps go through it to the map. -->
     <Style Selector="Panel.fzg-pin">
@@ -28,17 +33,28 @@
       <Setter Property="HorizontalAlignment" Value="Left" />
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
-    <!-- A drawing keeps its size: at a larger text size "Fzg" would run out of the pin's head. -->
-    <Style Selector="Panel.fzg-pin > Viewbox">
-      <Setter Property="Height" Value="15" />
+    <Style Selector="Panel.fzg-pin > PathIcon">
+      <Setter Property="Width" Value="23" />
+      <Setter Property="Height" Value="18" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Top" />
       <Setter Property="Margin" Value="0,8,0,0" />
-    </Style>
-    <Style Selector="Panel.fzg-pin TextBlock">
       <Setter Property="Foreground" Value="White" />
-      <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
+    </Style>
+    <!-- Icon and label look as a plain label would, greyed out while the search runs as well. -->
+    <Style Selector="Button#FahrzeugHier TextBlock">
+      <Setter Property="FontFamily" Value="{Binding $parent[Button].FontFamily}" />
+      <Setter Property="FontSize" Value="{Binding $parent[Button].FontSize}" />
+      <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+    </Style>
+    <Style Selector="Button#FahrzeugHier PathIcon">
+      <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+    </Style>
+    <Style Selector="Button#FahrzeugHier:disabled TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundDisabled}" />
+    </Style>
+    <Style Selector="Button#FahrzeugHier:disabled PathIcon">
+      <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundDisabled}" />
     </Style>
     <!-- What floats over the light day map keeps the map's colours, not the app's dark ones. -->
     <Style Selector="Border#Attribution">
@@ -132,7 +148,7 @@
       <Setter Property="StrokeThickness" Value="1.5" />
       <Setter Property="StrokeJoin" Value="Round" />
     </Style>
-    <!-- Where MEIN STANDORT found the phone: a blue dot, never taken for the red Fzg pin. -->
+    <!-- Where MEIN STANDORT found the phone: a blue dot, never taken for the vehicle's red pin. -->
     <Style Selector="Ellipse.standort-dot">
       <Setter Property="Width" Value="18" />
       <Setter Property="Height" Value="18" />
@@ -206,7 +222,7 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <!-- Beneath the Fzg pin, so the pin stays readable where the two meet. -->
+      <!-- Beneath the vehicle's pin, so the pin stays readable where the two meet. -->
       <ItemsControl x:Name="StandortDot" ItemsSource="{Binding StandortMarks}" IsHitTestVisible="False">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate x:DataType="vm:HydrantenkarteViewModel">
@@ -240,9 +256,7 @@
           <DataTemplate x:DataType="geo:GeoPoint">
             <Panel Classes="fzg-pin">
               <Path Data="M20,48 L5.8,26.3 A17,17 0 1 1 34.2,26.3 Z" />
-              <Viewbox>
-                <TextBlock Text="Fzg" />
-              </Viewbox>
+              <PathIcon Data="{StaticResource FahrzeugIcon}" />
             </Panel>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
@@ -473,8 +487,17 @@
 
       <StackPanel x:Name="Actions" Spacing="8">
       <!-- The person at the vehicle need not find it on the map; a tap on the map does it too. -->
-      <Button x:Name="FahrzeugHier" Classes="signal" HorizontalAlignment="Stretch" Content="FAHRZEUG STEHT HIER"
-              Command="{Binding FahrzeugHierCommand}" IsVisible="{Binding ShowsFahrzeugHier}" />
+      <Button x:Name="FahrzeugHier" Classes="signal" HorizontalAlignment="Stretch"
+              AutomationProperties.Name="Standort übernehmen als Position des Fahrzeugs"
+              Command="{Binding FahrzeugHierCommand}" IsVisible="{Binding ShowsFahrzeugHier}">
+        <ctl:SilentContent>
+          <Grid ColumnDefinitions="Auto,*">
+            <PathIcon Grid.Column="0" Width="26" Height="20" Margin="0,0,12,0" VerticalAlignment="Center"
+                      Data="{StaticResource FahrzeugIcon}" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="STANDORT ÜBERNEHMEN" />
+          </Grid>
+        </ctl:SilentContent>
+      </Button>
       <Button x:Name="CancelMove" HorizontalAlignment="Stretch" Content="ABBRECHEN"
               Command="{Binding VerschiebenAbbrechenCommand}"
               IsVisible="{Binding IsMoving}" />

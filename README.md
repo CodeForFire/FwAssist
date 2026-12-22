@@ -86,11 +86,11 @@ keine Werbung. Die App nutzt vier Berechtigungen:
   funktionieren danach ohne Netz. Die Dokumente liegen nur auf dem Handy und
   nicht in der Datensicherung.
 - **Standort**, erst wenn in der Hydrantenkarte der Richtungspfeil,
-  **Mein Standort** oder **FAHRZEUG STEHT HIER** zum ersten Mal benutzt wird, und nur solange der Pfeil offen
+  **Mein Standort** oder **STANDORT ÜBERNEHMEN** zum ersten Mal benutzt wird, und nur solange der Pfeil offen
   ist oder die Karte den Standort sucht. Ist er freigegeben, sucht ihn die Karte
   auch beim Öffnen, solange kein Fahrzeug gesetzt ist. Der Standort wird
-  nicht gesendet. Gespeichert wird er nur, wenn ihr ihn mit **FAHRZEUG STEHT
-  HIER** als Fahrzeugposition setzt: nur auf dem Handy, nicht in der
+  nicht gesendet. Gespeichert wird er nur, wenn ihr ihn mit **STANDORT
+  ÜBERNEHMEN** als Fahrzeugposition setzt: nur auf dem Handy, nicht in der
   Datensicherung, bis ihr sie löscht.
 - **Kamera**, erst wenn im Helfer **Dokumente** zum ersten Mal
   **QR-CODE SCANNEN** getippt wird, und nur, solange der Scanner offen ist. Sie
