@@ -28,7 +28,7 @@ public sealed class HydrantenModule : IHelperModule
         ArgumentNullException.ThrowIfNull(services);
         EraseEinsatzstelle(services.Settings);
         EraseEinsatzstelle(services.DeviceOnlySettings);
-        return new HydrantenkarteViewModel(services.Maps, services.DeviceOnlySettings, services.Location, services.Compass, services.Time, services.Signal, services.ScreenReader, services.SystemSettings, services.OpenMapPacks, services.Awake);
+        return new HydrantenkarteViewModel(services.Maps, services.DeviceOnlySettings, services.Location, services.Compass, services.Time, services.Signal, services.ScreenReader, services.SystemSettings, services.OpenMapPacks, services.Awake, services.Ticker);
     }
 
     // Every distance once started at the Einsatzstelle, up to 0.2.1 kept in the settings Android

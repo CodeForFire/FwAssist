@@ -1,3 +1,4 @@
+using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
@@ -20,6 +21,7 @@ public class HydrantenkarteFahrzeugTests
     private readonly FakeTimeProvider _clock = new();
     private readonly FakeSystemSettings _system = new();
     private readonly FakeScreenReader _reader = new();
+    private readonly ManualTicker _ticker = new();
 
     private WaterPoint Hydrant { get; } = new(new GeoPoint(48.1787, 11.2555), WaterPointKind.Hydrant, string.Empty);
 
@@ -28,7 +30,7 @@ public class HydrantenkarteFahrzeugTests
         _library.Preinstall(FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck"));
         _library.WaterPoints["ffb"] = [Hydrant];
         var vm = new HydrantenkarteViewModel(
-            _library, _settings, _location, new FakeCompass(), _clock, screenReader: _reader, systemSettings: _system);
+            _library, _settings, _location, new FakeCompass(), _clock, screenReader: _reader, systemSettings: _system, ticker: _ticker);
         await vm.Loading;
         return vm;
     }
@@ -356,6 +358,59 @@ public class HydrantenkarteFahrzeugTests
         Assert.True(vm.HasPfeil);
         Assert.False(vm.SetztFahrzeug);
         Assert.Equal(Marktplatz, vm.Fahrzeug);
+    }
+
+    // Indoors the GPS can fall silent after one fix; the search must not wait for the next for ever.
+    [Theory]
+    [InlineData(30, true)]
+    [InlineData(31, false)]
+    public async Task The_search_ends_when_its_time_is_up_even_if_no_further_fix_comes(double accuracy, bool set)
+    {
+        var vm = await Open();
+        await vm.FahrzeugHierCommand.ExecuteAsync(null);
+        Fix(Hier, accuracy);
+
+        _clock.Advance(HydrantenkarteViewModel.SuchdauerMax - TimeSpan.FromSeconds(1));
+        _ticker.Tick();
+        Assert.True(vm.IsLocating);
+
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        _ticker.Tick();
+
+        Assert.Equal(set ? Hier : null, vm.Fahrzeug);
+        Assert.Equal(set ? null : HydrantenkarteViewModel.FahrzeugUngenauText(accuracy), vm.Status);
+        Assert.False(vm.ZeigtSuche);
+        Assert.False(_location.IsRunning);
+        Assert.Equal(0, _ticker.SubscriberCount);
+    }
+
+    [Fact]
+    public async Task Without_any_fix_the_search_goes_on_past_its_time()
+    {
+        var vm = await Open();
+        await vm.FahrzeugHierCommand.ExecuteAsync(null);
+
+        _clock.Advance(HydrantenkarteViewModel.SuchdauerMax * 2);
+        _ticker.Tick();
+
+        Assert.True(vm.ZeigtSuche);
+        Assert.Equal(1, _ticker.SubscriberCount);
+        Fix(Hier, 5);
+        Assert.Equal(Hier, vm.Fahrzeug);
+    }
+
+    [Fact]
+    public async Task The_module_hands_the_search_its_ticks()
+    {
+        var ticker = new ManualTicker();
+        var vm = Assert.IsType<HydrantenkarteViewModel>(new HydrantenModule().CreateViewModel(
+            new HelperServices(_clock, ticker, Location: _location)));
+
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, ticker.SubscriberCount);
+        vm.Leave();
+        Assert.Equal(0, ticker.SubscriberCount);
     }
 
     [Fact]

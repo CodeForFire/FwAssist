@@ -115,6 +115,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     private readonly ISystemSettings? _systemSettings;
     private readonly Action? _openSettings;
     private readonly IScreenAwake? _awake;
+    private readonly ITicker? _ticker;
     private IReadOnlyList<InstalledRegionPack> _packs = [];
 
     // Counts the loads, so a slow one that finishes after a newer one does not overwrite it.
@@ -141,6 +142,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     // When the running locate started, by the app's clock: it gives up refining after SuchdauerMax.
     private DateTimeOffset _locateStarted;
 
+    // Ends the ticks that watch SuchdauerMax; null while no locate runs.
+    private IDisposable? _suchTakt;
+
     // Whether the source has to be stopped once a start that was still awaited returns: yes after a
     // fix or leaving the page, no when the Richtungspfeil took the source over.
     private bool _stopWhenStarted;
@@ -155,7 +159,8 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         IScreenReader? screenReader = null,
         ISystemSettings? systemSettings = null,
         Action? openSettings = null,
-        IScreenAwake? awake = null)
+        IScreenAwake? awake = null,
+        ITicker? ticker = null)
     {
         _maps = maps;
         _settings = settings;
@@ -167,6 +172,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         _systemSettings = systemSettings;
         _openSettings = openSettings;
         _awake = awake;
+        _ticker = ticker;
         _fahrzeug = Rehydrate(settings?.Get(FahrzeugKey));
         _isPlacing = _fahrzeug is null;
         screenReader.AnnounceChanges(this, nameof(Status), () => Status);
@@ -1111,7 +1117,29 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             StandortFix = fix;
         }
 
-        var genauigkeit = StandortFix.AccuracyMetres;
+        PruefeSuche(StandortFix);
+    }
+
+    partial void OnIsLocatingChanged(bool value)
+    {
+        _suchTakt?.Dispose();
+        _suchTakt = value ? _ticker?.Subscribe(OnSuchTakt) : null;
+    }
+
+    // The GPS can fall silent after a first fix, indoors for one: the time is up all the same.
+    // Without any fix yet the search goes on, since a cold GPS may need longer for its first.
+    private void OnSuchTakt()
+    {
+        if (StandortFix is { } best)
+        {
+            PruefeSuche(best);
+        }
+    }
+
+    // Goes on refining, or ends the search with the best fix so far.
+    private void PruefeSuche(GeoFix best)
+    {
+        var genauigkeit = best.AccuracyMetres;
         var quiet = IsLocatingQuietly;
 
         // With the approximate permission no fix gets any better: the first one is all there is.
@@ -1129,7 +1157,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
         if (SetztFahrzeug)
         {
-            BeendeFahrzeugSuche(StandortFix, approximate);
+            BeendeFahrzeugSuche(best, approximate);
             return;
         }
 
