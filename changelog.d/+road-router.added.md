@@ -1,0 +1,1 @@
+The app finds routes on foot and by vehicle on the phone itself, from a Kartenpaket's downloaded road graph, keeping to one-way streets and bollards, so the Hydrantenkarte can measure and guide along the ways a hose and a Trupp really take (#60).

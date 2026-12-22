@@ -4,6 +4,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using FwAssist.AppLogic.Services.Map;
+using FwAssist.AppLogic.Services.Map.Routing;
+using FwAssist.Testing;
 
 namespace FwAssist.AppLogic.Tests;
 
@@ -736,6 +738,60 @@ public sealed class RegionPackLibraryTests : IDisposable
         Assert.True(Assert.Single(library.GetInstalled()).HasRoads);
         Assert.Equal(1, changes);
         Assert.Equal(["ffb"], Directory.GetFileSystemEntries(Root).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public async Task The_ways_of_an_installed_road_graph_are_read_in_a_window()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = RoadsZip();
+        _handler.Respond(_ => Ok(zip));
+        var installed = await library.InstallRoadsAsync(pack, Roads(zip));
+        File.Delete(installed.RoadsPath);
+        RoadFixtures.WriteGraph(installed.RoadsPath, [RoadFixtures.Way(1, 1, 2, (0, 0), (100, 0)), RoadFixtures.Way(2, 3, 4, (9000, 0), (9100, 0))]);
+
+        var network = await library.GetRoadsAsync(installed, GeoBox.Around(RoadFixtures.At(0, 0), 2000), Fortbewegung.ZuFuss);
+
+        Assert.Equal([1L], network.Edges.Select(e => e.Id));
+    }
+
+    [Fact]
+    public async Task Asking_for_the_ways_of_a_pack_without_a_road_graph_says_where_to_load_it()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.GetRoadsAsync(pack, GeoBox.Around(RoadFixtures.At(0, 0), 2000), Fortbewegung.ZuFuss));
+
+        Assert.Equal("Für „Landkreis Fürstenfeldbruck“ ist kein Straßennetz geladen. Unter Einstellungen → Kartenpakete STRASSENNETZ LADEN.", e.Message);
+    }
+
+    // The graph is found from the pack's slug, never from a folder the caller hands in.
+    [Fact]
+    public async Task The_road_graph_is_read_from_the_packs_own_folder_whatever_folder_the_caller_names()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var elsewhere = Path.Join(_dir, "elsewhere");
+        Directory.CreateDirectory(elsewhere);
+        RoadFixtures.WriteGraph(Path.Join(elsewhere, "roads.gpkg"), [RoadFixtures.Way(1, 1, 2, (0, 0), (100, 0))]);
+
+        await Assert.ThrowsAsync<RegionPackException>(() => library.GetRoadsAsync(pack with { FolderPath = elsewhere, HasRoads = true }, GeoBox.Around(RoadFixtures.At(0, 0), 2000), Fortbewegung.ZuFuss));
+    }
+
+    [Fact]
+    public async Task A_damaged_road_graph_is_reported_as_damaged()
+    {
+        var library = Library();
+        var pack = await InstalledPack(library);
+        var zip = RoadsZip(gpkg: "no database");
+        _handler.Respond(_ => Ok(zip));
+        var installed = await library.InstallRoadsAsync(pack, Roads(zip));
+
+        var e = await Assert.ThrowsAsync<RegionPackException>(() => library.GetRoadsAsync(installed, GeoBox.Around(RoadFixtures.At(0, 0), 2000), Fortbewegung.ZuFuss));
+
+        Assert.Equal(RoadGraphFile.DamagedText, e.Message);
     }
 
     [Fact]

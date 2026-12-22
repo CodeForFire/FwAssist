@@ -9,6 +9,9 @@ its origin; git normalises the line endings to LF. Do not edit them: replace the
 | `MicroCom-LICENSE` | `LICENSE` of [kekekeks/MicroCom](https://github.com/kekekeks/MicroCom); the package carries no licence file |
 | `CommunityToolkit.Mvvm-License.md`, `CommunityToolkit.Mvvm-ThirdPartyNotices.txt` | NuGet package `CommunityToolkit.Mvvm` |
 | `ZXing.Net-LICENSE.txt` | `COPYING` of [micjahn/ZXing.Net](https://github.com/micjahn/ZXing.Net); the package carries no licence file, only the SPDX expression Apache-2.0 |
+| `Microsoft.Data.Sqlite-LICENSE.txt` | `LICENSE.txt` of [dotnet/efcore](https://github.com/dotnet/efcore), where Microsoft.Data.Sqlite lives; the packages carry no licence file, only the SPDX expression MIT |
+| `SQLitePCLRaw-LICENSE.TXT` | `LICENSE.TXT` of [ericsink/SQLitePCL.raw](https://github.com/ericsink/SQLitePCL.raw); the packages carry no licence file, only the SPDX expression Apache-2.0 |
+| `SQLite-copyright.txt` | the section "SQLite Is Public Domain" of [sqlite.org/copyright.html](https://sqlite.org/copyright.html), as plain text without its markup; the `SQLite` package's own `LICENSE.txt` only points there |
 | `SkiaSharp-LICENSE.txt` | NuGet packages `SkiaSharp`, `HarfBuzzSharp` and their `NativeAssets` (identical) |
 | `SkiaSharp-THIRD-PARTY-NOTICES.txt` | NuGet packages `SkiaSharp.NativeAssets.Android` and `HarfBuzzSharp.NativeAssets.Android` (identical) |
 | `Xamarin-LICENSE.md` | every `Xamarin.*` NuGet package (identical) |

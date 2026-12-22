@@ -26,6 +26,7 @@
     <Compile Include="..\FwAssist.AppLogic.Tests\FakeRegionPackLibrary.cs" Link="Shared\FakeRegionPackLibrary.cs" />
     <Compile Include="..\Shared\FakeTimeProvider.cs" Link="Shared\FakeTimeProvider.cs" />
     <Compile Include="..\Shared\ManualTicker.cs" Link="Shared\ManualTicker.cs" />
+    <Compile Include="..\Shared\RoadFixtures.cs" Link="Shared\RoadFixtures.cs" />
   </ItemGroup>
 
   <ItemGroup>

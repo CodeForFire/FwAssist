@@ -11,24 +11,10 @@ public static class Peilung
     /// The initial great-circle bearing from <paramref name="from"/> to <paramref name="to"/>, in
     /// degrees clockwise from true north, 0 up to 360.
     /// </summary>
-    public static double Grad(GeoPoint from, GeoPoint to)
-    {
-        ArgumentNullException.ThrowIfNull(from);
-        ArgumentNullException.ThrowIfNull(to);
-        var lat1 = from.Latitude * Math.PI / 180;
-        var lat2 = to.Latitude * Math.PI / 180;
-        var dLon = (to.Longitude - from.Longitude) * Math.PI / 180;
-        var y = Math.Sin(dLon) * Math.Cos(lat2);
-        var x = (Math.Cos(lat1) * Math.Sin(lat2)) - (Math.Sin(lat1) * Math.Cos(lat2) * Math.Cos(dLon));
-        return Normalize(Math.Atan2(y, x) * 180 / Math.PI);
-    }
+    public static double Grad(GeoPoint from, GeoPoint to) => GeoMath.Bearing(from, to);
 
     /// <summary><paramref name="degrees"/> as a turn from 0 up to 360, whichever way round it was counted.</summary>
-    public static double Normalize(double degrees)
-    {
-        var turn = degrees % 360;
-        return turn < 0 ? turn + 360 : turn;
-    }
+    public static double Normalize(double degrees) => GeoMath.Normalize(degrees);
 
     /// <summary>The nearest of the eight Himmelsrichtungen: "N", "NO", "O", "SO", "S", "SW", "W", "NW".</summary>
     public static string Himmelsrichtung(double degrees) =>

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
+using FwAssist.AppLogic.Services.Map.Routing;
 using FwAssist.Core;
 
 namespace FwAssist.AppLogic.Services.Map;
@@ -281,6 +282,26 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
             TryDeleteDirectory(staging);
         }
     }
+
+    public Task<RoadNetwork> GetRoadsAsync(InstalledRegionPack pack, GeoBox window, Fortbewegung mode, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(pack);
+        ArgumentNullException.ThrowIfNull(window);
+
+        // The file is found from the slug, as every other path here is, not from the caller's folder.
+        var folder = PackFolder(pack.Info.Slug);
+        if (!HoldsRoadsOf(folder, pack.Info))
+        {
+            throw new RegionPackException(NoRoadsText(pack.Info.Name));
+        }
+
+        var path = Path.Join(folder, InstalledRegionPack.RoadsFileName);
+        return Task.Run(() => RoadGraphFile.Read(path, window, mode, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>What is said when a route is asked for where the road graph has not been loaded.</summary>
+    public static string NoRoadsText(string packName) =>
+        $"Für „{packName}“ ist kein Straßennetz geladen. Unter Einstellungen → Kartenpakete STRASSENNETZ LADEN.";
 
     public async Task<IReadOnlyList<WaterPoint>> GetWaterPointsAsync(InstalledRegionPack pack, CancellationToken cancellationToken = default)
     {
