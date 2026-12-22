@@ -23,6 +23,8 @@
   <ItemGroup>
     <!-- Handwritten doubles shared by the test projects; no mocking library (AGENTS.md, "Tests"). -->
     <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+    <!-- The Android head cannot be referenced here; this one file of it needs nothing of Android. -->
+    <Compile Include="..\..\src\FwAssist.App.Android\Services\LauncherAlias.cs" Link="Shared\LauncherAlias.cs" />
   </ItemGroup>
 
 </Project>
