@@ -131,6 +131,7 @@ public class ThirdPartyLicencesTests
 
     // The Android head's full graph when restored, else the host's locked graph plus the head's own
     // references: everything except transitive Android libraries, which the prefixes cover.
+    // The lock file lists our own projects too; they are not packages.
     private static List<string> ShippedPackages()
     {
         if (File.Exists(AndroidAssets))
@@ -146,6 +147,7 @@ public class ThirdPartyLicencesTests
         var head = XDocument.Load(Path.Join(Root, "src", "FwAssist.App.Android", "FwAssist.App.Android.csproj"));
         return locked.RootElement.GetProperty("dependencies").EnumerateObject()
             .SelectMany(f => f.Value.EnumerateObject())
+            .Where(p => p.Value.GetProperty("type").GetString() != "Project")
             .Select(p => p.Name)
             .Concat(head.Descendants("PackageReference").Select(r => (string?)r.Attribute("Include") ?? string.Empty))
             .Distinct(StringComparer.Ordinal)
