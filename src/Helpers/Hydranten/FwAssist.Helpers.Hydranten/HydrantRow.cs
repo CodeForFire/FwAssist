@@ -4,9 +4,9 @@ using FwAssist.Core;
 
 namespace FwAssist.Helpers.Hydranten;
 
-/// <summary>One hydrant in the list of the nearest, with how far it is from the Einsatzstelle.</summary>
+/// <summary>One hydrant in the list of the nearest, with how far it is from the vehicle.</summary>
 /// <param name="Point">The hydrant.</param>
-/// <param name="Metres">The Luftlinie from the Einsatzstelle, in whole metres.</param>
+/// <param name="Metres">The Luftlinie from the vehicle, in whole metres.</param>
 /// <param name="Nummer">Its place in the list, 1 for the nearest, its flag on the map carries it too (#213); 0 on the card.</param>
 /// <param name="WegMetres">
 /// The Schlauchweg over streets and paths, in whole metres, the last straight stretch from the way to

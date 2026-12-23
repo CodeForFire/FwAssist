@@ -1,0 +1,1 @@
+The app opens faster from a cold start, about a third faster on the older phone it was measured on, because its code is now compiled in the build instead of on the phone at every start; the download is larger in return, by about 11 MB for an arm64 phone.

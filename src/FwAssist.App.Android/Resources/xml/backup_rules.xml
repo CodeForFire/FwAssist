@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 11 and older, which read this instead of data_extraction_rules.xml. Same exclusions:
-     the device-only settings (the Einsatzstelle, a Rechner's measurements), the Kartenpakete and the
+     the device-only settings (the vehicle position, a Rechner's measurements), the Kartenpakete and the
      Dokumente never go into the user's Google account. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="helper-settings-device.xml" />

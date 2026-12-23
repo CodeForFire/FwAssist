@@ -143,12 +143,13 @@ public class HelperRegistrationTests
     }
 
     // A phone updated from before #228 still has the measurements in the settings Android backs up.
-    // They have to leave it when the app starts, not when their Rechner is first opened (#237).
+    // So may the Einsatzstelle. They have to leave it when the app starts, not when their helper is
+    // first opened (#237).
     [Fact]
-    public void Measurements_left_in_the_backup_move_to_the_phone_at_startup_without_opening_a_rechner()
+    public void Einsatz_data_left_in_the_backup_moves_to_the_phone_at_startup_without_opening_its_helper()
     {
-        var rechner = CompositionRoot.Modules.Where(m => m.DeviceOnlyKeys.Count > 0).Select(m => m.Id).ToList();
-        Assert.Equal(["schaummittel", "baustoffe", "sandsack", "seilwinde", "strahlenschutz"], rechner);
+        var helpers = CompositionRoot.Modules.Where(m => m.DeviceOnlyKeys.Count > 0).Select(m => m.Id).ToList();
+        Assert.Equal(["schaummittel", "baustoffe", "hydranten", "sandsack", "seilwinde", "strahlenschutz"], helpers);
 
         var keys = CompositionRoot.Modules.SelectMany(m => m.DeviceOnlyKeys).ToList();
         Assert.Contains("sandsack.laenge", keys);

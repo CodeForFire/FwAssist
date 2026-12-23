@@ -11,7 +11,7 @@ namespace FwAssist.Ui.Map;
 /// <summary>
 /// Draws a route as a line over a <see cref="MapCanvasControl"/> showing the same
 /// <see cref="Center"/>, <see cref="Zoom"/> and <see cref="Rotation"/>, such as the Schlauchweg
-/// from the Einsatzstelle to a hydrant. It belongs to the map, so it keeps its colours in the
+/// from the vehicle to a hydrant. It belongs to the map, so it keeps its colours in the
 /// light and the dark theme, as the map's own marks do: a violet dashed line, which no street, river
 /// or mark of the map is, on a white casing that holds it apart from whatever lies under it.
 /// Taps go through it to the map.

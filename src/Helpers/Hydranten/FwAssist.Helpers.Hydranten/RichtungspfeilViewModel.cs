@@ -13,7 +13,7 @@ namespace FwAssist.Helpers.Hydranten;
 /// The Richtungspfeil: a large arrow from the phone's live position to one hydrant, turned by the
 /// compass so it points the right way however the phone is held, with the distance still to go.
 /// Unlike every other figure in the Hydrantenkarte it starts at the phone, not at the
-/// Einsatzstelle, because it guides the person walking to the hydrant. The position is used here
+/// vehicle, because it guides the person walking to the hydrant. The position is used here
 /// and nowhere else: it is not stored and never leaves the device.
 /// With the pack's road graph the arrow follows the way on foot rather than pointing through the
 /// houses: it points at a spot <see cref="VorausMetres"/> ahead along the route, the distance is

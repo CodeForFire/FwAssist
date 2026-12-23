@@ -1,7 +1,9 @@
 using Android.Content;
 using Android.Content.PM;
 using Android.Runtime;
+using Avalonia;
 using Avalonia.Android;
+using Avalonia.Controls;
 using FwAssist.App.Android.Services;
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
@@ -128,6 +130,16 @@ public class MainActivity : AvaloniaMainActivity
         }
     }
 
+    // Avalonia leaves its display listener registered with the system, which then holds this Activity
+    // and its views until the process ends (#276). Asked for before the teardown, which drops the
+    // way to it, and released after it, because the teardown may still ask for the screens.
+    protected override void OnDestroy()
+    {
+        var screens = PlatformScreens.Of(TopLevel.GetTopLevel(Content as Visual)) as IDisposable;
+        base.OnDestroy();
+        Release(screens);
+    }
+
     public override void OnRequestPermissionsResult(int requestCode, string[] permissions, [GeneratedEnum] Permission[] grantResults)
     {
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -149,6 +161,18 @@ public class MainActivity : AvaloniaMainActivity
     {
         base.OnNewIntent(intent);
         Route(intent);
+    }
+
+    private static void Release(IDisposable? screens)
+    {
+        try
+        {
+            screens?.Dispose();
+        }
+        catch (ObjectDisposedException)
+        {
+            // An Avalonia that releases it itself got there first; there is nothing left to do.
+        }
     }
 
     // A helper's own icon opens that helper, the app's icon the home screen.

@@ -3,7 +3,7 @@ using System.Xml.Linq;
 namespace FwAssist.Acceptance.Tests;
 
 // Android's Auto Backup copies an app's preferences and files into the user's Google account. Three
-// things must stay out: the device-only preferences, where the Hydrantenkarte keeps the Einsatzstelle,
+// things must stay out: the device-only preferences, where the Hydrantenkarte keeps the vehicle position,
 // and the Kartenpakete and the Dokumente, which are large enough to push the app past the backup quota,
 // after which Android backs up nothing at all. Android 12+ reads data_extraction_rules, older versions backup_rules.
 public class BackupRulesTests
@@ -31,7 +31,7 @@ public class BackupRulesTests
     }
 
     [Fact]
-    public void The_cloud_backup_of_android_12_and_newer_leaves_out_the_einsatzstelle_the_kartenpakete_and_the_dokumente()
+    public void The_cloud_backup_of_android_12_and_newer_leaves_out_the_vehicle_position_the_kartenpakete_and_the_dokumente()
     {
         var cloud = Assert.Single(Load("data_extraction_rules.xml").Elements("data-extraction-rules").Elements("cloud-backup"));
 
@@ -51,7 +51,7 @@ public class BackupRulesTests
     }
 
     [Fact]
-    public void The_backup_of_android_11_and_older_leaves_out_the_einsatzstelle_the_kartenpakete_and_the_dokumente()
+    public void The_backup_of_android_11_and_older_leaves_out_the_vehicle_position_the_kartenpakete_and_the_dokumente()
     {
         var rules = Assert.Single(Load("backup_rules.xml").Elements("full-backup-content"));
 
