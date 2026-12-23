@@ -592,6 +592,7 @@ public class RichtungspfeilViewModelTests
         await Running();
         _compass.Turn(90, 10);
         _reader.Said.Clear();
+        _reader.SaidAtOnce.Clear();
 
         _compass.Turn(90, 40);
         _compass.Turn(95, 50);
@@ -601,6 +602,24 @@ public class RichtungspfeilViewModelTests
         _compass.Turn(90, 10);
         _compass.Turn(90, 15);
         Assert.Equal([RichtungspfeilViewModel.KompassUngenauText, RichtungspfeilViewModel.KompassGenauText], _reader.Said);
+
+        // At once: a text that waits is replaced by the next one, such as the GPS signal being lost.
+        Assert.Equal(_reader.Said, _reader.SaidAtOnce);
+    }
+
+    // Nothing says the compass is right again when the phone merely stops giving an estimate.
+    [Fact]
+    public async Task A_poor_estimate_that_goes_missing_warns_on_until_the_calibration_is_good()
+    {
+        var pfeil = await Running();
+        _compass.Turn(90, 40);
+
+        _compass.Turn(90);
+        Assert.NotNull(pfeil.KompassHinweis);
+        Assert.DoesNotContain(RichtungspfeilViewModel.KompassGenauText, _reader.Said);
+
+        _compass.Turn(90, calibration: CompassCalibration.Good);
+        Assert.Null(pfeil.KompassHinweis);
     }
 
     [Fact]

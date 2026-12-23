@@ -150,7 +150,9 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
         // and that the hydrant is reached, are.
         screenReader.AnnounceChanges(this, nameof(Status), () => Status);
         screenReader.AnnounceChanges(this, nameof(Hinweis), () => Hinweis);
-        screenReader.AnnounceChanges(this, nameof(IsKompassUngenau), () => IsKompassUngenau ? KompassUngenauText : KompassGenauText);
+
+        // At once, because a text that waits is replaced by the next one, such as a lost GPS signal.
+        screenReader.AnnounceChanges(this, nameof(IsKompassUngenau), () => IsKompassUngenau ? KompassUngenauText : KompassGenauText, atOnce: true);
         screenReader.AnnounceChanges(this, nameof(IsArrived), () => IsArrived ? AngekommenText : null, atOnce: true);
 
         // The next turn is said once when it becomes the next, never its metres counting down.
@@ -608,7 +610,11 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
 
         // Rounded up, as the GPS figure is: it never promises more than the estimate.
         KompassGrad = e.AccuracyDegrees is { } accuracy ? (int)Math.Ceiling(accuracy / 5) * 5 : null;
-        _schaetzungUngenau = e.AccuracyDegrees > (_schaetzungUngenau ? KompassGenauGrad : KompassUngenauGrad);
+
+        // An estimate that goes missing is no proof that the compass is right again; a good calibration is.
+        _schaetzungUngenau = e.AccuracyDegrees is { } schaetzung
+            ? schaetzung > (_schaetzungUngenau ? KompassGenauGrad : KompassUngenauGrad)
+            : _schaetzungUngenau && e.Calibration != CompassCalibration.Good;
         IsKompassUngenau = _schaetzungUngenau || e.Calibration == CompassCalibration.Poor;
         OnPropertyChanged(nameof(IsLost));
         OnPropertyChanged(nameof(ShowsArrow));

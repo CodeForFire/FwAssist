@@ -97,7 +97,11 @@ public sealed class CompassCheck
             _count = 0;
         }
 
-        _sum += Difference(degrees, magnetometer);
+        // Counted on from where the stretch began: half a turn apart, the short way round alone would
+        // change sides with every shake, and the differences would cancel out.
+        _sum += Difference(still.Heading, still.Magnetometer)
+            + Difference(degrees, still.Heading)
+            - Difference(magnetometer, still.Magnetometer);
         _count++;
         if (at - still.Since >= StillFor)
         {

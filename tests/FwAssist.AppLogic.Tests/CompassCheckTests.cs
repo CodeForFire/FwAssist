@@ -127,6 +127,19 @@ public class CompassCheckTests
         Assert.Equal(CompassCalibration.Unknown, _check.Calibration);
     }
 
+    // Around half a turn apart the short way round changes sides with every shake of the hand.
+    [Fact]
+    public void Headings_pointing_opposite_ways_do_not_cancel_out()
+    {
+        for (var reading = 0; reading < 15; reading++)
+        {
+            Hold(heading: 179, magnetometer: 0, seconds: 0.2);
+            Hold(heading: 181, magnetometer: 0, seconds: 0.2);
+        }
+
+        Assert.Equal(CompassCalibration.Poor, _check.Calibration);
+    }
+
     // A phone lying still for minutes: what was read long ago must not outweigh what is read now.
     [Fact]
     public void Only_the_last_seconds_count_however_long_the_phone_has_been_still()
