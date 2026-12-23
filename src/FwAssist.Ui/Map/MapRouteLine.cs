@@ -120,6 +120,38 @@ public sealed class MapRouteLine : Control
         return points.Count > 1 ? points : [];
     }
 
+    /// <summary>
+    /// Up to <paramref name="count"/> points on <paramref name="line"/>, each <paramref name="step"/>
+    /// pixels further back from its end along the line, in one walk however many points it has.
+    /// </summary>
+    public static IReadOnlyList<Point> BackFromEnd(IReadOnlyList<Point> line, double step, int count)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var points = new List<Point>(count);
+        var next = line.Count - 2;
+        var at = line.Count > 0 ? line[^1] : default;
+        for (var i = 0; i < count; i++)
+        {
+            var left = step;
+            while (next >= 0 && Point.Distance(at, line[next]) <= left)
+            {
+                left -= Point.Distance(at, line[next]);
+                at = line[next];
+                next--;
+            }
+
+            if (next < 0)
+            {
+                break;
+            }
+
+            at += (line[next] - at) * (left / Point.Distance(at, line[next]));
+            points.Add(at);
+        }
+
+        return points;
+    }
+
     public override void Render(DrawingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -129,7 +161,8 @@ public sealed class MapRouteLine : Control
         }
 
         var size = Bounds.Size;
-        var screen = TrimEnd([.. points.Select(p => MapDrawing.ToScreen(center, Zoom, size, p, Rotation))], EndClearance);
+        List<Point> course = [.. points.Select(p => MapDrawing.ToScreen(center, Zoom, size, p, Rotation))];
+        var screen = TrimEnd(course, EndClearance);
         if (screen.Count < 2)
         {
             return;
@@ -147,7 +180,7 @@ public sealed class MapRouteLine : Control
             g.EndFigure(isClosed: false);
         }
 
-        using (context.PushGeometryClip(Uncovered(center, size)))
+        using (context.PushGeometryClip(Uncovered(center, size, course)))
         {
             context.DrawGeometry(null, Casing, geometry);
             context.DrawGeometry(null, Line, geometry);
@@ -155,7 +188,7 @@ public sealed class MapRouteLine : Control
     }
 
     // The map is one control beneath this one and draws the marker, so the line leaves its place free.
-    private Geometry Uncovered(GeoPoint center, Size size)
+    private Geometry Uncovered(GeoPoint center, Size size, IReadOnlyList<Point> course)
     {
         var all = new RectangleGeometry(new Rect(size));
         if (Target is not { } target)
@@ -164,7 +197,7 @@ public sealed class MapRouteLine : Control
         }
 
         var at = MapDrawing.ToScreen(center, Zoom, size, target.Position, Rotation);
-        var marker = WaterPointMarkers.Marker.For(target, WaterPointLayer.SelectedLevelAt(Zoom), at, isSelected: true, bare: true);
+        var marker = WaterPointMarkers.Marker.For(target, WaterPointLayer.SelectedLevelAt(Zoom), at, isSelected: true, bare: true).ClearOf(course);
         var covered = new GeometryGroup { FillRule = FillRule.NonZero };
         covered.Children.Add(new RectangleGeometry(marker.Sign.Inflate(2)));
         covered.Children.Add(marker.Shaft);

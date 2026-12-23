@@ -3,8 +3,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Threading;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.Services.Map.Tiles;
+using FwAssist.AppLogic.ViewModels;
 using FwAssist.Core.Map;
 
 namespace FwAssist.Ui.Map;
@@ -56,6 +58,15 @@ public sealed class MapCanvasControl : Control
     public static readonly StyledProperty<IReadOnlyDictionary<WaterPoint, int>?> WaterPointNumbersProperty =
         AvaloniaProperty.Register<MapCanvasControl, IReadOnlyDictionary<WaterPoint, int>?>(nameof(WaterPointNumbers));
 
+    /// <summary>
+    /// The way to <see cref="SelectedWaterPoint"/>, which a <see cref="MapRouteLine"/> draws over the
+    /// map; null or empty for none. A new one while the map is on screen moves the map so that all of
+    /// it shows, as large as it fits. The view stays the user's after that, and one the map opens
+    /// with, on coming back to the page, moves nothing.
+    /// </summary>
+    public static readonly StyledProperty<IReadOnlyList<GeoPoint>?> RouteProperty =
+        AvaloniaProperty.Register<MapCanvasControl, IReadOnlyList<GeoPoint>?>(nameof(Route));
+
     /// <summary>Draws the map in <see cref="MapStyle.Night"/> instead of <see cref="MapStyle.Day"/>.</summary>
     public static readonly StyledProperty<bool> IsNightProperty =
         AvaloniaProperty.Register<MapCanvasControl, bool>(nameof(IsNight));
@@ -75,6 +86,15 @@ public sealed class MapCanvasControl : Control
     // Two fingers that only pinch still turn a little against each other; less than this is no turn.
     private const double TwistSlop = 10;
 
+    // The closest zoom a short route is shown at: closer, there is no street left to know it by.
+    private const int RouteMaxZoom = 19;
+
+    // What the page lays over the map's edges: the round buttons on the right, the sources' button below.
+    private static readonly Thickness RouteInset = new(8, 8, 64, 48);
+
+    // The room a route's points need around them: the start's pin stands 48 px above its point.
+    private static readonly Thickness RoutePointRoom = new(24, 52, 24, 12);
+
     private readonly MapTileCache _tiles = new();
 
     // Where a drag started, on screen and on the map; null while no drag is under way.
@@ -91,7 +111,7 @@ public sealed class MapCanvasControl : Control
 
     static MapCanvasControl()
     {
-        AffectsRender<MapCanvasControl>(TileSourceProperty, CenterProperty, ZoomProperty, RotationProperty, WaterPointsProperty, SelectedWaterPointProperty, WaterPointNumbersProperty, IsNightProperty);
+        AffectsRender<MapCanvasControl>(TileSourceProperty, CenterProperty, ZoomProperty, RotationProperty, WaterPointsProperty, SelectedWaterPointProperty, WaterPointNumbersProperty, RouteProperty, IsNightProperty);
         FocusableProperty.OverrideDefaultValue<MapCanvasControl>(true);
         ClipToBoundsProperty.OverrideDefaultValue<MapCanvasControl>(true);
     }
@@ -143,6 +163,12 @@ public sealed class MapCanvasControl : Control
     {
         get => GetValue(WaterPointNumbersProperty);
         set => SetValue(WaterPointNumbersProperty, value);
+    }
+
+    public IReadOnlyList<GeoPoint>? Route
+    {
+        get => GetValue(RouteProperty);
+        set => SetValue(RouteProperty, value);
     }
 
     public bool IsNight
@@ -197,7 +223,7 @@ public sealed class MapCanvasControl : Control
 
         // Missing tiles are painted too, so the whole control stays hit-testable for a drag.
         _tiles.Use(TileSource);
-        MapDrawing.Draw(context, _tiles, center, Zoom, Bounds.Size, Rotation, WaterPoints, SelectedWaterPoint, WaterPointNumbers);
+        MapDrawing.Draw(context, _tiles, center, Zoom, Bounds.Size, Rotation, WaterPoints, SelectedWaterPoint, WaterPointNumbers, Route);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -216,6 +242,11 @@ public sealed class MapCanvasControl : Control
         if (change.Property == TileSourceProperty)
         {
             _tiles.Use(TileSource);
+        }
+        else if (change.Property == RouteProperty && IsLoaded)
+        {
+            // Once the card that opens with the route has taken its room from the map.
+            Dispatcher.UIThread.Post(ShowRoute, DispatcherPriority.Loaded);
         }
         else if (change.Property == IsNightProperty)
         {
@@ -360,6 +391,39 @@ public sealed class MapCanvasControl : Control
         }
 
         e.Handled = true;
+    }
+
+    // Moves the map to the closest zoom at which the whole route shows, with the pin at its start and
+    // the chosen water point's marker and sign, clear of what lies over the map's edges.
+    private void ShowRoute()
+    {
+        var size = Bounds.Size;
+        var free = new Rect(size).Deflate(RouteInset);
+        if (Route is not { Count: > 1 } route || free.Width <= 0 || free.Height <= 0)
+        {
+            return;
+        }
+
+        var from = route[0];
+        for (var zoom = RouteMaxZoom; zoom >= MapViewport.MinZoom; zoom--)
+        {
+            List<Point> course = [.. route.Select(p => MapDrawing.ToScreen(from, zoom, size, p, Rotation))];
+            var box = new Rect(
+                new Point(course.Min(p => p.X), course.Min(p => p.Y)),
+                new Point(course.Max(p => p.X), course.Max(p => p.Y))).Inflate(RoutePointRoom);
+            if (SelectedWaterPoint is { } target)
+            {
+                var at = MapDrawing.ToScreen(from, zoom, size, target.Position, Rotation);
+                box = box.Union(WaterPointMarkers.Marker.For(target, WaterPointLayer.SelectedLevelAt(zoom), at, isSelected: true, bare: true).ClearOf(course).Bounds);
+            }
+
+            if (box.Width <= free.Width && box.Height <= free.Height)
+            {
+                var middle = new Point(size.Width / 2, size.Height / 2) + (box.Center - free.Center);
+                Report(MapDrawing.ToGeo(from, zoom, size, middle, Rotation), zoom);
+                return;
+            }
+        }
     }
 
     private void PanBy(double dx, double dy)

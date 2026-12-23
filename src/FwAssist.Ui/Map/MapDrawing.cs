@@ -24,9 +24,10 @@ public static class MapDrawing
     /// <paramref name="waterPoints"/> over those: a name that would run under a water point's
     /// label is left out, since the label is what the crew is looking for. All of it in the colours
     /// of the cache's <see cref="MapTileCache.Style"/>. A water point in <paramref name="numbers"/>
-    /// carries its number on its flag.
+    /// carries its number on its flag. The sign of the <paramref name="selected"/> one keeps clear of
+    /// the <paramref name="route"/> to it.
     /// </summary>
-    public static void Draw(DrawingContext context, MapTileCache tiles, GeoPoint center, int zoom, Size size, double rotation = 0, IReadOnlyList<WaterPoint>? waterPoints = null, WaterPoint? selected = null, IReadOnlyDictionary<WaterPoint, int>? numbers = null)
+    public static void Draw(DrawingContext context, MapTileCache tiles, GeoPoint center, int zoom, Size size, double rotation = 0, IReadOnlyList<WaterPoint>? waterPoints = null, WaterPoint? selected = null, IReadOnlyDictionary<WaterPoint, int>? numbers = null, IReadOnlyList<GeoPoint>? route = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(tiles);
@@ -38,7 +39,7 @@ public static class MapDrawing
 
         var style = tiles.Style;
         context.FillRectangle(style.Background, new Rect(size));
-        var marks = waterPoints is null ? [] : WaterPointMarkers.LayOut(waterPoints, center, zoom, size, selected, rotation, numbers);
+        var marks = waterPoints is null ? [] : WaterPointMarkers.LayOut(waterPoints, center, zoom, size, selected, rotation, numbers, route);
         var labels = new List<(MapLabel Label, Point At)>();
         if (tiles.Source is { } source)
         {

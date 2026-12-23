@@ -1,0 +1,1 @@
+Opening a hydrant on the Hydrantenkarte now moves the map so that the whole Schlauchweg from the vehicle shows, and the hydrant's blue sign stands on the side the Schlauchweg leaves free instead of over it.

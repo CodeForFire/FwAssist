@@ -184,6 +184,7 @@
                             WaterPoints="{Binding Hydranten}"
                             SelectedWaterPoint="{Binding Selected}"
                             WaterPointNumbers="{Binding Nummern}"
+                            Route="{Binding Schlauchweg}"
                             Center="{Binding Map.Center}"
                             Zoom="{Binding Map.Zoom}"
                             Rotation="{Binding Map.Rotation}"

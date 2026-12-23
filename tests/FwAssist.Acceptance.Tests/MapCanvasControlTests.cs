@@ -317,9 +317,15 @@ public class MapCanvasControlTests
         Assert.Equal([new Point(0, 0), new Point(86, 0)], MapRouteLine.TrimEnd(line, 24));
         Assert.Equal(line, MapRouteLine.TrimEnd(line, 0));
         Assert.Empty(MapRouteLine.TrimEnd(line, 200));
+
+        // The same way back in steps, around the bend and no further than the start.
+        IReadOnlyList<Point> bent = [new Point(0, 0), new Point(10, 0), new Point(10, 10), new Point(10, 15)];
+        Assert.Equal([new Point(10, 7), new Point(9, 0), new Point(1, 0)], MapRouteLine.BackFromEnd(bent, 8, 9));
+        Assert.Equal([new Point(10, 7)], MapRouteLine.BackFromEnd(bent, 8, 1));
+        Assert.Empty(MapRouteLine.BackFromEnd([], 8, 9));
     }
 
-    // #261: a way that comes in from the north runs straight at the sign.
+    // #261: a way that runs past the hydrant and turns back to it is under the sign on either side.
     [AvaloniaFact]
     public void The_schlauchweg_passes_behind_the_open_hydrant_s_schild()
     {
@@ -329,7 +335,7 @@ public class MapCanvasControlTests
         control.SelectedWaterPoint = hydrant;
         var line = new MapRouteLine
         {
-            Points = [new GeoPoint(Fuerstenfeldbruck.Latitude + 0.01, Fuerstenfeldbruck.Longitude), hydrant.Position],
+            Points = [new GeoPoint(Fuerstenfeldbruck.Latitude + 0.01, Fuerstenfeldbruck.Longitude), new GeoPoint(Fuerstenfeldbruck.Latitude - 0.002, Fuerstenfeldbruck.Longitude), hydrant.Position],
             Center = Fuerstenfeldbruck,
             Zoom = WaterPointLayer.MediumMinZoom,
             EndClearance = WaterPointLayer.HitRadiusPixels,
@@ -400,6 +406,103 @@ public class MapCanvasControlTests
         Assert.True(Has(after, MediumSign, Schild));
         Assert.True(Has(after, MediumSign, Colors.White));
         Assert.True(Has(after, MediumShaft, Schild));
+    }
+
+    // The vehicle stood north of the hydrant, and the sign hid nearly all of the way to it.
+    [AvaloniaTheory]
+    [InlineData(0.001, 0, true)]
+    [InlineData(-0.001, 0, false)]
+    [InlineData(0, 0.002, false)]
+    [InlineData(0.001, 180, false)]
+    [InlineData(-0.001, 180, true)]
+    public void The_hydrantenschild_stands_on_the_side_the_way_leaves_free(double north, double rotation, bool below)
+    {
+        var hydrant = Hydrant();
+        var (window, control, viewport) = ShowWaterPoints(WaterPointLayer.MediumMinZoom, hydrant);
+        control.SelectedWaterPoint = hydrant;
+        var east = north is > 0 or < 0 ? 0 : 0.002;
+        control.Route = [new GeoPoint(Fuerstenfeldbruck.Latitude + north, Fuerstenfeldbruck.Longitude + east), hydrant.Position];
+        Dispatcher.UIThread.RunJobs();
+        viewport.ChangeViewCommand.Execute(new MapViewChange(Fuerstenfeldbruck, WaterPointLayer.MediumMinZoom, rotation));
+        Dispatcher.UIThread.RunJobs();
+
+        using var frame = window.CaptureRenderedFrame()!;
+
+        Assert.Equal(!below, Has(frame, MediumSign, Schild));
+        Assert.Equal(below, Has(frame, new PixelRect(185, 178, 30, 33), Schild));
+        Assert.Equal(below, Has(frame, new PixelRect(198, 160, 5, 14), Schild));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(0.0006, 0.0002, 0)]
+    [InlineData(-0.0006, 0.0002, 0)]
+    [InlineData(0.0002, -0.0008, 0)]
+    [InlineData(0.008, 0.004, 0)]
+    [InlineData(0.0006, 0.0002, 60)]
+    public void A_new_route_moves_the_map_so_that_all_of_it_shows_as_large_as_it_fits(double north, double east, double rotation)
+    {
+        var hydrant = Hydrant();
+        var (_, control, viewport) = ShowWaterPoints(WaterPointLayer.MediumMinZoom, hydrant);
+        viewport.ChangeViewCommand.Execute(new MapViewChange(new GeoPoint(48.3, 11.4), 12, rotation));
+        control.SelectedWaterPoint = hydrant;
+        var start = new GeoPoint(Fuerstenfeldbruck.Latitude + north, Fuerstenfeldbruck.Longitude + east);
+
+        control.Route = [start, hydrant.Position];
+        Dispatcher.UIThread.RunJobs();
+
+        Point At(GeoPoint p, int zoom) => MapDrawing.ToScreen(viewport.Center, zoom, control.Bounds.Size, p, viewport.Rotation);
+        var shown = new Rect(control.Bounds.Size).Deflate(new Thickness(8, 8, 64, 48));
+        var (from, to) = (At(start, viewport.Zoom), At(hydrant.Position, viewport.Zoom));
+        Assert.True(shown.Contains(from - new Vector(0, 48)), $"The pin at {from} is cut off.");
+        Assert.True(shown.Contains(from));
+        Assert.True(shown.Contains(to));
+        Assert.Equal(rotation, viewport.Rotation, precision: 6);
+
+        // One level closer the two ends lie twice as far apart: that no longer fits, or is close enough.
+        var closer = (to - from) * 2;
+        Assert.True(viewport.Zoom == 19 || Math.Abs(closer.X) + 48 > shown.Width || Math.Abs(closer.Y) + 64 + 50 > shown.Height, $"Zoom {viewport.Zoom} leaves room.");
+    }
+
+    // The sources' button is as high as a finger, higher than the licence line beside it.
+    [AvaloniaFact]
+    public void A_route_s_bend_stays_clear_of_the_button_in_the_lower_corner()
+    {
+        var hydrant = Hydrant();
+        var (_, control, viewport) = ShowWaterPoints(WaterPointLayer.MediumMinZoom, hydrant);
+        control.SelectedWaterPoint = hydrant;
+        for (var south = 0.0004; south < 0.0009; south += 0.00002)
+        {
+            var bend = new GeoPoint(Fuerstenfeldbruck.Latitude - south, Fuerstenfeldbruck.Longitude - 0.0004);
+
+            control.Route = [new GeoPoint(Fuerstenfeldbruck.Latitude, Fuerstenfeldbruck.Longitude - 0.0004), bend, hydrant.Position];
+            Dispatcher.UIThread.RunJobs();
+
+            var at = MapDrawing.ToScreen(viewport.Center, viewport.Zoom, control.Bounds.Size, bend, viewport.Rotation);
+            Assert.True(at.Y <= control.Bounds.Height - 48, $"The bend at {at} is under the button.");
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_view_stays_the_user_s_after_a_route_was_shown_and_when_the_map_opens_with_one()
+    {
+        var hydrant = Hydrant();
+        IReadOnlyList<GeoPoint> route = [new GeoPoint(Fuerstenfeldbruck.Latitude + 0.0006, Fuerstenfeldbruck.Longitude), hydrant.Position];
+        var (window, control, viewport) = ShowWaterPoints(WaterPointLayer.MediumMinZoom, hydrant);
+        control.SelectedWaterPoint = hydrant;
+        control.Route = route;
+        Dispatcher.UIThread.RunJobs();
+        var elsewhere = new MapViewChange(new GeoPoint(48.3, 11.4), 14);
+        viewport.ChangeViewCommand.Execute(elsewhere);
+
+        window.Content = null;
+        Dispatcher.UIThread.RunJobs();
+        window.Content = control;
+        Dispatcher.UIThread.RunJobs();
+        control.Route = [];
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(elsewhere.Center, viewport.Center);
+        Assert.Equal(14, viewport.Zoom);
     }
 
     [AvaloniaFact]
