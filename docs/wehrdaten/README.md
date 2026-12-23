@@ -2,8 +2,12 @@
 
 FwAssist kann Daten eurer Wehr übernehmen, die ihr selbst pflegt. Den Anfang
 machen die **Kontakte**: Leitstelle, Führung, Fachberater, Behörden und
-Nachbarwehren, mit ANRUFEN direkt aus der App. Weitere Arten kommen mit den
-Helfern, die sie brauchen.
+Nachbarwehren. Weitere Arten kommen mit den Helfern, die sie brauchen.
+
+Heute lädt und prüft die App die Kontakte und zeigt unter **QUELLE**, wie viele
+sie hat und von wann sie sind. Die Liste selbst, mit ANRUFEN direkt aus der App,
+kommt mit dem Helfer **Kontakte**. Was unten über Anzeige, Reihenfolge und
+Überschriften steht, gilt ab dann.
 
 Die Daten kommen auf demselben Weg wie die Dokumente: über die
 Nextcloud-Freigabe, die ihr im Helfer **Dokumente** unter **QUELLE**
@@ -136,6 +140,7 @@ personenbezogene Daten.
   Mitglieder weiter, und erneuert ihn in Nextcloud, wenn er in falsche Hände
   geraten ist.
 - **Was die App mit den Daten macht:** Sie speichert die Datei nur auf dem
-  Handy und nimmt sie nicht in die Datensicherung bei Google auf. Wird die Wehr
+  Handy und nimmt sie nicht in die Datensicherung bei Google auf. Zieht jemand
+  direkt von Handy zu Handy um, kommt sie auf das neue Handy mit. Wird die Wehr
   unter QUELLE entfernt, löscht sie die Datei. Die App sendet nichts davon
   irgendwohin.

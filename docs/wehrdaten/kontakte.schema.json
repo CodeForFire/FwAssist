@@ -11,7 +11,8 @@
     "stand": {
       "description": "Wann die Wehr die Kontakte zuletzt geprüft hat, als JJJJ-MM-TT.",
       "type": "string",
-      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      "format": "date",
+      "pattern": "^[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|[12][0-9]))$"
     },
     "eintraege": {
       "type": "array",
@@ -25,7 +26,7 @@
       "required": ["name"],
       "anyOf": [{ "required": ["telefon"] }, { "required": ["email"] }],
       "properties": {
-        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
         "funktion": { "type": "string", "maxLength": 80 },
         "gruppe": {
           "description": "Wird in der App zur Überschrift, in der Reihenfolge der Datei.",
@@ -43,7 +44,7 @@
         "email": {
           "type": "string",
           "maxLength": 254,
-          "pattern": "^[A-Za-z0-9._+'-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$"
+          "pattern": "^(?=[^@]{1,64}@)[A-Za-z0-9_+'-]+(\\.[A-Za-z0-9_+'-]+)*@([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$"
         },
         "themen": {
           "description": "Über ein Thema erscheint der Kontakt später auch in einem anderen Helfer. Unbekannte Werte ignoriert die App.",
@@ -62,7 +63,7 @@
           "description": "Ziffern und Leerzeichen, vorn höchstens ein +. Klammern, / , - und . sind erlaubt und werden vor dem Wählen entfernt, eine (0) nach der Ländervorwahl ganz. Nur eine vollständige Nummer mit Vorwahl oder Ländervorwahl, keine Kurzwahl wie 112. Kein * und kein #.",
           "type": "string",
           "maxLength": 40,
-          "pattern": "^\\+?[0-9 ()/.-]+$"
+          "pattern": "^\\+?([ ()/.-]*[0-9]){1,20}[ ()/.-]*$"
         }
       }
     }

@@ -207,6 +207,7 @@ public sealed class KontaktlisteJsonTests
     [InlineData("\\n")]
     [InlineData("\\u202E")]
     [InlineData("\\u200B")]
+    [InlineData("\\uDB40\\uDC01")] // U+E0001, a format character outside the first plane
     public void A_control_or_format_character_in_a_text_fails_the_file(string escaped)
     {
         Assert.Equal("kontakte.json, Eintrag 1: „name“ enthält ein Steuerzeichen.", Refused(File(Named($"Leit{escaped}stelle"))));

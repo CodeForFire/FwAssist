@@ -35,6 +35,7 @@ public sealed class WehrdatenSyncTests : IDisposable
     private readonly List<string> _listed = [];
     private readonly HashSet<string> _failing = new(StringComparer.Ordinal);
     private readonly HashSet<string> _redirecting = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Exception> _throwing = new(StringComparer.Ordinal);
 
     public WehrdatenSyncTests()
     {
@@ -85,6 +86,11 @@ public sealed class WehrdatenSyncTests : IDisposable
             if (_failing.Contains(relative))
             {
                 return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            if (_throwing.TryGetValue(relative, out var failure))
+            {
+                throw failure;
             }
 
             if (_redirecting.Contains(relative))
@@ -164,7 +170,7 @@ public sealed class WehrdatenSyncTests : IDisposable
         Assert.Equal(["Liste.pdf", "Plan.pdf"], index.Documents.Select(d => d.Path).Order(StringComparer.Ordinal).ToArray());
         Assert.Equal(before, Assert.Single(index.Wehrdaten ?? []));
         Assert.Equal(new WehrdatenFehler("kontakte", expected), Assert.Single(index.WehrdatenFehler ?? []));
-        Assert.Contains(Encoding.UTF8.GetString(await File.ReadAllBytesAsync(library.PathOf(before))), KontakteJson(Leitstelle), StringComparison.Ordinal);
+        Assert.Equal(KontakteJson(Leitstelle), Encoding.UTF8.GetString(await File.ReadAllBytesAsync(library.PathOf(before))));
     }
 
     [Fact]
@@ -212,6 +218,67 @@ public sealed class WehrdatenSyncTests : IDisposable
         Assert.Equal(["kontakte.json konnte nicht geladen werden: Der Server antwortet mit einem Fehler (HTTP 403). Die bisherigen Kontakte bleiben."], report.WehrdatenFehler);
         Assert.Equal(2, Assert.IsType<ShareIndex>(library.Current).Documents.Count);
         Assert.Equal(before, Assert.Single(library.Current?.Wehrdaten ?? []));
+    }
+
+    // The connection may fail for one request alone, or HttpClient's own timeout end it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_kontakte_json_whose_connection_fails_keeps_the_previous_copy_and_the_documents_still_update(bool timeout)
+    {
+        ShareA[Kontakte] = Text("k", KontakteJson(Leitstelle));
+        var library = Library();
+        await library.SyncAsync(Link());
+        var before = Assert.Single(library.Current?.Wehrdaten ?? []);
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        ShareA[Kontakte] = Text("k2", KontakteJson(Fachberater));
+        _throwing[Kontakte] = timeout ? new TaskCanceledException() : new HttpRequestException();
+
+        var report = await library.SyncAsync(Link());
+
+        Assert.Equal(["kontakte.json konnte nicht geladen werden: Keine Verbindung zum Server. Internetverbindung prüfen. Die bisherigen Kontakte bleiben."], report.WehrdatenFehler);
+        Assert.Equal("Plan.pdf", Assert.Single(Assert.IsType<ShareIndex>(library.Current).Documents).Path);
+        Assert.Equal(before, Assert.Single(library.Current?.Wehrdaten ?? []));
+    }
+
+    // Without a readable index the commit would delete the kontakte.json still in the folder.
+    [Fact]
+    public async Task A_recovery_with_kontakte_on_the_phone_keeps_them_when_the_new_kontakte_json_is_faulty()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        ShareA[Kontakte] = Text("k", KontakteJson(Leitstelle));
+        var shelf = new ShareShelf(_http, _root, _time);
+        await shelf.AddAsync(Link());
+        var wehr = Assert.Single(shelf.Wehren);
+        var kept = shelf.PathOf(wehr.Id, Assert.Single(wehr.Index.Wehrdaten ?? []));
+        await File.WriteAllTextAsync(Path.Join(Path.GetDirectoryName(kept), "index.json"), "{ not json");
+        ShareA[Kontakte] = Text("k2", KontakteJson(Kaputt));
+        var reopened = new ShareShelf(_http, _root, _time);
+
+        var e = await Assert.ThrowsAsync<ShareException>(() => reopened.AddAsync(Link()));
+
+        Assert.EndsWith("Die vorhandenen Daten bleiben erhalten.", e.Message, StringComparison.Ordinal);
+        Assert.Empty(reopened.Wehren);
+        Assert.Equal(KontakteJson(Leitstelle), Encoding.UTF8.GetString(await File.ReadAllBytesAsync(kept)));
+    }
+
+    // Nothing to lose: a faulty file must not keep the Wehr from its documents.
+    [Fact]
+    public async Task A_recovery_without_kontakte_on_the_phone_succeeds_despite_a_faulty_kontakte_json()
+    {
+        ShareA["Plan.pdf"] = Text("a", "plan");
+        var shelf = new ShareShelf(_http, _root, _time);
+        await shelf.AddAsync(Link());
+        var wehr = Assert.Single(shelf.Wehren);
+        var plan = shelf.PathOf(wehr.Id, Assert.Single(wehr.Index.Documents));
+        await File.WriteAllTextAsync(Path.Join(Path.GetDirectoryName(plan), "index.json"), "{ not json");
+        ShareA[Kontakte] = Text("k", KontakteJson(Kaputt));
+        var reopened = new ShareShelf(_http, _root, _time);
+
+        var report = await reopened.AddAsync(Link());
+
+        Assert.Single(report.WehrdatenFehler ?? []);
+        Assert.Single(Assert.Single(reopened.Wehren).Index.Documents);
     }
 
     // A redirect is the server pointing elsewhere; for a data file as for a document, the sync stops.
@@ -576,6 +643,44 @@ public sealed class WehrdatenSyncTests : IDisposable
 
         Assert.True(changed > 0);
         Assert.Equal("Leitstelle Musterkreis", Assert.Single(Assert.Single(wehrdaten.Kontakte).Liste.Eintraege).Name);
+    }
+
+    // A file can change on disk without the shelf saying so, and the list must not lag behind the QUELLE line.
+    [Fact]
+    public async Task Shelf_wehrdaten_shows_a_file_that_changed_without_a_shelf_change()
+    {
+        ShareA[Kontakte] = Text("k", KontakteJson(Leitstelle));
+        var shelf = new ShareShelf(_http, _root, _time);
+        await shelf.AddAsync(Link());
+        var wehr = Assert.Single(shelf.Wehren);
+        var path = shelf.PathOf(wehr.Id, Assert.Single(wehr.Index.Wehrdaten ?? []));
+        var wehrdaten = new ShelfWehrdaten(shelf);
+        Assert.Single(wehrdaten.Kontakte);
+
+        File.Delete(path);
+        Assert.Empty(wehrdaten.Kontakte);
+
+        await File.WriteAllTextAsync(path, KontakteJson(Leitstelle));
+        Assert.Single(wehrdaten.Kontakte);
+    }
+
+    // The lock fails the read but not the look at length and write time, which stay the same after it.
+    [Fact]
+    public async Task Shelf_wehrdaten_reads_again_after_a_read_that_failed_once()
+    {
+        ShareA[Kontakte] = Text("k", KontakteJson(Leitstelle));
+        var shelf = new ShareShelf(_http, _root, _time);
+        await shelf.AddAsync(Link());
+        var wehr = Assert.Single(shelf.Wehren);
+        var path = shelf.PathOf(wehr.Id, Assert.Single(wehr.Index.Wehrdaten ?? []));
+        var wehrdaten = new ShelfWehrdaten(shelf);
+
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.StartsWith("kontakte.json konnte auf dem Telefon nicht gelesen werden.", wehrdaten.StatusOf(wehr.Id), StringComparison.Ordinal);
+        }
+
+        Assert.Equal("Wehrdaten: 1 Kontakt (Stand 01.12.2026)", wehrdaten.StatusOf(wehr.Id));
     }
 
     [Fact]

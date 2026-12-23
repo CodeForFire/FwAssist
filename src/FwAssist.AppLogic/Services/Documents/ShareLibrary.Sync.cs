@@ -280,6 +280,13 @@ public sealed partial class ShareLibrary
                 throw new ShareException(Incomplete);
             }
 
+            // The same for the Wehrdaten: without a readable index a refused file has no previous copy
+            // to keep, and the commit would delete the one that is still in the folder.
+            if (RefuseSkips && data.Errors.Count > 0 && HoldsWehrdaten())
+            {
+                throw new ShareException($"{data.Errors[0].Message} Die vorhandenen Daten bleiben erhalten.");
+            }
+
             foreach (var (entry, local, _) in done)
             {
                 result[entry.Path] = ToDocument(entry, local);
@@ -360,7 +367,21 @@ public sealed partial class ShareLibrary
             {
                 // A server may refuse a hidden file alone; the documents still update. A redirect
                 // still ends the sync, as it does for a document.
-                problem = $"{art.FileName} konnte nicht geladen werden: {e.Message}";
+                problem = NotLoaded(art, e.Message);
+            }
+            catch (HttpRequestException)
+            {
+                // The connection failed for this file; if it is gone altogether, the documents say so.
+                problem = NotLoaded(art, NoConnection);
+            }
+            catch (WebException)
+            {
+                problem = NotLoaded(art, NoConnection);
+            }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                // HttpClient's own timeout, as in SyncAsync.
+                problem = NotLoaded(art, NoConnection);
             }
 
             if (problem is null)
@@ -376,6 +397,12 @@ public sealed partial class ShareLibrary
 
         return done;
     }
+
+    private static string NotLoaded(WehrdatenArt art, string why) => $"{art.FileName} konnte nicht geladen werden: {why}";
+
+    // Whether the folder holds a Wehrdaten file, for when no index says so. A document is never .json.
+    private bool HoldsWehrdaten() =>
+        Directory.EnumerateFiles(_root, "*.json").Any(p => LocalFilePattern().IsMatch(Path.GetFileName(p)));
 
     // Whether the phone's copy of a Wehrdaten file is there and still passes its kind's check. A copy
     // that cannot be read is no copy: false, and the sync fetches it again rather than keep it.

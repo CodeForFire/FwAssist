@@ -17,7 +17,6 @@ public sealed class ShelfWehrdaten : IWehrdaten
     // By local name, with the file's length and write time: a sync that fetched a copy anew under the
     // same name wrote it again. Only a file that could be read is kept, so a failure is retried.
     private readonly Dictionary<string, (FileStamp Stamp, Kontaktliste? Liste, string? Problem)> _read = new(StringComparer.Ordinal);
-    private IReadOnlyList<WehrKontakte>? _kontakte;
 
     public ShelfWehrdaten(IShareShelf shelf)
     {
@@ -26,7 +25,6 @@ public sealed class ShelfWehrdaten : IWehrdaten
 
         _shelf.Changed += (_, _) =>
         {
-            _kontakte = null;
             Forget();
             Changed?.Invoke(this, EventArgs.Empty);
         };
@@ -36,7 +34,8 @@ public sealed class ShelfWehrdaten : IWehrdaten
     public event EventHandler? Changed;
 
     /// <inheritdoc />
-    public IReadOnlyList<WehrKontakte> Kontakte => _kontakte ??= ReadAll();
+    /// <remarks>Put together on every call, so a file that changed without a <see cref="Changed"/> shows; only the parses are kept.</remarks>
+    public IReadOnlyList<WehrKontakte> Kontakte => ReadAll();
 
     /// <inheritdoc />
     public string? StatusOf(string wehrId)
@@ -90,7 +89,7 @@ public sealed class ShelfWehrdaten : IWehrdaten
         }
 
         var (liste, problem) = stamp is null ? (null, Unreadable) : Parse(wehr.Id, document, art);
-        if (stamp is not null)
+        if (stamp is not null && !string.Equals(problem, Unreadable, StringComparison.Ordinal))
         {
             _read[document.LocalFile] = (stamp, liste, problem);
         }

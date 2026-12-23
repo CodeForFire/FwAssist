@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using FwAssist.Core;
 
@@ -176,7 +177,7 @@ internal static class WehrdatenJson
             return false;
         }
 
-        if (text.Any(IsHidden))
+        if (HasHidden(text))
         {
             problem = $"„{property}“ enthält ein Steuerzeichen.";
             return false;
@@ -187,9 +188,9 @@ internal static class WehrdatenJson
     }
 
     // A control or format character can hide text or reverse it on screen; nothing a person types in
-    // a field of a contact needs one.
-    private static bool IsHidden(char c) =>
-        char.IsControl(c) || char.GetUnicodeCategory(c) == UnicodeCategory.Format;
+    // a field of a contact needs one. By rune: one beyond U+FFFF, such as U+E0001, is two surrogates.
+    private static bool HasHidden(string text) =>
+        text.EnumerateRunes().Any(r => Rune.IsControl(r) || Rune.GetUnicodeCategory(r) == UnicodeCategory.Format);
 
     private static bool Missing(string property, bool required, [MaybeNullWhen(true)] out string problem)
     {
@@ -199,7 +200,7 @@ internal static class WehrdatenJson
 
     // A key that hides control characters or runs long is shown cut, never as it is.
     private static string Shown(string key) =>
-        key.Length <= 40 && !key.Any(IsHidden) ? key : "…";
+        key.Length <= 40 && !HasHidden(key) ? key : "…";
 
     // The first key that appears twice in one object, anywhere in the file. JsonDocument keeps both and
     // TryGetProperty would answer with one of them, so a file could say two things at once.
