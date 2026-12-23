@@ -1,1 +1,1 @@
-Einstellungen → Karten shows at once whether an installed Kartenpaket has an update or a road graph to download, without a tap on LISTE LADEN, and HERUNTERLADEN no longer breaks inside the word at large text; without a pack the app still goes online only on request (#284).
+With the first Kartenpaket the app asks whether to keep the packs current; if so, it looks for new map data when it is opened, says so on the overview and leaves the download to a tap, and a switch at the top of Einstellungen → Karten changes the choice (#284).

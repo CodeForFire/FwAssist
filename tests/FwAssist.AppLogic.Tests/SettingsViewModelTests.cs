@@ -95,7 +95,7 @@ public class SettingsViewModelTests
     {
         var library = new FakeRegionPackLibrary { CatalogGate = new TaskCompletionSource() };
         library.Preinstall(FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck"));
-        var settings = new SettingsViewModel([new TestModule("stoppuhr", "Stoppuhr")], _icons, library);
+        var settings = new SettingsViewModel([new TestModule("stoppuhr", "Stoppuhr")], _icons, new MapPacksSection(library));
 
         settings.Refresh();
 
@@ -104,27 +104,48 @@ public class SettingsViewModelTests
         Assert.False(maps.IsCatalogLoading);
     }
 
-    private SettingsViewModel WithAnOldPack(FakeRegionPackLibrary library)
+    private SettingsViewModel WithAnOldPack(FakeRegionPackLibrary library, bool? keepCurrent)
     {
         library.Preinstall(FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck", version: 1));
         library.Catalogue = [FakeRegionPackLibrary.PackWithRoads("ffb", "Landkreis Fürstenfeldbruck", version: 2)];
-        return new SettingsViewModel([new TestModule("stoppuhr", "Stoppuhr")], _icons, library);
+        var stored = new InMemoryHelperSettings();
+        if (keepCurrent is { } keep)
+        {
+            stored.Set(MapPacksSection.KeepCurrentKey, keep ? bool.TrueString : bool.FalseString);
+        }
+
+        return new SettingsViewModel([new TestModule("stoppuhr", "Stoppuhr")], _icons, new MapPacksSection(library, settings: stored));
     }
 
     [Fact]
-    public void Choosing_karten_with_a_pack_installed_shows_its_update_without_liste_laden()
+    public void Choosing_karten_shows_the_update_of_a_pack_the_user_keeps_current_without_liste_laden()
     {
-        var settings = WithAnOldPack(new FakeRegionPackLibrary());
+        var settings = WithAnOldPack(new FakeRegionPackLibrary(), keepCurrent: true);
 
         settings.IsKarten = true;
 
         Assert.Equal("1 installiert · 1 Update", settings.Maps?.Summary);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public void Choosing_karten_fetches_nothing_unless_the_user_said_yes(bool? keepCurrent)
+    {
+        var library = new FakeRegionPackLibrary();
+        var settings = WithAnOldPack(library, keepCurrent);
+
+        settings.IsKarten = true;
+        settings.Refresh(atMapPacks: true);
+
+        Assert.Equal("1 installiert", settings.Maps?.Summary);
+        Assert.Equal(0, library.CatalogCount);
+    }
+
     [Fact]
     public void A_helper_that_opens_karten_shows_the_update_too()
     {
-        var settings = WithAnOldPack(new FakeRegionPackLibrary());
+        var settings = WithAnOldPack(new FakeRegionPackLibrary(), keepCurrent: true);
 
         settings.Refresh(atMapPacks: true);
 
@@ -136,7 +157,7 @@ public class SettingsViewModelTests
     public void Coming_back_to_karten_after_a_failure_asks_again()
     {
         var library = new FakeRegionPackLibrary { Failure = new RegionPackException("weg") };
-        var settings = WithAnOldPack(library);
+        var settings = WithAnOldPack(library, keepCurrent: true);
         settings.Refresh(atMapPacks: true);
         Assert.True(settings.Maps?.HasError);
 
@@ -150,7 +171,7 @@ public class SettingsViewModelTests
     private SettingsViewModel Full() => new(
         [new TestModule("stoppuhr", "Stoppuhr")],
         _icons,
-        new FakeRegionPackLibrary(),
+        new MapPacksSection(new FakeRegionPackLibrary()),
         new HelperOrderSection([new TestModule("stoppuhr", "Stoppuhr")], new InMemoryHelperSettings(), _ => { }),
         new TextSizeSection(new InMemoryHelperSettings()),
         theme: new ThemeSection(new InMemoryHelperSettings()));

@@ -24,6 +24,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly HelperServices _services;
     private readonly SettingsViewModel _settings;
     private readonly AboutViewModel _about;
+    private readonly MapPacksSection? _maps;
     private bool _openedFromLauncher;
 
     // The helper that opened Einstellungen at the Kartenpakete, for system Back, and whether that
@@ -48,12 +49,13 @@ public sealed partial class ShellViewModel : ObservableObject
         _services = services;
         var settings = services.Settings ?? new InMemoryHelperSettings();
         var arranged = HelperOrderSection.Arrange(modules, settings.Get(HelperOrderSection.SettingsKey));
-        Home = new HomeViewModel(arranged, settings, Open, OpenSettings, OpenAbout);
+        _maps = services.Maps is null ? null : new MapPacksSection(services.Maps, services.ScreenReader, settings, services.Time);
+        Home = new HomeViewModel(arranged, settings, Open, OpenSettings, OpenAbout, _maps, OpenMapPacksFromHome);
         var order = new HelperOrderSection(modules, settings, Home.Arrange, services.ScreenReader);
         TextSize = new TextSizeSection(settings);
         Theme = new ThemeSection(settings);
         var icons = new LauncherIconsSection(modules, launcherIcons, settings);
-        _settings = new SettingsViewModel(modules, launcherIcons, services.Maps, order, TextSize, services.ScreenReader, Theme, icons);
+        _settings = new SettingsViewModel(modules, launcherIcons, _maps, order, TextSize, services.ScreenReader, Theme, icons);
         _about = new AboutViewModel(externalLinks, appVersion);
         _current = Home;
         _title = HomeTitle;
@@ -104,6 +106,12 @@ public sealed partial class ShellViewModel : ObservableObject
             entered.Enter();
         }
     }
+
+    /// <summary>
+    /// The head calls this each time the app comes to the front: if the user wants the Kartenpakete
+    /// kept current, the app looks whether there is new data and the overview says so (#284).
+    /// </summary>
+    public void CheckForMapUpdates() => _maps?.CheckForUpdates();
 
     /// <summary>Opens a helper from its tile on the home screen.</summary>
     public void Open(string helperId)
@@ -188,6 +196,14 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         _returnTo = null;
         ShowSettings(atMapPacks: false);
+    }
+
+    // From the overview's hint, so system Back returns there.
+    private void OpenMapPacksFromHome()
+    {
+        _returnTo = null;
+        ShowSettings(atMapPacks: true);
+        _services.ScreenReader?.Announce(MapPacksAnnouncement);
     }
 
     private void OpenMapPacks(string helperId)

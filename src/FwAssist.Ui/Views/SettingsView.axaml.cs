@@ -32,6 +32,15 @@ public partial class SettingsView : UserControl
         HelperOrderGroups.AddHandler(PointerPressedEvent, OnOrderPressed, RoutingStrategies.Tunnel);
         HelperOrderGroups.AddHandler(PointerMovedEvent, OnOrderMoved);
         HelperOrderGroups.AddHandler(PointerReleasedEvent, OnOrderReleased);
+
+        // The question comes when a download ends, and the user may be far down the list then.
+        KeepCurrentAsked.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty && KeepCurrentAsked.IsVisible)
+            {
+                Scroller.Offset = Vector.Zero;
+            }
+        };
     }
 
     // A new tab starts at its top, not where the last one was scrolled to.

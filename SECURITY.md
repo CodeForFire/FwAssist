@@ -41,9 +41,10 @@ address the issue before any public disclosure.
   the user sets it as the vehicle's position with STANDORT ÜBERNEHMEN: on the
   phone alone, outside Android's backup, until the user deletes it.
   A way to make the app read or pass on the position otherwise is in scope.
-- **`INTERNET`** is used for two things, both only when the user asks, with one
-  exception: opening Einstellungen → Karten with a Kartenpaket installed fetches the
-  catalogue, to show whether an update or a road graph is available.
+- **`INTERNET`** is used for two things, both only when the user asks. That
+  includes a standing choice: with "Kartenpakete aktuell halten" on, which the app asks about
+  with the first Kartenpaket and never presumes, it fetches the catalogue when it is opened, to
+  say whether there is new map data. It downloads no pack by itself.
   - The Hydrantenkarte's Kartenpakete, downloaded from
     `CodeForFire/lagebuch-geodata` under Einstellungen. A downloaded catalogue or
     pack is hostile input: only https is fetched, the catalogue and every pack are

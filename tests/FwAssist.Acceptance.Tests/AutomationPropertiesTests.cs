@@ -316,7 +316,7 @@ public class AutomationPropertiesTests
     {
         var phone = new PhoneRender();
 
-        var tiles = phone.Window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("tile")).ToList();
+        var tiles = phone.Window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("tile") && b.IsVisible).ToList();
 
         Assert.Equal(CompositionRoot.Modules.Count, tiles.Count);
         Assert.All(tiles, tile =>

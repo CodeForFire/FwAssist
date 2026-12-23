@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
-using FwAssist.AppLogic.Services.Map;
 
 namespace FwAssist.AppLogic.ViewModels;
 
@@ -14,12 +13,12 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     public const string PageTitle = "Einstellungen";
 
-    public SettingsViewModel(IReadOnlyList<IHelperModule> modules, ILauncherIcons launcherIcons, IRegionPackLibrary? maps = null, HelperOrderSection? order = null, TextSizeSection? textSize = null, IScreenReader? screenReader = null, ThemeSection? theme = null, LauncherIconsSection? icons = null)
+    public SettingsViewModel(IReadOnlyList<IHelperModule> modules, ILauncherIcons launcherIcons, MapPacksSection? maps = null, HelperOrderSection? order = null, TextSizeSection? textSize = null, IScreenReader? screenReader = null, ThemeSection? theme = null, LauncherIconsSection? icons = null)
     {
         ArgumentNullException.ThrowIfNull(modules);
         ArgumentNullException.ThrowIfNull(launcherIcons);
         LauncherIcons = modules.Select(m => new LauncherIconToggleViewModel(m.Id, m.Title, launcherIcons, this)).ToList();
-        Maps = maps is null ? null : new MapPacksSection(maps, screenReader);
+        Maps = maps;
         Order = order;
         TextSize = textSize;
         Theme = theme;
@@ -62,8 +61,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>
     /// The Kartenpakete, or null where the platform offers none. The list of packs on offer is
-    /// fetched when KARTEN is shown with a pack installed, and otherwise only when the user asks for
-    /// it (#284). Opening Einstellungen at another tab never goes online.
+    /// fetched when KARTEN is shown with a pack installed and the user lets the app look for updates,
+    /// and otherwise only when the user asks for it (#284).
     /// </summary>
     public MapPacksSection? Maps { get; }
 

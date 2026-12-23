@@ -16,7 +16,7 @@
     </Style>
   </UserControl.Styles>
   <!-- The tiles are written before the bar under them, so a screen reader meets them first (#129). -->
-  <Grid RowDefinitions="*,Auto">
+  <Grid RowDefinitions="*,Auto,Auto">
     <ScrollViewer x:Name="Tiles" Grid.Row="0">
       <ItemsControl x:Name="Groups" ItemsSource="{Binding Groups}" Margin="16,8,16,16">
         <ItemsControl.ItemsPanel>
@@ -76,7 +76,25 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </ScrollViewer>
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="8">
+    <!-- New map data (#284). Under the tiles, not above them: it comes a moment after the start, and
+         no tile may move away from under a finger. -->
+    <Button x:Name="MapUpdateHint" Grid.Row="1" Classes="tile" Margin="16,8,16,0"
+            IsVisible="{Binding Maps.UpdateHint, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+            Command="{Binding OpenMapPacksCommand}"
+            AutomationProperties.Name="{Binding Maps.UpdateHint, StringFormat='{}{0}. Kartenpakete öffnen'}">
+      <ctl:SilentContent>
+        <ctl:FitBeside Spacing="16">
+          <PathIcon Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Foreground="{DynamicResource SignalBrush}"
+                    Data="M11,3 H13 V12.2 L16.6,8.6 L18,10 L12,16 L6,10 L7.4,8.6 L11,12.2 Z M4,18 H20 V20 H4 Z" />
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock FontWeight="SemiBold" Text="{Binding Maps.UpdateHint}" TextWrapping="Wrap" />
+            <TextBlock Classes="secondary" Text="Kartenpakete öffnen" TextWrapping="Wrap" />
+          </StackPanel>
+        </ctl:FitBeside>
+      </ctl:SilentContent>
+    </Button>
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="8">
       <Button x:Name="AboutButton" Grid.Column="0" Classes="ghost" Content="INFO"
               Command="{Binding OpenAboutCommand}" />
       <Button x:Name="SettingsButton" Grid.Column="1" Classes="ghost" Content="EINSTELLUNGEN"

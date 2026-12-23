@@ -15,7 +15,31 @@ namespace FwAssist.AppLogic.ViewModels;
 /// </summary>
 public sealed partial class MapPacksSection : ObservableObject
 {
+    /// <summary>
+    /// "True" or "False" once the user has said whether the app may look for new map data; missing
+    /// until then. In the backed-up settings: it is a choice, not Einsatz data, and a new phone keeps it.
+    /// </summary>
+    public const string KeepCurrentKey = "shell.maps.current";
+
+    /// <summary>Asked once, when the first pack is installed.</summary>
+    public const string KeepCurrentQuestion = "Sollen die Kartenpakete aktuell gehalten werden?";
+
+    // Coming back from another app is no new day: one look at the list an hour is enough.
+    private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(1);
+
     private readonly IRegionPackLibrary _library;
+    private readonly IHelperSettings _settings;
+    private readonly TimeProvider _time;
+
+    // When the catalogue was last fetched, for CheckInterval.
+    private DateTimeOffset? _fetchedAt;
+
+    // The running fetch is the app's own at its start, so a failure says nothing. Opening KARTEN
+    // meanwhile turns it into one the user waits for.
+    private bool _isQuiet;
+
+    // Null until the user has answered KeepCurrentQuestion or used the switch.
+    private bool? _keepCurrent;
 
     // Null until the catalogue was fetched once; the installed packs are listed without it.
     private IReadOnlyList<RegionPackInfo>? _catalogue;
@@ -23,15 +47,68 @@ public sealed partial class MapPacksSection : ObservableObject
     // The running download, so ABBRECHEN can stop it.
     private CancellationTokenSource? _installCancel;
 
-    public MapPacksSection(IRegionPackLibrary library, IScreenReader? screenReader = null)
+    public MapPacksSection(IRegionPackLibrary library, IScreenReader? screenReader = null, IHelperSettings? settings = null, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(library);
         _library = library;
+        _settings = settings ?? new InMemoryHelperSettings();
+        _time = time ?? TimeProvider.System;
+        _keepCurrent = bool.TryParse(_settings.Get(KeepCurrentKey), out var stored) ? stored : null;
 
         // How a download ended, or why the list did not load. The progress in between is not read out.
         screenReader.AnnounceChanges(this, nameof(Status), () => Status);
         Rebuild();
+        screenReader.AnnounceChanges(this, nameof(AsksToKeepCurrent), () => AsksToKeepCurrent ? KeepCurrentQuestion : null);
+        screenReader.AnnounceChanges(this, nameof(UpdateHint), () => UpdateHint);
     }
+
+    /// <summary>
+    /// Whether the app may look for new map data by itself, when it is opened and when KARTEN is
+    /// shown. It only looks: a pack is downloaded when the user taps AKTUALISIEREN (#284).
+    /// </summary>
+    public bool KeepsCurrent
+    {
+        get
+        {
+            return _keepCurrent == true;
+        }
+
+        set
+        {
+            if (_keepCurrent == value)
+            {
+                return;
+            }
+
+            _keepCurrent = value;
+            _settings.Set(KeepCurrentKey, value ? bool.TrueString : bool.FalseString);
+            OnPropertyChanged(nameof(KeepsCurrent));
+            OnPropertyChanged(nameof(AsksToKeepCurrent));
+            OnPropertyChanged(nameof(UpdateHint));
+            EnsureCatalogLoaded();
+        }
+    }
+
+    /// <summary>There is a pack, and the user has not yet said whether to keep it current.</summary>
+    public bool AsksToKeepCurrent => _keepCurrent is null && HasInstalled;
+
+    /// <summary>Which packs have new data, for the overview; null when none has or the user wants no such hint.</summary>
+    public string? UpdateHint
+    {
+        get
+        {
+            var outdated = Packs.Where(p => p.HasUpdate).ToList();
+            return KeepsCurrent && outdated.Count > 0
+                ? $"Neue Kartendaten für {(outdated.Count == 1 ? outdated[0].Name : $"{Formatting.Number(outdated.Count)} Kartenpakete")}"
+                : null;
+        }
+    }
+
+    [RelayCommand]
+    private void KeepCurrent() => KeepsCurrent = true;
+
+    [RelayCommand]
+    private void DoNotKeepCurrent() => KeepsCurrent = false;
 
     /// <summary>Every pack by name: the installed ones and, once fetched, what the catalogue offers.</summary>
     public ObservableCollection<MapPackRow> Packs { get; } = new();
@@ -106,40 +183,69 @@ public sealed partial class MapPacksSection : ObservableObject
     private bool _isCatalogLoading;
 
     /// <summary>
-    /// Fetches the catalogue the first time the section is opened with a pack installed, so an update
-    /// or a road graph for it shows without a button press (#284). Without a pack nothing is fetched:
-    /// there is nothing to check, and the user asks for the list with LISTE LADEN. A failure surfaces
-    /// in <see cref="Status"/>; opening the section again retries.
+    /// Fetches the catalogue the first time the section is opened with a pack installed, if the user
+    /// lets the app look for updates, so an update or a road graph shows without a button press
+    /// (#284). Otherwise nothing is fetched until LISTE LADEN. A failure surfaces in
+    /// <see cref="Status"/>; opening the section again retries.
     /// </summary>
     public void EnsureCatalogLoaded()
     {
-        if (_catalogue is null && HasInstalled && LoadCatalogCommand.CanExecute(null))
+        _isQuiet = false;
+        if (_catalogue is null && MayCheck)
         {
-            // LoadCatalog turns every RegionPackException into Status.
+            // Fetch turns every RegionPackException into Status.
             _ = LoadCatalogCommand.ExecuteAsync(null);
         }
     }
 
+    /// <summary>
+    /// The look for new data when the app is opened, if the user allows it: what it finds shows in
+    /// <see cref="UpdateHint"/>. At most once an hour.
+    /// </summary>
+    public void CheckForUpdates()
+    {
+        var now = _time.GetUtcNow();
+        if (MayCheck && !(_fetchedAt is { } last && now >= last && now - last < CheckInterval))
+        {
+            // No connection is nothing to report at every start: the maps work without one, and
+            // KARTEN asks again and says why it failed.
+            _ = Fetch(isQuiet: true);
+        }
+    }
+
+    private bool MayCheck => KeepsCurrent && HasInstalled && !IsBusy;
+
     private bool CanLoadCatalog => !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanLoadCatalog))]
-    private async Task LoadCatalog()
+    private Task LoadCatalog() => Fetch(isQuiet: false);
+
+    private async Task Fetch(bool isQuiet)
     {
+        _isQuiet = isQuiet;
         IsBusy = true;
         IsCatalogLoading = true;
-        Say(null);
+        if (!isQuiet)
+        {
+            Say(null);
+        }
+
         try
         {
             _catalogue = await _library.GetCatalogAsync();
+            _fetchedAt = _time.GetUtcNow();
             Rebuild();
-            if (_catalogue.Count == 0)
+            if (_catalogue.Count == 0 && !_isQuiet)
             {
                 Say("Die Liste enthält keine Kartenpakete.");
             }
         }
         catch (RegionPackException e)
         {
-            Say(HasInstalled ? $"{e.Message} Installierte Karten funktionieren weiter." : e.Message, isError: true);
+            if (!_isQuiet)
+            {
+                Say(HasInstalled ? $"{e.Message} Installierte Karten funktionieren weiter." : e.Message, isError: true);
+            }
         }
         finally
         {
@@ -319,6 +425,8 @@ public sealed partial class MapPacksSection : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasInstalled));
+        OnPropertyChanged(nameof(AsksToKeepCurrent));
+        OnPropertyChanged(nameof(UpdateHint));
         OnPropertyChanged(nameof(Summary));
         InstallCommand.NotifyCanExecuteChanged();
         InstallRoadsCommand.NotifyCanExecuteChanged();

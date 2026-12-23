@@ -28,6 +28,9 @@ internal sealed class FakeRegionPackLibrary : IRegionPackLibrary
 
     public int InstallCount { get; private set; }
 
+    /// <summary>How often the catalogue was asked for: each time is a request to the network.</summary>
+    public int CatalogCount { get; private set; }
+
     /// <summary>Every pack's road graph, as one network whatever window is asked for; a pack missing here has none.</summary>
     public Dictionary<string, RoadNetwork> Roads { get; } = new(StringComparer.Ordinal);
 
@@ -68,6 +71,7 @@ internal sealed class FakeRegionPackLibrary : IRegionPackLibrary
 
     public async Task<IReadOnlyList<RegionPackInfo>> GetCatalogAsync(CancellationToken cancellationToken = default)
     {
+        CatalogCount++;
         if (CatalogGate is { } gate)
         {
             await gate.Task;

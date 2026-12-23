@@ -28,7 +28,7 @@ public class ButtonLabelTests
     [MemberData(nameof(Sizes))]
     public void No_button_label_loses_letters_or_breaks_inside_a_word_that_fits_the_page(int width, TextSize size, double scale)
     {
-        var phone = new PhoneRender();
+        var phone = new PhoneRender(mapUpdate: true);
         phone.Window.Width = width;
         phone.Shell.TextSize.Selected = size;
         phone.Shell.TextSize.SystemScale = scale;
@@ -58,7 +58,17 @@ public class ButtonLabelTests
         }
 
         EinstellungenTabs.Visit(phone, page => problems.AddRange(Broken(phone).Select(p => $"{page}: {p}")));
+
+        // Kept current, KARTEN lists what is on offer, and the overview says that there is an update.
+        var maps = phone.Shell.Home.Maps;
+        Assert.NotNull(maps);
+        maps.KeepsCurrent = true;
+        PhoneRender.SettleUntil(() => !maps.IsBusy);
+        PhoneRender.Settle();
+        problems.AddRange(Broken(phone).Select(p => "Kartenpakete auf Lager: " + p));
         phone.Shell.GoHome();
+        PhoneRender.Settle();
+        problems.AddRange(Broken(phone).Select(p => "Übersicht mit Hinweis: " + p));
         phone.Shell.Home.OpenAboutCommand.Execute(null);
         PhoneRender.Settle();
         problems.AddRange(Broken(phone).Select(p => "Info: " + p));

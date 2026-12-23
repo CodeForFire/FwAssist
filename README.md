@@ -80,8 +80,8 @@ Kein Konto, keine Anmeldung, kein eigener Server der App. Keine Telemetrie,
 keine Werbung. Die App nutzt vier Berechtigungen:
 
 - **Internetzugriff**, nur wenn unter **Einstellungen** → **Karten** Kartenpakete für die
-  Hydrantenkarte geladen werden, dieser Reiter mit einem installierten Paket geöffnet wird
-  (dann sucht die App nach Updates) oder der Helfer **Dokumente** die
+  Hydrantenkarte geladen werden, wenn ihr dort **Kartenpakete aktuell halten** gewählt habt
+  (dann prüft die App beim Öffnen, ob es neue Kartendaten gibt, und lädt sie erst auf Tipp) oder der Helfer **Dokumente** die
   Nextcloud-Freigaben eurer Wehren abgleicht, deren Link ihr eingebt. Dabei wird
   nichts über euch oder einen Einsatz gesendet; Karte und Dokumente
   funktionieren danach ohne Netz. Die Dokumente liegen nur auf dem Handy und

@@ -1,5 +1,7 @@
+using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.ViewModels;
+using FwAssist.Testing;
 
 namespace FwAssist.AppLogic.Tests;
 
@@ -109,7 +111,7 @@ public class MapPacksSectionTests
     {
         var library = new FakeRegionPackLibrary { Catalogue = [Ffb, Sta], Failure = new RegionPackException("weg") };
         library.Preinstall(Ffb);
-        var section = new MapPacksSection(library);
+        var section = new MapPacksSection(library, settings: Decided(true));
 
         section.EnsureCatalogLoaded();
         Assert.True(section.HasError);
@@ -134,12 +136,188 @@ public class MapPacksSectionTests
     [Fact]
     public void Without_an_installed_pack_the_first_look_fetches_nothing()
     {
-        var section = new MapPacksSection(new FakeRegionPackLibrary { Catalogue = [Ffb] });
+        var library = new FakeRegionPackLibrary { Catalogue = [Ffb] };
+        var section = new MapPacksSection(library, settings: Decided(true));
 
         section.EnsureCatalogLoaded();
+        section.CheckForUpdates();
 
         Assert.Empty(section.Packs);
-        Assert.Null(section.LoadCatalogCommand.ExecutionTask);
+        Assert.Equal(0, library.CatalogCount);
+    }
+
+    private static InMemoryHelperSettings Decided(bool keepCurrent)
+    {
+        var settings = new InMemoryHelperSettings();
+        settings.Set(MapPacksSection.KeepCurrentKey, keepCurrent ? bool.TrueString : bool.FalseString);
+        return settings;
+    }
+
+    private static FakeRegionPackLibrary WithAnUpdate()
+    {
+        var library = new FakeRegionPackLibrary { Catalogue = [Ffb with { Version = 2 }, Sta with { Version = 2 }] };
+        library.Preinstall(Ffb);
+        return library;
+    }
+
+    [Fact]
+    public async Task The_first_pack_asks_whether_to_keep_the_packs_current_and_the_answer_is_kept()
+    {
+        var stored = new InMemoryHelperSettings();
+        var reader = new FakeScreenReader();
+        var library = new FakeRegionPackLibrary { Catalogue = [Ffb, Sta] };
+        var section = new MapPacksSection(library, reader, stored);
+        Assert.False(section.AsksToKeepCurrent);
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+        Assert.False(section.AsksToKeepCurrent);
+
+        await section.InstallCommand.ExecuteAsync(Row(section, "ffb"));
+
+        Assert.True(section.AsksToKeepCurrent);
+        Assert.False(section.KeepsCurrent);
+        Assert.Contains(MapPacksSection.KeepCurrentQuestion, reader.Said);
+
+        section.KeepCurrentCommand.Execute(null);
+        await section.InstallCommand.ExecuteAsync(Row(section, "sta"));
+
+        Assert.False(section.AsksToKeepCurrent);
+        Assert.Single(reader.Said, MapPacksSection.KeepCurrentQuestion);
+        Assert.True(new MapPacksSection(library, settings: stored).KeepsCurrent);
+    }
+
+    [Fact]
+    public void A_no_is_kept_too_and_nothing_is_fetched()
+    {
+        var stored = new InMemoryHelperSettings();
+        var library = WithAnUpdate();
+        var section = new MapPacksSection(library, settings: stored);
+
+        section.DoNotKeepCurrentCommand.Execute(null);
+        section.CheckForUpdates();
+
+        var restarted = new MapPacksSection(library, settings: stored);
+        restarted.CheckForUpdates();
+        Assert.False(restarted.AsksToKeepCurrent);
+        Assert.False(restarted.KeepsCurrent);
+        Assert.Equal(0, library.CatalogCount);
+    }
+
+    [Fact]
+    public void Without_an_answer_opening_the_app_fetches_nothing()
+    {
+        var library = WithAnUpdate();
+
+        new MapPacksSection(library).CheckForUpdates();
+
+        Assert.Equal(0, library.CatalogCount);
+    }
+
+    [Fact]
+    public async Task Opening_the_app_finds_new_data_says_so_and_downloads_nothing()
+    {
+        var library = WithAnUpdate();
+        var reader = new FakeScreenReader();
+        var section = new MapPacksSection(library, reader, Decided(true));
+        Assert.Null(section.UpdateHint);
+
+        section.CheckForUpdates();
+
+        Assert.Equal("Neue Kartendaten für Landkreis Fürstenfeldbruck", section.UpdateHint);
+        Assert.Equal(["Neue Kartendaten für Landkreis Fürstenfeldbruck"], reader.Said);
+        Assert.Equal(0, library.InstallCount);
+
+        await section.InstallCommand.ExecuteAsync(Row(section, "ffb"));
+
+        Assert.Null(section.UpdateHint);
+    }
+
+    [Fact]
+    public void Several_packs_with_new_data_are_counted_in_the_hint()
+    {
+        var library = WithAnUpdate();
+        library.Preinstall(Sta);
+        var section = new MapPacksSection(library, settings: Decided(true));
+
+        section.CheckForUpdates();
+
+        Assert.Equal("Neue Kartendaten für 2 Kartenpakete", section.UpdateHint);
+    }
+
+    [Fact]
+    public void The_switch_takes_the_hint_away_and_turning_it_on_looks_at_once()
+    {
+        var library = WithAnUpdate();
+        var section = new MapPacksSection(library, settings: Decided(false));
+
+        section.KeepsCurrent = true;
+        Assert.NotNull(section.UpdateHint);
+
+        section.KeepsCurrent = false;
+        Assert.Null(section.UpdateHint);
+        Assert.Equal(1, library.CatalogCount);
+    }
+
+    [Fact]
+    public void The_app_looks_at_most_once_an_hour_however_often_it_comes_to_the_front()
+    {
+        var time = new FakeTimeProvider();
+        var library = WithAnUpdate();
+        var section = new MapPacksSection(library, settings: Decided(true), time: time);
+
+        section.CheckForUpdates();
+        time.Advance(TimeSpan.FromMinutes(59));
+        section.CheckForUpdates();
+        Assert.Equal(1, library.CatalogCount);
+
+        time.Advance(TimeSpan.FromMinutes(1));
+        section.CheckForUpdates();
+        Assert.Equal(2, library.CatalogCount);
+
+        // A phone whose clock was set back must not wait until it has caught up.
+        time.SetWallClock(time.GetUtcNow() - TimeSpan.FromDays(2));
+        section.CheckForUpdates();
+        Assert.Equal(3, library.CatalogCount);
+    }
+
+    [Fact]
+    public void Opening_the_app_without_a_connection_says_nothing_and_the_next_opening_looks_again()
+    {
+        var library = WithAnUpdate();
+        library.Failure = new RegionPackException("weg");
+        var section = new MapPacksSection(library, settings: Decided(true));
+
+        section.CheckForUpdates();
+        Assert.Null(section.Status);
+        Assert.False(section.IsBusy);
+
+        library.Failure = null;
+        section.CheckForUpdates();
+        Assert.NotNull(section.UpdateHint);
+    }
+
+    [Fact]
+    public async Task Opening_karten_while_the_app_still_looks_says_why_it_failed()
+    {
+        var library = WithAnUpdate();
+        library.Failure = new RegionPackException("weg");
+        library.CatalogGate = new TaskCompletionSource();
+        var section = new MapPacksSection(library, settings: Decided(true));
+        section.CheckForUpdates();
+        var done = new TaskCompletionSource();
+        section.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MapPacksSection.IsBusy) && !section.IsBusy)
+            {
+                done.TrySetResult();
+            }
+        };
+
+        section.EnsureCatalogLoaded();
+        library.CatalogGate.SetResult();
+        await done.Task;
+
+        Assert.True(section.HasError);
+        Assert.Equal(1, library.CatalogCount);
     }
 
     [Fact]
