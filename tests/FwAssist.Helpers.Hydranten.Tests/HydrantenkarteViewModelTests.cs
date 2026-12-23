@@ -353,14 +353,14 @@ public class HydrantenkarteViewModelTests
         Assert.False(vm.VerschiebenAbbrechenCommand.CanExecute(null));
 
         vm.FahrzeugVerschiebenCommand.Execute(null);
-        Assert.True(vm.IsMoving);
+        Assert.True(vm.ShowsAbbrechen);
         Assert.False(vm.FahrzeugVerschiebenCommand.CanExecute(null));
         Assert.False(vm.NaechsteHydrantenCommand.CanExecute(null));
         var moved = new GeoPoint(48.18, 11.26);
         vm.TapCommand.Execute(moved);
 
         Assert.Equal(moved, vm.Fahrzeug);
-        Assert.False(vm.IsMoving);
+        Assert.False(vm.ShowsAbbrechen);
         Assert.False(vm.HasNearest);
         Assert.Equal(HydrantenkarteViewModel.Persisted(moved), _settings.Get(HydrantenkarteViewModel.FahrzeugKey));
     }
@@ -392,7 +392,7 @@ public class HydrantenkarteViewModelTests
         Assert.False(vm.IsConfirmingLoeschen);
         Assert.Null(vm.Fahrzeug);
         Assert.True(vm.IsPlacing);
-        Assert.False(vm.IsMoving);
+        Assert.False(vm.ShowsAbbrechen);
         Assert.False(vm.HasNearest);
         Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
         Assert.Null(new HydrantenkarteViewModel(_library, _settings).Fahrzeug);

@@ -41,19 +41,13 @@
       <Setter Property="Margin" Value="0,8,0,0" />
       <Setter Property="Foreground" Value="White" />
     </Style>
-    <!-- Icon and label look as a plain label would, greyed out while the search runs as well. -->
+    <!-- The label looks as a plain one would, greyed out while the search runs, and the icon follows it. -->
     <Style Selector="Button#FahrzeugHier TextBlock">
       <Setter Property="FontFamily" Value="{Binding $parent[Button].FontFamily}" />
       <Setter Property="FontSize" Value="{Binding $parent[Button].FontSize}" />
       <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
     </Style>
-    <Style Selector="Button#FahrzeugHier PathIcon">
-      <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
-    </Style>
     <Style Selector="Button#FahrzeugHier:disabled TextBlock">
-      <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundDisabled}" />
-    </Style>
-    <Style Selector="Button#FahrzeugHier:disabled PathIcon">
       <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundDisabled}" />
     </Style>
     <!-- What floats over the light day map keeps the map's colours, not the app's dark ones. -->
@@ -493,8 +487,8 @@
         <ctl:SilentContent>
           <Grid ColumnDefinitions="Auto,*">
             <PathIcon Grid.Column="0" Width="26" Height="20" Margin="0,0,12,0" VerticalAlignment="Center"
-                      Data="{StaticResource FahrzeugIcon}" />
-            <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="STANDORT ÜBERNEHMEN" />
+                      Data="{StaticResource FahrzeugIcon}" Foreground="{Binding #FahrzeugHierText.Foreground}" />
+            <TextBlock x:Name="FahrzeugHierText" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="STANDORT ÜBERNEHMEN" />
           </Grid>
         </ctl:SilentContent>
       </Button>

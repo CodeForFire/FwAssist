@@ -16,9 +16,14 @@ public class HydrantenModuleTests
     private readonly InMemoryHelperSettings _backedUp = new();
     private readonly InMemoryHelperSettings _deviceOnly = new();
 
-    private HydrantenkarteViewModel Open() =>
-        Assert.IsType<HydrantenkarteViewModel>(new HydrantenModule().CreateViewModel(
+    // As the app does: the backup is cleared at the start, then the page opens.
+    private HydrantenkarteViewModel Open()
+    {
+        var module = new HydrantenModule();
+        HelperSettingsMigration.MoveOutOfBackup(_backedUp, _deviceOnly, module.DeviceOnlyKeys);
+        return Assert.IsType<HydrantenkarteViewModel>(module.CreateViewModel(
             new HelperServices(new FakeTimeProvider(), new ManualTicker(), _backedUp, DeviceOnlySettings: _deviceOnly)));
+    }
 
     private static string? Shown(HydrantenkarteViewModel vm) =>
         vm.Fahrzeug is { } at ? HydrantenkarteViewModel.Persisted(at) : null;
@@ -57,6 +62,17 @@ public class HydrantenModuleTests
 
         Assert.Null(vm.Fahrzeug);
         Assert.True(vm.IsPlacing);
+        Assert.Equal(string.Empty, _backedUp.Get(HydrantenModule.AlteEinsatzstelleKey));
+        Assert.Equal(string.Empty, _deviceOnly.Get(HydrantenModule.AlteEinsatzstelleKey));
+    }
+
+    [Fact]
+    public void An_einsatzstelle_only_in_the_backup_is_gone_from_the_phone_too_once_the_page_opens()
+    {
+        _backedUp.Set(HydrantenModule.AlteEinsatzstelleKey, HydrantenkarteViewModel.Persisted(Marktplatz));
+
+        Assert.Null(Open().Fahrzeug);
+
         Assert.Equal(string.Empty, _backedUp.Get(HydrantenModule.AlteEinsatzstelleKey));
         Assert.Equal(string.Empty, _deviceOnly.Get(HydrantenModule.AlteEinsatzstelleKey));
     }

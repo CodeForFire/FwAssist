@@ -15,9 +15,10 @@ namespace FwAssist.Helpers.Hydranten;
 /// <summary>
 /// The Hydranten on the offline map, the vehicle that gets the water, pinned on it by a tap or
 /// where the phone is, and the hydrants nearest to that pin with the B-Schläuche each takes. Every
-/// distance starts at the vehicle, never at the phone's live position. The pin is kept in
-/// <see cref="IHelperSettings"/>, so it survives the process being killed during an Einsatz. The one exception is the <see cref="RichtungspfeilViewModel"/>,
-/// which guides from the phone's live position to the chosen hydrant.
+/// distance starts at the vehicle, never at the phone's live position. The one exception is the
+/// <see cref="RichtungspfeilViewModel"/>, which guides from the phone's live position to the chosen
+/// hydrant. The pin is kept in <see cref="IHelperSettings"/>, so it survives the process being
+/// killed during an Einsatz.
 /// </summary>
 public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperPage
 {
@@ -102,7 +103,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     public const string AppEinstellungenLabel = "ANDROID-EINSTELLUNGEN";
     public const string StandortEinschaltenLabel = "STANDORT EINSCHALTEN";
 
-    /// <summary>How long MEIN STANDORT waits for an accurate fix before it keeps the best it has.</summary>
+    /// <summary>How long a search for the phone waits for an accurate fix before it keeps the best it has.</summary>
     public static readonly TimeSpan SuchdauerMax = TimeSpan.FromSeconds(20);
 
     private readonly IRegionPackLibrary? _maps;
@@ -208,7 +209,6 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
     [NotifyPropertyChangedFor(nameof(HasFahrzeug))]
     [NotifyPropertyChangedFor(nameof(FahrzeugMarks))]
-    [NotifyPropertyChangedFor(nameof(IsMoving))]
     [NotifyPropertyChangedFor(nameof(ShowsAbbrechen))]
     [NotifyCanExecuteChangedFor(nameof(NaechsteHydrantenCommand))]
     [NotifyCanExecuteChangedFor(nameof(FahrzeugVerschiebenCommand))]
@@ -220,7 +220,6 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
     [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
-    [NotifyPropertyChangedFor(nameof(IsMoving))]
     [NotifyPropertyChangedFor(nameof(ShowsAbbrechen))]
     [NotifyPropertyChangedFor(nameof(ShowsActions))]
     [NotifyPropertyChangedFor(nameof(ShowsFahrzeugHier))]
@@ -281,7 +280,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
     private RichtungspfeilViewModel? _pfeil;
 
-    /// <summary>The best fix MEIN STANDORT found; null before that and after leaving the page.</summary>
+    /// <summary>The best fix the search for the phone found; null before that and after leaving the page.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Standort))]
     [NotifyPropertyChangedFor(nameof(StandortGenauigkeit))]
@@ -292,7 +291,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
     private GeoFix? _standortFix;
 
-    /// <summary>MEIN STANDORT waits for a fix.</summary>
+    /// <summary>MEIN STANDORT, STANDORT ÜBERNEHMEN or the opening of the page waits for a fix.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StandortBadge))]
     [NotifyPropertyChangedFor(nameof(StandortName))]
@@ -335,11 +334,11 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     public bool HasFahrzeug => Fahrzeug is not null;
 
-    /// <summary>The next tap moves a vehicle already set; ABBRECHEN leaves it where it was.</summary>
-    public bool IsMoving => IsPlacing && HasFahrzeug;
-
-    /// <summary>ABBRECHEN in the bar: there is a move or a search for the vehicle's position to call off.</summary>
-    public bool ShowsAbbrechen => IsMoving || (IsPlacing && SetztFahrzeug && IsLocating);
+    /// <summary>
+    /// ABBRECHEN in the bar: a vehicle already set is being moved, and stays where it was, or the
+    /// search for the first one's position runs.
+    /// </summary>
+    public bool ShowsAbbrechen => IsPlacing && (HasFahrzeug || (SetztFahrzeug && IsLocating));
 
     /// <summary>
     /// NÄCHSTE HYDRANTEN and the two Fzg buttons: not while placing, not while the question is
@@ -1054,7 +1053,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         IsLocatingQuietly = quiet;
         if (!quiet)
         {
-            StandortMeldung = StandortSuchtText;
+            MeldeSuche();
         }
 
         location.FixChanged += OnStandortFix;
@@ -1132,28 +1131,25 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             StandortFix = fix;
         }
 
-        PruefeSuche(StandortFix);
+        PruefeSuche();
     }
 
     partial void OnIsLocatingChanged(bool value)
     {
         _suchTakt?.Dispose();
-        _suchTakt = value ? _ticker?.Subscribe(OnSuchTakt) : null;
+        _suchTakt = value ? _ticker?.Subscribe(PruefeSuche) : null;
     }
 
-    // The GPS can fall silent after a first fix, indoors for one: the time is up all the same.
-    // Without any fix yet the search goes on, since a cold GPS may need longer for its first.
-    private void OnSuchTakt()
+    // Goes on refining, or ends the search with the best fix so far. Asked at every fix and every
+    // second: the GPS can fall silent after a first fix, indoors for one, and the time is up all the
+    // same. Without any fix yet the search goes on, since a cold GPS may need longer for its first.
+    private void PruefeSuche()
     {
-        if (StandortFix is { } best)
+        if (StandortFix is not { } best)
         {
-            PruefeSuche(best);
+            return;
         }
-    }
 
-    // Goes on refining, or ends the search with the best fix so far.
-    private void PruefeSuche(GeoFix best)
-    {
         var genauigkeit = best.AccuracyMetres;
         var quiet = IsLocatingQuietly;
 
@@ -1167,7 +1163,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         {
             if (!quiet)
             {
-                StandortMeldung = StandortVerfeinertText(genauigkeit);
+                MeldeSuche();
             }
 
             return;

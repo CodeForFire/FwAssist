@@ -262,7 +262,7 @@ public class HydrantenkarteFahrzeugTests
         Fix(Hier, 5);
 
         Assert.Equal(Hier, vm.Fahrzeug);
-        Assert.False(vm.IsMoving);
+        Assert.False(vm.ShowsAbbrechen);
     }
 
     [Fact]

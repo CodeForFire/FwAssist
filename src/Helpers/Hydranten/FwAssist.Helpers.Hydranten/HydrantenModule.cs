@@ -23,16 +23,17 @@ public sealed class HydrantenModule : IHelperModule
     // The launcher icon in the Android head draws the same path (Resources/drawable).
     public string IconPathData => "M10,2 H14 V4 H10 Z M8,5 H16 V7 H8 Z M9,8 H15 V19 H9 Z M5,10 H8 V13 H5 Z M16,10 H19 V13 H16 Z M7,20 H17 V22 H7 Z";
 
+    // Up to 0.2.1 it was kept in the settings Android backs up: the next start takes it out of there.
+    public IReadOnlyList<string> DeviceOnlyKeys => [AlteEinsatzstelleKey];
+
     public ObservableObject CreateViewModel(HelperServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        EraseEinsatzstelle(services.Settings);
         EraseEinsatzstelle(services.DeviceOnlySettings);
         return new HydrantenkarteViewModel(services.Maps, services.DeviceOnlySettings, services.Location, services.Compass, services.Time, services.Signal, services.ScreenReader, services.SystemSettings, services.OpenMapPacks, services.Awake, services.Ticker);
     }
 
-    // Every distance once started at the Einsatzstelle, up to 0.2.1 kept in the settings Android
-    // backs up. The vehicle stands elsewhere, so the spot is not taken over; it is Einsatz data no
+    // Every distance once started at the Einsatzstelle. The vehicle stands elsewhere, so the spot is not taken over; it is Einsatz data no
     // button deletes any more, so it is blanked: IHelperSettings cannot remove a key.
     private static void EraseEinsatzstelle(IHelperSettings? settings)
     {
