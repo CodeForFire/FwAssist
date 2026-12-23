@@ -19,5 +19,6 @@ internal sealed class FakeCompass : ICompass
 
     public void Stop() => IsRunning = false;
 
-    public void Turn(double degrees) => HeadingChanged?.Invoke(this, new HeadingEventArgs(degrees));
+    public void Turn(double degrees, double? accuracy = null, CompassCalibration calibration = CompassCalibration.Unknown) =>
+        HeadingChanged?.Invoke(this, new HeadingEventArgs(degrees, accuracy, calibration));
 }

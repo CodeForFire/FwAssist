@@ -535,8 +535,13 @@
         <StackPanel Grid.Row="5" Spacing="4" Margin="0,8">
           <TextBlock x:Name="PfeilStatus" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="{DynamicResource FontSizeHeading}"
                      Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="{Binding AccuracyText}"
+          <TextBlock x:Name="PfeilGenauigkeit" Classes="secondary" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                     Text="{Binding AccuracyText}"
                      IsVisible="{Binding AccuracyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <!-- The compass cannot be trusted, and what helps; the arrow stays, so there is still a direction (#262). -->
+          <TextBlock x:Name="PfeilKompass" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                     FontSize="{DynamicResource FontSizeLarge}" FontWeight="SemiBold"
+                     Text="{Binding KompassHinweis}" IsVisible="{Binding KompassHinweis, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <!-- What limits the arrow while it works: only the approximate position is granted. -->
           <TextBlock x:Name="PfeilHinweis" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
                      Text="{Binding Hinweis}" IsVisible="{Binding Hinweis, Converter={x:Static ObjectConverters.IsNotNull}}" />

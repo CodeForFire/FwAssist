@@ -2657,6 +2657,35 @@ public class DemoFlowRenderTests
         Assert.False(Named(phone, "Richtungspfeil").IsEffectivelyVisible);
     }
 
+    // A bent compass is said in words under the arrow, which stays: a crew is never left with nothing (#262).
+    [AvaloniaFact]
+    public async Task A_compass_that_cannot_be_trusted_says_so_under_the_arrow()
+    {
+        var phone = new PhoneRender();
+        var vm = OpenHydrantenkarte(phone);
+        vm.TapCommand.Execute(FictionalRegionPack.Musterstrasse1);
+        vm.NaechsteHydrantenCommand.Execute(null);
+        vm.WaehleCommand.Execute(vm.Nearest[1]);
+        await vm.PfeilStartenCommand.ExecuteAsync(null);
+        phone.Location.Move(new Core.Map.GeoPoint(48.1800, 11.2555), phone.Time.GetUtcNow(), accuracy: 6);
+        phone.Compass.Turn(150, accuracy: 12);
+        var pfeil = Assert.IsType<RichtungspfeilViewModel>(vm.Pfeil);
+        PhoneRender.SettleUntil(() => pfeil.Weg is not null);
+
+        Assert.Equal("GPS ± 6 m · Kompass ± 15°", ((TextBlock)Named(phone, "PfeilGenauigkeit")).Text);
+        Assert.False(Named(phone, "PfeilKompass").IsEffectivelyVisible);
+
+        phone.Compass.Turn(150, accuracy: 42);
+        PhoneRender.Settle();
+
+        Assert.Equal("GPS ± 6 m · Kompass ± 45°", ((TextBlock)Named(phone, "PfeilGenauigkeit")).Text);
+        Assert.True(Named(phone, "PfeilKompass").IsEffectivelyVisible);
+        Assert.Equal("Kompass ungenau: Handy in Achterform bewegen.", ((TextBlock)Named(phone, "PfeilKompass")).Text);
+        Assert.True(Named(phone, "Arrow").IsEffectivelyVisible);
+
+        phone.Capture("kompass-ungenau.png");
+    }
+
     // At the hydrant: once the signal, AM HYDRANTEN in large letters, and the arrow, smaller, still showing the way (#70).
     [AvaloniaFact]
     public async Task At_the_hydrant_the_phone_signals_once_and_says_so_over_a_smaller_arrow()

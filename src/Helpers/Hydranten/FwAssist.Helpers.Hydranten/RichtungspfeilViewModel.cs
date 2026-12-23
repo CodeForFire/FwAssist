@@ -43,6 +43,18 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
 
     public const string OhneKompassText = "Dieses Handy hat keinen Kompass. Richtung nach Himmelsrichtung gehen.";
 
+    /// <summary>An estimate worse than this, in degrees, makes the compass count as inaccurate.</summary>
+    public const double KompassUngenauGrad = 30;
+
+    /// <summary>An inaccurate compass counts as accurate again only at this estimate, in degrees, so the warning does not flicker.</summary>
+    public const double KompassGenauGrad = 25;
+
+    /// <summary>Said under the arrow while the compass cannot be trusted; the movement calibrates it.</summary>
+    public const string KompassUngenauText = "Kompass ungenau: Handy in Achterform bewegen.";
+
+    /// <summary>What a screen reader says once the compass can be trusted again.</summary>
+    public const string KompassGenauText = "Kompass wieder genau.";
+
     /// <summary>Said before the permission is asked for a second time, as Android wants it.</summary>
     public const string ErklaerungText = "Der Pfeil braucht den Standort des Handys, um zum Hydranten zu führen. Er wird nicht gespeichert und nicht gesendet.";
 
@@ -135,6 +147,7 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
         // and that the hydrant is reached, are.
         screenReader.AnnounceChanges(this, nameof(Status), () => Status);
         screenReader.AnnounceChanges(this, nameof(Hinweis), () => Hinweis);
+        screenReader.AnnounceChanges(this, nameof(IsKompassUngenau), () => IsKompassUngenau ? KompassUngenauText : KompassGenauText);
         screenReader.AnnounceChanges(this, nameof(IsArrived), () => IsArrived ? AngekommenText : null, atOnce: true);
 
         // The next turn is said once when it becomes the next, never its metres counting down.
@@ -189,6 +202,16 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsLost))]
     [NotifyPropertyChangedFor(nameof(Status))]
     private double? _heading;
+
+    /// <summary>How far off the compass may be, in steps of 5°; null when the phone gives no estimate.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccuracyText))]
+    private int? _kompassGrad;
+
+    /// <summary>The compass cannot be trusted: the arrow stays, with a warning and what to do about it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(KompassHinweis))]
+    private bool _isKompassUngenau;
 
     /// <summary>What came of asking for the position; null while it is being asked.</summary>
     [ObservableProperty]
@@ -281,8 +304,16 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     /// <summary>The way search running now, for a test to await; done when none runs.</summary>
     public Task Suche { get; private set; } = Task.CompletedTask;
 
-    /// <summary>"GPS ± 8 m"; null without a fix.</summary>
-    public string? AccuracyText => Fix is { } fix ? $"GPS ± {Formatting.Number((int)Math.Ceiling(fix.AccuracyMetres))} m" : null;
+    /// <summary>"GPS ± 8 m · Kompass ± 15°", without the compass where the phone gives no estimate; null without a fix.</summary>
+    public string? AccuracyText => Fix is { } fix
+        ? $"GPS ± {Formatting.Number((int)Math.Ceiling(fix.AccuracyMetres))} m{(KompassGrad is { } grad ? $" · Kompass ± {Formatting.Number(grad)}°" : null)}"
+        : null;
+
+    /// <summary>
+    /// <see cref="KompassUngenauText"/> while the compass cannot be trusted; null otherwise. A line of
+    /// its own, so it does not hide a <see cref="Hinweis"/>.
+    /// </summary>
+    public string? KompassHinweis => IsKompassUngenau ? KompassUngenauText : null;
 
     /// <summary>What the user has to know, in German; null while the arrow simply works.</summary>
     public string? Status => Access switch
@@ -571,6 +602,11 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     private void OnHeading(object? sender, HeadingEventArgs e)
     {
         Heading = e.Degrees;
+
+        // Rounded up, as the GPS figure is: it never promises more than the estimate.
+        KompassGrad = e.AccuracyDegrees is { } accuracy ? (int)Math.Ceiling(accuracy / 5) * 5 : null;
+        IsKompassUngenau = e.Calibration == CompassCalibration.Poor
+            || e.AccuracyDegrees > (IsKompassUngenau ? KompassGenauGrad : KompassUngenauGrad);
         OnPropertyChanged(nameof(IsLost));
         OnPropertyChanged(nameof(ShowsArrow));
         OnPropertyChanged(nameof(Status));
