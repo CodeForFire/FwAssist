@@ -93,9 +93,9 @@ public class CompassCheckTests
     [Fact]
     public void A_turning_phone_is_not_compared()
     {
-        for (var turn = 0; turn < 40; turn++)
+        for (var heading = 0.0; heading < 400; heading += 10)
         {
-            Hold(turn * 10, (turn * 10) - 60, seconds: 1);
+            Hold(heading, heading - 60, seconds: 1);
         }
 
         Assert.Equal(CompassCalibration.Unknown, _check.Calibration);
@@ -124,6 +124,19 @@ public class CompassCheckTests
         Assert.Equal(CompassCalibration.Poor, _check.Calibration);
 
         Hold(heading: 200, magnetometer: 198, seconds: 6);
+        Assert.Equal(CompassCalibration.Unknown, _check.Calibration);
+    }
+
+    // A phone lying still for minutes: what was read long ago must not outweigh what is read now.
+    [Fact]
+    public void Only_the_last_seconds_count_however_long_the_phone_has_been_still()
+    {
+        Hold(heading: 0, magnetometer: -2, seconds: 60);
+        Hold(heading: 4.5, magnetometer: -6.5, seconds: 11);
+        Assert.Equal(CompassCalibration.Poor, _check.Calibration);
+
+        Hold(heading: 4.5, magnetometer: -6.5, seconds: 600);
+        Hold(heading: 0, magnetometer: -2, seconds: 11);
         Assert.Equal(CompassCalibration.Unknown, _check.Calibration);
     }
 

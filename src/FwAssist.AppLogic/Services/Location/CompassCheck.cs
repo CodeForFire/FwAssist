@@ -101,7 +101,10 @@ public sealed class CompassCheck
         _count++;
         if (at - still.Since >= StillFor)
         {
-            _disturbed = Math.Abs(_sum / _count) > (_disturbed ? SettledDegrees : DisturbedDegrees);
+            // Each stretch is judged on its own, so an old one never outweighs what is read now.
+            var apart = Math.Abs(_sum / _count);
+            _disturbed = _disturbed ? apart >= SettledDegrees : apart > DisturbedDegrees;
+            _still = null;
         }
     }
 

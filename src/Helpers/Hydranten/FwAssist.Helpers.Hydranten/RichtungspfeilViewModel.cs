@@ -93,6 +93,9 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     private readonly ISystemSettings? _systemSettings;
     private readonly Func<GeoPoint, CancellationToken, Task<Wegsuche>>? _wegfinder;
 
+    // The compass estimate was worse than KompassUngenauGrad and has not come back to KompassGenauGrad.
+    private bool _schaetzungUngenau;
+
     // The route being followed, as a line; null while the arrow points in Luftlinie.
     private RouteCourse? _course;
 
@@ -605,8 +608,8 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
 
         // Rounded up, as the GPS figure is: it never promises more than the estimate.
         KompassGrad = e.AccuracyDegrees is { } accuracy ? (int)Math.Ceiling(accuracy / 5) * 5 : null;
-        IsKompassUngenau = e.Calibration == CompassCalibration.Poor
-            || e.AccuracyDegrees > (IsKompassUngenau ? KompassGenauGrad : KompassUngenauGrad);
+        _schaetzungUngenau = e.AccuracyDegrees > (_schaetzungUngenau ? KompassGenauGrad : KompassUngenauGrad);
+        IsKompassUngenau = _schaetzungUngenau || e.Calibration == CompassCalibration.Poor;
         OnPropertyChanged(nameof(IsLost));
         OnPropertyChanged(nameof(ShowsArrow));
         OnPropertyChanged(nameof(Status));

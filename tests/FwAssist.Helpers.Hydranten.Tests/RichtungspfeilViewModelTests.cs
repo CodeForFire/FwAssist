@@ -573,6 +573,19 @@ public class RichtungspfeilViewModelTests
         Assert.Equal(RichtungspfeilViewModel.KompassUngenauText, pfeil.KompassHinweis);
     }
 
+    // Only an estimate that was itself too poor has to come back to 25°.
+    [Fact]
+    public async Task A_calibration_warning_ends_with_the_calibration_whatever_the_estimate_up_to_30_degrees()
+    {
+        var pfeil = await Running();
+
+        _compass.Turn(90, 26, CompassCalibration.Poor);
+        Assert.NotNull(pfeil.KompassHinweis);
+
+        _compass.Turn(90, 26, CompassCalibration.Good);
+        Assert.Null(pfeil.KompassHinweis);
+    }
+
     [Fact]
     public async Task The_compass_warning_and_its_end_are_each_said_once_and_the_degrees_never()
     {
