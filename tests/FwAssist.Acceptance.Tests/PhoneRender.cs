@@ -46,7 +46,8 @@ internal sealed class PhoneRender
 
     /// <param name="roads">Whether the pack's road graph is on the phone, as after STRASSENNETZ LADEN.</param>
     /// <param name="mapUpdate">Whether the catalogue offers a newer edition of the installed pack.</param>
-    public PhoneRender(bool roads = true, bool mapUpdate = false)
+    /// <param name="firstStart">Whether the app stays at the disclaimer of the first start (#279).</param>
+    public PhoneRender(bool roads = true, bool mapUpdate = false, bool firstStart = false)
     {
         Maps = new RegionPackLibrary(mapUpdate ? HttpWithUpdate : Http, roads ? MapRoot.Value : MapRootWithoutRoads.Value);
         Shell = CompositionRoot.CreateShell(
@@ -54,6 +55,11 @@ internal sealed class PhoneRender
             Icons,
             new FakeExternalLinks(),
             "0.1.0");
+        if (!firstStart)
+        {
+            Shell.PastDisclaimer();
+        }
+
         if (Enum.TryParse<TextSize>(Environment.GetEnvironmentVariable("RENDER_TEXTSIZE"), out var textSize) && Enum.IsDefined(textSize))
         {
             Shell.TextSize.Selected = textSize;

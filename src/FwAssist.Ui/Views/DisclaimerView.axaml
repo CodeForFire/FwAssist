@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls"
+             xmlns:vm="clr-namespace:FwAssist.AppLogic.ViewModels;assembly=FwAssist.AppLogic"
+             x:Class="FwAssist.Ui.Views.DisclaimerView"
+             x:DataType="vm:DisclaimerViewModel">
+  <!-- The checkbox stays in view with the button, so a large text size never leaves WEITER greyed
+       out with the reason scrolled off the page. -->
+  <Grid RowDefinitions="*,Auto">
+    <ScrollViewer Grid.Row="0">
+      <ItemsControl x:Name="Paragraphs" Margin="16" ItemsSource="{x:Static vm:DisclaimerViewModel.Paragraphs}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="16" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <TextBlock TextWrapping="Wrap" Text="{Binding}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <Border Grid.Row="1" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="16,8,16,16">
+      <StackPanel Spacing="8">
+        <CheckBox x:Name="Confirm" MinHeight="{StaticResource ControlHeight}" HorizontalAlignment="Stretch"
+                  VerticalContentAlignment="Top" IsChecked="{Binding IsConfirmed}"
+                  AutomationProperties.Name="{x:Static vm:DisclaimerViewModel.ConfirmationText}">
+          <!-- Fluent draws the box in the middle of the first 32: one line of text stands level with it. -->
+          <ctl:SilentContent MinHeight="32">
+            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{x:Static vm:DisclaimerViewModel.ConfirmationText}" />
+          </ctl:SilentContent>
+        </CheckBox>
+        <Button x:Name="AcceptButton" Classes="signal" HorizontalAlignment="Stretch" Content="WEITER"
+                Command="{Binding AcceptCommand}" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>
