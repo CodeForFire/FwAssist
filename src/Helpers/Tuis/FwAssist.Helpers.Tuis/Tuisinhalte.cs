@@ -58,7 +58,7 @@ public static class Tuisinhalte
         new(
             "2",
             "BERATUNG AM UNFALLORT",
-            "Ein Fachberater kommt zur Einsatzstelle, in besonderen Fällen mit dem SAR-Hubschrauber der Bundeswehr."),
+            "Ein Fachberater kommt zur Einsatzstelle, in besonderen Fällen mit dem Such- und Rettungs\u00ADhubschrauber (SAR) der Bundeswehr."),
         new(
             "3",
             "TECHNISCHE HILFE AM UNFALLORT",

@@ -185,7 +185,7 @@ public static class Zmzinhalte
                     Tk("Kolonnenführer finden und in die Einsatzleitung holen"),
                     Tk("Anfang, Ende, Zahl und Lage der Fahrzeuge klären, auch weitergefahrene und nachrückende"),
                     Tk("Vollzähligkeit über den Kolonnenführer klären"),
-                    Tk("Sonderfahrzeuge erkennen: geschützte Fahrzeuge, Tankfahrzeuge, Busse, Bergefahrzeuge, GSI-Trupp"),
+                    Tk("Sonderfahrzeuge erkennen: geschützte Fahrzeuge, Tankfahrzeuge, Busse, Bergefahrzeuge, Trupp für Gefechtsschaden\u00ADinstandsetzung (GSI-Trupp)"),
                     Tk("Waffen, Munition, Pyrotechnik und Selbstschutzanlagen erfragen: Zustand, Menge, Fahrzeug, Wirkrichtung"),
                     Tk("Gefahren- und Absperrbereiche festlegen, Zutritt gemeinsam regeln"),
                     Tk("Mit der Marschkreditnummer an den Fahrertüren bei den Feldjägern Auskunft und Fachberatung holen"),
@@ -259,7 +259,7 @@ public static class Zmzinhalte
             [
                 Sec(
                     "ALLGEMEINES",
-                    Tk("Besondere Gefahren durch Bewaffnung, Schleudersitz, Sprengschnüre an der Kabine, Betriebs- und Sonderstoffe und Faserverbund (GFK, CFK)"),
+                    Tk("Besondere Gefahren durch Bewaffnung, Schleudersitz, Sprengschnüre an der Kabine, Betriebs- und Sonderstoffe und Kunststoff mit Glas- oder Kohlenstofffasern (GFK,\u00A0CFK)"),
                     Tk("Bei jedem Absturz die Feldjäger anrufen: " + FeldjaegerNummer),
                     Fu("Allgemeine Hinweise zum Flugunfall: Seite FLUGUNFALL")),
                 Sec(
@@ -535,7 +535,7 @@ public static class Zmzinhalte
             Hb("Lagebild gleich nach Ankunft erstellen und fortführen, mit Polizei und Streitkräften abgestimmt"),
             Hb("Auch zivile Kräfte können Ziel sein, der Schutz der Genfer Konventionen ist nicht sicher"),
             Hb("Zweitschläge (Second Hit), Sprengfallen, Minen und Zeitzünder sind möglich. Verdacht sofort melden"),
-            Hb("Bei CBRN-Gefahren, militärisch oder zivil, gelten GAMS und FwDV 500"),
+            Hb("Bei chemischen, biologischen, radiologischen und nuklearen Gefahren (CBRN), militärisch oder zivil, gelten GAMS und FwDV 500"),
             Hb("Die eigene Wache schützen: Zugang, Einbruch- und Brandmeldung, Zufahrt, Strom, Wasser, Kommunikation. 72 Stunden Autarkie anstreben. Schwachstellen nicht herumerzählen")),
         Sec(
             "DIE VIER PHASEN",

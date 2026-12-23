@@ -80,7 +80,9 @@ it does not copy the records or the section template (#244).
 helper's view model implements `IMitAbkuerzungen` (`FwAssist.AppLogic.Referenz`) with the list from
 its `<Name>Abkuerzungen` class, each entry naming the tabs it is on, and the shell shows the button
 and the list. A text that adds an abbreviation adds its entry; `AbkuerzungenTests` fails when an
-entry names the wrong tabs (#280).
+entry names the wrong tabs (#280). Where the line has room, the first use on a tab gives the word
+with the abbreviation in brackets, `Massenanfall von Verletzten (MANV)`. A long word gets a soft
+hyphen, `\u00AD`, so that it does not break anywhere at a large text size (#290).
 
 A helper's view model is created once per process and kept while the user
 visits other helpers, so a running timer keeps running. A helper whose state

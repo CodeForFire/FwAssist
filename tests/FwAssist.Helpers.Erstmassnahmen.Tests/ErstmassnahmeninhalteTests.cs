@@ -104,7 +104,7 @@ public class ErstmassnahmeninhalteTests
     [InlineData("bis auf 5\u00A0m heranziehen")]
     [InlineData("Gefahrenbereich erheblich erweitern, jede Deckung nutzen")]
     [InlineData("Gefahrenbereich mindestens 500\u00A0m, Absperrbereich 1000\u00A0m")]
-    [InlineData("%-UEG")]
+    [InlineData("nach Prozent der unteren Explosionsgrenze (UEG)")]
     [InlineData("nicht rauchen, essen oder trinken")]
     public void The_absperren_tab_says(string fact) => AssertSaid(Erstmassnahmeninhalte.Absperren, fact);
 

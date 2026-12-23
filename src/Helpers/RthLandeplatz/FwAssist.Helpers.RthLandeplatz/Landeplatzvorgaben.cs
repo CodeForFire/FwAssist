@@ -39,7 +39,7 @@ public static class Landeplatzvorgaben
         "Zuerst",
         [
             new("Eine Führungskraft übernimmt den Abschnitt \"Landeplatz RTH\"", "vfdb 4.1"),
-            new("Funk früh herstellen. Kanal oder TMO-Gruppe nennt die Leitstelle", "vfdb 4.2, ADAC"),
+            new("Funk früh herstellen. Kanal oder Gruppe im Netzbetrieb (TMO) nennt die Leitstelle", "vfdb 4.2, ADAC"),
             new("Rufname: \"Christoph\" mit Nummer oder Name, SAR-Hubschrauber \"SAR\" mit Nummer", "vfdb 4.2"),
             new("Ankunftszeit und gewünschten Landeplatz klären", "vfdb 4.2"),
             new("Tetra-Funkgerät im TMO: # lang drücken sendet die GPS-Position an die Leitstelle", "ILS-TS, ZRF-FFB"),
@@ -97,7 +97,7 @@ public static class Landeplatzvorgaben
         "Brandschutz",
         [
             new("Für eine einzelne Landung ist kein Brandschutz nötig.", "vfdb-C"),
-            new("Wird ein Platz mehrfach angeflogen, etwa bei einem MANV, gilt Kategorie H1. Dann 2-facher Brandschutz:", "vfdb 5, vfdb-C"),
+            new("Wird ein Platz mehrfach angeflogen, etwa bei einem Massenanfall von Verletzten (MANV), gilt Kategorie H1. Dann 2-facher Brandschutz:", "vfdb 5, vfdb-C"),
             new("Wasser-Schaum: mindestens 500 l Wasser, Ausstoß 250 l/min Wasser-Schaummittel-Gemisch", "vfdb-C, vfdb 5", IsSubItem: true),
             new("ABC-Pulver: 24 kg", "vfdb-C, vfdb 5", IsSubItem: true),
             new("Optional zum Pulver: CO2-Löscher", "vfdb-C", IsSubItem: true),
@@ -107,7 +107,7 @@ public static class Landeplatzvorgaben
     private static readonly Section Vorbereitung = new(
         "Vorbereitung vor dem Einsatz",
         [
-            new("Stichwort (meist FluSi), Fahrzeuge und Personal mit der Leitstelle vereinbaren und in der AAO festhalten", "Folie 16"),
+            new("Stichwort (meist FluSi für Flugsicherheit), Fahrzeuge und Personal mit der Leitstelle vereinbaren und in der Alarm- und Ausrückeordnung (AAO) festhalten", "Folie 16"),
             new("Geeignete Plätze regelmäßig ansehen und in Einsatzplänen notieren", "vfdb 4.3"),
             new("Mit den Betreibern klären, wer an die Flutlicht-Steuerung kommt", "vfdb 4.5"),
             new("Prüfen, welche Luftrettung vor Ort verfügbar ist, und ihre Schulungen nutzen", "vfdb 3, 4"),

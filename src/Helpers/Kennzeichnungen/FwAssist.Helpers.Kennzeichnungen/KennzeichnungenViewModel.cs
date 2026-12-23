@@ -147,7 +147,7 @@ public sealed partial class KennzeichnungenViewModel : ObservableObject, IMitAbk
         KennzeichenGruppe.Gasflasche =>
             "Verbindlich ist der Gefahrgutaufkleber auf der Flasche. Die Farbe der Schulter hilft nur aus der Entfernung.",
         KennzeichenGruppe.Rohrleitung =>
-            "Die Farben sind ein Beispiel aus der TRGS. Verbindlich ist die Beschriftung am Rohr mit Stoff und Fließrichtung.",
+            "Die Farben sind ein Beispiel aus den Technischen Regeln für Gefahrstoffe (TRGS). Verbindlich ist die Beschriftung am Rohr mit Stoff und Fließrichtung.",
         KennzeichenGruppe.UnNummer =>
             "Die untere Nummer der orangen Warntafel eingeben, die UN-Nummer. Oder einen Teil des Stoffnamens.",
         _ => string.Empty,

@@ -77,7 +77,7 @@ public static class Motorsaegeinhalte
     [
         new(
             "MODUL A",
-            [ReferenzZeile.Bullet("Grundlagen. Liegendes Holz und Schwachholz bis 20" + N + "cm BHD")],
+            [ReferenzZeile.Bullet("Grundlagen. Liegendes Holz und Schwachholz bis 20" + N + "cm Brusthöhen\u00ADdurchmesser (BHD)")],
             ["Ersetzt keine Ausbildung."],
             "Quelle: " + Dguv059 + ", Modul" + N + "A"),
         new(
@@ -148,7 +148,7 @@ public static class Motorsaegeinhalte
     [
         new(
             "MODUL B",
-            [ReferenzZeile.Bullet("Fällen über 20" + N + "cm BHD. Setzt Modul" + N + "A voraus")],
+            [ReferenzZeile.Bullet("Fällen über 20" + N + "cm Brusthöhen\u00ADdurchmesser (BHD). Setzt Modul" + N + "A voraus")],
             [],
             "Quelle: " + Dguv059 + ", Modul" + N + "B"),
         new(
