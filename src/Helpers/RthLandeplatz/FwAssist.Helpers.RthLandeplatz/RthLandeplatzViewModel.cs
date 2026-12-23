@@ -1,5 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 
 namespace FwAssist.Helpers.RthLandeplatz;
@@ -9,9 +10,14 @@ namespace FwAssist.Helpers.RthLandeplatz;
 /// location, and so a permission. It is kept in <see cref="IHelperSettings"/>, because a crew reading
 /// the night values must not fall back to the day values after a process death.
 /// </summary>
-public sealed partial class RthLandeplatzViewModel : ObservableObject
+public sealed partial class RthLandeplatzViewModel : ObservableObject, IMitAbkuerzungen
 {
     private const string NachtKey = RthLandeplatzModule.HelperId + ".nacht";
+
+    /// <summary>The two tabs, as the abbreviations name them.</summary>
+    public const string TagSeite = "Tag";
+
+    public const string NachtSeite = "Nacht";
 
     private readonly IHelperSettings _settings;
 
@@ -21,6 +27,12 @@ public sealed partial class RthLandeplatzViewModel : ObservableObject
         _settings = settings;
         _isNacht = bool.TryParse(settings.Get(NachtKey), out var nacht) && nacht;
     }
+
+    /// <inheritdoc />
+    public IReadOnlyList<Abkuerzung> Abkuerzungen => RthLandeplatzAbkuerzungen.Alle;
+
+    /// <inheritdoc />
+    public string? AktuelleSeite => IsNacht ? NachtSeite : TagSeite;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTag))]

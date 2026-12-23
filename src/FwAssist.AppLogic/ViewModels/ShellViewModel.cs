@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FwAssist.AppLogic.Helpers;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 
 namespace FwAssist.AppLogic.ViewModels;
@@ -89,10 +90,24 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsHome))]
     [NotifyPropertyChangedFor(nameof(CanGoHome))]
+    [NotifyPropertyChangedFor(nameof(HasAbkuerzungen))]
     private ObservableObject _current;
 
     [ObservableProperty]
     private string _title;
+
+    /// <summary>
+    /// The list of abbreviations that lies over the helper's page, its current tab first (#280);
+    /// empty while it is closed.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAbkuerzungenOpen))]
+    private IReadOnlyList<ReferenzAbschnitt> _abkuerzungen = [];
+
+    public bool IsAbkuerzungenOpen => Abkuerzungen.Count > 0;
+
+    /// <summary>Whether the title bar has the button for them: only on a helper that has some.</summary>
+    public bool HasAbkuerzungen => Current is IMitAbkuerzungen;
 
     /// <summary>
     /// Android's "Animationen entfernen". The head sets it; the shell's view then shows every
@@ -117,6 +132,7 @@ public sealed partial class ShellViewModel : ObservableObject
             return;
         }
 
+        CloseAbkuerzungen();
         if (oldValue is IHelperPage left)
         {
             left.Leave();
@@ -133,6 +149,24 @@ public sealed partial class ShellViewModel : ObservableObject
     /// kept current, the app looks whether there is new data and the overview says so (#284).
     /// </summary>
     public void CheckForMapUpdates() => _maps?.CheckForUpdates();
+
+    /// <summary>The title bar's button: opens the list, and closes it again.</summary>
+    [RelayCommand]
+    private void ToggleAbkuerzungen()
+    {
+        if (IsAbkuerzungenOpen)
+        {
+            CloseAbkuerzungen();
+        }
+        else if (Current is IMitAbkuerzungen helper)
+        {
+            Abkuerzungen = Abkuerzungsverzeichnis.Of(helper);
+            _services.ScreenReader?.Announce(Abkuerzungsverzeichnis.Titel);
+        }
+    }
+
+    [RelayCommand]
+    private void CloseAbkuerzungen() => Abkuerzungen = [];
 
     /// <summary>Opens a helper from its tile on the home screen.</summary>
     public void Open(string helperId)
@@ -197,10 +231,16 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>
     /// The system Back gesture. <see langword="true"/> when the shell handled it; <see langword="false"/>
     /// tells the platform to do its own thing, which on Android sends the app to the background.
-    /// What a helper has open on its page closes first, however the helper was opened.
+    /// The abbreviations close first, then what a helper has open on its page, however the helper was opened.
     /// </summary>
     public bool HandleSystemBack()
     {
+        if (IsAbkuerzungenOpen)
+        {
+            CloseAbkuerzungen();
+            return true;
+        }
+
         if (Current is IHelperPage page && page.TryGoBack())
         {
             return true;
@@ -292,6 +332,8 @@ public sealed partial class ShellViewModel : ObservableObject
             return false;
         }
 
+        // The helper's own icon, tapped while the list lies over that helper, leads to its page.
+        CloseAbkuerzungen();
         Current = PageOf(helperId, module);
         Title = module.Title;
         return true;

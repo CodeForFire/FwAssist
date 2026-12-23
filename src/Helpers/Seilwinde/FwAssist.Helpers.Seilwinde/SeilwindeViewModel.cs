@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.ViewModels;
 
@@ -14,7 +15,7 @@ namespace FwAssist.Helpers.Seilwinde;
 /// not wait for a phone that was killed in the background.
 /// What is measured at an Einsatz goes to the device-only settings, never into a backup (#226).
 /// </summary>
-public sealed partial class SeilwindeViewModel : ObservableObject
+public sealed partial class SeilwindeViewModel : ObservableObject, IMitAbkuerzungen
 {
     /// <summary>Under the choice of Last, while a Schlamm class is chosen.</summary>
     public const string SchlammText = "Im Schlamm gilt derselbe Faktor, ob die Last rollt oder rutscht.";
@@ -112,6 +113,12 @@ public sealed partial class SeilwindeViewModel : ObservableObject
 
     /// <summary>RÜCKGÄNGIG after ZURÜCKSETZEN.</summary>
     public ResetUndo Undo { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<Abkuerzung> Abkuerzungen => SeilwindeAbkuerzungen.Alle;
+
+    /// <inheritdoc />
+    public string? AktuelleSeite => Seite.ToString();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsZugkraft))]

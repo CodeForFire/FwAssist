@@ -1,5 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls"
+             xmlns:ref="clr-namespace:FwAssist.AppLogic.Referenz;assembly=FwAssist.AppLogic"
              xmlns:vm="clr-namespace:FwAssist.AppLogic.ViewModels;assembly=FwAssist.AppLogic"
              x:Class="FwAssist.Ui.Views.ShellView"
              x:DataType="vm:ShellViewModel"
@@ -18,7 +20,7 @@
     <Border DockPanel.Dock="Top" Background="{DynamicResource HeaderBarBrush}"
             BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1"
             Padding="4,4,16,4">
-      <Grid ColumnDefinitions="Auto,*">
+      <Grid ColumnDefinitions="Auto,*,Auto">
         <Button x:Name="HomeButton" Grid.Column="0" Classes="icon-btn"
                 IsVisible="{Binding CanGoHome}" Command="{Binding GoHomeCommand}"
                 AutomationProperties.Name="Zur Übersicht">
@@ -31,8 +33,31 @@
           <TextBlock x:Name="PageTitle" Classes="display" Text="{Binding Title}"
                      AutomationProperties.HeadingLevel="1" MinHeight="0" />
         </Viewbox>
+        <!-- An open book, in the same place in every helper whose pages have abbreviations (#280).
+             The margin takes it to the bar's edge, as far out as the arrow on the other side. -->
+        <Button x:Name="AbkuerzungenButton" Grid.Column="2" Classes="icon-btn" Margin="8,0,-12,0"
+                IsVisible="{Binding HasAbkuerzungen}" Command="{Binding ToggleAbkuerzungenCommand}"
+                AutomationProperties.Name="{x:Static ref:Abkuerzungsverzeichnis.Titel}">
+          <PathIcon Width="24" Height="24"
+                    Data="F0 M12,5.5 C9.5,3.8 5.5,3.6 2,4.8 V19.6 C5.5,18.4 9.5,18.6 12,20.3 C14.5,18.6 18.5,18.4 22,19.6 V4.8 C18.5,3.6 14.5,3.8 12,5.5 Z M4,6.3 C6.6,5.7 9.2,6 11,7.2 V17.6 C8.9,16.7 6.4,16.5 4,17 Z M13.6,8.6 C15.6,7.8 18,7.6 20.2,7.9 V9.5 C18,9.2 15.6,9.4 13.6,10.2 Z M13.6,11.6 C15.6,10.8 18,10.6 20.2,10.9 V12.5 C18,12.2 15.6,12.4 13.6,13.2 Z M13.6,14.6 C15.6,13.8 18,13.6 20.2,13.9 V15.5 C18,15.2 15.6,15.4 13.6,16.2 Z" />
+        </Button>
       </Grid>
     </Border>
-    <ContentControl x:Name="Page" Content="{Binding Current}" />
+    <Panel>
+      <!-- Hidden, not replaced: the helper is still there, scrolled to where it was, once the
+           abbreviations close. A screen reader does not reach it under them. -->
+      <ContentControl x:Name="Page" Content="{Binding Current}" IsVisible="{Binding !IsAbkuerzungenOpen}" />
+      <Grid x:Name="Abkuerzungen" RowDefinitions="Auto,*,Auto" Margin="16"
+            MaxWidth="{StaticResource ContentMaxWidth}" IsVisible="{Binding IsAbkuerzungenOpen}">
+        <TextBlock Grid.Row="0" Classes="display" Margin="0,0,0,12" AutomationProperties.HeadingLevel="2"
+                   Text="{x:Static ref:Abkuerzungsverzeichnis.Titel}" />
+        <ScrollViewer Grid.Row="1">
+          <!-- Inset on the right so the overlay scroll bar never sits on the text. -->
+          <ctl:Referenzabschnitte Margin="0,0,8,0" ItemsSource="{Binding Abkuerzungen}" />
+        </ScrollViewer>
+        <Button x:Name="AbkuerzungenSchliessen" Grid.Row="2" Classes="signal" Margin="0,12,0,0"
+                HorizontalAlignment="Stretch" Content="SCHLIESSEN" Command="{Binding CloseAbkuerzungenCommand}" />
+      </Grid>
+    </Panel>
   </DockPanel>
 </UserControl>

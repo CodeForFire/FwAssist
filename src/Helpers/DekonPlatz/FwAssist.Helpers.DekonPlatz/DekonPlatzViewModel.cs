@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 
 namespace FwAssist.Helpers.DekonPlatz;
@@ -7,7 +8,7 @@ namespace FwAssist.Helpers.DekonPlatz;
 /// A reference with three stages. The choice is kept in <see cref="IHelperSettings"/>, because a crew
 /// reading one Stufe must not land on another after a process death.
 /// </summary>
-public sealed partial class DekonPlatzViewModel : ObservableObject
+public sealed partial class DekonPlatzViewModel : ObservableObject, IMitAbkuerzungen
 {
     private const string StufeKey = DekonPlatzModule.HelperId + ".stufe";
 
@@ -21,6 +22,12 @@ public sealed partial class DekonPlatzViewModel : ObservableObject
             ? stored
             : DekonStufe.Eins;
     }
+
+    /// <inheritdoc />
+    public IReadOnlyList<Abkuerzung> Abkuerzungen => DekonPlatzAbkuerzungen.Alle;
+
+    /// <inheritdoc />
+    public string? AktuelleSeite => Stufe.ToString();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStufeEins))]

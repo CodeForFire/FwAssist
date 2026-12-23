@@ -8,7 +8,7 @@ namespace FwAssist.Helpers.Erstmassnahmen;
 /// The first steps at a Gefahrgut-Einsatz in three tabs (#117). Only the tab is state, and it is kept
 /// in <see cref="IHelperSettings"/>, so the crew finds the page it left after a process death.
 /// </summary>
-public sealed partial class ErstmassnahmenViewModel : ObservableObject
+public sealed partial class ErstmassnahmenViewModel : ObservableObject, IMitAbkuerzungen
 {
     private const string SeiteKey = ErstmassnahmenModule.HelperId + ".seite";
 
@@ -22,6 +22,12 @@ public sealed partial class ErstmassnahmenViewModel : ObservableObject
             ? seite
             : ErstmassnahmenSeite.Gams;
     }
+
+    /// <inheritdoc />
+    public IReadOnlyList<Abkuerzung> Abkuerzungen => ErstmassnahmenAbkuerzungen.Alle;
+
+    /// <inheritdoc />
+    public string? AktuelleSeite => Seite.ToString();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGams))]

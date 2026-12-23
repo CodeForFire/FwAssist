@@ -9,7 +9,7 @@ namespace FwAssist.Helpers.Elektro;
 /// tabs (#245). Only the tab is state, and it is kept in <see cref="IHelperSettings"/>, so the crew finds the page it
 /// left after a process death.
 /// </summary>
-public sealed partial class ElektroViewModel : ObservableObject
+public sealed partial class ElektroViewModel : ObservableObject, IMitAbkuerzungen
 {
     private const string SeiteKey = ElektroModule.HelperId + ".seite";
 
@@ -23,6 +23,12 @@ public sealed partial class ElektroViewModel : ObservableObject
             ? seite
             : ElektroSeite.Regeln;
     }
+
+    /// <inheritdoc />
+    public IReadOnlyList<Abkuerzung> Abkuerzungen => ElektroAbkuerzungen.Alle;
+
+    /// <inheritdoc />
+    public string? AktuelleSeite => Seite.ToString();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsRegeln))]

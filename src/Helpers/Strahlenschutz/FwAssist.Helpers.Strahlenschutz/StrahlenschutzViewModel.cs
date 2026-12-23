@@ -13,7 +13,7 @@ namespace FwAssist.Helpers.Strahlenschutz;
 /// typed: an Einsatz does not wait for a phone that was killed in the background.
 /// What is measured at an Einsatz goes to the device-only settings, never into a backup (#226).
 /// </summary>
-public sealed partial class StrahlenschutzViewModel : ObservableObject
+public sealed partial class StrahlenschutzViewModel : ObservableObject, IMitAbkuerzungen
 {
     private const string ModusKey = StrahlenschutzModule.HelperId + ".modus";
     private const decimal MinMeter = 0.1m;
@@ -64,6 +64,12 @@ public sealed partial class StrahlenschutzViewModel : ObservableObject
 
     /// <summary>What the TKZ result does not know.</summary>
     public static string Hinweis => "Gilt nur für ein unbeschädigtes Versandstück. TKZ 0 zählt als 0,05.";
+
+    /// <inheritdoc />
+    public IReadOnlyList<Abkuerzung> Abkuerzungen => StrahlenschutzAbkuerzungen.Alle;
+
+    /// <inheritdoc />
+    public string? AktuelleSeite => Modus.ToString();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTkz), nameof(IsEinsatz), nameof(IsStrahlung), nameof(Abschnitte))]

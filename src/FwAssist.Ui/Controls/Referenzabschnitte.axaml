@@ -99,7 +99,8 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Quelle}" />
+        <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Quelle}"
+                   IsVisible="{Binding HasQuelle}" />
       </StackPanel>
     </DataTemplate>
   </ItemsControl.ItemTemplate>

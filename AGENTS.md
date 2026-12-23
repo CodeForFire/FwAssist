@@ -76,6 +76,12 @@ heading, keyed lines, notes and the source, with a drawing named by key where th
 A view shows them with `ctl:Referenzabschnitte` and keeps its drawings among its own resources;
 it does not copy the records or the section template (#244).
 
+**Abbreviations** a page shows are explained behind the book button in the title bar. The
+helper's view model implements `IMitAbkuerzungen` (`FwAssist.AppLogic.Referenz`) with the list from
+its `<Name>Abkuerzungen` class, each entry naming the tabs it is on, and the shell shows the button
+and the list. A text that adds an abbreviation adds its entry; `AbkuerzungenTests` fails when an
+entry names the wrong tabs (#280).
+
 A helper's view model is created once per process and kept while the user
 visits other helpers, so a running timer keeps running. A helper whose state
 must survive the process being killed persists it itself, through
@@ -142,7 +148,7 @@ first and checked on a tablet second (`make emulator-tablet`).
 - **Back.** The arrow in the title bar goes to the overview. The system Back
   gesture returns to the overview from a helper opened there, and leaves the
   app from a helper opened by its own icon (`ShellViewModel.HandleSystemBack`).
-  Before either, it closes what the helper has open on its page, one thing at a time
+  Before either, it closes the list of abbreviations (#280), then what the helper has open on its page, one thing at a time
   (`IHelperPage.TryGoBack`): on the Hydrantenkarte the Richtungspfeil, then the
   map's sources, then a hydrant's card (#261).
   From Einstellungen opened by a helper at the KARTENPAKETE (`HelperServices.OpenMapPacks`), it
