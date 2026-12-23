@@ -5,7 +5,7 @@ using FwAssist.Ui.Services;
 namespace FwAssist.Acceptance.Tests;
 
 // PlatformScreens reads a private field of Avalonia's. An update that renames it has to fail here
-// and not on a phone, where it would crash the app each time an Activity closes (#276).
+// and not go unnoticed on a phone, where every closed Activity would stay in memory again (#276).
 public class PlatformScreensTests
 {
     [AvaloniaFact]

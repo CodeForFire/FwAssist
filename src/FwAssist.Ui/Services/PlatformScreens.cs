@@ -1,6 +1,5 @@
-using System.Runtime.CompilerServices;
+using System.Reflection;
 using Avalonia.Controls;
-using Avalonia.Platform;
 
 namespace FwAssist.Ui.Services;
 
@@ -13,10 +12,11 @@ namespace FwAssist.Ui.Services;
 /// </summary>
 public static class PlatformScreens
 {
+    // Type and name are constants here, which is what makes the trimmer keep the field.
+    private static readonly FieldInfo? Implementation =
+        typeof(Screens).GetField("_iScreenImpl", BindingFlags.Instance | BindingFlags.NonPublic);
+
     /// <summary>The platform object, or null where <paramref name="topLevel"/> has no screens.</summary>
     public static object? Of(TopLevel? topLevel) =>
-        topLevel?.Screens is { } screens ? Implementation(screens) : null;
-
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_iScreenImpl")]
-    private static extern ref IScreenImpl Implementation(Screens screens);
+        topLevel?.Screens is { } screens ? Implementation?.GetValue(screens) : null;
 }
