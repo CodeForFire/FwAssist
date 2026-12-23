@@ -123,6 +123,19 @@ public partial class StrahlenschutzreferenzTests
     }
 
     [Fact]
+    public void The_biologische_wirkung_gives_every_dose_in_sievert_and_says_how_gray_converts()
+    {
+        var wirkung = Strahlenschutzreferenz.Wirkung;
+
+        Assert.Equal(
+            [$"über 0,5{N}Sv", $"unter 1{N}Sv", $"1 bis 6{N}Sv", $"5 bis 20{N}Sv", $"über 15{N}Sv"],
+            wirkung.Zeilen.Select(z => z.Schluessel));
+        Assert.StartsWith($"Typischer Schwellenwert (500{N}mSv)", wirkung.Zeilen[0].Text, StringComparison.Ordinal);
+        Assert.Contains($"Bei Gamma und Beta ist 1{N}Gy (Gray) = 1{N}Sv. Bei Alpha und Neutronen sind es mehr{N}Sv.", wirkung.Hinweise);
+        Assert.Contains($"StrlSchV Anlage{N}18", wirkung.Quelle, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_faustregel_without_a_source_is_gone() =>
         Assert.DoesNotContain(Texte(), t => t.Contains("Faustregel", StringComparison.Ordinal) || t.Contains("MBq · 1", StringComparison.Ordinal));
 

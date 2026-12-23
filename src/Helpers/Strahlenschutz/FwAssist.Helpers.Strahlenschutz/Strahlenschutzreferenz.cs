@@ -7,7 +7,8 @@ namespace FwAssist.Helpers.Strahlenschutz;
 /// The reference pages that replaced the ABSTAND and ABSPERRUNG Rechner (#113). Every section names
 /// its source on screen: FwDV 500 (Stand Januar 2022), ADR Tabelle 5.1.5.3.4, and the Bundesamt für
 /// Strahlenschutz (BfS) pages "Was ist ionisierende Strahlung?", "Von der Aktivität zur Dosis",
-/// "Wie wirkt Strahlung?" and "Folgen eines Strahlenunfalls". The printed "Gedankenstütze bei
+/// "Wie wirkt Strahlung?" and "Folgen eines Strahlenunfalls", and StrlSchV Anlage 18 for Gray and
+/// Sievert (#287). The printed "Gedankenstütze bei
 /// Strahlenschutzeinsätzen" the issue names was an outline only; nothing is taken from it.
 /// <para>
 /// Every value that is a number comes from <see cref="Strahlenschutzvorgaben"/> or from
@@ -167,16 +168,17 @@ public static class Strahlenschutzreferenz
     public static readonly ReferenzAbschnitt Wirkung = new(
         "BIOLOGISCHE WIRKUNG",
         [
-            new("über 500" + Nbsp + "mSv", "Typischer Schwellenwert: erst darüber treten akute Schäden in nennenswertem Ausmaß auf."),
-            new("unter 1" + Nbsp + "Gy", "In der Regel keine Beschwerden."),
-            new("1 bis 6" + Nbsp + "Gy", "Typische Veränderungen im Blutbild."),
-            new("5 bis 20" + Nbsp + "Gy", "Schäden an der Magen-Darm-Schleimhaut."),
-            new("über 15" + Nbsp + "Gy", "Kaum Überlebenschancen, auch bei bester Versorgung."),
+            new("über 0,5" + Nbsp + "Sv", "Typischer Schwellenwert (500" + Nbsp + "mSv): erst darüber treten akute Schäden in nennenswertem Ausmaß auf."),
+            new("unter 1" + Nbsp + "Sv", "In der Regel keine Beschwerden."),
+            new("1 bis 6" + Nbsp + "Sv", "Typische Veränderungen im Blutbild."),
+            new("5 bis 20" + Nbsp + "Sv", "Schäden an der Magen-Darm-Schleimhaut."),
+            new("über 15" + Nbsp + "Sv", "Kaum Überlebenschancen, auch bei bester Versorgung."),
         ],
         [
+            "Bei Gamma und Beta ist 1" + Nbsp + "Gy (Gray) = 1" + Nbsp + "Sv. Bei Alpha und Neutronen sind es mehr" + Nbsp + "Sv.",
             "Krebs kann schon nach niedrigen Dosen entstehen, oft Jahre später. Je kleiner die Dosis, desto seltener; die Schwere hängt nicht von der Dosis ab.",
         ],
-        "Quelle: BfS, „Wie wirkt Strahlung?“ und „Folgen eines Strahlenunfalls“.");
+        "Quelle: BfS, „Wie wirkt Strahlung?“ und „Folgen eines Strahlenunfalls“; StrlSchV Anlage" + Nbsp + "18.");
 
     /// <summary>The sections of a tab, top to bottom. TKZ shows its Rechner above them.</summary>
     public static IReadOnlyList<ReferenzAbschnitt> Of(Modus modus) => modus switch
