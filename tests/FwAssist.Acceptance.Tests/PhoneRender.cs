@@ -43,7 +43,8 @@ internal sealed class PhoneRender
     private static readonly HttpClient Http = new(new FictionalCatalogue());
 
     /// <param name="roads">Whether the pack's road graph is on the phone, as after STRASSENNETZ LADEN.</param>
-    public PhoneRender(bool roads = true)
+    /// <param name="firstStart">Whether the app stays at the disclaimer of the first start (#279).</param>
+    public PhoneRender(bool roads = true, bool firstStart = false)
     {
         Maps = new RegionPackLibrary(Http, roads ? MapRoot.Value : MapRootWithoutRoads.Value);
         Shell = CompositionRoot.CreateShell(
@@ -51,6 +52,11 @@ internal sealed class PhoneRender
             Icons,
             new FakeExternalLinks(),
             "0.1.0");
+        if (!firstStart)
+        {
+            Shell.PastDisclaimer();
+        }
+
         if (Enum.TryParse<TextSize>(Environment.GetEnvironmentVariable("RENDER_TEXTSIZE"), out var textSize) && Enum.IsDefined(textSize))
         {
             Shell.TextSize.Selected = textSize;

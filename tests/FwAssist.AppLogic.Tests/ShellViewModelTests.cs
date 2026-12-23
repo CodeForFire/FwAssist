@@ -11,12 +11,120 @@ public class ShellViewModelTests
     private readonly TestModule _stoppuhr = new("stoppuhr", "Stoppuhr");
     private readonly TestModule _other = new("other", "Anderes");
 
-    private ShellViewModel Shell(IScreenReader? screenReader = null, IRegionPackLibrary? maps = null) => new(
+    private ShellViewModel Shell(IScreenReader? screenReader = null, IRegionPackLibrary? maps = null) => new ShellViewModel(
         [_stoppuhr, _other],
         new HelperServices(new FakeTimeProvider(), new ManualTicker(), Maps: maps, ScreenReader: screenReader),
         new FakeLauncherIcons(),
         new FakeExternalLinks(),
+        "1.2.3").PastDisclaimer();
+
+    private ShellViewModel FirstStart(IHelperSettings deviceOnly, IHelperSettings? backedUp = null) => new(
+        [_stoppuhr, _other],
+        new HelperServices(new FakeTimeProvider(), new ManualTicker(), backedUp, DeviceOnlySettings: deviceOnly),
+        new FakeLauncherIcons(),
+        new FakeExternalLinks(),
         "1.2.3");
+
+    [Fact]
+    public void The_first_start_shows_the_disclaimer_and_only_the_ticked_checkbox_leads_on()
+    {
+        var shell = FirstStart(new InMemoryHelperSettings());
+        var disclaimer = Assert.IsType<DisclaimerViewModel>(shell.Current);
+        Assert.Equal(DisclaimerViewModel.PageTitle, shell.Title);
+        Assert.False(shell.IsHome);
+        Assert.False(shell.CanGoHome);
+        Assert.False(disclaimer.AcceptCommand.CanExecute(null));
+
+        disclaimer.IsConfirmed = true;
+        Assert.True(disclaimer.AcceptCommand.CanExecute(null));
+        disclaimer.AcceptCommand.Execute(null);
+
+        Assert.True(shell.IsHome);
+        Assert.Equal(ShellViewModel.HomeTitle, shell.Title);
+    }
+
+    [Fact]
+    public void A_confirmed_disclaimer_is_not_shown_on_the_next_start_and_an_unconfirmed_one_is()
+    {
+        var stored = new InMemoryHelperSettings();
+        Assert.IsType<DisclaimerViewModel>(FirstStart(stored).Current).IsConfirmed = true;
+
+        // Ticked, but the app was closed before WEITER.
+        var second = FirstStart(stored);
+        Assert.False(Assert.IsType<DisclaimerViewModel>(second.Current).IsConfirmed);
+        second.PastDisclaimer();
+
+        Assert.True(FirstStart(stored).IsHome);
+    }
+
+    // Android's backup brings the settings to the new phone, but not what is kept on the device only.
+    [Fact]
+    public void A_phone_restored_from_the_backup_asks_for_the_disclaimer_again()
+    {
+        var backedUp = new InMemoryHelperSettings();
+        FirstStart(new InMemoryHelperSettings(), backedUp).PastDisclaimer();
+        Assert.Null(backedUp.Get(DisclaimerViewModel.SettingsKey));
+
+        var restored = FirstStart(new InMemoryHelperSettings(), backedUp);
+
+        Assert.IsType<DisclaimerViewModel>(restored.Current);
+    }
+
+    [Fact]
+    public void A_disclaimer_confirmed_for_an_older_text_is_shown_again()
+    {
+        var stored = new InMemoryHelperSettings();
+        stored.Set(DisclaimerViewModel.SettingsKey, "0");
+
+        Assert.IsType<DisclaimerViewModel>(FirstStart(stored).Current);
+    }
+
+    [Fact]
+    public void Neither_the_app_icon_nor_back_leads_past_the_disclaimer()
+    {
+        var shell = FirstStart(new InMemoryHelperSettings());
+
+        shell.GoHome();
+        Assert.IsType<DisclaimerViewModel>(shell.Current);
+
+        Assert.False(shell.HandleSystemBack());
+        Assert.IsType<DisclaimerViewModel>(shell.Current);
+    }
+
+    [Fact]
+    public void A_helper_opened_by_its_own_icon_waits_for_the_disclaimer_and_then_opens_as_from_its_icon()
+    {
+        var shell = FirstStart(new InMemoryHelperSettings());
+
+        shell.OpenFromLauncher("stoppuhr");
+        Assert.IsType<DisclaimerViewModel>(shell.Current);
+        Assert.Equal(0, _stoppuhr.Created);
+
+        shell.PastDisclaimer();
+
+        Assert.IsType<TestModule.Page>(shell.Current);
+        Assert.Equal("Stoppuhr", shell.Title);
+        Assert.True(shell.CanGoHome);
+        Assert.False(shell.HandleSystemBack());
+    }
+
+    [Theory]
+    [InlineData("stoppuhr", true)]
+    [InlineData("removed-helper", false)]
+    public void The_disclaimer_leads_to_the_overview_when_no_helper_is_waited_for(string helperId, bool thenTheAppIcon)
+    {
+        var shell = FirstStart(new InMemoryHelperSettings());
+        shell.OpenFromLauncher(helperId);
+        if (thenTheAppIcon)
+        {
+            shell.GoHome();
+        }
+
+        shell.PastDisclaimer();
+
+        Assert.True(shell.IsHome);
+        Assert.Equal(ShellViewModel.HomeTitle, shell.Title);
+    }
 
     [Fact]
     public void Starts_on_the_home_screen_with_one_tile_per_helper_in_order()
@@ -46,12 +154,12 @@ public class ShellViewModelTests
     public void The_order_from_einstellungen_survives_the_process_and_the_launcher_switches_keep_the_shipped_order()
     {
         var stored = new InMemoryHelperSettings();
-        ShellViewModel Started() => new(
+        ShellViewModel Started() => new ShellViewModel(
             [_stoppuhr, _other],
             new HelperServices(new FakeTimeProvider(), new ManualTicker(), stored),
             new FakeLauncherIcons(),
             new FakeExternalLinks(),
-            "1.2.3");
+            "1.2.3").PastDisclaimer();
         var first = Started();
         first.Home.OpenSettingsCommand.Execute(null);
         var order = Assert.IsType<SettingsViewModel>(first.Current).Order;

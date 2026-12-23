@@ -18,6 +18,7 @@ public sealed class ViewRegistry
         Register<HomeViewModel>(() => new HomeView());
         Register<SettingsViewModel>(() => new SettingsView());
         Register<AboutViewModel>(() => new AboutView());
+        Register<DisclaimerViewModel>(() => new DisclaimerView());
 
         // Not a page: the input every calculator shares, shown wherever a page binds a field.
         Register<NumberField>(() => new NumberFieldView());

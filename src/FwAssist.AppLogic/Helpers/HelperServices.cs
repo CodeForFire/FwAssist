@@ -18,7 +18,8 @@ namespace FwAssist.AppLogic.Helpers;
 /// <param name="Signal">A tone and vibration for something the user must notice; null stays quiet.</param>
 /// <param name="DeviceOnlySettings">
 /// Like <paramref name="Settings"/>, for values that must never leave the phone, not even into
-/// Android's backup: Einsatz data such as the Hydrantenkarte's vehicle position. Null keeps nothing.
+/// Android's backup: Einsatz data such as the Hydrantenkarte's vehicle position, and that the
+/// disclaimer was confirmed on this phone. Null keeps nothing.
 /// </param>
 /// <param name="ScreenReader">Says a change through TalkBack; null says nothing.</param>
 /// <param name="SystemSettings">Android's settings pages for a permission or location; null offers no way there.</param>
