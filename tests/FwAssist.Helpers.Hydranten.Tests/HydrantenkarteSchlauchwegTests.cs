@@ -13,9 +13,9 @@ public sealed class HydrantenkarteSchlauchwegTests
 {
     private static readonly RegionPackInfo Ffb = FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck");
 
-    // The Einsatzstelle on the Musterstraße, which runs east-west; the Gartenstraße runs parallel
+    // The vehicle on the Musterstraße, which runs east-west; the Gartenstraße runs parallel
     // 100 m north, and the Querweg joins them 250 m east.
-    private static readonly GeoPoint Einsatzstelle = At(0, 0);
+    private static readonly GeoPoint Fahrzeug = At(0, 0);
 
     // 95 m north as the crow flies, but behind the houses: the hose goes round by the Querweg,
     // 600 m, and the last 5 m.
@@ -54,7 +54,7 @@ public sealed class HydrantenkarteSchlauchwegTests
 
         var vm = new HydrantenkarteViewModel(_library, _settings, _location, new FakeCompass(), new FakeTimeProvider(), openSettings: () => _opened++);
         await vm.Loading;
-        vm.TapCommand.Execute(Einsatzstelle);
+        vm.TapCommand.Execute(Fahrzeug);
         return vm;
     }
 
@@ -170,7 +170,7 @@ public sealed class HydrantenkarteSchlauchwegTests
     }
 
     [Fact]
-    public async Task The_ways_around_one_einsatzstelle_are_read_once_and_on_foot()
+    public async Task The_ways_around_one_vehicle_are_read_once_and_on_foot()
     {
         var vm = await Listed(await Open());
         await Listed(vm);
@@ -182,7 +182,7 @@ public sealed class HydrantenkarteSchlauchwegTests
         var (window, mode) = Assert.Single(_library.RoadReads);
         Assert.Equal(Fortbewegung.ZuFuss, mode);
         Assert.Equal(2 * HydrantenkarteViewModel.SchlauchwegMaxMetres, window.SpanMetres, precision: 0);
-        Assert.True(window.Contains(Einsatzstelle));
+        Assert.True(window.Contains(Fahrzeug));
     }
 
     [Fact]
@@ -194,7 +194,7 @@ public sealed class HydrantenkarteSchlauchwegTests
 
         var strecke = Assert.IsType<HydrantRow>(vm.Strecke);
         Assert.Equal(605, strecke.WegMetres);
-        Assert.Equal(Einsatzstelle, vm.Schlauchweg[0]);
+        Assert.Equal(Fahrzeug, vm.Schlauchweg[0]);
         Assert.Equal(HinterDenHaeusern.Position, vm.Schlauchweg[^1]);
         Assert.Contains(vm.Schlauchweg, p => GeoMath.Metres(p, At(250, 100)) < 0.1);
     }
@@ -225,13 +225,13 @@ public sealed class HydrantenkarteSchlauchwegTests
     }
 
     [Fact]
-    public async Task Deleting_the_einsatzstelle_takes_the_schlauchweg_with_it()
+    public async Task Deleting_the_vehicle_takes_the_schlauchweg_with_it()
     {
         var vm = await Listed(await Open());
         vm.WaehleCommand.Execute(vm.Nearest[0]);
 
-        vm.EinsatzstelleLoeschenCommand.Execute(null);
-        vm.EinsatzstelleWirklichLoeschenCommand.Execute(null);
+        vm.FahrzeugLoeschenCommand.Execute(null);
+        vm.FahrzeugWirklichLoeschenCommand.Execute(null);
 
         Assert.Null(vm.Strecke);
         Assert.Empty(vm.Schlauchweg);

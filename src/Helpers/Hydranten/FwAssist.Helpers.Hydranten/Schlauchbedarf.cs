@@ -3,7 +3,7 @@ using FwAssist.Core.Map;
 namespace FwAssist.Helpers.Hydranten;
 
 /// <summary>
-/// How far a hydrant is from the Einsatzstelle and how many B-Schläuche that takes. The distance
+/// How far a hydrant is from the vehicle and how many B-Schläuche that takes. The distance
 /// is the straight line over the ground, Luftlinie: a hose laid along a street needs more, which
 /// is why a figure from it says "Luftlinie" and "mind." on screen. With the pack's road graph the
 /// Hydrantenkarte measures the Schlauchweg along the ways instead (<see cref="HydrantRow.WegMetres"/>).

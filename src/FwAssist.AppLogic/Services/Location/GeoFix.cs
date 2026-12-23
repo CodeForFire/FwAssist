@@ -6,7 +6,11 @@ namespace FwAssist.AppLogic.Services.Location;
 /// <param name="Position">The position, WGS84.</param>
 /// <param name="AccuracyMetres">How far off it may be, in metres (68 % radius, as Android reports it).</param>
 /// <param name="Time">When the fix arrived, by the app's clock.</param>
-public sealed record GeoFix(GeoPoint Position, double AccuracyMetres, DateTimeOffset Time)
+/// <param name="IsEarlier">
+/// The phone was there before it was asked, up to half a minute ago. That will do to show the map
+/// around it, not to pin a vehicle that was still driving then.
+/// </param>
+public sealed record GeoFix(GeoPoint Position, double AccuracyMetres, DateTimeOffset Time, bool IsEarlier = false)
 {
     /// <summary>A brisk walk, in metres per second: how far the phone may have gone since an old fix.</summary>
     public const double WalkingMetresPerSecond = 1.5;

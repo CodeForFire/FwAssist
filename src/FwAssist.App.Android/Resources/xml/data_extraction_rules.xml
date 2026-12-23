@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12 and newer. Cloud backup goes to the user's Google account, so the Einsatzstelle, the
+<!-- Android 12 and newer. Cloud backup goes to the user's Google account, so the vehicle position, the
      Kartenpakete and the Dokumente stay out of it; see the comment on <application> in
      AndroidManifest.xml. A device-to-device transfer goes only to the user's own new phone and keeps
      everything but the device-only preferences: what was typed at an Einsatz, such as the TUIS form or

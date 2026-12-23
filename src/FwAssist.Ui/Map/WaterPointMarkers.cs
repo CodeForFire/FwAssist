@@ -72,7 +72,7 @@ public static class WaterPointMarkers
 
     /// <summary>
     /// The Hydrantenschild over the chosen water point: a darker blue than an independent source's,
-    /// 8.6:1 against its white face. Never the signal red, which is the Einsatzstelle's. Its white
+    /// 8.6:1 against its white face. Never the signal red, which is the vehicle pin's. Its white
     /// face and contour carry it over the day map's light water and the night map's dark water alike.
     /// </summary>
     public static IImmutableBrush SignBrush { get; } = Solid(0x0D, 0x47, 0xA1);

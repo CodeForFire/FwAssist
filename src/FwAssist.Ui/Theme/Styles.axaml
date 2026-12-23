@@ -559,6 +559,10 @@
     <Style Selector="^ ToggleSwitch">
       <Setter Property="KnobTransitions" Value="{x:Null}" />
     </Style>
+    <!-- A bar without an end is nothing but motion; the text beside it says what is awaited. -->
+    <Style Selector="^ ProgressBar:indeterminate">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <Style Selector="^ :is(ScrollViewer) /template/ Panel#PART_ScrollBarsSeparator">
       <Setter Property="Transitions" Value="{x:Null}" />
     </Style>

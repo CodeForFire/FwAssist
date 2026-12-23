@@ -16,9 +16,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- The Hydrantenkarte's Richtungspfeil, which points from where the phone is to the chosen
-         hydrant, and its Mein Standort button, which centres the map on the phone once. Asked for
-         only when one of them is first used, used only while the arrow is open or the button waits
-         for its fix and the app is in front, never stored and never sent. Coarse is listed with fine
+         hydrant, its Mein Standort button, which centres the map on the phone once, and its
+         STANDORT ÜBERNEHMEN, which pins the vehicle where the phone is. Asked for only when one of
+         them is first used, used only while the arrow is open or a button waits for its fix and the
+         app is in front, never sent, and stored only as the vehicle position the user sets with it. Coarse is listed with fine
          because Android 12 lets the user grant only the approximate position. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -51,7 +52,7 @@
     <!-- ScanActivity's portrait lock would make Google Play require a portrait screen as well. -->
     <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
     <!-- Android's Auto Backup copies the app's data into the user's Google account. The two rule
-         files keep the Einsatzstelle (helper-settings-device), the Kartenpakete (files/maps) and
+         files keep the vehicle position (helper-settings-device), the Kartenpakete (files/maps) and
          the Dokumente (files/documents) out of it: the first is Einsatz data, the others large
          enough to push the app past the backup quota, after which Android backs up nothing. data_extraction_rules is read from Android 12,
          fullBackupContent before. BackupRulesTests holds the line. -->

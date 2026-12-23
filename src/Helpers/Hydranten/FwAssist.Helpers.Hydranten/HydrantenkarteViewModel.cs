@@ -13,19 +13,20 @@ using FwAssist.Core.Map;
 namespace FwAssist.Helpers.Hydranten;
 
 /// <summary>
-/// The Hydranten on the offline map, the Einsatzstelle the user pins on it, and the hydrants
-/// nearest to that pin with the B-Schläuche each takes. Every distance starts at the Einsatzstelle,
-/// never at the phone. The pin is kept in <see cref="IHelperSettings"/>, so it survives the process
-/// being killed during an Einsatz. The one exception is the <see cref="RichtungspfeilViewModel"/>,
-/// which guides from the phone's live position to the chosen hydrant.
+/// The Hydranten on the offline map, the vehicle that gets the water, pinned on it by a tap or
+/// where the phone is, and the hydrants nearest to that pin with the B-Schläuche each takes. Every
+/// distance starts at the vehicle, never at the phone's live position. The one exception is the
+/// <see cref="RichtungspfeilViewModel"/>, which guides from the phone's live position to the chosen
+/// hydrant. The pin is kept in <see cref="IHelperSettings"/>, so it survives the process being
+/// killed during an Einsatz.
 /// </summary>
 public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperPage
 {
-    /// <summary>Where the Einsatzstelle is kept, as "lat,lon" in invariant culture; empty for none.</summary>
-    /// <summary>The question ESt LÖSCHEN asks.</summary>
-    public const string LoeschenFrage = "Einsatzstelle löschen?";
+    /// <summary>The question FZG LÖSCHEN asks.</summary>
+    public const string LoeschenFrage = "Fahrzeugposition löschen?";
 
-    public const string EinsatzstelleKey = HydrantenModule.HelperId + ".einsatzstelle";
+    /// <summary>Where the vehicle is kept, as "lat,lon" in invariant culture; empty for none.</summary>
+    public const string FahrzeugKey = HydrantenModule.HelperId + ".fahrzeug";
 
     /// <summary>How many hydrants the list of the nearest offers.</summary>
     public const int NearestCount = 5;
@@ -37,7 +38,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     public const int RoutedCandidates = 20;
 
     /// <summary>
-    /// The road graph is read this far around the Einsatzstelle, and no Schlauchweg is longer (#60):
+    /// The road graph is read this far around the vehicle, and no Schlauchweg is longer (#60):
     /// a hose line of more than 2 km is a Förderstrecke, no longer the nearest hydrant.
     /// </summary>
     public const double SchlauchwegMaxMetres = 2_000;
@@ -64,9 +65,18 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     public const string NoMapText = "Keine Karte auf diesem Gerät. Kartenpakete unter Einstellungen laden.";
 
-    public const string NoPackForEinsatzstelleText = "Kein Kartenpaket für die Einsatzstelle. Kartenpakete unter Einstellungen laden.";
+    public const string NoPackForFahrzeugText = "Kein Kartenpaket für die Fahrzeugposition. Kartenpakete unter Einstellungen laden.";
 
-    public const string PlacingText = "Einsatzstelle setzen: tippe auf die Karte.";
+    public const string PlacingText = "Fahrzeug setzen, das das Wasser bekommt: tippe auf die Karte.";
+
+    /// <summary>Said by a screen reader once STANDORT ÜBERNEHMEN has set the vehicle.</summary>
+    public const string GesetztText = "Fahrzeug gesetzt.";
+
+    /// <summary><see cref="StandortErklaerungText"/> for STANDORT ÜBERNEHMEN, which does store the spot.</summary>
+    public const string FahrzeugErklaerungText = "STANDORT ÜBERNEHMEN braucht den Standort des Handys. Er wird nur als Fahrzeugposition auf diesem Handy gespeichert, bis du sie löschst, und nicht gesendet.";
+
+    /// <summary>Said when only the approximate position is granted: too far off to measure a Schlauchweg from.</summary>
+    public const string FahrzeugUngefaehrText = "Nur der ungefähre Standort ist freigegeben, zu ungenau für das Fahrzeug. Tippe auf die Karte oder erlaube den genauen Standort in den Android-Einstellungen.";
 
     public const string StandortSuchtText = "Suche Standort …";
 
@@ -93,7 +103,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     public const string AppEinstellungenLabel = "ANDROID-EINSTELLUNGEN";
     public const string StandortEinschaltenLabel = "STANDORT EINSCHALTEN";
 
-    /// <summary>How long MEIN STANDORT waits for an accurate fix before it keeps the best it has.</summary>
+    /// <summary>How long a search for the phone waits for an accurate fix before it keeps the best it has.</summary>
     public static readonly TimeSpan SuchdauerMax = TimeSpan.FromSeconds(20);
 
     private readonly IRegionPackLibrary? _maps;
@@ -106,6 +116,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     private readonly ISystemSettings? _systemSettings;
     private readonly Action? _openSettings;
     private readonly IScreenAwake? _awake;
+    private readonly ITicker? _ticker;
     private IReadOnlyList<InstalledRegionPack> _packs = [];
 
     // Counts the loads, so a slow one that finishes after a newer one does not overwrite it.
@@ -120,7 +131,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     // opened from the bare map.
     private IReadOnlyList<HydrantRow> _listBehindCard = [];
 
-    // The ways around the Einsatzstelle last read, and for which pack edition and spot: reading
+    // The ways around the vehicle last read, and for which pack edition and spot: reading
     // them again for every list and every card would take a moment each time.
     private (string Slug, int Version, GeoPoint From)? _networkKey;
     private RoadNetwork? _network;
@@ -131,6 +142,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     // When the running locate started, by the app's clock: it gives up refining after SuchdauerMax.
     private DateTimeOffset _locateStarted;
+
+    // Ends the ticks that watch SuchdauerMax; null while no locate runs.
+    private IDisposable? _suchTakt;
 
     // Whether the source has to be stopped once a start that was still awaited returns: yes after a
     // fix or leaving the page, no when the Richtungspfeil took the source over.
@@ -146,7 +160,8 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         IScreenReader? screenReader = null,
         ISystemSettings? systemSettings = null,
         Action? openSettings = null,
-        IScreenAwake? awake = null)
+        IScreenAwake? awake = null,
+        ITicker? ticker = null)
     {
         _maps = maps;
         _settings = settings;
@@ -158,8 +173,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         _systemSettings = systemSettings;
         _openSettings = openSettings;
         _awake = awake;
-        _einsatzstelle = Rehydrate(settings?.Get(EinsatzstelleKey));
-        _isPlacing = _einsatzstelle is null;
+        _ticker = ticker;
+        _fahrzeug = Rehydrate(settings?.Get(FahrzeugKey));
+        _isPlacing = _fahrzeug is null;
         screenReader.AnnounceChanges(this, nameof(Status), () => Status);
         if (maps is not null)
         {
@@ -175,9 +191,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         };
 
         Reload();
-        if (_einsatzstelle is { } einsatzstelle)
+        if (_fahrzeug is { } fahrzeug)
         {
-            Map.ChangeViewCommand.Execute(new MapViewChange(einsatzstelle, CloseZoom));
+            Map.ChangeViewCommand.Execute(new MapViewChange(fahrzeug, CloseZoom));
         }
     }
 
@@ -191,34 +207,47 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
     [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
-    [NotifyPropertyChangedFor(nameof(HasEinsatzstelle))]
-    [NotifyPropertyChangedFor(nameof(EinsatzstelleMarks))]
-    [NotifyPropertyChangedFor(nameof(IsMoving))]
+    [NotifyPropertyChangedFor(nameof(HasFahrzeug))]
+    [NotifyPropertyChangedFor(nameof(FahrzeugMarks))]
+    [NotifyPropertyChangedFor(nameof(ShowsAbbrechen))]
     [NotifyCanExecuteChangedFor(nameof(NaechsteHydrantenCommand))]
-    [NotifyCanExecuteChangedFor(nameof(EinsatzstelleVerschiebenCommand))]
-    [NotifyCanExecuteChangedFor(nameof(EinsatzstelleLoeschenCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FahrzeugVerschiebenCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FahrzeugLoeschenCommand))]
     [NotifyCanExecuteChangedFor(nameof(VerschiebenAbbrechenCommand))]
-    private GeoPoint? _einsatzstelle;
+    private GeoPoint? _fahrzeug;
 
-    /// <summary>The next tap on the map sets the Einsatzstelle.</summary>
+    /// <summary>The next tap on the map sets the vehicle.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
     [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
-    [NotifyPropertyChangedFor(nameof(IsMoving))]
+    [NotifyPropertyChangedFor(nameof(ShowsAbbrechen))]
     [NotifyPropertyChangedFor(nameof(ShowsActions))]
+    [NotifyPropertyChangedFor(nameof(ShowsFahrzeugHier))]
+    [NotifyCanExecuteChangedFor(nameof(FahrzeugHierCommand))]
     [NotifyCanExecuteChangedFor(nameof(NaechsteHydrantenCommand))]
-    [NotifyCanExecuteChangedFor(nameof(EinsatzstelleVerschiebenCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FahrzeugVerschiebenCommand))]
     [NotifyCanExecuteChangedFor(nameof(VerschiebenAbbrechenCommand))]
     private bool _isPlacing;
 
-    /// <summary>ESt LÖSCHEN was tapped and waits for WIRKLICH LÖSCHEN or BEHALTEN.</summary>
+    /// <summary>
+    /// STANDORT ÜBERNEHMEN was tapped: the fix the search ends with becomes the vehicle's position.
+    /// It stays set over the explanation before the permission dialog and over a search that failed,
+    /// until the vehicle is set or the user does something else.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsAbbrechen))]
+    [NotifyCanExecuteChangedFor(nameof(FahrzeugHierCommand))]
+    [NotifyCanExecuteChangedFor(nameof(VerschiebenAbbrechenCommand))]
+    private bool _setztFahrzeug;
+
+    /// <summary>FZG LÖSCHEN was tapped and waits for WIRKLICH LÖSCHEN or BEHALTEN.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsActions))]
     private bool _isConfirmingLoeschen;
 
     /// <summary>
-    /// How far the open hydrant is from the Einsatzstelle, along the ways once they are measured;
-    /// null without a card or an Einsatzstelle.
+    /// How far the open hydrant is from the vehicle, along the ways once they are measured;
+    /// null without a card or a vehicle.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Schlauchweg))]
@@ -239,6 +268,8 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyPropertyChangedFor(nameof(HasWeitereAngaben))]
     [NotifyPropertyChangedFor(nameof(ShowsActions))]
     [NotifyPropertyChangedFor(nameof(ShowsPfeil))]
+    [NotifyPropertyChangedFor(nameof(ShowsFahrzeugHier))]
+    [NotifyCanExecuteChangedFor(nameof(FahrzeugHierCommand))]
     [NotifyCanExecuteChangedFor(nameof(PfeilStartenCommand))]
     private WaterPoint? _selected;
 
@@ -249,7 +280,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
     private RichtungspfeilViewModel? _pfeil;
 
-    /// <summary>The best fix MEIN STANDORT found; null before that and after leaving the page.</summary>
+    /// <summary>The best fix the search for the phone found; null before that and after leaving the page.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Standort))]
     [NotifyPropertyChangedFor(nameof(StandortGenauigkeit))]
@@ -260,11 +291,15 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
     private GeoFix? _standortFix;
 
-    /// <summary>MEIN STANDORT waits for a fix.</summary>
+    /// <summary>MEIN STANDORT, STANDORT ÜBERNEHMEN or the opening of the page waits for a fix.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StandortBadge))]
     [NotifyPropertyChangedFor(nameof(StandortName))]
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FahrzeugHierCommand))]
+    [NotifyPropertyChangedFor(nameof(ZeigtSuche))]
+    [NotifyPropertyChangedFor(nameof(ShowsAbbrechen))]
+    [NotifyCanExecuteChangedFor(nameof(VerschiebenAbbrechenCommand))]
     private bool _isLocating;
 
     /// <summary>The full licence line of the map is open over it (#261).</summary>
@@ -274,6 +309,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// <summary>The wait for a fix started by coming to the page, which says nothing until MEIN STANDORT is tapped.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
+    [NotifyPropertyChangedFor(nameof(ZeigtSuche))]
     private bool _isLocatingQuietly;
 
     /// <summary>What MEIN STANDORT has to say, in German; null when it has nothing to say.</summary>
@@ -283,7 +319,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyPropertyChangedFor(nameof(CanDecline))]
     private string? _standortMeldung;
 
-    /// <summary>The hydrants nearest the Einsatzstelle, closest first; empty until asked for.</summary>
+    /// <summary>The hydrants nearest the vehicle, closest first; empty until asked for.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNearest))]
     [NotifyPropertyChangedFor(nameof(Nummern))]
@@ -293,24 +329,34 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status))]
     [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
+    [NotifyPropertyChangedFor(nameof(ZeigtSuche))]
     private string? _loadError;
 
-    public bool HasEinsatzstelle => Einsatzstelle is not null;
-
-    /// <summary>The next tap moves an Einsatzstelle already set; ABBRECHEN leaves it where it was.</summary>
-    public bool IsMoving => IsPlacing && HasEinsatzstelle;
+    public bool HasFahrzeug => Fahrzeug is not null;
 
     /// <summary>
-    /// NÄCHSTE HYDRANTEN and the two ESt buttons: not while placing, not while the question is
+    /// ABBRECHEN in the bar: a vehicle already set is being moved, and stays where it was, or the
+    /// search for the first one's position runs.
+    /// </summary>
+    public bool ShowsAbbrechen => IsPlacing && (HasFahrzeug || (SetztFahrzeug && IsLocating));
+
+    /// <summary>
+    /// NÄCHSTE HYDRANTEN and the two Fzg buttons: not while placing, not while the question is
     /// open, and not while a hydrant's card is, whose one action is the Pfeil (#261).
     /// </summary>
     public bool ShowsActions => !IsPlacing && !IsConfirmingLoeschen && !HasSelected;
 
+    /// <summary>
+    /// STANDORT ÜBERNEHMEN in the bar: the vehicle is being placed on a map and the platform can
+    /// tell where the phone is. Not over a hydrant's card, whose one action is the Pfeil (#261).
+    /// </summary>
+    public bool ShowsFahrzeugHier => IsPlacing && !HasSelected && CanGuide && HasMap;
+
     /// <summary>PFEIL ZUM HYDRANTEN in the bar: a hydrant is open and the platform can tell where the phone is (#261).</summary>
     public bool ShowsPfeil => HasSelected && CanGuide;
 
-    /// <summary>The Einsatzstelle as a list of one, for the pin layer over the map; empty without one.</summary>
-    public IReadOnlyList<GeoPoint> EinsatzstelleMarks => Einsatzstelle is { } e ? [e] : [];
+    /// <summary>The vehicle as a list of one, for the pin layer over the map; empty without one.</summary>
+    public IReadOnlyList<GeoPoint> FahrzeugMarks => Fahrzeug is { } e ? [e] : [];
 
     public bool HasSelected => Selected is not null;
 
@@ -402,9 +448,15 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         LoadError
         ?? StandortMeldung
         ?? (!HasMap ? NoMapText :
-            Einsatzstelle is { } e && !_packs.Any(p => p.Info.Covers(e)) ? NoPackForEinsatzstelleText :
+            Fahrzeug is { } e && !_packs.Any(p => p.Info.Covers(e)) ? NoPackForFahrzeugText :
             IsPlacing ? PlacingText :
             null);
+
+    /// <summary>
+    /// The bar under <see cref="Status"/> runs: the user waits for a fix, or for an accurate one.
+    /// Not for the search on opening the page, which says nothing, nor under another message.
+    /// </summary>
+    public bool ZeigtSuche => IsLocating && !IsLocatingQuietly && LoadError is null;
 
     /// <summary>
     /// The label of the button under <see cref="Status"/> that does something about it: to the
@@ -421,7 +473,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     };
 
     /// <summary>The explanation before the permission dialog is on screen, and NICHT JETZT closes it.</summary>
-    public bool CanDecline => StandortMeldung is StandortErklaerungText;
+    public bool CanDecline => StandortMeldung is StandortErklaerungText or FahrzeugErklaerungText;
 
     // What the button under the status does; it follows the same order as Status.
     private StatusAktion Aktion
@@ -435,10 +487,10 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
             return StandortMeldung switch
             {
-                StandortErklaerungText => StatusAktion.Freigeben,
-                StandortVerweigertText or StandortUngefaehrText when _systemSettings is not null => StatusAktion.AppEinstellungen,
+                StandortErklaerungText or FahrzeugErklaerungText => StatusAktion.Freigeben,
+                StandortVerweigertText or StandortUngefaehrText or FahrzeugUngefaehrText when _systemSettings is not null => StatusAktion.AppEinstellungen,
                 StandortAusText when _systemSettings is not null => StatusAktion.StandortEinschalten,
-                null when Status is NoMapText or NoPackForEinsatzstelleText && _openSettings is not null => StatusAktion.Kartenpakete,
+                null when Status is NoMapText or NoPackForFahrzeugText && _openSettings is not null => StatusAktion.Kartenpakete,
                 _ => StatusAktion.Keine,
             };
         }
@@ -447,7 +499,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// <summary>The last load of the hydrants, for tests to await.</summary>
     internal Task Loading { get; private set; } = Task.CompletedTask;
 
-    /// <summary>A stored Einsatzstelle, or null when there is none or the value is damaged.</summary>
+    /// <summary>A stored vehicle position, or null when there is none or the value is damaged.</summary>
     public static GeoPoint? Rehydrate(string? stored)
     {
         var parts = stored?.Split(',');
@@ -465,7 +517,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         return string.Create(CultureInfo.InvariantCulture, $"{point.Latitude:R},{point.Longitude:R}");
     }
 
-    /// <summary>A tap on the map: sets the Einsatzstelle while placing, otherwise opens the hydrant under it.</summary>
+    /// <summary>A tap on the map: sets the vehicle while placing, otherwise opens the hydrant under it.</summary>
     [RelayCommand]
     private void Tap(GeoPoint? at)
     {
@@ -476,19 +528,16 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
         if (IsPlacing)
         {
-            Einsatzstelle = at;
-            IsPlacing = false;
-            Nearest = [];
-            Selected = null;
-            _settings?.Set(EinsatzstelleKey, Persisted(at));
+            SetzeFahrzeug(at);
 
-            // The map is on the pin now; a late fix of the search on opening must not pull it away.
+            // The map is on the pin now; a late fix of the search on opening must not pull it away,
+            // nor one of STANDORT ÜBERNEHMEN replace what the user tapped.
             if (IsLocatingQuietly)
             {
                 CancelLocate(stop: true);
             }
 
-            Map.ChangeViewCommand.Execute(new MapViewChange(at, Math.Max(Map.Zoom, CloseZoom)));
+            VerwerfeFahrzeugSuche();
             return;
         }
 
@@ -503,6 +552,65 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         }
     }
 
+    private void SetzeFahrzeug(GeoPoint at)
+    {
+        Fahrzeug = at;
+        IsPlacing = false;
+        Nearest = [];
+        Selected = null;
+        _settings?.Set(FahrzeugKey, Persisted(at));
+        Map.ChangeViewCommand.Execute(new MapViewChange(at, Math.Max(Map.Zoom, CloseZoom)));
+    }
+
+    private bool CanFahrzeugHier => ShowsFahrzeugHier && !(IsLocating && SetztFahrzeug);
+
+    /// <summary>
+    /// STANDORT ÜBERNEHMEN: the vehicle is pinned where the phone is now, once a fix is accurate to
+    /// <see cref="GenauGenugMetres"/>, or after <see cref="SuchdauerMax"/> with the best one if that
+    /// is good enough to place on a way. The pin does not follow the phone afterwards. Asks for the
+    /// location permission the first time.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanFahrzeugHier))]
+    private Task FahrzeugHier()
+    {
+        SetztFahrzeug = true;
+        if (!IsLocating)
+        {
+            return LocateAsync(explained: false, quiet: false);
+        }
+
+        // The search already running, such as the one on opening the page, gets its full time again.
+        // What it found so far may be from the drive here.
+        _locateStarted = _time.GetUtcNow();
+        if (StandortFix is { } soFar)
+        {
+            StandortFix = soFar with { IsEarlier = true };
+        }
+
+        MeldeSuche();
+        return Task.CompletedTask;
+    }
+
+    // A running search speaks from now on.
+    private void MeldeSuche()
+    {
+        IsLocatingQuietly = false;
+        StandortMeldung = StandortFix is { } fix ? StandortVerfeinertText(fix.AccuracyMetres) : StandortSuchtText;
+    }
+
+    // Drops STANDORT ÜBERNEHMEN, its search and what it had to say; a MEIN STANDORT is left alone.
+    private void VerwerfeFahrzeugSuche()
+    {
+        if (!SetztFahrzeug)
+        {
+            return;
+        }
+
+        SetztFahrzeug = false;
+        CancelLocate(stop: true);
+        StandortMeldung = null;
+    }
+
     // The card takes the list's place: both open together leave no map on a small phone (#129).
     private void CoverList()
     {
@@ -513,34 +621,38 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         }
     }
 
-    private bool CanVerschieben => HasEinsatzstelle && !IsPlacing;
+    private bool CanVerschieben => HasFahrzeug && !IsPlacing;
 
-    /// <summary>The next tap moves the Einsatzstelle.</summary>
+    /// <summary>The next tap moves the vehicle.</summary>
     [RelayCommand(CanExecute = nameof(CanVerschieben))]
-    private void EinsatzstelleVerschieben() => IsPlacing = true;
+    private void FahrzeugVerschieben() => IsPlacing = true;
 
-    /// <summary>Leaves the Einsatzstelle where it was.</summary>
-    [RelayCommand(CanExecute = nameof(IsMoving))]
-    private void VerschiebenAbbrechen() => IsPlacing = false;
+    /// <summary>Leaves the vehicle where it was; without one yet, ends the search for its position.</summary>
+    [RelayCommand(CanExecute = nameof(ShowsAbbrechen))]
+    private void VerschiebenAbbrechen()
+    {
+        IsPlacing = !HasFahrzeug;
+        VerwerfeFahrzeugSuche();
+    }
 
     /// <summary>
-    /// Asks first. The Einsatzstelle is Einsatz data, and ESt LÖSCHEN sits beside ESt VERSCHIEBEN
+    /// Asks first. The vehicle is Einsatz data, and FZG LÖSCHEN sits beside FZG VERSCHIEBEN
     /// in the same size (#129).
     /// </summary>
-    [RelayCommand(CanExecute = nameof(HasEinsatzstelle))]
-    private void EinsatzstelleLoeschen()
+    [RelayCommand(CanExecute = nameof(HasFahrzeug))]
+    private void FahrzeugLoeschen()
     {
         IsConfirmingLoeschen = true;
         _screenReader?.Announce(LoeschenFrage);
     }
 
-    /// <summary>BEHALTEN: the Einsatzstelle stays.</summary>
+    /// <summary>BEHALTEN: the vehicle stays.</summary>
     [RelayCommand]
-    private void EinsatzstelleBehalten() => IsConfirmingLoeschen = false;
+    private void FahrzeugBehalten() => IsConfirmingLoeschen = false;
 
     /// <summary>WIRKLICH LÖSCHEN.</summary>
     [RelayCommand]
-    private void EinsatzstelleWirklichLoeschen()
+    private void FahrzeugWirklichLoeschen()
     {
         if (!IsConfirmingLoeschen)
         {
@@ -548,19 +660,19 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         }
 
         IsConfirmingLoeschen = false;
-        Einsatzstelle = null;
+        Fahrzeug = null;
         IsPlacing = true;
         Nearest = [];
-        _settings?.Set(EinsatzstelleKey, string.Empty);
+        _settings?.Set(FahrzeugKey, string.Empty);
     }
 
-    private bool CanNaechste => HasEinsatzstelle && !IsPlacing && Hydranten.Count > 0;
+    private bool CanNaechste => HasFahrzeug && !IsPlacing && Hydranten.Count > 0;
 
-    /// <summary>Lists the <see cref="NearestCount"/> hydrants closest to the Einsatzstelle.</summary>
+    /// <summary>Lists the <see cref="NearestCount"/> hydrants closest to the vehicle.</summary>
     [RelayCommand(CanExecute = nameof(CanNaechste))]
     private void NaechsteHydranten()
     {
-        if (Einsatzstelle is not { } from)
+        if (Fahrzeug is not { } from)
         {
             return;
         }
@@ -615,7 +727,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     private void UpdateStrecke(HydrantRow? known = null)
     {
         var run = ++_streckeRun;
-        if (Selected is not { } hydrant || Einsatzstelle is not { } from)
+        if (Selected is not { } hydrant || Fahrzeug is not { } from)
         {
             Strecke = null;
             return;
@@ -663,7 +775,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         }
     }
 
-    // The routes on foot from the Einsatzstelle, which is also where a hose is laid; null, and the
+    // The routes on foot from the vehicle, which is also where a hose is laid; null, and the
     // reason in WegHinweis, when there is no road graph to measure on.
     private async Task<IReadOnlyList<Route?>?> RoutesAsync(GeoPoint from, IReadOnlyList<GeoPoint> targets)
     {
@@ -725,6 +837,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         }
 
         // The arrow takes the one position source over; a locate still waiting gives it up.
+        SetztFahrzeug = false;
         CancelLocate(stop: false);
         var pfeil = new RichtungspfeilViewModel(
             target,
@@ -763,7 +876,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         UpdateStrecke();
     }
 
-    partial void OnEinsatzstelleChanged(GeoPoint? value)
+    partial void OnFahrzeugChanged(GeoPoint? value)
     {
         // Its distances were measured from the old one.
         _listBehindCard = [];
@@ -785,14 +898,14 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     }
 
     /// <summary>
-    /// Coming to the page without an Einsatzstelle shows where the phone is, as MEIN STANDORT would
+    /// Coming to the page without a vehicle shows where the phone is, as MEIN STANDORT would
     /// (#180). Only with the permission already granted: opening the map never brings up Android's
-    /// dialog, and says nothing when no position comes. With an Einsatzstelle the map stays on it,
+    /// dialog, and says nothing when no position comes. With a vehicle the map stays on it,
     /// because every distance is measured from there.
     /// </summary>
     public void Enter()
     {
-        if (_location is { IsGranted: true } && Einsatzstelle is null && Pfeil is null && !IsLocating)
+        if (_location is { IsGranted: true } && Fahrzeug is null && Pfeil is null && !IsLocating)
         {
             // Nothing to surface: a quiet locate ends without a message by design, and a fix
             // arrives through OnStandortFix.
@@ -804,6 +917,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     public void Leave()
     {
         PfeilBeenden();
+        VerwerfeFahrzeugSuche();
         CancelLocate(stop: true);
         StandortFix = null;
         ZeigtQuellen = false;
@@ -851,8 +965,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     {
         if (IsLocating)
         {
-            IsLocatingQuietly = false;
-            StandortMeldung = StandortFix is { } fix ? StandortVerfeinertText(fix.AccuracyMetres) : StandortSuchtText;
+            MeldeSuche();
             if (StandortFix is { } current)
             {
                 Map.ChangeViewCommand.Execute(new MapViewChange(current.Position, Math.Max(Map.Zoom, CloseZoom)));
@@ -861,6 +974,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             return Task.CompletedTask;
         }
 
+        SetztFahrzeug = false;
         return LocateAsync(explained: false, quiet: false);
     }
 
@@ -898,6 +1012,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     {
         if (CanDecline)
         {
+            SetztFahrzeug = false;
             StandortMeldung = null;
         }
     }
@@ -911,6 +1026,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         }
     }
 
+    // What the position is for, by the button that needs it.
+    private string Erklaerung => SetztFahrzeug ? FahrzeugErklaerungText : StandortErklaerungText;
+
     // A quiet locate, the one coming to the page starts, says nothing while it waits and nothing
     // when no position comes.
     private async Task LocateAsync(bool explained, bool quiet)
@@ -923,7 +1041,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         // Refused once: Android wants the reason said before the dialog comes a second time.
         if (!explained && location.NeedsExplanation)
         {
-            StandortMeldung = StandortErklaerungText;
+            StandortMeldung = Erklaerung;
             return;
         }
 
@@ -935,7 +1053,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         IsLocatingQuietly = quiet;
         if (!quiet)
         {
-            StandortMeldung = StandortSuchtText;
+            MeldeSuche();
         }
 
         location.FixChanged += OnStandortFix;
@@ -967,7 +1085,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             // for good: the way to Android's settings.
             StandortMeldung = access switch
             {
-                LocationAccess.Denied when location.NeedsExplanation => StandortErklaerungText,
+                LocationAccess.Denied when location.NeedsExplanation => Erklaerung,
                 LocationAccess.Denied => StandortVerweigertText,
                 _ => StandortAusText,
             };
@@ -991,6 +1109,10 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     public static string StandortUngenauText(double genauigkeitMetres) =>
         $"Standort nur auf ± {Meter(genauigkeitMetres)} m genau: der Punkt kann daneben liegen.";
 
+    /// <summary>Said once STANDORT ÜBERNEHMEN ended without a fix good enough to place the vehicle on a way.</summary>
+    public static string FahrzeugUngenauText(double genauigkeitMetres) =>
+        $"Standort nur auf ± {Meter(genauigkeitMetres)} m genau, zu ungenau für das Fahrzeug. Tippe auf die Karte.";
+
     private static string Meter(double metres) => Formatting.Number((int)Math.Ceiling(metres));
 
     // The first fix moves the map and sets the dot. Later ones move the dot when they are at least
@@ -1004,24 +1126,52 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             Map.ChangeViewCommand.Execute(new MapViewChange(fix.Position, Math.Max(Map.Zoom, CloseZoom)));
         }
 
-        if (StandortFix is not { } best || fix.AccuracyMetres <= best.AccuracyMetres)
+        if (StandortFix is not { } best || fix.AccuracyMetres <= best.AccuracyMetres || (SetztFahrzeug && best.IsEarlier && !fix.IsEarlier))
         {
             StandortFix = fix;
         }
 
-        var genauigkeit = StandortFix.AccuracyMetres;
+        PruefeSuche();
+    }
+
+    partial void OnIsLocatingChanged(bool value)
+    {
+        _suchTakt?.Dispose();
+        _suchTakt = value ? _ticker?.Subscribe(PruefeSuche) : null;
+    }
+
+    // Goes on refining, or ends the search with the best fix so far. Asked at every fix and every
+    // second: the GPS can fall silent after a first fix, indoors for one, and the time is up all the
+    // same. Without any fix yet the search goes on, since a cold GPS may need longer for its first.
+    private void PruefeSuche()
+    {
+        if (StandortFix is not { } best)
+        {
+            return;
+        }
+
+        var genauigkeit = best.AccuracyMetres;
         var quiet = IsLocatingQuietly;
 
         // With the approximate permission no fix gets any better: the first one is all there is.
         var approximate = _location is { IsApproximate: true };
         var genau = genauigkeit <= GenauGenugMetres;
-        if (!genau && !approximate && _time.GetUtcNow() - _locateStarted < SuchdauerMax)
+
+        // The vehicle may still have been driving at an earlier fix, so only one taken now pins it.
+        var zuAlt = SetztFahrzeug && best.IsEarlier;
+        if (!approximate && (zuAlt || (!genau && _time.GetUtcNow() - _locateStarted < SuchdauerMax)))
         {
             if (!quiet)
             {
-                StandortMeldung = StandortVerfeinertText(genauigkeit);
+                MeldeSuche();
             }
 
+            return;
+        }
+
+        if (SetztFahrzeug)
+        {
+            BeendeFahrzeugSuche(best, approximate);
             return;
         }
 
@@ -1037,6 +1187,23 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             // Good enough to find a way on, the badge on MEIN STANDORT says it; worse, the sentence too.
             StandortMeldung = StandortUngenauText(genauigkeit);
         }
+    }
+
+    // The search for the vehicle's position is over. A spot too far off is not taken: every
+    // Schlauchweg would start there. The pin is set before the search's message goes, so the
+    // request to set a vehicle is not read out once more in between.
+    private void BeendeFahrzeugSuche(GeoFix best, bool approximate)
+    {
+        if (!approximate && best.AccuracyMetres <= RichtungspfeilViewModel.AbseitsMetres)
+        {
+            SetzeFahrzeug(best.Position);
+            VerwerfeFahrzeugSuche();
+            _screenReader?.Announce(GesetztText);
+            return;
+        }
+
+        CancelLocate(stop: true);
+        StandortMeldung = approximate ? FahrzeugUngefaehrText : FahrzeugUngenauText(best.AccuracyMetres);
     }
 
     // Ends a locate: no more fixes, no message. With stop the source is switched off, now and, if
@@ -1109,8 +1276,10 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         // A pack or its road graph may have come or gone: the ways are read again when next needed.
         (_network, _networkKey) = (null, null);
         WegHinweis = null;
-        Map.ShowAll(_packs, centerOnPacks: Einsatzstelle is null);
+        Map.ShowAll(_packs, centerOnPacks: Fahrzeug is null);
         OnPropertyChanged(nameof(HasMap));
+        OnPropertyChanged(nameof(ShowsFahrzeugHier));
+        FahrzeugHierCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(Status));
         OnPropertyChanged(nameof(StatusActionLabel));
         Loading = _maps is null ? Task.CompletedTask : LoadHydrantsAsync(_maps, _packs, ++_generation);

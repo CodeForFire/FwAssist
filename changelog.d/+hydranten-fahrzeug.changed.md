@@ -1,0 +1,1 @@
+The Hydrantenkarte measures every Schlauchweg from the vehicle that gets the water instead of from the Einsatzstelle, and STANDORT ÜBERNEHMEN sets that vehicle to the phone's current position, with a bar running while the GPS gets accurate enough, and that position is kept on the phone only, outside the backup, until it is deleted.

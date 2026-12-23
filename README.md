@@ -30,7 +30,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 |---|---|
 | **Schaummittel** | Rechnet in beide Richtungen: wie viel Schaum der Vorrat ergibt und wie viel Wasser und Schaummittel ein Raum braucht. |
 | **Baustoffe im Brand** | Was ein Holzbalken nach einer Brenndauer noch hat, nach DIN EN 1995-1-2: Abbrandtiefe, Restquerschnitt, Restfläche und Rest-Biegewiderstand als Richtwert, mit Zeichnung und Rechenweg. Sagt nicht, ob das Bauteil trägt. Dazu für Stahl, Beton und Mauerwerk das Verhalten im Brand und die Anzeichen für Einsturzgefahr. |
-| **Hydrantenkarte** | Hydranten rund um die Einsatzstelle auf einer Offline-Karte aus OpenStreetMap: die nächsten mit Bauart, Nennweite, Schlauchweg über Straßen und Wege und Zahl der B-Schläuche (mit geladenem Straßennetz, sonst Luftlinie und Mindestzahl), und ein Richtungspfeil vom eigenen Standort zum gewählten Hydranten, der mit geladenem Straßennetz dem Weg zu Fuß folgt und die nächste Abbiegung nennt. Kartenpakete gibt es bisher für Landkreise in Bayern. |
+| **Hydrantenkarte** | Hydranten rund um die Einsatzstelle auf einer Offline-Karte aus OpenStreetMap: die nächsten mit Bauart, Nennweite, Schlauchweg über Straßen und Wege bis zum Fahrzeug, das das Wasser bekommt, und Zahl der B-Schläuche (mit geladenem Straßennetz, sonst Luftlinie und Mindestzahl), und ein Richtungspfeil vom eigenen Standort zum gewählten Hydranten, der mit geladenem Straßennetz dem Weg zu Fuß folgt und die nächste Abbiegung nennt. Kartenpakete gibt es bisher für Landkreise in Bayern. |
 
 ### THL
 
@@ -85,11 +85,13 @@ keine Werbung. Die App nutzt vier Berechtigungen:
   nichts über euch oder einen Einsatz gesendet; Karte und Dokumente
   funktionieren danach ohne Netz. Die Dokumente liegen nur auf dem Handy und
   nicht in der Datensicherung.
-- **Standort**, erst wenn in der Hydrantenkarte der Richtungspfeil oder
-  **Mein Standort** zum ersten Mal benutzt wird, und nur solange der Pfeil offen
+- **Standort**, erst wenn in der Hydrantenkarte der Richtungspfeil,
+  **Mein Standort** oder **STANDORT ÜBERNEHMEN** zum ersten Mal benutzt wird, und nur solange der Pfeil offen
   ist oder die Karte den Standort sucht. Ist er freigegeben, sucht ihn die Karte
-  auch beim Öffnen, solange keine Einsatzstelle gesetzt ist. Der Standort wird
-  weder gespeichert noch gesendet.
+  auch beim Öffnen, solange kein Fahrzeug gesetzt ist. Der Standort wird
+  nicht gesendet. Gespeichert wird er nur, wenn ihr ihn mit **STANDORT
+  ÜBERNEHMEN** als Fahrzeugposition setzt: nur auf dem Handy, nicht in der
+  Datensicherung, bis ihr sie löscht.
 - **Kamera**, erst wenn im Helfer **Dokumente** zum ersten Mal
   **QR-CODE SCANNEN** getippt wird, und nur, solange der Scanner offen ist. Sie
   liest nur den QR-Code eurer Wehr; die Bilder bleiben im Speicher und werden
