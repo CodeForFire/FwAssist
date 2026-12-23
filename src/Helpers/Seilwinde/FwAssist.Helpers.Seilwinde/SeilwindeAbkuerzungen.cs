@@ -10,6 +10,7 @@ public static class SeilwindeAbkuerzungen
         new("HLF", "Hilfeleistungslöschgruppenfahrzeug", nameof(SeilwindeSeite.Umlenkungen)),
         new("kN", "Kilonewton, Einheit der Kraft: 10\u00A0kN sind etwa das Gewicht von 1\u00A0t"),
         new("MZ", "Mehrzweckzug: Seilzug mit Handbetrieb", nameof(SeilwindeSeite.Zugkraft)),
+        new("PWT", "Pomp Windentechnologie, Hersteller", nameof(SeilwindeSeite.Zugkraft)),
         new("S", "Seilkraft: die Kraft in einem Strang", nameof(SeilwindeSeite.Umlenkungen)),
     ];
 }
