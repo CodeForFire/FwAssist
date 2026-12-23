@@ -224,11 +224,44 @@
           </StackPanel>
         </Panel>
 
-        <!-- KARTEN: the Kartenpakete on this device, and on offer once the user asks for the list. -->
+        <!-- KARTEN: the Kartenpakete on this device, and on offer: the list loads by itself
+             if the user keeps the packs current, and otherwise at LISTE LADEN (#284). -->
         <Panel IsVisible="{Binding IsKarten}">
           <StackPanel x:Name="MapPacks" Spacing="12" DataContext="{Binding Maps}"
                       x:DataType="vm:MapPacksSection">
             <TextBlock Classes="overline" Text="KARTENPAKETE" />
+            <!-- Asked in the switch's place until it is answered: once, with the first pack. -->
+            <Border x:Name="KeepCurrentAsked" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1"
+                    CornerRadius="{StaticResource RadiusSm}" Padding="12" IsVisible="{Binding AsksToKeepCurrent}">
+              <StackPanel Spacing="8">
+                <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{x:Static vm:MapPacksSection.KeepCurrentQuestion}" />
+                <TextBlock Classes="secondary" TextWrapping="Wrap"
+                           Text="Die App prüft dann beim Öffnen, ob es neue Kartendaten gibt, und weist darauf hin. Geladen wird erst, wenn du es antippst. Hier lässt sich das jederzeit ändern." />
+                <ctl:TabGrid Columns="2" ColumnSpacing="12" RowSpacing="8">
+                  <Button x:Name="KeepCurrentYes" HorizontalAlignment="Stretch" Content="JA"
+                          Command="{Binding KeepCurrentCommand}" />
+                  <Button x:Name="KeepCurrentNo" HorizontalAlignment="Stretch" Content="NEIN"
+                          Command="{Binding DoNotKeepCurrentCommand}" />
+                </ctl:TabGrid>
+              </StackPanel>
+            </Border>
+            <StackPanel Spacing="12" IsVisible="{Binding !AsksToKeepCurrent}">
+              <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,4">
+                <ToggleButton x:Name="KeepCurrentSwitch" Classes="switch-row" IsChecked="{Binding KeepsCurrent}"
+                              AutomationProperties.Name="Kartenpakete aktuell halten">
+                  <ctl:SilentContent>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="Kartenpakete aktuell halten" FontWeight="SemiBold"
+                                 VerticalAlignment="Center" TextWrapping="Wrap" />
+                      <ToggleSwitch Grid.Column="1" IsChecked="{Binding KeepsCurrent, Mode=OneWay}" Focusable="False"
+                                    OnContent="" OffContent="" />
+                    </Grid>
+                  </ctl:SilentContent>
+                </ToggleButton>
+              </Border>
+              <TextBlock Classes="secondary" TextWrapping="Wrap"
+                         Text="Die App prüft beim Öffnen, ob es neue Kartendaten gibt, und weist darauf hin. Geladen wird erst, wenn du es antippst." />
+            </StackPanel>
             <TextBlock Classes="secondary" TextWrapping="Wrap"
                        Text="Für die Hydrantenkarte. Ein Paket je Landkreis, etwa 100 MB – am besten im WLAN laden. Bisher nur Bayern. Das Straßennetz für Routen ist ein eigener Download." />
             <TextBlock x:Name="MapPacksSummary" Text="{Binding Summary}" />
@@ -285,14 +318,16 @@
                                   Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).CancelInstallCommand}" />
                         </Grid>
                       </StackPanel>
-                      <Grid ColumnDefinitions="*,12,*">
-                        <Button Grid.Column="0" HorizontalAlignment="Stretch" Content="{Binding ActionLabel}" IsVisible="{Binding ShowsAction}"
+                      <!-- One button takes the whole row, and two go under each other once a label no
+                           longer fits: HERUNTERLADEN broke inside the word at large text (#284). -->
+                      <ctl:TabGrid Columns="2" ColumnSpacing="12" RowSpacing="8">
+                        <Button HorizontalAlignment="Stretch" Content="{Binding ActionLabel}" IsVisible="{Binding ShowsAction}"
                                 Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).InstallCommand}"
                                 CommandParameter="{Binding}" />
-                        <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="LÖSCHEN" IsVisible="{Binding ShowsRemove}"
+                        <Button HorizontalAlignment="Stretch" Content="LÖSCHEN" IsVisible="{Binding ShowsRemove}"
                                 Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).RemoveCommand}"
                                 CommandParameter="{Binding}" />
-                      </Grid>
+                      </ctl:TabGrid>
                       <!-- The road graph is a download of its own, for routes over streets; the map works without it. -->
                       <Button x:Name="InstallRoads" HorizontalAlignment="Stretch" Content="{Binding RoadsActionLabel}"
                               IsVisible="{Binding ShowsRoadsAction}"

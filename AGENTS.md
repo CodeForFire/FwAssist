@@ -413,7 +413,9 @@ memory. The rules below are the ones this app has learned the hard way.
 ## Security
 
 **Threat model.** Two inputs cross a trust boundary today, both downloaded on
-request through the `INTERNET` permission. The Hydrantenkarte's Kartenpakete, and
+request through the `INTERNET` permission; the list of Kartenpakete is also fetched when
+the app is opened, but only once the user has chosen to keep the packs current (`MapPacksSection.KeepsCurrent`),
+and no pack is ever downloaded without a tap (#284). The Hydrantenkarte's Kartenpakete, and
 the road graph built with each (a download of its own), are checked by
 `RegionPackLibrary` (https only, size caps, SHA-256, fixed file names, and a graph
 only for the installed edition of its pack), and the graph is read by `RoadGraphFile`: read-only, every

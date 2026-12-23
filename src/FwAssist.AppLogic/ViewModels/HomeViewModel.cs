@@ -22,6 +22,7 @@ public sealed partial class HomeViewModel : ObservableObject
     private readonly IHelperSettings _settings;
     private readonly Action _openSettings;
     private readonly Action _openAbout;
+    private readonly Action? _openMapPacks;
     private readonly ObservableCollection<HelperGroupViewModel> _groups = [];
     private readonly List<HelperTileViewModel> _tiles = [];
     private readonly Dictionary<HelperTileViewModel, HelperGroupViewModel> _groupOf = [];
@@ -31,7 +32,9 @@ public sealed partial class HomeViewModel : ObservableObject
         IHelperSettings settings,
         Action<string> open,
         Action openSettings,
-        Action openAbout)
+        Action openAbout,
+        MapPacksSection? maps = null,
+        Action? openMapPacks = null)
     {
         ArgumentNullException.ThrowIfNull(modules);
         ArgumentNullException.ThrowIfNull(settings);
@@ -42,6 +45,8 @@ public sealed partial class HomeViewModel : ObservableObject
         _settings = settings;
         _openSettings = openSettings;
         _openAbout = openAbout;
+        _openMapPacks = openMapPacks;
+        Maps = maps;
         var folded = (settings.Get(FoldedKey) ?? string.Empty).Split(',').ToHashSet(StringComparer.Ordinal);
         foreach (var module in modules)
         {
@@ -62,6 +67,9 @@ public sealed partial class HomeViewModel : ObservableObject
     }
 
     public ReadOnlyObservableCollection<HelperGroupViewModel> Groups { get; }
+
+    /// <summary>The Kartenpakete, for the hint that one has new data, or null where the platform offers none.</summary>
+    public MapPacksSection? Maps { get; }
 
     /// <summary>
     /// How far down the list is scrolled. The view is built anew on every return to the overview
@@ -99,6 +107,9 @@ public sealed partial class HomeViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenAbout() => _openAbout();
+
+    [RelayCommand]
+    private void OpenMapPacks() => _openMapPacks?.Invoke();
 
     private void StoreFolded() =>
         _settings.Set(FoldedKey, string.Join(',', _groups.Where(g => !g.IsExpanded).Select(g => g.Id)));

@@ -618,14 +618,14 @@ public class DemoFlowRenderTests
     // The road graph is a download of its own, offered in the row of the installed pack it was
     // built with (#60).
     [AvaloniaFact]
-    public async Task An_installed_kartenpaket_offers_its_road_graph_in_its_row()
+    public void An_installed_kartenpaket_offers_its_road_graph_in_its_row_once_the_user_keeps_it_current()
     {
         var phone = new PhoneRender(roads: false);
         OpenSettings(phone, SettingsPage.Karten);
         var maps = Assert.IsType<SettingsViewModel>(phone.Shell.Current).Maps;
         Assert.NotNull(maps);
-
-        await maps.LoadCatalogCommand.ExecuteAsync(null);
+        maps.KeepCurrentCommand.Execute(null);
+        PhoneRender.SettleUntil(() => !maps.IsBusy);
         PhoneRender.Settle();
 
         var button = phone.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "InstallRoads" && b.IsEffectivelyVisible);
@@ -2656,7 +2656,7 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
-    public async Task Einstellungen_list_the_kartenpakete_and_fetch_the_offer_only_on_request()
+    public void Karten_asks_whether_to_keep_the_packs_current_and_lists_the_offer_after_a_yes()
     {
         var phone = new PhoneRender();
         OpenSettings(phone, SettingsPage.Karten);
@@ -2666,12 +2666,53 @@ public class DemoFlowRenderTests
 
         var settings = Assert.IsType<SettingsViewModel>(phone.Shell.Current);
         Assert.NotNull(settings.Maps);
-        await settings.Maps.LoadCatalogCommand.ExecuteAsync(null);
+        Assert.Null(settings.Maps.LoadCatalogCommand.ExecutionTask);
+        Assert.True(Named(phone, "KeepCurrentAsked").IsEffectivelyVisible);
+        Assert.False(Named(phone, "KeepCurrentSwitch").IsEffectivelyVisible);
+        phone.Capture("einstellungen-kartenpakete-frage.png");
+
+        Tap(phone, Named(phone, "KeepCurrentYes"));
+        PhoneRender.SettleUntil(() => !settings.Maps.IsBusy);
         PhoneRender.Settle();
+
+        Assert.False(Named(phone, "KeepCurrentAsked").IsEffectivelyVisible);
+        Assert.True(((ToggleButton)Named(phone, "KeepCurrentSwitch")).IsChecked);
+        phone.Capture("einstellungen-kartenpakete-schalter.png");
 
         var rows = VisibleTexts(Named(phone, "MapPackRows"));
         Assert.Contains("Landkreis Musterkreis", rows);
         Assert.Contains("HERUNTERLADEN", rows);
+    }
+
+    // Under the tiles, so that none moves when the hint comes a moment after the start (#284).
+    [AvaloniaFact]
+    public void New_map_data_shows_on_the_overview_without_moving_a_tile_and_leads_to_karten()
+    {
+        var phone = new PhoneRender(mapUpdate: true);
+        var maps = phone.Shell.Home.Maps;
+        Assert.NotNull(maps);
+        maps.KeepsCurrent = false;
+        var tile = phone.Window.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("tile") && b.IsEffectivelyVisible);
+        var before = tile.TranslatePoint(default, phone.Window);
+        Assert.False(Named(phone, "MapUpdateHint").IsVisible);
+
+        maps.KeepsCurrent = true;
+        PhoneRender.SettleUntil(() => !maps.IsBusy);
+        PhoneRender.Settle();
+
+        var hint = Named(phone, "MapUpdateHint");
+        Assert.True(hint.IsEffectivelyVisible);
+        Assert.Equal(before, tile.TranslatePoint(default, phone.Window));
+        Assert.Contains("Neue Kartendaten für Landkreis Fürstenfeldbruck", VisibleTexts(hint));
+        Assert.Equal("Neue Kartendaten für Landkreis Fürstenfeldbruck. Kartenpakete öffnen", AutomationProperties.GetName(hint));
+        phone.Capture("uebersicht-kartendaten-hinweis.png");
+
+        Tap(phone, hint);
+        PhoneRender.Settle();
+
+        Assert.True(Assert.IsType<SettingsViewModel>(phone.Shell.Current).IsKarten);
+        Assert.Contains("AKTUALISIEREN", VisibleTexts(Named(phone, "MapPackRows")));
+        phone.Capture("einstellungen-kartenpakete-update.png");
     }
 
     [AvaloniaFact]

@@ -6,9 +6,9 @@ namespace FwAssist.Acceptance.Tests;
 /// <summary>
 /// Answers every request with a made-up Kartenpaket catalogue: the Fürstenfeldbruck pack
 /// <see cref="FictionalRegionPack"/> installs, with its road graph, and a "Musterkreis" not on the device. No URL in it
-/// is ever fetched; the acceptance tests only list it.
+/// is ever fetched; the acceptance tests only list it. With <c>hasUpdate</c> it offers a newer Fürstenfeldbruck.
 /// </summary>
-internal sealed class FictionalCatalogue : HttpMessageHandler
+internal sealed class FictionalCatalogue(bool hasUpdate = false) : HttpMessageHandler
 {
     public const string Json = $$"""
         {"formatVersion": 2, "packs": [
@@ -30,5 +30,5 @@ internal sealed class FictionalCatalogue : HttpMessageHandler
     private const string OtherSha = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Json, Encoding.UTF8, "application/json") });
+        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(hasUpdate ? Json.Replace("\"Landkreis Fürstenfeldbruck\", \"version\": 1", "\"Landkreis Fürstenfeldbruck\", \"version\": 2", StringComparison.Ordinal) : Json, Encoding.UTF8, "application/json") });
 }

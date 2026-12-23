@@ -127,6 +127,7 @@ public class MainActivity : AvaloniaMainActivity
         if (_shell is { } shell)
         {
             shell.ReduceMotion = AndroidMotion.IsRemoved(this);
+            shell.CheckForMapUpdates();
         }
     }
 

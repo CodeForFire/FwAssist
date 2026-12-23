@@ -1,0 +1,1 @@
+With the first Kartenpaket the app asks whether to keep the packs current; if so, it looks for new map data when it is opened, says so on the overview and leaves the download to a tap, and a switch at the top of Einstellungen → Karten changes the choice (#284).

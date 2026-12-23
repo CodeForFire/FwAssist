@@ -42,11 +42,14 @@ internal sealed class PhoneRender
 
     private static readonly HttpClient Http = new(new FictionalCatalogue());
 
+    private static readonly HttpClient HttpWithUpdate = new(new FictionalCatalogue(hasUpdate: true));
+
     /// <param name="roads">Whether the pack's road graph is on the phone, as after STRASSENNETZ LADEN.</param>
+    /// <param name="mapUpdate">Whether the catalogue offers a newer edition of the installed pack.</param>
     /// <param name="firstStart">Whether the app stays at the disclaimer of the first start (#279).</param>
-    public PhoneRender(bool roads = true, bool firstStart = false)
+    public PhoneRender(bool roads = true, bool mapUpdate = false, bool firstStart = false)
     {
-        Maps = new RegionPackLibrary(Http, roads ? MapRoot.Value : MapRootWithoutRoads.Value);
+        Maps = new RegionPackLibrary(mapUpdate ? HttpWithUpdate : Http, roads ? MapRoot.Value : MapRootWithoutRoads.Value);
         Shell = CompositionRoot.CreateShell(
             new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader, SystemSettings: SystemSettings, Awake: Awake, Documents: Documents, DocumentViewer: DocumentViewer, QrScanner: QrScanner, Dialer: Dialer),
             Icons,

@@ -438,6 +438,41 @@ public class ShellViewModelTests
     }
 
     [Fact]
+    public void The_hint_on_new_map_data_leads_from_the_overview_to_karten_and_back()
+    {
+        var maps = new FakeRegionPackLibrary { Catalogue = [FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck", version: 2)] };
+        maps.Preinstall(FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck"));
+        var stored = new InMemoryHelperSettings();
+        stored.Set(MapPacksSection.KeepCurrentKey, bool.TrueString);
+        var shell = new ShellViewModel(
+            [_stoppuhr, _other],
+            new HelperServices(new FakeTimeProvider(), new ManualTicker(), stored, Maps: maps),
+            new FakeLauncherIcons(),
+            new FakeExternalLinks(),
+            "1.2.3");
+        Assert.Equal(0, maps.CatalogCount);
+
+        shell.CheckForMapUpdates();
+        Assert.Equal("Neue Kartendaten für Landkreis Fürstenfeldbruck", shell.Home.Maps?.UpdateHint);
+
+        shell.Home.OpenMapPacksCommand.Execute(null);
+        Assert.Equal(SettingsPage.Karten, Assert.IsType<SettingsViewModel>(shell.Current).Page);
+
+        Assert.True(shell.HandleSystemBack());
+        Assert.True(shell.IsHome);
+    }
+
+    [Fact]
+    public void Without_a_map_library_the_look_for_map_data_does_nothing()
+    {
+        var shell = Shell();
+
+        shell.CheckForMapUpdates();
+
+        Assert.Null(shell.Home.Maps);
+    }
+
+    [Fact]
     public void A_helper_opened_by_its_icon_still_leaves_the_app_after_the_way_through_the_kartenpakete()
     {
         var shell = Shell();
