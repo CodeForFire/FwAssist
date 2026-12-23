@@ -130,9 +130,10 @@ public static class WaterPointMarkers
     /// The markers of the <paramref name="points"/> inside the visible map, in the order they are
     /// drawn: by <see cref="WaterPointLayer.StackRank"/>, and the one whose card is open last.
     /// Below <see cref="WaterPointLayer.MinZoom"/> only the one whose card is open. While a card is
-    /// open the flags carry no text and its Hydrantenschild is the one label (#261).
+    /// open the flags carry no text and its Hydrantenschild is the one label (#261), on the side
+    /// the <paramref name="route"/> to it leaves free.
     /// </summary>
-    internal static List<Marker> LayOut(IReadOnlyList<WaterPoint> points, GeoPoint center, int zoom, Size size, WaterPoint? selected, double rotation, IReadOnlyDictionary<WaterPoint, int>? numbers = null)
+    internal static List<Marker> LayOut(IReadOnlyList<WaterPoint> points, GeoPoint center, int zoom, Size size, WaterPoint? selected, double rotation, IReadOnlyDictionary<WaterPoint, int>? numbers = null, IReadOnlyList<GeoPoint>? route = null)
     {
         var markers = new List<Marker>();
         if (WaterPointLayer.LevelAt(zoom) is null)
@@ -166,7 +167,10 @@ public static class WaterPointMarkers
 
             var at = MapDrawing.ToScreen(center, zoom, size, p, rotation);
             int? number = numbers is not null && numbers.TryGetValue(point, out var n) ? n : null;
-            markers.Add(Marker.For(point, level, at, ReferenceEquals(point, selected), number, bare));
+            var marker = Marker.For(point, level, at, ReferenceEquals(point, selected), number, bare);
+            markers.Add(marker.IsSelected && route is not null
+                ? marker.ClearOf([.. route.Select(r => MapDrawing.ToScreen(center, zoom, size, r, rotation))])
+                : marker);
         }
 
         return [.. markers.OrderBy(m => WaterPointLayer.StackRank(m.Point, selected))];
@@ -292,7 +296,7 @@ public static class WaterPointMarkers
     /// flag its <see cref="Body"/>, as wide as its longest line of text, and its
     /// <see cref="Number"/> when it carries one.
     /// </summary>
-    internal sealed record Marker(WaterPoint Point, WaterPointDetailLevel Level, Point At, bool IsSelected, Rect Body, double FieldWidth, FormattedText Primary, FormattedText? Secondary, FormattedText? SignText, FormattedText? Number = null, double NumberWidth = 0)
+    internal sealed record Marker(WaterPoint Point, WaterPointDetailLevel Level, Point At, bool IsSelected, Rect Body, double FieldWidth, FormattedText Primary, FormattedText? Secondary, FormattedText? SignText, FormattedText? Number = null, double NumberWidth = 0, bool SignBelow = false)
     {
         /// <summary>
         /// Whether the marker carries text a map name must keep clear of: a flag with text or a
@@ -311,7 +315,8 @@ public static class WaterPointMarkers
 
         /// <summary>
         /// The chosen marker's Hydrantenschild: centred over the water point and clear above the
-        /// disc's outline or the flag's body, as wide as its letters. Empty for any other marker.
+        /// disc's outline or the flag's body, or below the point with <see cref="SignBelow"/>, as
+        /// wide as its letters. Empty for any other marker.
         /// </summary>
         public Rect Sign
         {
@@ -323,17 +328,22 @@ public static class WaterPointMarkers
                 }
 
                 var width = Math.Ceiling(SignText.Width + (2 * (SignPadding + SignFrame)));
+                if (SignBelow)
+                {
+                    return new Rect(At.X - (width / 2), At.Y + SelectedReach + SignGap, width, SignHeight);
+                }
+
                 var bottom = (IsFlag ? Body.Top - 1 - (SelectedOutline / 2) : At.Y - SelectedReach) - SignGap;
                 return new Rect(At.X - (width / 2), bottom - SignHeight, width, SignHeight);
             }
         }
 
-        /// <summary>The Hydrantenschild's shaft: from the sign's foot down to a point on the water point.</summary>
+        /// <summary>The Hydrantenschild's shaft: from the sign's edge to a point on the water point.</summary>
         public Geometry Shaft
         {
             get
             {
-                var foot = Sign.Bottom;
+                var foot = SignBelow ? Sign.Top : Sign.Bottom;
                 var shaft = new StreamGeometry();
                 using (var path = shaft.Open())
                 {
@@ -357,14 +367,36 @@ public static class WaterPointMarkers
                     : new Rect(At.X - Reach, At.Y - Reach, 2 * Reach, 2 * Reach);
                 return SignText is null
                     ? bounds
-                    : bounds.Union(Sign.Union(new Rect(At.X - (ShaftWidth / 2), Sign.Bottom, ShaftWidth, At.Y - Sign.Bottom)).Inflate(SignHalo.Thickness / 2));
+                    : bounds.Union(SignReach.Inflate(SignHalo.Thickness / 2));
             }
         }
+
+        // The sign and its shaft.
+        private Rect SignReach => Sign.Union(new Rect(At.X - (ShaftWidth / 2), At.Y, ShaftWidth, 0));
 
         // How far the disc reaches from its point, with the chosen one's outline.
         private static double SelectedReach => DiscReach + 2 + (SelectedOutline / 2);
 
         private double Reach => IsSelected ? SelectedReach : DiscReach;
+
+        /// <summary>
+        /// This marker with its Hydrantenschild on the side where it hides less of
+        /// <paramref name="route"/>, a line on the screen that ends at the water point: above, as
+        /// without a route, unless below is better.
+        /// </summary>
+        public Marker ClearOf(IReadOnlyList<Point> route)
+        {
+            // The route's course every few pixels, back from the water point past the sign's far edge.
+            const int step = 4;
+            const int reach = 160;
+            var course = Enumerable.Range(1, reach / step)
+                .Select(i => MapRouteLine.TrimEnd(route, i * step))
+                .TakeWhile(rest => rest.Count > 1)
+                .Select(rest => rest[^1])
+                .ToList();
+            var below = this with { SignBelow = true };
+            return course.Count(below.SignReach.Contains) < course.Count(SignReach.Contains) ? below : this;
+        }
 
         public static Marker For(WaterPoint point, WaterPointDetailLevel level, Point at, bool isSelected, int? number = null, bool bare = false)
         {

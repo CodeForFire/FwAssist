@@ -2593,7 +2593,11 @@ public class DemoFlowRenderTests
         Assert.False(Named(phone, "Nearest").IsEffectivelyVisible);
         Assert.Equal("Schließen", AutomationProperties.GetName(Named(phone, "KarteSchliessen")));
         Assert.Contains("B-Schläuche: 105 m ÷ 20 m = 5,3, aufgerundet 6.", VisibleTexts(Named(phone, "KarteRechenweg")));
-        Assert.NotEmpty(Assert.IsType<MapRouteLine>(Named(phone, "SchlauchwegLinie")).Points ?? []);
+        var way = Assert.IsType<MapRouteLine>(Named(phone, "SchlauchwegLinie")).Points ?? [];
+        Assert.NotEmpty(way);
+
+        // The whole way is on the map beside the open card, clear of the buttons.
+        Assert.All(way, p => Assert.True(new Rect(map.Bounds.Size).Deflate(8).Contains(MapDrawing.ToScreen(vm.Map.Center, vm.Map.Zoom, map.Bounds.Size, p))));
         Assert.DoesNotContain("OSM", VisibleTexts(Named(phone, "HydrantCard")));
         Assert.Null(map.WaterPointNumbers);
 
