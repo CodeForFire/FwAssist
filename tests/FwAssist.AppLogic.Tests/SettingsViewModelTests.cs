@@ -1,4 +1,5 @@
 using FwAssist.AppLogic.Services;
+using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Testing;
 
@@ -90,7 +91,7 @@ public class SettingsViewModelTests
         Assert.Null(Settings().Maps);
 
     [Fact]
-    public void With_a_map_library_the_kartenpakete_list_the_installed_packs_and_fetch_nothing()
+    public void Opening_einstellungen_lists_the_installed_kartenpakete_and_fetches_nothing()
     {
         var library = new FakeRegionPackLibrary { CatalogGate = new TaskCompletionSource() };
         library.Preinstall(FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck"));
@@ -101,6 +102,49 @@ public class SettingsViewModelTests
         var maps = Assert.IsType<MapPacksSection>(settings.Maps);
         Assert.Equal("ffb", Assert.Single(maps.Packs).Slug);
         Assert.False(maps.IsCatalogLoading);
+    }
+
+    private SettingsViewModel WithAnOldPack(FakeRegionPackLibrary library)
+    {
+        library.Preinstall(FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck", version: 1));
+        library.Catalogue = [FakeRegionPackLibrary.PackWithRoads("ffb", "Landkreis Fürstenfeldbruck", version: 2)];
+        return new SettingsViewModel([new TestModule("stoppuhr", "Stoppuhr")], _icons, library);
+    }
+
+    [Fact]
+    public void Choosing_karten_with_a_pack_installed_shows_its_update_without_liste_laden()
+    {
+        var settings = WithAnOldPack(new FakeRegionPackLibrary());
+
+        settings.IsKarten = true;
+
+        Assert.Equal("1 installiert · 1 Update", settings.Maps?.Summary);
+    }
+
+    [Fact]
+    public void A_helper_that_opens_karten_shows_the_update_too()
+    {
+        var settings = WithAnOldPack(new FakeRegionPackLibrary());
+
+        settings.Refresh(atMapPacks: true);
+
+        Assert.Equal("1 installiert · 1 Update", settings.Maps?.Summary);
+    }
+
+    // The page still stands at KARTEN from the last visit, so the tab does not change.
+    [Fact]
+    public void Coming_back_to_karten_after_a_failure_asks_again()
+    {
+        var library = new FakeRegionPackLibrary { Failure = new RegionPackException("weg") };
+        var settings = WithAnOldPack(library);
+        settings.Refresh(atMapPacks: true);
+        Assert.True(settings.Maps?.HasError);
+
+        library.Failure = null;
+        settings.Refresh(atMapPacks: true);
+
+        Assert.False(settings.Maps?.HasError);
+        Assert.Equal("1 installiert · 1 Update", settings.Maps?.Summary);
     }
 
     private SettingsViewModel Full() => new(

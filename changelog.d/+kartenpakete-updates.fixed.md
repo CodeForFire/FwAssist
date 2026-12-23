@@ -1,0 +1,1 @@
+Einstellungen → Karten shows at once whether an installed Kartenpaket has an update or a road graph to download, without a tap on LISTE LADEN, and HERUNTERLADEN no longer breaks inside the word at large text; without a pack the app still goes online only on request (#284).

@@ -16,8 +16,8 @@ namespace FwAssist.AppLogic.Services.Map;
 /// SHA-256 its own <c>pack.json</c> declares.
 /// </summary>
 /// <remarks>
-/// The only network calls FwAssist makes, and only when the user asks for the list, a pack or its
-/// road graph.
+/// Called when the user asks for the list, a pack or its road graph, and for the list also when
+/// Einstellungen shows KARTEN with a pack installed (#284).
 /// Neither request carries anything about the user or an Einsatz. Of the files a pack carries, only
 /// the ones a phone draws from are kept: the map, the water points and the boundary. The DGM5 heights
 /// and the address index are checked against the pack's own list of files but never unpacked.

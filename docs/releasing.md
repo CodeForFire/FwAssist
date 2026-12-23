@@ -338,7 +338,9 @@ the app does.
   next to Lagebuch's. It says what this app does: nothing about the user leaves
   the device. It lives in another repository: when a release changes what these
   declarations say, change the page first and roll out after. STANDORT ÜBERNEHMEN
-  is such a change, because the page said the position is never stored.
+  is such a change, because the page said the position is never stored. So is the check for
+  updates when Einstellungen → Karten opens with a Kartenpaket installed (#284): the page said
+  the list loads only when the user asks for it.
 - **Data safety — no data collected, no data shared.** No account, no server of
   ours, no telemetry, no crash reporting, no ads or analytics SDKs; the vendor
   receives nothing. Four permissions exist, and none collects anything:
@@ -346,7 +348,8 @@ the app does.
   Hydrantenkarte's Richtungspfeil, Mein Standort and STANDORT ÜBERNEHMEN on the
   device only; the position is never sent, and stored only as the vehicle's
   position the user sets with it, outside the backup, until deleted; *Internet* downloads a Kartenpaket, or the
-  documents of a Wehr's Nextcloud public share, when the user asks for them,
+  documents of a Wehr's Nextcloud public share, when the user asks for them, and the list of
+  Kartenpakete also when Einstellungen → Karten opens with one installed,
   over https, sending nothing but the request; *Vibrieren* signals the arrival
   at a hydrant; *Kamera* (`CAMERA`) reads a Wehr's QR code in the Dokumente
   helper while the scanner is open, and its frames stay in memory, never stored

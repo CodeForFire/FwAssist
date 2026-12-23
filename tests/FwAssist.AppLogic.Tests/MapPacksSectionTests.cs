@@ -107,11 +107,13 @@ public class MapPacksSectionTests
     [Fact]
     public async Task The_catalogue_is_fetched_once_on_the_first_look_and_again_only_after_a_failure()
     {
-        var library = new FakeRegionPackLibrary { Catalogue = [Ffb], Failure = new RegionPackException("weg") };
+        var library = new FakeRegionPackLibrary { Catalogue = [Ffb, Sta], Failure = new RegionPackException("weg") };
+        library.Preinstall(Ffb);
         var section = new MapPacksSection(library);
 
         section.EnsureCatalogLoaded();
-        Assert.Empty(section.Packs);
+        Assert.True(section.HasError);
+        Assert.Single(section.Packs);
 
         library.Failure = null;
         library.CatalogGate = new TaskCompletionSource();
@@ -122,10 +124,22 @@ public class MapPacksSectionTests
         library.CatalogGate.SetResult();
         await Assert.IsAssignableFrom<Task>(loading);
 
-        Assert.Single(section.Packs);
-        library.Catalogue = [Ffb, Sta];
+        Assert.Equal(2, section.Packs.Count);
+        library.Catalogue = [Ffb, Sta, Ll];
         section.EnsureCatalogLoaded();
-        Assert.Single(section.Packs);
+        Assert.Equal(2, section.Packs.Count);
+    }
+
+    // What the privacy statement says: without a pack the app goes online only at LISTE LADEN (#284).
+    [Fact]
+    public void Without_an_installed_pack_the_first_look_fetches_nothing()
+    {
+        var section = new MapPacksSection(new FakeRegionPackLibrary { Catalogue = [Ffb] });
+
+        section.EnsureCatalogLoaded();
+
+        Assert.Empty(section.Packs);
+        Assert.Null(section.LoadCatalogCommand.ExecutionTask);
     }
 
     [Fact]

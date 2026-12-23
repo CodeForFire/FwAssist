@@ -62,7 +62,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>
     /// The Kartenpakete, or null where the platform offers none. The list of packs on offer is
-    /// fetched only when the user asks for it, so opening Einstellungen never goes online.
+    /// fetched when KARTEN is shown with a pack installed, and otherwise only when the user asks for
+    /// it (#284). Opening Einstellungen at another tab never goes online.
     /// </summary>
     public MapPacksSection? Maps { get; }
 
@@ -123,6 +124,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public void Refresh(bool atMapPacks = false)
     {
         Page = atMapPacks && HasKarten ? SettingsPage.Karten : FirstPage;
+
+        // Also when the page still stood at KARTEN: a visit after a failure asks again.
+        CheckMapPacks();
         Error = null;
         foreach (var toggle in LauncherIcons)
         {
@@ -141,6 +145,16 @@ public sealed partial class SettingsViewModel : ObservableObject
             }
 
             return HasUebersicht ? SettingsPage.Uebersicht : SettingsPage.Symbole;
+        }
+    }
+
+    partial void OnPageChanged(SettingsPage value) => CheckMapPacks();
+
+    private void CheckMapPacks()
+    {
+        if (IsKarten)
+        {
+            Maps?.EnsureCatalogLoaded();
         }
     }
 

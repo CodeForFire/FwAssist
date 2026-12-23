@@ -224,7 +224,8 @@
           </StackPanel>
         </Panel>
 
-        <!-- KARTEN: the Kartenpakete on this device, and on offer once the user asks for the list. -->
+        <!-- KARTEN: the Kartenpakete on this device, and on offer: the list loads by itself
+             with a pack installed, and otherwise once the user asks for it (#284). -->
         <Panel IsVisible="{Binding IsKarten}">
           <StackPanel x:Name="MapPacks" Spacing="12" DataContext="{Binding Maps}"
                       x:DataType="vm:MapPacksSection">
@@ -285,14 +286,16 @@
                                   Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).CancelInstallCommand}" />
                         </Grid>
                       </StackPanel>
-                      <Grid ColumnDefinitions="*,12,*">
-                        <Button Grid.Column="0" HorizontalAlignment="Stretch" Content="{Binding ActionLabel}" IsVisible="{Binding ShowsAction}"
+                      <!-- One button takes the whole row, and two go under each other once a label no
+                           longer fits: HERUNTERLADEN broke inside the word at large text (#284). -->
+                      <ctl:TabGrid Columns="2" ColumnSpacing="12" RowSpacing="8">
+                        <Button HorizontalAlignment="Stretch" Content="{Binding ActionLabel}" IsVisible="{Binding ShowsAction}"
                                 Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).InstallCommand}"
                                 CommandParameter="{Binding}" />
-                        <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="LÖSCHEN" IsVisible="{Binding ShowsRemove}"
+                        <Button HorizontalAlignment="Stretch" Content="LÖSCHEN" IsVisible="{Binding ShowsRemove}"
                                 Command="{Binding $parent[ItemsControl].((vm:MapPacksSection)DataContext).RemoveCommand}"
                                 CommandParameter="{Binding}" />
-                      </Grid>
+                      </ctl:TabGrid>
                       <!-- The road graph is a download of its own, for routes over streets; the map works without it. -->
                       <Button x:Name="InstallRoads" HorizontalAlignment="Stretch" Content="{Binding RoadsActionLabel}"
                               IsVisible="{Binding ShowsRoadsAction}"

@@ -106,12 +106,14 @@ public sealed partial class MapPacksSection : ObservableObject
     private bool _isCatalogLoading;
 
     /// <summary>
-    /// Fetches the catalogue the first time the section is opened, so the list is complete without
-    /// a button press. A failure surfaces in <see cref="Status"/>; opening the section again retries.
+    /// Fetches the catalogue the first time the section is opened with a pack installed, so an update
+    /// or a road graph for it shows without a button press (#284). Without a pack nothing is fetched:
+    /// there is nothing to check, and the user asks for the list with LISTE LADEN. A failure surfaces
+    /// in <see cref="Status"/>; opening the section again retries.
     /// </summary>
     public void EnsureCatalogLoaded()
     {
-        if (_catalogue is null && LoadCatalogCommand.CanExecute(null))
+        if (_catalogue is null && HasInstalled && LoadCatalogCommand.CanExecute(null))
         {
             // LoadCatalog turns every RegionPackException into Status.
             _ = LoadCatalogCommand.ExecuteAsync(null);

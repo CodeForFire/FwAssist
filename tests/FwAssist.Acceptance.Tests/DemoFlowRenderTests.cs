@@ -618,14 +618,13 @@ public class DemoFlowRenderTests
     // The road graph is a download of its own, offered in the row of the installed pack it was
     // built with (#60).
     [AvaloniaFact]
-    public async Task An_installed_kartenpaket_offers_its_road_graph_in_its_row()
+    public void An_installed_kartenpaket_offers_its_road_graph_in_its_row_as_soon_as_karten_opens()
     {
         var phone = new PhoneRender(roads: false);
         OpenSettings(phone, SettingsPage.Karten);
         var maps = Assert.IsType<SettingsViewModel>(phone.Shell.Current).Maps;
         Assert.NotNull(maps);
-
-        await maps.LoadCatalogCommand.ExecuteAsync(null);
+        PhoneRender.SettleUntil(() => !maps.IsBusy);
         PhoneRender.Settle();
 
         var button = phone.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "InstallRoads" && b.IsEffectivelyVisible);
@@ -647,6 +646,8 @@ public class DemoFlowRenderTests
         OpenSettings(phone, SettingsPage.Karten);
         var maps = Assert.IsType<SettingsViewModel>(phone.Shell.Current).Maps;
         Assert.NotNull(maps);
+        PhoneRender.SettleUntil(() => !maps.IsBusy);
+        PhoneRender.Settle();
         Assert.False(Named(phone, "MapPacksError").IsVisible);
         Assert.False(Named(phone, "MapPacksStatus").IsVisible);
         Assert.False(Named(phone, "CatalogLoading").IsVisible);
@@ -2656,7 +2657,7 @@ public class DemoFlowRenderTests
     }
 
     [AvaloniaFact]
-    public async Task Einstellungen_list_the_kartenpakete_and_fetch_the_offer_only_on_request()
+    public void Karten_lists_the_installed_kartenpaket_and_the_offer_without_a_tap()
     {
         var phone = new PhoneRender();
         OpenSettings(phone, SettingsPage.Karten);
@@ -2666,7 +2667,7 @@ public class DemoFlowRenderTests
 
         var settings = Assert.IsType<SettingsViewModel>(phone.Shell.Current);
         Assert.NotNull(settings.Maps);
-        await settings.Maps.LoadCatalogCommand.ExecuteAsync(null);
+        PhoneRender.SettleUntil(() => !settings.Maps.IsBusy);
         PhoneRender.Settle();
 
         var rows = VisibleTexts(Named(phone, "MapPackRows"));
