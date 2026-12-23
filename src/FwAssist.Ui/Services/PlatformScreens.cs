@@ -8,7 +8,8 @@ namespace FwAssist.Ui.Services;
 /// Reaches the platform object behind <see cref="TopLevel.Screens"/>, which Avalonia keeps private.
 /// On Android it listens to the system for display changes, and Avalonia never stops it (12.2.2),
 /// so the system holds the Activity it was made for as long as the process lives (#276). The head
-/// disposes it with its Activity. Remove this once Avalonia does so itself.
+/// disposes it with its Activity. Remove this once Avalonia does so itself:
+/// https://github.com/AvaloniaUI/Avalonia/issues/23327.
 /// </summary>
 public static class PlatformScreens
 {
