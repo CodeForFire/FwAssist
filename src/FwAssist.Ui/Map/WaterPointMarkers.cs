@@ -30,15 +30,8 @@ public static class WaterPointMarkers
     // How thick the outline of the chosen water point is.
     private const double SelectedOutline = 3.5;
 
-    // The Hydrantenschild over the chosen water point (#105): its height, the thickness of its blue
-    // frame, the room either side of its letters, how far it keeps above the marker, and how wide its
-    // shaft is where it leaves the sign. The shaft narrows from there to a point on the water point.
-    private const double SignHeight = 34;
+    // The thickness of the blue frame of the Hydrantenschild at the chosen water point (#105).
     private const double SignFrame = 3;
-    private const double SignPadding = 8;
-    private const double SignGap = 16;
-    private const double SignFontSize = 19;
-    private const double ShaftWidth = 9;
 
     // A flag's number: bold and as large as the first line, so it reads before the DN.
     private const double NumberFontSize = 14;
@@ -298,6 +291,15 @@ public static class WaterPointMarkers
     /// </summary>
     internal sealed record Marker(WaterPoint Point, WaterPointDetailLevel Level, Point At, bool IsSelected, Rect Body, double FieldWidth, FormattedText Primary, FormattedText? Secondary, FormattedText? SignText, FormattedText? Number = null, double NumberWidth = 0, bool SignBelow = false)
     {
+        // The Hydrantenschild (#105): its height, the room either side of its letters, how far it
+        // keeps from the marker, and how wide its shaft is where it leaves the sign. The shaft narrows
+        // from there to a point on the water point.
+        private const double SignHeight = 34;
+        private const double SignPadding = 8;
+        private const double SignGap = 16;
+        private const double SignFontSize = 19;
+        private const double ShaftWidth = 9;
+
         /// <summary>
         /// Whether the marker carries text a map name must keep clear of: a flag with text or a
         /// number, and the chosen one's Hydrantenschild. A disc or a bare flag (#261) does not.
@@ -387,9 +389,9 @@ public static class WaterPointMarkers
         public Marker ClearOf(IReadOnlyList<Point> route)
         {
             // The route's course every few pixels, back from the water point past the sign's far edge.
-            const int step = 4;
-            const int reach = 160;
-            var course = Enumerable.Range(1, reach / step)
+            const double step = 4;
+            const int steps = 40;
+            var course = Enumerable.Range(1, steps)
                 .Select(i => MapRouteLine.TrimEnd(route, i * step))
                 .TakeWhile(rest => rest.Count > 1)
                 .Select(rest => rest[^1])
