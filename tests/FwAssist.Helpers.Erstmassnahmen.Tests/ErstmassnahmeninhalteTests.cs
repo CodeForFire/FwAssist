@@ -75,15 +75,29 @@ public class ErstmassnahmeninhalteTests
     public void The_gams_tab_says(string fact) => AssertSaid(Erstmassnahmeninhalte.Gams, fact);
 
     [Fact]
-    public void The_three_areas_carry_their_colour_name_and_distance_in_fwdv_order()
+    public void The_three_areas_carry_their_colour_name_and_distance_from_the_inside_out()
     {
         var bereiche = Section(Erstmassnahmeninhalte.Absperren, "BEREICHE UM DAS SCHADENOBJEKT").Zeilen;
 
-        Assert.Equal(["ROT", "GRÜN", "GELB"], bereiche.Select(z => z.Schluessel));
+        Assert.Equal(["ROT", "GELB", "GRÜN"], bereiche.Select(z => z.Schluessel));
         Assert.StartsWith("Gefahrenbereich, mindestens ca. 50\u00A0m.", bereiche[0].Text, StringComparison.Ordinal);
-        Assert.StartsWith("Absperrbereich, mindestens ca. 100\u00A0m.", bereiche[1].Text, StringComparison.Ordinal);
-        Assert.StartsWith("Übergangsbereich, wenn nötig, mindestens ca. 50\u00A0m.", bereiche[2].Text, StringComparison.Ordinal);
-        Assert.Contains("Polizei", bereiche[1].Text, StringComparison.Ordinal);
+        Assert.StartsWith("Absperrbereich, mindestens ca. 100\u00A0m.", bereiche[2].Text, StringComparison.Ordinal);
+        Assert.StartsWith("Übergangsbereich, wenn nötig, mindestens ca. 50\u00A0m.", bereiche[1].Text, StringComparison.Ordinal);
+        Assert.Contains("Polizei", bereiche[2].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Only_the_three_areas_have_a_drawing_and_its_name_says_the_normal_and_the_explosive_distances()
+    {
+        var mitZeichnung = Assert.Single(
+            Enum.GetValues<ErstmassnahmenSeite>().SelectMany(Erstmassnahmeninhalte.Of),
+            a => a.HasZeichnung);
+
+        Assert.Equal("BEREICHE UM DAS SCHADENOBJEKT", mitZeichnung.Titel);
+        Assert.Equal("Bereiche", mitZeichnung.Zeichnung?.Key);
+        Assert.All(["50\u00A0m", "100\u00A0m", "500\u00A0m", "1000\u00A0m"], d =>
+            Assert.Contains(" " + d, mitZeichnung.Zeichnung?.Name, StringComparison.Ordinal));
+        Assert.Contains("4.4.2.1", mitZeichnung.Quelle, StringComparison.Ordinal);
     }
 
     [Theory]

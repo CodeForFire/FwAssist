@@ -17,19 +17,20 @@
       <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="TextWrapping" Value="NoWrap" />
     </Style>
-    <!-- A section's lines. The keys of one section share one column width. -->
+    <!-- A section's lines. The keys of one section share one column width, and
+         each stands on the baseline of its text, which is set in another font (#281). -->
     <Style Selector="ItemsControl.zeilen">
       <Setter Property="ItemTemplate">
         <DataTemplate x:DataType="ref:ReferenzZeile">
-          <Grid>
-            <Grid.ColumnDefinitions>
+          <ctl:BaselineGrid>
+            <ctl:BaselineGrid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" SharedSizeGroup="Schluessel" MinWidth="16" />
               <ColumnDefinition Width="12" />
               <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+            </ctl:BaselineGrid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Classes="line key" Text="{Binding Schluessel}" />
             <TextBlock Grid.Column="2" Classes="line" Text="{Binding Text}" />
-          </Grid>
+          </ctl:BaselineGrid>
         </DataTemplate>
       </Setter>
     </Style>
