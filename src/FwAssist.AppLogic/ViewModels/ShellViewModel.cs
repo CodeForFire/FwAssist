@@ -58,14 +58,17 @@ public sealed partial class ShellViewModel : ObservableObject
         var icons = new LauncherIconsSection(modules, launcherIcons, settings);
         _settings = new SettingsViewModel(modules, launcherIcons, services.Maps, order, TextSize, services.ScreenReader, Theme, icons);
         _about = new AboutViewModel(externalLinks, appVersion);
-        if (DisclaimerViewModel.IsAccepted(settings))
+
+        // Not in the settings Android backs up: on a restored phone the disclaimer is asked for again (#279).
+        var deviceOnly = services.DeviceOnlySettings ?? new InMemoryHelperSettings();
+        if (DisclaimerViewModel.IsAccepted(deviceOnly))
         {
             _current = Home;
             _title = HomeTitle;
         }
         else
         {
-            _current = new DisclaimerViewModel(settings, LeaveDisclaimer);
+            _current = new DisclaimerViewModel(deviceOnly, LeaveDisclaimer);
             _title = DisclaimerViewModel.PageTitle;
         }
     }

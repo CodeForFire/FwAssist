@@ -6,8 +6,8 @@ namespace FwAssist.AppLogic.ViewModels;
 
 /// <summary>
 /// What the app is not, shown before anything else until it has been confirmed once (#279). The
-/// confirmation is kept in <see cref="IHelperSettings"/>, with the version of the text it was
-/// given for, so a changed text is shown again.
+/// confirmation is kept on this phone only, never in Android's backup, so a restored phone asks
+/// again. It is kept with the version of the text it was given for, so a changed text does too.
 /// </summary>
 public sealed partial class DisclaimerViewModel : ObservableObject
 {

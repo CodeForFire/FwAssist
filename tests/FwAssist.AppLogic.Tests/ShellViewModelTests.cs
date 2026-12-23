@@ -18,9 +18,9 @@ public class ShellViewModelTests
         new FakeExternalLinks(),
         "1.2.3").PastDisclaimer();
 
-    private ShellViewModel FirstStart(IHelperSettings settings) => new(
+    private ShellViewModel FirstStart(IHelperSettings deviceOnly, IHelperSettings? backedUp = null) => new(
         [_stoppuhr, _other],
-        new HelperServices(new FakeTimeProvider(), new ManualTicker(), settings),
+        new HelperServices(new FakeTimeProvider(), new ManualTicker(), backedUp, DeviceOnlySettings: deviceOnly),
         new FakeLauncherIcons(),
         new FakeExternalLinks(),
         "1.2.3");
@@ -55,6 +55,19 @@ public class ShellViewModelTests
         second.PastDisclaimer();
 
         Assert.True(FirstStart(stored).IsHome);
+    }
+
+    // Android's backup brings the settings to the new phone, but not what is kept on the device only.
+    [Fact]
+    public void A_phone_restored_from_the_backup_asks_for_the_disclaimer_again()
+    {
+        var backedUp = new InMemoryHelperSettings();
+        FirstStart(new InMemoryHelperSettings(), backedUp).PastDisclaimer();
+        Assert.Null(backedUp.Get(DisclaimerViewModel.SettingsKey));
+
+        var restored = FirstStart(new InMemoryHelperSettings(), backedUp);
+
+        Assert.IsType<DisclaimerViewModel>(restored.Current);
     }
 
     [Fact]
