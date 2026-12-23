@@ -101,9 +101,10 @@ public static class Erstmassnahmeninhalte
         new(
             "BEREICHE UM DAS SCHADENOBJEKT",
             [
-                new("ROT", "Gefahrenbereich, mindestens ca. 50" + Nbsp + "m. Nur mit geeigneter Schutzausrüstung. Die Feuerwehr legt ihn fest, markiert und sichert ihn."),
+                // From the outside in, the way a crew meets them; the FwDV lists them ROT, GRÜN, GELB (#281).
                 new("GRÜN", "Absperrbereich, mindestens ca. 100" + Nbsp + "m. Nur Einsatz- und Unterstützungskräfte, die gebraucht werden. Markieren und sichern mit der Polizei."),
                 new("GELB", "Übergangsbereich, wenn nötig, mindestens ca. 50" + Nbsp + "m. Für einen erweiterten Dekon-Platz, auch für Betroffene, die noch dekontaminiert werden. Die Feuerwehr markiert und sichert ihn."),
+                new("ROT", "Gefahrenbereich, mindestens ca. 50" + Nbsp + "m. Nur mit geeigneter Schutzausrüstung. Die Feuerwehr legt ihn fest, markiert und sichert ihn."),
             ],
             ["Der Absperrbereich ist die Fläche für Fahrzeuge, Bewegung und Bereitstellung von Feuerwehr und Rettungsdienst."],
             "Quelle: " + FwDv + " 1.5.3.5"),

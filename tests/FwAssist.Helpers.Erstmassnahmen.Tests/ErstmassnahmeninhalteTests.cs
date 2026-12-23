@@ -75,15 +75,15 @@ public class ErstmassnahmeninhalteTests
     public void The_gams_tab_says(string fact) => AssertSaid(Erstmassnahmeninhalte.Gams, fact);
 
     [Fact]
-    public void The_three_areas_carry_their_colour_name_and_distance_in_fwdv_order()
+    public void The_three_areas_carry_their_colour_name_and_distance_from_the_outside_in()
     {
         var bereiche = Section(Erstmassnahmeninhalte.Absperren, "BEREICHE UM DAS SCHADENOBJEKT").Zeilen;
 
-        Assert.Equal(["ROT", "GRÜN", "GELB"], bereiche.Select(z => z.Schluessel));
-        Assert.StartsWith("Gefahrenbereich, mindestens ca. 50\u00A0m.", bereiche[0].Text, StringComparison.Ordinal);
-        Assert.StartsWith("Absperrbereich, mindestens ca. 100\u00A0m.", bereiche[1].Text, StringComparison.Ordinal);
-        Assert.StartsWith("Übergangsbereich, wenn nötig, mindestens ca. 50\u00A0m.", bereiche[2].Text, StringComparison.Ordinal);
-        Assert.Contains("Polizei", bereiche[1].Text, StringComparison.Ordinal);
+        Assert.Equal(["GRÜN", "GELB", "ROT"], bereiche.Select(z => z.Schluessel));
+        Assert.StartsWith("Gefahrenbereich, mindestens ca. 50\u00A0m.", bereiche[2].Text, StringComparison.Ordinal);
+        Assert.StartsWith("Absperrbereich, mindestens ca. 100\u00A0m.", bereiche[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith("Übergangsbereich, wenn nötig, mindestens ca. 50\u00A0m.", bereiche[1].Text, StringComparison.Ordinal);
+        Assert.Contains("Polizei", bereiche[0].Text, StringComparison.Ordinal);
     }
 
     [Theory]

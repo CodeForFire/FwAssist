@@ -1692,6 +1692,32 @@ public class DemoFlowRenderTests
         Assert.DoesNotContain(Erstmassnahmeninhalte.Absperren[0].Titel, texts);
     }
 
+    // The key is set in another font than the rule beside it, with its baseline further down. The
+    // template is shared by every reference page, bullets included (#281).
+    [AvaloniaTheory]
+    [InlineData(ErstmassnahmenModule.HelperId, 1.0)]
+    [InlineData(ErstmassnahmenModule.HelperId, 2.0)]
+    [InlineData(ElektroModule.HelperId, 1.0)]
+    [InlineData(MotorsaegeModule.HelperId, 1.0)]
+    public void The_key_of_a_reference_line_stands_on_the_baseline_of_its_text(string helperId, double fontScale)
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.SystemScale = fontScale;
+        phone.Shell.Open(helperId);
+        PhoneRender.Settle();
+
+        var keys = phone.Window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("key")).ToList();
+
+        Assert.NotEmpty(keys);
+        Assert.All(keys, key =>
+        {
+            var row = Assert.IsType<BaselineGrid>(key.GetVisualParent());
+            var text = row.Children.OfType<TextBlock>().Single(t => t != key);
+            var off = key.Bounds.Y + key.TextLayout.Baseline - (text.Bounds.Y + text.TextLayout.Baseline);
+            Assert.True(Math.Abs(off) <= 0.6, $"{key.Text} stands {off} px below \"{text.Text}\".");
+        });
+    }
+
     private static MotorsaegeViewModel OpenMotorsaege(PhoneRender phone)
     {
         phone.Shell.Open(MotorsaegeModule.HelperId);
