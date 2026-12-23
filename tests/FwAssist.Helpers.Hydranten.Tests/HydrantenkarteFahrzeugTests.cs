@@ -360,6 +360,74 @@ public class HydrantenkarteFahrzeugTests
         Assert.Equal(Marktplatz, vm.Fahrzeug);
     }
 
+    // Android hands out a position up to half a minute old at once: the vehicle may still have been driving.
+    [Fact]
+    public async Task A_position_from_before_the_tap_never_sets_the_vehicle()
+    {
+        var vm = await Open();
+        await vm.FahrzeugHierCommand.ExecuteAsync(null);
+        _location.Move(Daneben, DateTimeOffset.UnixEpoch, 5, isEarlier: true);
+        AssertNotSet(vm);
+        Assert.Equal(Daneben, vm.Map.Center);
+
+        _clock.Advance(HydrantenkarteViewModel.SuchdauerMax);
+        _ticker.Tick();
+        AssertNotSet(vm);
+        Assert.True(vm.ZeigtSuche);
+
+        // Less accurate, but from now.
+        Fix(Hier, 25);
+        Assert.Equal(Hier, vm.Fahrzeug);
+    }
+
+    [Fact]
+    public async Task What_the_search_on_opening_found_before_the_tap_never_sets_the_vehicle()
+    {
+        var vm = await Open();
+        vm.Enter();
+        Fix(Daneben, 20);
+        await vm.FahrzeugHierCommand.ExecuteAsync(null);
+
+        Fix(Hier, 28);
+        _clock.Advance(HydrantenkarteViewModel.SuchdauerMax);
+        _ticker.Tick();
+
+        Assert.Equal(Hier, vm.Fahrzeug);
+    }
+
+    [Fact]
+    public async Task Mein_standort_still_shows_a_position_from_just_before()
+    {
+        var vm = await Open();
+        await vm.StandortZeigenCommand.ExecuteAsync(null);
+
+        _location.Move(Hier, DateTimeOffset.UnixEpoch, 5, isEarlier: true);
+
+        Assert.False(vm.IsLocating);
+        Assert.Equal(Hier, Assert.Single(vm.StandortMarks));
+        AssertNotSet(vm);
+    }
+
+    [Fact]
+    public async Task Abbrechen_ends_the_search_for_the_first_vehicle_and_leaves_none()
+    {
+        var vm = await Open();
+        Assert.False(vm.ShowsAbbrechen);
+        Assert.False(vm.VerschiebenAbbrechenCommand.CanExecute(null));
+        await vm.FahrzeugHierCommand.ExecuteAsync(null);
+        Assert.True(vm.ShowsAbbrechen);
+        Assert.True(vm.VerschiebenAbbrechenCommand.CanExecute(null));
+
+        vm.VerschiebenAbbrechenCommand.Execute(null);
+        Fix(Hier, 5);
+
+        AssertNotSet(vm);
+        Assert.False(vm.ShowsAbbrechen);
+        Assert.False(_location.IsRunning);
+        Assert.Equal(HydrantenkarteViewModel.PlacingText, vm.Status);
+        Assert.True(vm.FahrzeugHierCommand.CanExecute(null));
+    }
+
     // Indoors the GPS can fall silent after one fix; the search must not wait for the next for ever.
     [Theory]
     [InlineData(30, true)]

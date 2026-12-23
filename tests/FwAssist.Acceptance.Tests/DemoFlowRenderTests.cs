@@ -2824,6 +2824,7 @@ public class DemoFlowRenderTests
         Assert.True(bar.IsEffectivelyVisible);
         Assert.True(bar.IsIndeterminate);
         Assert.Equal(HydrantenkarteViewModel.StandortVerfeinertText(40), ((TextBlock)Named(phone, "StatusText")).Text);
+        Assert.True(Named(phone, "CancelMove").IsEffectivelyVisible);
         phone.Capture("hydrantenkarte-standort-sucht.png");
 
         // With animations removed the sentence is what is left.

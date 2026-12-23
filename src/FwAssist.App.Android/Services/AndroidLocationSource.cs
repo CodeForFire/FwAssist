@@ -145,7 +145,7 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
     public void OnLocationChanged(Location location)
     {
         ArgumentNullException.ThrowIfNull(location);
-        Deliver(location, TimeSpan.Zero);
+        Deliver(location, TimeSpan.Zero, isEarlier: false);
     }
 
     public void OnProviderDisabled(string provider)
@@ -170,7 +170,7 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
     private bool HasFine() => _context.CheckSelfPermission(Manifest.Permission.AccessFineLocation) == Permission.Granted;
 
     // Hands a fix on; one taken age ago counts as less accurate by the way walked since.
-    private void Deliver(Location location, TimeSpan age)
+    private void Deliver(Location location, TimeSpan age, bool isEarlier)
     {
         if (GeoPoint.TryCreate(location.Latitude, location.Longitude) is not { } position)
         {
@@ -184,7 +184,7 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
             return;
         }
 
-        var fix = new GeoFix(position, accuracy, now);
+        var fix = new GeoFix(position, accuracy, now, isEarlier);
         Last = fix;
         FixChanged?.Invoke(this, new GeoFixEventArgs(fix));
     }
@@ -214,7 +214,7 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
             {
                 // The phone may have been carried out of the building since: the circle says so,
                 // and MEIN STANDORT waits for a fix taken now.
-                Deliver(known, TimeSpan.FromMilliseconds(age));
+                Deliver(known, TimeSpan.FromMilliseconds(age), isEarlier: true);
             }
         }
     }

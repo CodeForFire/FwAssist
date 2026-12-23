@@ -209,6 +209,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyPropertyChangedFor(nameof(HasFahrzeug))]
     [NotifyPropertyChangedFor(nameof(FahrzeugMarks))]
     [NotifyPropertyChangedFor(nameof(IsMoving))]
+    [NotifyPropertyChangedFor(nameof(ShowsAbbrechen))]
     [NotifyCanExecuteChangedFor(nameof(NaechsteHydrantenCommand))]
     [NotifyCanExecuteChangedFor(nameof(FahrzeugVerschiebenCommand))]
     [NotifyCanExecuteChangedFor(nameof(FahrzeugLoeschenCommand))]
@@ -220,6 +221,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyPropertyChangedFor(nameof(Status))]
     [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
     [NotifyPropertyChangedFor(nameof(IsMoving))]
+    [NotifyPropertyChangedFor(nameof(ShowsAbbrechen))]
     [NotifyPropertyChangedFor(nameof(ShowsActions))]
     [NotifyPropertyChangedFor(nameof(ShowsFahrzeugHier))]
     [NotifyCanExecuteChangedFor(nameof(FahrzeugHierCommand))]
@@ -234,7 +236,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// until the vehicle is set or the user does something else.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsAbbrechen))]
     [NotifyCanExecuteChangedFor(nameof(FahrzeugHierCommand))]
+    [NotifyCanExecuteChangedFor(nameof(VerschiebenAbbrechenCommand))]
     private bool _setztFahrzeug;
 
     /// <summary>FZG LÖSCHEN was tapped and waits for WIRKLICH LÖSCHEN or BEHALTEN.</summary>
@@ -295,6 +299,8 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
     [NotifyCanExecuteChangedFor(nameof(FahrzeugHierCommand))]
     [NotifyPropertyChangedFor(nameof(ZeigtSuche))]
+    [NotifyPropertyChangedFor(nameof(ShowsAbbrechen))]
+    [NotifyCanExecuteChangedFor(nameof(VerschiebenAbbrechenCommand))]
     private bool _isLocating;
 
     /// <summary>The full licence line of the map is open over it (#261).</summary>
@@ -331,6 +337,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     /// <summary>The next tap moves a vehicle already set; ABBRECHEN leaves it where it was.</summary>
     public bool IsMoving => IsPlacing && HasFahrzeug;
+
+    /// <summary>ABBRECHEN in the bar: there is a move or a search for the vehicle's position to call off.</summary>
+    public bool ShowsAbbrechen => IsMoving || (IsPlacing && SetztFahrzeug && IsLocating);
 
     /// <summary>
     /// NÄCHSTE HYDRANTEN and the two Fzg buttons: not while placing, not while the question is
@@ -572,7 +581,13 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         }
 
         // The search already running, such as the one on opening the page, gets its full time again.
+        // What it found so far may be from the drive here.
         _locateStarted = _time.GetUtcNow();
+        if (StandortFix is { } soFar)
+        {
+            StandortFix = soFar with { IsEarlier = true };
+        }
+
         MeldeSuche();
         return Task.CompletedTask;
     }
@@ -613,11 +628,11 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     [RelayCommand(CanExecute = nameof(CanVerschieben))]
     private void FahrzeugVerschieben() => IsPlacing = true;
 
-    /// <summary>Leaves the vehicle where it was.</summary>
-    [RelayCommand(CanExecute = nameof(IsMoving))]
+    /// <summary>Leaves the vehicle where it was; without one yet, ends the search for its position.</summary>
+    [RelayCommand(CanExecute = nameof(ShowsAbbrechen))]
     private void VerschiebenAbbrechen()
     {
-        IsPlacing = false;
+        IsPlacing = !HasFahrzeug;
         VerwerfeFahrzeugSuche();
     }
 
@@ -1112,7 +1127,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
             Map.ChangeViewCommand.Execute(new MapViewChange(fix.Position, Math.Max(Map.Zoom, CloseZoom)));
         }
 
-        if (StandortFix is not { } best || fix.AccuracyMetres <= best.AccuracyMetres)
+        if (StandortFix is not { } best || fix.AccuracyMetres <= best.AccuracyMetres || (SetztFahrzeug && best.IsEarlier && !fix.IsEarlier))
         {
             StandortFix = fix;
         }
@@ -1145,7 +1160,10 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         // With the approximate permission no fix gets any better: the first one is all there is.
         var approximate = _location is { IsApproximate: true };
         var genau = genauigkeit <= GenauGenugMetres;
-        if (!genau && !approximate && _time.GetUtcNow() - _locateStarted < SuchdauerMax)
+
+        // The vehicle may still have been driving at an earlier fix, so only one taken now pins it.
+        var zuAlt = SetztFahrzeug && best.IsEarlier;
+        if (!approximate && (zuAlt || (!genau && _time.GetUtcNow() - _locateStarted < SuchdauerMax)))
         {
             if (!quiet)
             {

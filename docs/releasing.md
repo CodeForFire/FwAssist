@@ -336,7 +336,9 @@ the app does.
 
 - **Privacy policy**: <https://codeforfire.github.io/fwassist/datenschutz/>,
   next to Lagebuch's. It says what this app does: nothing about the user leaves
-  the device.
+  the device. It lives in another repository: when a release changes what these
+  declarations say, change the page first and roll out after. STANDORT ÜBERNEHMEN
+  is such a change, because the page said the position is never stored.
 - **Data safety — no data collected, no data shared.** No account, no server of
   ours, no telemetry, no crash reporting, no ads or analytics SDKs; the vendor
   receives nothing. Four permissions exist, and none collects anything:

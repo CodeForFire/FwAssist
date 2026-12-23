@@ -51,6 +51,6 @@ internal sealed class FakeLocationSource : ILocationSource
         IsRunning = false;
     }
 
-    public void Move(GeoPoint position, DateTimeOffset at, double accuracy = 5) =>
-        FixChanged?.Invoke(this, new GeoFixEventArgs(new GeoFix(position, accuracy, at)));
+    public void Move(GeoPoint position, DateTimeOffset at, double accuracy = 5, bool isEarlier = false) =>
+        FixChanged?.Invoke(this, new GeoFixEventArgs(new GeoFix(position, accuracy, at, isEarlier)));
 }

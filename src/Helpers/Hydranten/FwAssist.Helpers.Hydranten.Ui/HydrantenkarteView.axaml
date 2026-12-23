@@ -500,7 +500,7 @@
       </Button>
       <Button x:Name="CancelMove" HorizontalAlignment="Stretch" Content="ABBRECHEN"
               Command="{Binding VerschiebenAbbrechenCommand}"
-              IsVisible="{Binding IsMoving}" />
+              IsVisible="{Binding ShowsAbbrechen}" />
       <!-- The same question a Kartenpaket asks before it is deleted. -->
       <Border x:Name="ConfirmLoeschen" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" Padding="12"
               IsVisible="{Binding IsConfirmingLoeschen}">
