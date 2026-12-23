@@ -401,7 +401,7 @@ public static class Elektroinhalte
             [
                 ReferenzZeile.Bullet("Bereiche, in die Wasser kommt, rechtzeitig an sicherer Stelle abschalten"),
                 ReferenzZeile.Bullet("Überflutete Anlagen erst betreten, wenn die Spannungsfreiheit festgestellt ist. Den Netzbetreiber verständigen"),
-                ReferenzZeile.Bullet("Nur eigene Pumpen, vorrangig aus eigenen Stromerzeugern. Ein anderer Anschluss nur über einen tragbaren Fehlerstrom\u00ADschutz\u00ADschalter mit geschaltetem Schutzleiter (SPE-PRCD) nahe an der Entnahmestelle"),
+                ReferenzZeile.Bullet("Nur eigene Pumpen, vorrangig aus eigenen Stromerzeugern. Ein anderer Anschluss nur über einen tragbaren Fehlerstrom-Schutzschalter mit geschaltetem Schutzleiter (SPE-PRCD) nahe an der Entnahmestelle"),
             ],
             [],
             "Quelle: " + Vde0132 + ", 5.1.3"),

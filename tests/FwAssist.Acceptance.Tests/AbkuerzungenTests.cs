@@ -228,7 +228,7 @@ public class AbkuerzungenTests
     }
 
     // The first time a tab uses one of these it gives the word, with the abbreviation in brackets
-    // (#290). At the largest text a long word breaks, and then only at a soft hyphen.
+    // (#290). At the largest text a long word breaks only where a hyphen or a soft hyphen allows it.
     [AvaloniaTheory]
     [InlineData(MotorsaegeModule.HelperId, "ModulATab", "BHD", "Brusthöhendurchmesser (BHD)")]
     [InlineData(MotorsaegeModule.HelperId, "ModulBTab", "BHD", "Brusthöhendurchmesser (BHD)")]
@@ -238,7 +238,7 @@ public class AbkuerzungenTests
     [InlineData(RthLandeplatzModule.HelperId, "TagMode", "MANV", "Massenanfall von Verletzten (MANV)")]
     [InlineData(RthLandeplatzModule.HelperId, "TagMode", "FluSi", "FluSi für Flugsicherheit")]
     [InlineData(RthLandeplatzModule.HelperId, "NachtMode", "AAO", "Alarm- und Ausrückeordnung (AAO)")]
-    [InlineData(ElektroModule.HelperId, "EinsatzTab", "SPE-PRCD", "tragbaren Fehlerstromschutzschalter mit geschaltetem Schutzleiter (SPE-PRCD)")]
+    [InlineData(ElektroModule.HelperId, "EinsatzTab", "SPE-PRCD", "tragbaren Fehlerstrom-Schutzschalter mit geschaltetem Schutzleiter (SPE-PRCD)")]
     [InlineData(ElektroModule.HelperId, "PvSpeicherTab", "ADR", "Gefahrgutrecht (ADR)")]
     [InlineData(DekonPlatzModule.HelperId, "StufeEins", "A-Stoffe", "radioaktive Stoffe (A-Stoffe)")]
     [InlineData(DekonPlatzModule.HelperId, "StufeEins", "B-Stoffe", "biologische Stoffe (B-Stoffe)")]
@@ -247,9 +247,9 @@ public class AbkuerzungenTests
     [InlineData(ZmzModule.HelperId, "LagenTab", "GFK", "Kunststoff mit Glas- oder Kohlenstofffasern (GFK,\u00A0CFK)", ZmzLage.Kampfflugzeug)]
     [InlineData(ZmzModule.HelperId, "RegelnTab", "CBRN", "chemischen, biologischen, radiologischen und nuklearen Gefahren (CBRN)")]
     [InlineData(StrahlenschutzModule.HelperId, "EinsatzMode", "AtG", "Atomgesetz (AtG)")]
-    [InlineData(TuisModule.HelperId, "StufenTab", "SAR", "Such- und Rettungshubschrauber (SAR)")]
+    [InlineData(TuisModule.HelperId, "StufenTab", "SAR", "Hubschrauber der Bundeswehr für Suche und Rettung (SAR)")]
     [InlineData(KennzeichnungenModule.HelperId, "RohrleitungGroup", "TRGS", "Technischen Regeln für Gefahrstoffe (TRGS)")]
-    public void The_first_use_on_a_tab_is_spelled_out_and_breaks_only_at_a_hyphen(string helperId, string tab, string kurz, string ausgeschrieben, ZmzLage? lage = null)
+    public void The_first_use_on_a_tab_is_spelled_out_and_breaks_only_between_its_parts(string helperId, string tab, string kurz, string ausgeschrieben, ZmzLage? lage = null)
     {
         ArgumentNullException.ThrowIfNull(ausgeschrieben);
         var phone = new PhoneRender();
@@ -277,7 +277,7 @@ public class AbkuerzungenTests
             .Select(end => WordAt(text, end))
             .Where(w => words.Contains(w.Replace("\u00AD", string.Empty, StringComparison.Ordinal)))
             .ToList();
-        Assert.True(broken.Count == 0, $"Broken without a hyphen: {string.Join(", ", broken)}");
+        Assert.True(broken.Count == 0, $"Broken inside a word: {string.Join(", ", broken)}");
     }
 
     private static string WordAt(string text, int index)
