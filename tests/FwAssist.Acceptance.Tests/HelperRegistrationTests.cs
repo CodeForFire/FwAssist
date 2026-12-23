@@ -109,7 +109,7 @@ public class HelperRegistrationTests
             new HelperServices(time, ticker, DeviceOnlySettings: deviceOnly, Awake: awake),
             new FakeLauncherIcons(),
             new FakeExternalLinks(),
-            "0.1.0");
+            "0.1.0").PastDisclaimer();
 
         Assert.True(shell.IsHome);
         Assert.Equal(1, ticker.SubscriberCount);
@@ -167,7 +167,7 @@ public class HelperRegistrationTests
             new HelperServices(new FakeTimeProvider(), new ManualTicker(), backedUp, DeviceOnlySettings: deviceOnly),
             new FakeLauncherIcons(),
             new FakeExternalLinks(),
-            "0.1.0");
+            "0.1.0").PastDisclaimer();
 
         Assert.True(shell.IsHome);
         Assert.All(keys, key => Assert.Equal(string.Empty, backedUp.Get(key)));

@@ -31,6 +31,9 @@ public sealed partial class ShellViewModel : ObservableObject
     private string? _returnTo;
     private bool _returnToFromLauncher;
 
+    // The helper whose own icon was tapped while the disclaimer still waits; it opens once that is confirmed.
+    private string? _openAfterDisclaimer;
+
     public ShellViewModel(
         IReadOnlyList<IHelperModule> modules,
         HelperServices services,
@@ -55,8 +58,16 @@ public sealed partial class ShellViewModel : ObservableObject
         var icons = new LauncherIconsSection(modules, launcherIcons, settings);
         _settings = new SettingsViewModel(modules, launcherIcons, services.Maps, order, TextSize, services.ScreenReader, Theme, icons);
         _about = new AboutViewModel(externalLinks, appVersion);
-        _current = Home;
-        _title = HomeTitle;
+        if (DisclaimerViewModel.IsAccepted(settings))
+        {
+            _current = Home;
+            _title = HomeTitle;
+        }
+        else
+        {
+            _current = new DisclaimerViewModel(settings, LeaveDisclaimer);
+            _title = DisclaimerViewModel.PageTitle;
+        }
     }
 
     /// <summary>The app's name in the title bar of the home screen.</summary>
@@ -72,6 +83,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsHome))]
+    [NotifyPropertyChangedFor(nameof(CanGoHome))]
     private ObservableObject _current;
 
     [ObservableProperty]
@@ -85,6 +97,12 @@ public sealed partial class ShellViewModel : ObservableObject
     private bool _reduceMotion;
 
     public bool IsHome => ReferenceEquals(Current, Home);
+
+    /// <summary>Whether the title bar has the arrow: not on the overview, and not past the disclaimer.</summary>
+    public bool CanGoHome => !IsHome && !IsDisclaimerOpen;
+
+    // Until it is confirmed, no launch leads past it (#279).
+    private bool IsDisclaimerOpen => Current is DisclaimerViewModel;
 
     // A helper that runs something only while it is on screen hears when the user comes and leaves.
     partial void OnCurrentChanged(ObservableObject? oldValue, ObservableObject newValue)
@@ -117,11 +135,18 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>
     /// Opens a helper because its own launcher icon was tapped. An id no module claims — an icon
-    /// left over from a helper a later version removed — lands on the home screen instead.
+    /// left over from a helper a later version removed — lands on the home screen instead. While
+    /// the disclaimer is open the helper waits until it is confirmed.
     /// </summary>
     public void OpenFromLauncher(string helperId)
     {
         ArgumentNullException.ThrowIfNull(helperId);
+        if (IsDisclaimerOpen)
+        {
+            _openAfterDisclaimer = helperId;
+            return;
+        }
+
         if (TryShow(helperId))
         {
             _openedFromLauncher = true;
@@ -149,8 +174,13 @@ public sealed partial class ShellViewModel : ObservableObject
     [RelayCommand]
     public void GoHome()
     {
-        Current = Home;
-        Title = HomeTitle;
+        if (IsDisclaimerOpen)
+        {
+            _openAfterDisclaimer = null;
+            return;
+        }
+
+        ShowHome();
     }
 
     /// <summary>
@@ -165,7 +195,7 @@ public sealed partial class ShellViewModel : ObservableObject
             return true;
         }
 
-        if (IsHome || _openedFromLauncher)
+        if (!CanGoHome || _openedFromLauncher)
         {
             return false;
         }
@@ -179,6 +209,27 @@ public sealed partial class ShellViewModel : ObservableObject
 
         GoHome();
         return true;
+    }
+
+    private void ShowHome()
+    {
+        Current = Home;
+        Title = HomeTitle;
+    }
+
+    // Straight to the helper whose icon was tapped, without the overview in between.
+    private void LeaveDisclaimer()
+    {
+        if (_openAfterDisclaimer is { } helperId && TryShow(helperId))
+        {
+            _openedFromLauncher = true;
+        }
+        else
+        {
+            ShowHome();
+        }
+
+        _openAfterDisclaimer = null;
     }
 
     /// <summary>Spoken when a helper opens Einstellungen at the Kartenpakete.</summary>

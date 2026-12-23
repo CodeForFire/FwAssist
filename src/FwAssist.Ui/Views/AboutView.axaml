@@ -17,6 +17,22 @@
               AutomationProperties.Name="Projekt auf GitHub öffnen">
         <TextBlock Text="{Binding RepositoryText}" TextWrapping="Wrap" />
       </Button>
+      <!-- The disclaimer confirmed on the first start, to be read again (#279). -->
+      <StackPanel Spacing="4">
+        <TextBlock Classes="overline" Text="WICHTIGER HINWEIS" />
+        <ItemsControl x:Name="Disclaimer" ItemsSource="{x:Static vm:DisclaimerViewModel.Paragraphs}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
       <!-- Google Play requires the privacy policy to be reachable inside the app. -->
       <StackPanel Spacing="4">
         <TextBlock Classes="overline" Text="DATENSCHUTZ" />
