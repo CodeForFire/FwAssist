@@ -89,8 +89,8 @@ public sealed class MapCanvasControl : Control
     // The closest zoom a short route is shown at: closer, there is no street left to know it by.
     private const int RouteMaxZoom = 19;
 
-    // What the page lays over the map's edges: the round buttons on the right, the licence line below.
-    private static readonly Thickness RouteInset = new(8, 8, 64, 28);
+    // What the page lays over the map's edges: the round buttons on the right, the sources' button below.
+    private static readonly Thickness RouteInset = new(8, 8, 64, 48);
 
     // The room a route's points need around them: the start's pin stands 48 px above its point.
     private static readonly Thickness RoutePointRoom = new(24, 52, 24, 12);

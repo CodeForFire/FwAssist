@@ -317,6 +317,12 @@ public class MapCanvasControlTests
         Assert.Equal([new Point(0, 0), new Point(86, 0)], MapRouteLine.TrimEnd(line, 24));
         Assert.Equal(line, MapRouteLine.TrimEnd(line, 0));
         Assert.Empty(MapRouteLine.TrimEnd(line, 200));
+
+        // The same way back in steps, around the bend and no further than the start.
+        IReadOnlyList<Point> bent = [new Point(0, 0), new Point(10, 0), new Point(10, 10), new Point(10, 15)];
+        Assert.Equal([new Point(10, 7), new Point(9, 0), new Point(1, 0)], MapRouteLine.BackFromEnd(bent, 8, 9));
+        Assert.Equal([new Point(10, 7)], MapRouteLine.BackFromEnd(bent, 8, 1));
+        Assert.Empty(MapRouteLine.BackFromEnd([], 8, 9));
     }
 
     // #261: a way that runs past the hydrant and turns back to it is under the sign on either side.
@@ -445,7 +451,7 @@ public class MapCanvasControlTests
         Dispatcher.UIThread.RunJobs();
 
         Point At(GeoPoint p, int zoom) => MapDrawing.ToScreen(viewport.Center, zoom, control.Bounds.Size, p, viewport.Rotation);
-        var shown = new Rect(control.Bounds.Size).Deflate(new Thickness(8, 8, 64, 28));
+        var shown = new Rect(control.Bounds.Size).Deflate(new Thickness(8, 8, 64, 48));
         var (from, to) = (At(start, viewport.Zoom), At(hydrant.Position, viewport.Zoom));
         Assert.True(shown.Contains(from - new Vector(0, 48)), $"The pin at {from} is cut off.");
         Assert.True(shown.Contains(from));
@@ -455,6 +461,25 @@ public class MapCanvasControlTests
         // One level closer the two ends lie twice as far apart: that no longer fits, or is close enough.
         var closer = (to - from) * 2;
         Assert.True(viewport.Zoom == 19 || Math.Abs(closer.X) + 48 > shown.Width || Math.Abs(closer.Y) + 64 + 50 > shown.Height, $"Zoom {viewport.Zoom} leaves room.");
+    }
+
+    // The sources' button is as high as a finger, higher than the licence line beside it.
+    [AvaloniaFact]
+    public void A_route_s_bend_stays_clear_of_the_button_in_the_lower_corner()
+    {
+        var hydrant = Hydrant();
+        var (_, control, viewport) = ShowWaterPoints(WaterPointLayer.MediumMinZoom, hydrant);
+        control.SelectedWaterPoint = hydrant;
+        for (var south = 0.0004; south < 0.0009; south += 0.00002)
+        {
+            var bend = new GeoPoint(Fuerstenfeldbruck.Latitude - south, Fuerstenfeldbruck.Longitude - 0.0004);
+
+            control.Route = [new GeoPoint(Fuerstenfeldbruck.Latitude, Fuerstenfeldbruck.Longitude - 0.0004), bend, hydrant.Position];
+            Dispatcher.UIThread.RunJobs();
+
+            var at = MapDrawing.ToScreen(viewport.Center, viewport.Zoom, control.Bounds.Size, bend, viewport.Rotation);
+            Assert.True(at.Y <= control.Bounds.Height - 48, $"The bend at {at} is under the button.");
+        }
     }
 
     [AvaloniaFact]

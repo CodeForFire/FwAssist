@@ -391,11 +391,7 @@ public static class WaterPointMarkers
             // The route's course every few pixels, back from the water point past the sign's far edge.
             const double step = 4;
             const int steps = 40;
-            var course = Enumerable.Range(1, steps)
-                .Select(i => MapRouteLine.TrimEnd(route, i * step))
-                .TakeWhile(rest => rest.Count > 1)
-                .Select(rest => rest[^1])
-                .ToList();
+            var course = MapRouteLine.BackFromEnd(route, step, steps);
             var below = this with { SignBelow = true };
             return course.Count(below.SignReach.Contains) < course.Count(SignReach.Contains) ? below : this;
         }

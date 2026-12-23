@@ -120,6 +120,38 @@ public sealed class MapRouteLine : Control
         return points.Count > 1 ? points : [];
     }
 
+    /// <summary>
+    /// Up to <paramref name="count"/> points on <paramref name="line"/>, each <paramref name="step"/>
+    /// pixels further back from its end along the line, in one walk however many points it has.
+    /// </summary>
+    public static IReadOnlyList<Point> BackFromEnd(IReadOnlyList<Point> line, double step, int count)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var points = new List<Point>(count);
+        var next = line.Count - 2;
+        var at = line.Count > 0 ? line[^1] : default;
+        for (var i = 0; i < count; i++)
+        {
+            var left = step;
+            while (next >= 0 && Point.Distance(at, line[next]) <= left)
+            {
+                left -= Point.Distance(at, line[next]);
+                at = line[next];
+                next--;
+            }
+
+            if (next < 0)
+            {
+                break;
+            }
+
+            at += (line[next] - at) * (left / Point.Distance(at, line[next]));
+            points.Add(at);
+        }
+
+        return points;
+    }
+
     public override void Render(DrawingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
