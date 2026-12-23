@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 using FwAssist.Core;
 
@@ -14,7 +15,7 @@ namespace FwAssist.Helpers.Kennzeichnungen;
 /// Benennungen. The group is kept in <see cref="IHelperSettings"/>; the search is not, it is typed
 /// and read in the same breath.
 /// </summary>
-public sealed partial class KennzeichnungenViewModel : ObservableObject
+public sealed partial class KennzeichnungenViewModel : ObservableObject, IMitAbkuerzungen
 {
     /// <summary>Stoffe shown at most. A short word finds hundreds; nobody scrolls past the first screens.</summary>
     public const int MaxStoffe = 50;
@@ -37,6 +38,12 @@ public sealed partial class KennzeichnungenViewModel : ObservableObject
             ? stored
             : KennzeichenGruppe.Warntafel;
     }
+
+    /// <inheritdoc />
+    public IReadOnlyList<Abkuerzung> Abkuerzungen => KennzeichnungenAbkuerzungen.Alle;
+
+    /// <inheritdoc />
+    public string? AktuelleSeite => Gruppe.ToString();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsWarntafel))]

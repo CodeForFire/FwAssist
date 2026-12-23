@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FwAssist.AppLogic.Helpers;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
@@ -20,7 +21,7 @@ namespace FwAssist.Helpers.Hydranten;
 /// hydrant. The pin is kept in <see cref="IHelperSettings"/>, so it survives the process being
 /// killed during an Einsatz.
 /// </summary>
-public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperPage
+public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperPage, IMitAbkuerzungen
 {
     /// <summary>The question FZG LÖSCHEN asks.</summary>
     public const string LoeschenFrage = "Fahrzeugposition löschen?";
@@ -198,6 +199,9 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     }
 
     public MapViewport Map { get; } = new();
+
+    /// <inheritdoc />
+    public IReadOnlyList<Abkuerzung> Abkuerzungen => HydrantenAbkuerzungen.Alle;
 
     /// <summary>Every hydrant of the installed packs; Saugstellen and the like are left out.</summary>
     [ObservableProperty]

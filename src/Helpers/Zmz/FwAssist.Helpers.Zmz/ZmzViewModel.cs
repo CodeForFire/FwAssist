@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 
 namespace FwAssist.Helpers.Zmz;
@@ -9,7 +10,7 @@ namespace FwAssist.Helpers.Zmz;
 /// <see cref="IHelperSettings"/>: a Kommandant reading one card must find it again after Android
 /// killed the process.
 /// </summary>
-public sealed partial class ZmzViewModel : ObservableObject
+public sealed partial class ZmzViewModel : ObservableObject, IMitAbkuerzungen
 {
     private const string SeiteKey = ZmzModule.HelperId + ".seite";
     private const string LageKey = ZmzModule.HelperId + ".lage";
@@ -32,6 +33,12 @@ public sealed partial class ZmzViewModel : ObservableObject
         _lage = Zmzinhalte.Lagen.FirstOrDefault(
             k => string.Equals(k.Lage.ToString(), settings.Get(LageKey), StringComparison.Ordinal));
     }
+
+    /// <inheritdoc />
+    public IReadOnlyList<Abkuerzung> Abkuerzungen => ZmzAbkuerzungen.Alle;
+
+    /// <inheritdoc />
+    public string? AktuelleSeite => Seite.ToString();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLagen))]

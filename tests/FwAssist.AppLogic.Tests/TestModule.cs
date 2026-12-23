@@ -1,9 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using FwAssist.AppLogic.Helpers;
+using FwAssist.AppLogic.Referenz;
 
 namespace FwAssist.AppLogic.Tests;
 
-internal sealed class TestModule(string id, string title, HelperCategory? category = null) : IHelperModule
+internal sealed class TestModule(string id, string title, HelperCategory? category = null, IReadOnlyList<Abkuerzung>? abkuerzungen = null) : IHelperModule
 {
     public int Created { get; private set; }
 
@@ -24,7 +25,15 @@ internal sealed class TestModule(string id, string title, HelperCategory? catego
     {
         Created++;
         Services = services;
-        return new Page();
+        return abkuerzungen is null ? new Page() : new PageMitAbkuerzungen(abkuerzungen);
+    }
+
+    /// <summary>A page with two tabs, Eins and Zwei, and abbreviations on them.</summary>
+    internal sealed class PageMitAbkuerzungen(IReadOnlyList<Abkuerzung> abkuerzungen) : ObservableObject, IMitAbkuerzungen
+    {
+        public IReadOnlyList<Abkuerzung> Abkuerzungen => abkuerzungen;
+
+        public string? AktuelleSeite { get; set; } = "Eins";
     }
 
     /// <summary>The page this module's helper shows; counts how often the user came to it and left it.</summary>

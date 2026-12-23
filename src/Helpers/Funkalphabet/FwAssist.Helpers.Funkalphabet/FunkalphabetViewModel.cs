@@ -1,6 +1,7 @@
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 
 namespace FwAssist.Helpers.Funkalphabet;
@@ -10,7 +11,7 @@ namespace FwAssist.Helpers.Funkalphabet;
 /// kept in <see cref="IHelperSettings"/>, because an organisation picks it once. The text is not: it
 /// is typed and read out in the same breath.
 /// </summary>
-public sealed partial class FunkalphabetViewModel : ObservableObject
+public sealed partial class FunkalphabetViewModel : ObservableObject, IMitAbkuerzungen
 {
     private const string TableKey = FunkalphabetModule.HelperId + ".table";
 
@@ -39,6 +40,9 @@ public sealed partial class FunkalphabetViewModel : ObservableObject
             _ => Buchstabiertafel.Alt,
         };
     }
+
+    /// <inheritdoc />
+    public IReadOnlyList<Abkuerzung> Abkuerzungen => FunkalphabetAbkuerzungen.Alle;
 
     [ObservableProperty]
     private string? _text = string.Empty;

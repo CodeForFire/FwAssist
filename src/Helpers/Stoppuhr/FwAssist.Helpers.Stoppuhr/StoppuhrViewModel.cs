@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 using FwAssist.Core;
 
@@ -15,7 +16,7 @@ namespace FwAssist.Helpers.Stoppuhr;
 /// Android kills a background app without warning, and a Stoppuhr started for a Leistungsprüfung
 /// has to be running still when the app comes back (#129). While it runs it keeps the screen on.
 /// </summary>
-public sealed partial class StoppuhrViewModel : ObservableObject
+public sealed partial class StoppuhrViewModel : ObservableObject, IMitAbkuerzungen
 {
     public const string UeberschrittenText = "ZEIT ÜBERSCHRITTEN";
 
@@ -64,6 +65,9 @@ public sealed partial class StoppuhrViewModel : ObservableObject
     private Zeitmarkenlauf _lauf = new(Zeitvorgabe.Ohne, TimeSpan.Zero);
     private StopwatchState? _vorReset;
     private bool _vorResetGeschaetzt;
+
+    /// <inheritdoc />
+    public IReadOnlyList<Abkuerzung> Abkuerzungen => StoppuhrAbkuerzungen.Alle;
 
     /// <summary>Whether ZURÜCKSETZEN can be taken back.</summary>
     [ObservableProperty]

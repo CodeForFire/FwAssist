@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FwAssist.AppLogic.Referenz;
 using FwAssist.AppLogic.Services;
 
 namespace FwAssist.Helpers.Tuis;
@@ -10,7 +11,7 @@ namespace FwAssist.Helpers.Tuis;
 /// never reaches Android's backup. The other Leitstellen start folded every time the helper is
 /// created, and that is not stored.
 /// </summary>
-public sealed partial class TuisViewModel : ObservableObject
+public sealed partial class TuisViewModel : ObservableObject, IMitAbkuerzungen
 {
     private const string SeiteKey = TuisModule.HelperId + ".seite";
 
@@ -39,6 +40,12 @@ public sealed partial class TuisViewModel : ObservableObject
             : TuisSeite.Stufen;
         Angaben = Tuisinhalte.Angaben.Select(a => AngabeFeld.Rehydrate(a, deviceOnlySettings)).ToList();
     }
+
+    /// <inheritdoc />
+    public IReadOnlyList<Abkuerzung> Abkuerzungen => TuisAbkuerzungen.Alle;
+
+    /// <inheritdoc />
+    public string? AktuelleSeite => Seite.ToString();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStufen))]

@@ -396,7 +396,7 @@ public class AutomationPropertiesTests
 
         phone.Shell.Open("stoppuhr");
         PhoneRender.Settle();
-        var startStop = phone.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("signal"));
+        var startStop = phone.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("signal") && b.IsEffectivelyVisible);
         startStop.Command?.Execute(null);
         startStop.Command?.Execute(null);
 

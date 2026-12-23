@@ -8,7 +8,7 @@ namespace FwAssist.Helpers.Motorsaege;
 /// The Fälltechniken of Modul A to D, Sicherheit and Einsatz in six tabs (#122). Only the tab is state, and it is kept
 /// in <see cref="IHelperSettings"/>, so the crew finds the page it left after a process death.
 /// </summary>
-public sealed partial class MotorsaegeViewModel : ObservableObject
+public sealed partial class MotorsaegeViewModel : ObservableObject, IMitAbkuerzungen
 {
     private const string SeiteKey = MotorsaegeModule.HelperId + ".seite";
 
@@ -22,6 +22,12 @@ public sealed partial class MotorsaegeViewModel : ObservableObject
             ? seite
             : MotorsaegeSeite.ModulA;
     }
+
+    /// <inheritdoc />
+    public IReadOnlyList<Abkuerzung> Abkuerzungen => MotorsaegeAbkuerzungen.Alle;
+
+    /// <inheritdoc />
+    public string? AktuelleSeite => Seite.ToString();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsModulA))]
