@@ -86,6 +86,20 @@ public class ErstmassnahmeninhalteTests
         Assert.Contains("Polizei", bereiche[2].Text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Only_the_three_areas_have_a_drawing_and_its_name_says_the_normal_and_the_explosive_distances()
+    {
+        var mitZeichnung = Assert.Single(
+            Enum.GetValues<ErstmassnahmenSeite>().SelectMany(Erstmassnahmeninhalte.Of),
+            a => a.HasZeichnung);
+
+        Assert.Equal("BEREICHE UM DAS SCHADENOBJEKT", mitZeichnung.Titel);
+        Assert.Equal("Bereiche", mitZeichnung.Zeichnung?.Key);
+        Assert.All(["50\u00A0m", "100\u00A0m", "500\u00A0m", "1000\u00A0m"], d =>
+            Assert.Contains(" " + d, mitZeichnung.Zeichnung?.Name, StringComparison.Ordinal));
+        Assert.Contains("4.4.2.1", mitZeichnung.Quelle, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("bis auf 5\u00A0m heranziehen")]
     [InlineData("Gefahrenbereich erheblich erweitern, jede Deckung nutzen")]

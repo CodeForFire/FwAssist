@@ -107,7 +107,8 @@ public static class Erstmassnahmeninhalte
                 new("GRÜN", "Absperrbereich, mindestens ca. 100" + Nbsp + "m. Nur Einsatz- und Unterstützungskräfte, die gebraucht werden. Markieren und sichern mit der Polizei."),
             ],
             ["Der Absperrbereich ist die Fläche für Fahrzeuge, Bewegung und Bereitstellung von Feuerwehr und Rettungsdienst."],
-            "Quelle: " + FwDv + " 1.5.3.5"),
+            "Quelle: " + FwDv + " 1.5.3.5, 4.4.2.1",
+            new("Bereiche", "Bereiche um das Schadenobjekt: rot Gefahrenbereich 50" + Nbsp + "m, grün Absperrbereich 100" + Nbsp + "m, gelb Übergangsbereich am roten Bereich auf der Seite, von der der Wind kommt. Größere Mengen Explosivstoffe: 500" + Nbsp + "m und 1000" + Nbsp + "m, 10-mal so weit")),
         new(
             "GRENZEN FESTLEGEN",
             [

@@ -4,6 +4,13 @@
              xmlns:vm="clr-namespace:FwAssist.Helpers.Erstmassnahmen;assembly=FwAssist.Helpers.Erstmassnahmen"
              x:Class="FwAssist.Helpers.Erstmassnahmen.Ui.ErstmassnahmenView"
              x:DataType="vm:ErstmassnahmenViewModel">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://FwAssist.Helpers.Erstmassnahmen.Ui/Drawings/Erstmassnahmenzeichnungen.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
 
   <!-- The pages are tabs at the top, under the title bar, as in every helper with pages (#100). -->
   <DockPanel Margin="16">
