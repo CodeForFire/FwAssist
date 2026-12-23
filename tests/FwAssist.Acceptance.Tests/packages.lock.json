@@ -4,21 +4,21 @@
     "net10.0": {
       "Avalonia.Headless.XUnit": {
         "type": "Direct",
-        "requested": "[12.2.1, )",
-        "resolved": "12.2.1",
-        "contentHash": "IWJz+rGvnKkkkqcda6s6SsC+vsxbB9wbPsX+dfDOF2GmrDCUa34dG1PeiVi+9NKG4wsHLgOhJgv1xC1ZStK+Qw==",
+        "requested": "[12.2.2, )",
+        "resolved": "12.2.2",
+        "contentHash": "jydEGj4dn1BqJ2tzGius8n89NMcHUcV1rPjY2jwRJMVm0gjk1c4Xs/1e5ANbYje9wD9ZXsprpeLuyUA2ASx3OQ==",
         "dependencies": {
-          "Avalonia.Headless": "12.2.1",
-          "xunit.v3.extensibility.core": "3.2.2"
+          "Avalonia.Headless": "12.2.2",
+          "xunit.v3.extensibility.core": "[3.2.2, 4.0.0)"
         }
       },
       "Avalonia.Skia": {
         "type": "Direct",
-        "requested": "[12.2.1, )",
-        "resolved": "12.2.1",
-        "contentHash": "Nc7Ur/r4ILIT1/r4lRcV6kxDxBuv+sByM1Q1JK7buEZYk6C+9QaBPNjGXMvmX1ENgucfWU67F1ab/AYiE78JaA==",
+        "requested": "[12.2.2, )",
+        "resolved": "12.2.2",
+        "contentHash": "6WOPZDozQJRd+HL+fKrFUMartftxMfx+1ArS0V3V+Hfc2XdKNS9lImk7VY4OoahJQUdANpW/3/gkaUg5ZCJE4g==",
         "dependencies": {
-          "Avalonia": "12.2.1",
+          "Avalonia": "12.2.2",
           "SkiaSharp": "3.119.4",
           "SkiaSharp.NativeAssets.Linux": "3.119.4",
           "SkiaSharp.NativeAssets.WebAssembly": "3.119.4"
@@ -62,10 +62,10 @@
       },
       "Avalonia.HarfBuzz": {
         "type": "Transitive",
-        "resolved": "12.2.1",
-        "contentHash": "jcM+jd/Qi2Iz1dpCKbc8nLvN081UUIyORsU5TBxcURroRV2g9EWgUeJ95iPZJ8HHXuZPNuNxnD+hixGQTmFcLw==",
+        "resolved": "12.2.2",
+        "contentHash": "sjAKlDSR7ja5KSTqqP82H5Uiio8CrH5Is0mThRZgsnvCj0B1pz0qNu7NHuDLK5L1to5KPhmzJoTKARZE44EfLQ==",
         "dependencies": {
-          "Avalonia": "12.2.1",
+          "Avalonia": "12.2.2",
           "HarfBuzzSharp": "8.3.1.3",
           "HarfBuzzSharp.NativeAssets.Linux": "8.3.1.3",
           "HarfBuzzSharp.NativeAssets.WebAssembly": "8.3.1.3"
@@ -73,18 +73,18 @@
       },
       "Avalonia.Headless": {
         "type": "Transitive",
-        "resolved": "12.2.1",
-        "contentHash": "yJ0oD8NXmoatTN7hXFh/pMFyu+eIFo8uyMZpqr3+Q0eGRx5bFd/0UavRgBvOjF2zZHLZy/7VLDAuo5chVk0sTg==",
+        "resolved": "12.2.2",
+        "contentHash": "JKdnNJGdzOYXmrEIXOhzcvR2BVgY7MXpfsIIC0pW44ZjbKw9h8tBNVFAGLg0i7WX/1VOGrrAFjzP1GRXwXNf4g==",
         "dependencies": {
-          "Avalonia": "12.2.1",
-          "Avalonia.Fonts.Inter": "12.2.1",
-          "Avalonia.HarfBuzz": "12.2.1"
+          "Avalonia": "12.2.2",
+          "Avalonia.Fonts.Inter": "12.2.2",
+          "Avalonia.HarfBuzz": "12.2.2"
         }
       },
       "Avalonia.Remote.Protocol": {
         "type": "Transitive",
-        "resolved": "12.2.1",
-        "contentHash": "WhPe2SUMWr04Pn8DSalcrPbU7dUDEckoTA5tzrylL9rzj0Dn+gpVyD5t5jUqpcwn1f4mRtwlHzx1S1sg9+gTjQ=="
+        "resolved": "12.2.2",
+        "contentHash": "B9GkI3TUEINRPs+zUWSZP9Qw2U9GWRb4KYNgcvy/V5s4yuPUDRfWGFwc/eq72oYAAaWjOGO0LgXYZE7zoEyvgw=="
       },
       "HarfBuzzSharp": {
         "type": "Transitive",
@@ -368,7 +368,7 @@
       "fwassist.helpers.baustoffe.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Baustoffe": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -384,7 +384,7 @@
       "fwassist.helpers.dekonplatz.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.DekonPlatz": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -400,7 +400,7 @@
       "fwassist.helpers.dokumente.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Dokumente": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -416,7 +416,7 @@
       "fwassist.helpers.elektro.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Elektro": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -432,7 +432,7 @@
       "fwassist.helpers.erstmassnahmen.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Erstmassnahmen": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -448,7 +448,7 @@
       "fwassist.helpers.funkalphabet.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Funkalphabet": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -464,7 +464,7 @@
       "fwassist.helpers.hydranten.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Hydranten": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -480,7 +480,7 @@
       "fwassist.helpers.kennzeichnungen.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Kennzeichnungen": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -496,7 +496,7 @@
       "fwassist.helpers.motorsaege.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Motorsaege": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -512,7 +512,7 @@
       "fwassist.helpers.rthlandeplatz.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.RthLandeplatz": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -528,7 +528,7 @@
       "fwassist.helpers.sandsack.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Sandsack": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -544,7 +544,7 @@
       "fwassist.helpers.schaummittel.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Schaummittel": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -560,7 +560,7 @@
       "fwassist.helpers.seilwinde.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Seilwinde": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -576,7 +576,7 @@
       "fwassist.helpers.stoppuhr.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Stoppuhr": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -592,7 +592,7 @@
       "fwassist.helpers.strahlenschutz.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Strahlenschutz": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -608,7 +608,7 @@
       "fwassist.helpers.tuis.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Tuis": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -624,7 +624,7 @@
       "fwassist.helpers.zmz.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
           "FwAssist.Helpers.Zmz": "[1.0.0, )",
           "FwAssist.Ui": "[1.0.0, )"
         }
@@ -632,38 +632,38 @@
       "fwassist.ui": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[12.2.1, )",
-          "Avalonia.Themes.Fluent": "[12.2.1, )",
+          "Avalonia": "[12.2.2, )",
+          "Avalonia.Themes.Fluent": "[12.2.2, )",
           "FwAssist.AppLogic": "[1.0.0, )"
         }
       },
       "Avalonia": {
         "type": "CentralTransitive",
-        "requested": "[12.2.1, )",
-        "resolved": "12.2.1",
-        "contentHash": "3OeS94XuqNelXFQSQ4Sl/0P7QMdrTQtjINvoddPF8AEDCeNlN8M9Mu3q0KSPSc6xev51xv6g+HlrHfc3hp4ArA==",
+        "requested": "[12.2.2, )",
+        "resolved": "12.2.2",
+        "contentHash": "QQqkyzVA9f/jr01WP502B/2qIK77BVAGwW76Rzi2D4RgTO+0QOcN1udbmE2wCDxUg1yE1sko7xSQXBxqTyLd+A==",
         "dependencies": {
           "Avalonia.BuildServices": "12.0.0",
-          "Avalonia.Remote.Protocol": "12.2.1",
+          "Avalonia.Remote.Protocol": "12.2.2",
           "MicroCom.Runtime": "0.11.7"
         }
       },
       "Avalonia.Fonts.Inter": {
         "type": "CentralTransitive",
-        "requested": "[12.2.1, )",
-        "resolved": "12.2.1",
-        "contentHash": "hh4P6TUEKa649lk/RPqch4voIh5ierkvgnxY49+bTp5r3s5Ks/JCLu+9Sl9R9a0ohxz4xeViQiX0X7XzYMpYtQ==",
+        "requested": "[12.2.2, )",
+        "resolved": "12.2.2",
+        "contentHash": "6soWy1h8qtxmfeB1PsSB1UPcQdCbTXCWOZlHGb3brSk+ePC6SzG9ROX7BLc4v2AqYAUw+IMnc8E2OXp1/AnW+Q==",
         "dependencies": {
-          "Avalonia": "12.2.1"
+          "Avalonia": "12.2.2"
         }
       },
       "Avalonia.Themes.Fluent": {
         "type": "CentralTransitive",
-        "requested": "[12.2.1, )",
-        "resolved": "12.2.1",
-        "contentHash": "Da+juhSGx7lg/X/JPaT/FNr+w2oGdgl+Ezc3nGn/pKBBCvl8cWFNApBbhXLVarMeKpqZQ826Bb9EF3cNc3GWMw==",
+        "requested": "[12.2.2, )",
+        "resolved": "12.2.2",
+        "contentHash": "bK+BEe9eORVknbfNDcjk3XFHtgkIqTOnyT4SX5IMkvN/ZVV4eby3MclqpboZam32KJLpGxLteFll2CWmg5JddA==",
         "dependencies": {
-          "Avalonia": "12.2.1"
+          "Avalonia": "12.2.2"
         }
       },
       "CommunityToolkit.Mvvm": {
