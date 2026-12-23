@@ -37,7 +37,7 @@
     <AndroidPackageFormats>aab;apk</AndroidPackageFormats>
     <!-- Precompile everything in a Release build. The SDK's default is a profile of common start-up
          methods, which covers little of Avalonia and of this app, so the phone compiled the rest at
-         every cold start: 6.0 s instead of 3.8 s on a OnePlus 3T. It costs about 11 MB per ABI. -->
+         every cold start: 6.0 s instead of 3.9 s on a OnePlus 3T. The arm64 APK grows by 11 MB. -->
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <!-- Avalonia.Android's generated Resource designer code isn't documented and would otherwise
