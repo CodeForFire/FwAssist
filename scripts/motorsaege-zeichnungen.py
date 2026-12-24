@@ -384,7 +384,7 @@ def faellheberschnitt():
         "Fallkerb, Fällrichtung prüfen",
         "Fällschnitt ca. 2/3 Ø, auslaufende Kette",
         "Fällheber einstecken, Rest schräg darunter",
-        "Mit Fällheber umdrücken oder umkeilen",
+        "Mit dem Fällheber umdrücken",
     ], start=1):
         b += badge(18, y - 5, n)
         b += text(36, y, t, 14)

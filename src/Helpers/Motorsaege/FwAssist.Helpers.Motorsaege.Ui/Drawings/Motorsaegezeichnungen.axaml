@@ -303,7 +303,7 @@
         <TextBlock Canvas.Left="36" Canvas.Top="316" FontSize="14" Foreground="#1F2329" Text="Fällheber einstecken, Rest schräg darunter" />
         <Path Data="M8,351 A10,10 0 1 1 28,351 A10,10 0 1 1 8,351 Z" Fill="#1F2329" />
         <TextBlock Canvas.Left="9.5" Canvas.Top="342.5" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" Width="17" TextAlignment="Center" Text="4" />
-        <TextBlock Canvas.Left="36" Canvas.Top="342" FontSize="14" Foreground="#1F2329" Text="Mit Fällheber umdrücken oder umkeilen" />
+        <TextBlock Canvas.Left="36" Canvas.Top="342" FontSize="14" Foreground="#1F2329" Text="Mit dem Fällheber umdrücken" />
         <TextBlock Canvas.Left="8" Canvas.Top="371" FontSize="13" Foreground="#5B6472" Text="Bäume bis ca. 20 cm BHD. Dann zügig zur Rückweiche." />
       </Canvas>
     </Viewbox>
