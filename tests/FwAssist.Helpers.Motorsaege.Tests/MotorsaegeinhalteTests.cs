@@ -95,6 +95,16 @@ public class MotorsaegeinhalteTests
             Enumerable.Range(1, schritte).Select(i => i.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             Section(Motorsaegeinhalte.ModulB, titel).Zeilen.Select(z => z.Schluessel));
 
+    // The Fällheber is what tips the tree here; there is no wedge in this cut (#291).
+    [Fact]
+    public void The_faellheberschnitt_ends_with_the_faellheber_and_no_wedge()
+    {
+        var zeilen = Section(Motorsaegeinhalte.ModulA, "FÄLLHEBERSCHNITT").Zeilen;
+
+        Assert.Equal("Mit dem Fällheber umdrücken", zeilen.Single(z => z.Schluessel == "4").Text);
+        Assert.DoesNotContain(zeilen, z => z.Text.Contains("keil", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Theory]
     [InlineData("STUFENSCHNITT")]
     [InlineData("KERBSCHNITT")]

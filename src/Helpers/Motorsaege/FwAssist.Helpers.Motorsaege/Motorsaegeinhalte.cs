@@ -97,7 +97,7 @@ public static class Motorsaegeinhalte
                 new("1", "Fallkerb, dann die Fällrichtung prüfen"),
                 new("2", "Fällschnitt etwa 2/3" + N + "Ø mit der Schienenoberseite, auslaufende Kette"),
                 new("3", "Fällheber in diesen Schnitt, auf der Seite gegen die Fällrichtung. Dann den Rest mit einlaufender Kette, schräg unter dem ersten Schnitt"),
-                new("4", "Mit dem Fällheber umdrücken oder umkeilen"),
+                new("4", "Mit dem Fällheber umdrücken"),
                 new("5", "Rechtzeitig in die Rückweiche"),
             ],
             ["Für Bäume bis etwa 20" + N + "cm BHD."],
