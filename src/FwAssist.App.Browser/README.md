@@ -30,8 +30,9 @@ dotnet workload install wasm-tools
 SITE_URL=https://<owner>.github.io/<repo>/ scripts/web-spike/build.sh   # writes out/web-spike/site
 ```
 
-`.github/workflows/web-spike.yml` runs that on every push to the spike's branch and force-pushes the
-site to `gh-pages`. GitHub Pages serves it once the repository's Pages source is set to that branch.
+The result is a static site: any https host serves it, and an iPhone installs a web app only
+from https. No workflow builds or publishes it yet. Where the site and its Kartenpakete are to live
+is open, and the packs need a host that sends a CORS header or the site's own origin.
 
 ## Offline rules
 
@@ -52,8 +53,10 @@ site to `gh-pages`. GitHub Pages serves it once the repository's Pages source is
 
 In headless Chromium, by `tests/web-offline`: a cold start in flight mode through all 17 helpers,
 the map and road graph from the device, an update cut off or tampered with, damaged lists and
-files, evicted data and a start on a crawling network. On an iPhone 15 Pro (iOS 18.7, by hand, the
-spike's build): start from the home screen in flight mode and after a restart, the map, the
-vehicle's position and typing. Not checked on an iPhone yet: the position, compass, tone, QR
-scanner, number keyboard, document viewer and a sync from a Nextcloud, which needs the server to
-allow the site's origin (CORS).
+files, evicted data and a start on a crawling network. On an iPhone 15 Pro (Safari, installed
+to the home screen, by hand, one phone): a start in flight mode, also after the iPhone was
+restarted (0.8 s, measured once), the map and its zoom, the number keyboard, the position, the
+Richtungspfeil with the compass, and STATUS saying „EINSATZBEREIT“. Not checked on an iPhone yet:
+the Stoppuhr's tone, the QR scanner, the document viewer, a sync from a Nextcloud, which needs the
+server to allow the site's origin (CORS), and whether iOS keeps the stored data when the web app
+is not opened for weeks.
