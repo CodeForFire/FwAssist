@@ -84,6 +84,9 @@ async function loadMapPack(phone, page) {
   await tap(page, layout.downloadPack);
   await stored(page, 'map.pmtiles', 'installed.json');
   await settled(page);
+  await tap(page, layout.keepCurrentNo);
+  await settled(page);
+  await artifact(page, 'map-pack-installed');
   await tap(page, layout.loadRoads);
   await stored(page, 'map.pmtiles', 'roads.gpkg', 'roads.json');
   return storedFiles(page);

@@ -33,6 +33,9 @@ module.exports = {
   viewport,
   scrolls,
   helpers,
+  // "Wichtiger Hinweis" on the first start: the checkbox, then WEITER.
+  disclaimerBox: [27, 741],
+  disclaimerContinue: [195, 803],
   back: [28, 30],
   // Title bar without the TEST button: "FwAssist" on the home screen, arrow and name on a page.
   titleBar: [0, 6, 320, 43],
@@ -40,9 +43,12 @@ module.exports = {
   // Hydrantenkarte without a map: ZU DEN KARTENPAKETEN.
   toMapPacks: [195, 143],
   // Einstellungen, tab KARTEN.
-  loadCatalog: [195, 267],
-  downloadPack: [102, 381],
-  loadRoads: [195, 487],
+  loadCatalog: [195, 399],
+  downloadPack: [102, 513],
+  // After the first pack: "Sollen die Kartenpakete aktuell gehalten werden?" NEIN, so that a start
+  // asks nothing of the network.
+  keepCurrentNo: [280, 289],
+  loadRoads: [195, 619],
   // [left, top, right, bottom] of the map that no banner or button covers.
   mapArea: [0, 140, 320, 500],
 };
