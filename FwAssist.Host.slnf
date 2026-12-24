@@ -40,6 +40,8 @@
       "src/Helpers/Elektro/FwAssist.Helpers.Elektro/FwAssist.Helpers.Elektro.csproj",
       "src/Helpers/Baustoffe/FwAssist.Helpers.Baustoffe.Ui/FwAssist.Helpers.Baustoffe.Ui.csproj",
       "src/Helpers/Baustoffe/FwAssist.Helpers.Baustoffe/FwAssist.Helpers.Baustoffe.csproj",
+      "src/Helpers/Wasserfoerderung/FwAssist.Helpers.Wasserfoerderung.Ui/FwAssist.Helpers.Wasserfoerderung.Ui.csproj",
+      "src/Helpers/Wasserfoerderung/FwAssist.Helpers.Wasserfoerderung/FwAssist.Helpers.Wasserfoerderung.csproj",
       "tests/FwAssist.Acceptance.Tests/FwAssist.Acceptance.Tests.csproj",
       "tests/FwAssist.AppLogic.Tests/FwAssist.AppLogic.Tests.csproj",
       "tests/FwAssist.Core.Tests/FwAssist.Core.Tests.csproj",
@@ -59,7 +61,8 @@
       "tests/FwAssist.Helpers.Seilwinde.Tests/FwAssist.Helpers.Seilwinde.Tests.csproj",
       "tests/FwAssist.Helpers.Motorsaege.Tests/FwAssist.Helpers.Motorsaege.Tests.csproj",
       "tests/FwAssist.Helpers.Elektro.Tests/FwAssist.Helpers.Elektro.Tests.csproj",
-      "tests/FwAssist.Helpers.Baustoffe.Tests/FwAssist.Helpers.Baustoffe.Tests.csproj"
+      "tests/FwAssist.Helpers.Baustoffe.Tests/FwAssist.Helpers.Baustoffe.Tests.csproj",
+      "tests/FwAssist.Helpers.Wasserfoerderung.Tests/FwAssist.Helpers.Wasserfoerderung.Tests.csproj"
     ]
   }
 }

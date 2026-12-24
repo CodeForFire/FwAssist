@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
+             xmlns:views="clr-namespace:FwAssist.Ui.Views;assembly=FwAssist.Ui"
+             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.WasserfoerderungView"
+             x:DataType="vm:WasserfoerderungViewModel">
+  <UserControl.Styles>
+    <!-- The presets share what the field leaves of a phone's width: the width goes, the height
+         stays at the glove-sized 48 dp. -->
+    <Style Selector="Button.preset">
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- The form is written before the button under it, so a screen reader meets it first (#129).
+       It scrolls, so the soft keyboard leaves the field being typed into visible. -->
+  <Grid Margin="16" RowDefinitions="*,Auto">
+    <ScrollViewer x:Name="Form" Grid.Row="0">
+      <StackPanel Spacing="12">
+        <ContentControl Content="{Binding Strecke}" />
+
+        <Grid ColumnDefinitions="*,8,*">
+          <ContentControl Grid.Column="0" Content="{Binding Steigung}" />
+          <ContentControl Grid.Column="2" Content="{Binding Gefaelle}" />
+        </Grid>
+
+        <!-- These two hold a short number, so their presets share the row. The label is wider than
+             the field and the error can be too, so both keep the whole width. -->
+        <StackPanel Spacing="4">
+          <TextBlock Classes="overline label" Text="{Binding Foerderstrom.Label}" />
+          <Grid ColumnDefinitions="64,8,*">
+            <views:NumberBox Grid.Column="0" DataContext="{Binding Foerderstrom}" VerticalAlignment="Top" />
+            <ctl:TabGrid Grid.Column="2" Columns="4" ColumnSpacing="8" RowSpacing="8">
+              <Button Classes="preset" Content="600"
+                      Command="{Binding SetFoerderstromCommand}" CommandParameter="600" />
+              <Button Classes="preset" Content="800"
+                      Command="{Binding SetFoerderstromCommand}" CommandParameter="800" />
+              <Button Classes="preset" Content="1.000"
+                      Command="{Binding SetFoerderstromCommand}" CommandParameter="1000" />
+              <Button Classes="preset" Content="1.200"
+                      Command="{Binding SetFoerderstromCommand}" CommandParameter="1200" />
+            </ctl:TabGrid>
+          </Grid>
+          <TextBlock Classes="field-error" Text="{Binding Foerderstrom.Error}"
+                     IsVisible="{Binding !Foerderstrom.IsValid}" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock Classes="overline label" Text="{Binding Ausgangsdruck.Label}" />
+          <Grid ColumnDefinitions="64,8,*">
+            <views:NumberBox Grid.Column="0" DataContext="{Binding Ausgangsdruck}" VerticalAlignment="Top" />
+            <ctl:TabGrid Grid.Column="2" Columns="2" ColumnSpacing="8" RowSpacing="8">
+              <Button Classes="preset" Content="8 BAR"
+                      Command="{Binding SetAusgangsdruckCommand}" CommandParameter="8" />
+              <Button Classes="preset" Content="10 BAR"
+                      Command="{Binding SetAusgangsdruckCommand}" CommandParameter="10" />
+            </ctl:TabGrid>
+          </Grid>
+          <TextBlock Classes="field-error" Text="{Binding Ausgangsdruck.Error}"
+                     IsVisible="{Binding !Ausgangsdruck.IsValid}" />
+        </StackPanel>
+
+        <!-- Inset on the right so the overlay scroll bar never sits on the right-aligned values. -->
+        <StackPanel x:Name="ResultPanel" Spacing="4" Margin="0,0,8,0" IsVisible="{Binding HasResults}">
+          <ItemsControl x:Name="Results" ItemsSource="{Binding Results}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ResultLine">
+                <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+                  <TextBlock Grid.Column="0" Classes="secondary" VerticalAlignment="Center" Text="{Binding Label}" />
+                  <TextBlock Grid.Column="1" Classes="display" VerticalAlignment="Center" Text="{Binding Value}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock x:Name="ResultNote" Classes="secondary" TextWrapping="Wrap" Text="{Binding ResultNote}" />
+        </StackPanel>
+
+        <StackPanel x:Name="RechenwegPanel" Spacing="6" Margin="0,8,0,0">
+          <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
+          <ItemsControl x:Name="Rechenweg" ItemsSource="{Binding Rechenweg}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <StackPanel x:Name="Hinweise" Spacing="6">
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:WasserfoerderungViewModel.Richtwerte}" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:WasserfoerderungViewModel.ZweiLeitungen}" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:WasserfoerderungViewModel.Reserve}" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:WasserfoerderungViewModel.Quelle}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+    <!-- RÜCKGÄNGIG stands above ZURÜCKSETZEN, not in its place: a second tap must not take the reset back (#129). -->
+    <StackPanel Grid.Row="1" Margin="0,12,0,0" Spacing="8">
+      <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
+              Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
+      <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
+              Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
+    </StackPanel>
+  </Grid>
+</UserControl>

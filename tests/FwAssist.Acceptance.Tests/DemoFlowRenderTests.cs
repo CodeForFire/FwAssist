@@ -38,6 +38,7 @@ using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Tuis;
+using FwAssist.Helpers.Wasserfoerderung;
 using FwAssist.Helpers.Zmz;
 using FwAssist.Ui.Controls;
 using FwAssist.Ui.Map;
@@ -2129,6 +2130,53 @@ public class DemoFlowRenderTests
         {
             Assert.True(control.Bounds.Height >= 48, $"{control.GetType().Name} is {control.Bounds.Height} high");
         }
+    }
+
+    // The Fachinformation's own Förderstrecke (S. 46), its results and its explanation (#14).
+    [AvaloniaFact]
+    public void The_wasserfoerderung_works_out_the_pumps_and_explains_them()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(WasserfoerderungModule.HelperId);
+        PhoneRender.Settle();
+        var page = Assert.IsType<WasserfoerderungViewModel>(phone.Shell.Current);
+        Assert.False(Named(phone, "ResultPanel").IsVisible);
+
+        page.Strecke.Text = "1260";
+        page.Steigung.Text = "43,2";
+        PhoneRender.Settle();
+
+        Assert.Equal(
+            ["Druckverlust", "19,44 bar", "Pumpen", "3", "Pumpenabstand", "420 m"],
+            ResultTexts(phone.Window));
+        Assert.Contains(page.ResultNote, VisibleTexts(phone.Window));
+        Assert.True(Named(phone, "ResetButton").IsEffectivelyVisible);
+        phone.Capture("69-wasserfoerderung.png");
+
+        Named(phone, "Hinweise").BringIntoView();
+        PhoneRender.Settle();
+        var texts = VisibleTexts(phone.Window);
+        Assert.Contains("SO WIRD GERECHNET", texts);
+        Assert.All(page.Rechenweg, line => Assert.Contains(line, texts));
+        Assert.Contains(WasserfoerderungViewModel.Richtwerte, texts);
+        Assert.Contains(WasserfoerderungViewModel.ZweiLeitungen, texts);
+        Assert.Contains(WasserfoerderungViewModel.Reserve, texts);
+        Assert.Contains(WasserfoerderungViewModel.Quelle, texts);
+        phone.Capture("70-wasserfoerderung-rechenweg.png");
+    }
+
+    [AvaloniaFact]
+    public void Every_wasserfoerderung_preset_stays_glove_sized_on_a_320_dp_phone()
+    {
+        var phone = new PhoneRender();
+        phone.Window.Width = 320;
+        phone.Shell.Open(WasserfoerderungModule.HelperId);
+        PhoneRender.Settle();
+
+        var presets = phone.Window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("preset")).ToList();
+
+        Assert.Equal(6, presets.Count);
+        Assert.All(presets, b => Assert.True(b.Bounds.Width >= 48 && b.Bounds.Height >= 48, $"{b.Content} is {b.Bounds.Size}"));
     }
 
     private static BaustoffeViewModel OpenBaustoffe(PhoneRender phone)

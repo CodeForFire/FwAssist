@@ -31,6 +31,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 | **Schaummittel** | Rechnet in beide Richtungen: wie viel Schaum der Vorrat ergibt und wie viel Wasser und Schaummittel ein Raum braucht. |
 | **Baustoffe im Brand** | Was ein Holzbalken nach einer Brenndauer noch hat, nach DIN EN 1995-1-2: Abbrandtiefe, Restquerschnitt, Restfläche und Rest-Biegewiderstand als Richtwert, mit Zeichnung und Rechenweg. Sagt nicht, ob das Bauteil trägt. Dazu für Stahl, Beton und Mauerwerk das Verhalten im Brand und die Anzeichen für Einsturzgefahr. |
 | **Hydrantenkarte** | Hydranten rund um die Einsatzstelle auf einer Offline-Karte aus OpenStreetMap: die nächsten mit Bauart, Nennweite, Schlauchweg über Straßen und Wege bis zum Fahrzeug, das das Wasser bekommt, und Zahl der B-Schläuche (mit geladenem Straßennetz, sonst Luftlinie und Mindestzahl), und ein Richtungspfeil vom eigenen Standort zum gewählten Hydranten, der mit geladenem Straßennetz dem Weg zu Fuß folgt und die nächste Abbiegung nennt. Kartenpakete gibt es bisher für Landkreise in Bayern. |
+| **Wasserförderung** | Für lange Schlauchstrecken: Druckverlust einer B-Leitung, Zahl der Pumpen und Pumpenabstand aus Förderstrecke, Höhenunterschied, Förderstrom und Ausgangsdruck, als Richtwert nach der Fachinformation der Staatlichen Feuerwehrschulen Bayerns, mit Rechenweg. |
 
 ### THL
 
@@ -214,6 +215,7 @@ weiteren Helfer.
 |---|---|
 | ![Motorsäge: Musterstock](docs/screenshots/58-motorsaege-musterstock.png) | ![Motorsäge: Einfaches Rigging](docs/screenshots/59-motorsaege-rigging.png) |
 
+
 | Elektro: Regeln | Elektro: Abstand | Elektro: Löschen |
 |---|---|---|
 | ![Elektro: Regeln](docs/screenshots/60-elektro-regeln.png) | ![Elektro: Abstand](docs/screenshots/61-elektro-abstand.png) | ![Elektro: Löschen](docs/screenshots/62-elektro-loeschen.png) |
@@ -225,6 +227,10 @@ weiteren Helfer.
 | Elektro: Einsatz | Elektro: Isolatorlängen | Elektro: PV-Anlage |
 |---|---|---|
 | ![Elektro: Einsatz](docs/screenshots/66-elektro-einsatz.png) | ![Elektro: Isolatorlängen](docs/screenshots/67-elektro-isolatoren.png) | ![Elektro: PV-Anlage](docs/screenshots/68-elektro-pv-anlage.png) |
+
+| Wasserförderung | Wasserförderung: So wird gerechnet |
+|---|---|
+| ![Wasserförderung](docs/screenshots/69-wasserfoerderung.png) | ![Wasserförderung: So wird gerechnet](docs/screenshots/70-wasserfoerderung-rechenweg.png) |
 
 ## Mitmachen & Kontakt
 
