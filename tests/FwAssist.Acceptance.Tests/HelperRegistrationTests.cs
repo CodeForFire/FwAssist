@@ -149,7 +149,7 @@ public class HelperRegistrationTests
     public void Einsatz_data_left_in_the_backup_moves_to_the_phone_at_startup_without_opening_its_helper()
     {
         var helpers = CompositionRoot.Modules.Where(m => m.DeviceOnlyKeys.Count > 0).Select(m => m.Id).ToList();
-        Assert.Equal(["schaummittel", "baustoffe", "hydranten", "sandsack", "seilwinde", "strahlenschutz"], helpers);
+        Assert.Equal(["schaummittel", "baustoffe", "hydranten", "wasserfoerderung", "sandsack", "seilwinde", "strahlenschutz"], helpers);
 
         var keys = CompositionRoot.Modules.SelectMany(m => m.DeviceOnlyKeys).ToList();
         Assert.Contains("sandsack.laenge", keys);

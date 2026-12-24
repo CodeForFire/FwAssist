@@ -422,6 +422,7 @@ public class AutomationPropertiesTests
     [InlineData("sandsack")]
     [InlineData("schaummittel")]
     [InlineData("strahlenschutz")]
+    [InlineData("wasserfoerderung")]
     public void A_rechners_form_is_read_before_zuruecksetzen(string helperId)
     {
         var phone = new PhoneRender();

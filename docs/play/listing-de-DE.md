@@ -39,7 +39,8 @@ Die Helfer sind nach Bereichen sortiert, die sich zuklappen lassen.
 BRAND
 • Schaummittel — Schaum aus dem Vorrat und Bedarf für einen Raum berechnen
 • Baustoffe im Brand — Holzabbrand; Stahl, Beton, Mauerwerk
-• Hydrantenkarte — Offline-Karte, die nächsten Hydranten mit Schlauchweg und B-Schläuchen bis zum Fahrzeug, und ein Richtungspfeil zum Hydranten
+• Hydrantenkarte — Offline-Karte, die nächsten Hydranten mit Schlauchweg bis zum Fahrzeug, und ein Richtungspfeil zum Hydranten
+• Wasserförderung — Pumpenabstände
 
 THL
 • RTH-Landeplatz — Vorgaben und Ablauf für den Landeplatz, bei Tag und bei Nacht

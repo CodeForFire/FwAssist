@@ -25,6 +25,7 @@
     <ProjectReference Include="..\Helpers\Sandsack\FwAssist.Helpers.Sandsack.Ui\FwAssist.Helpers.Sandsack.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Seilwinde\FwAssist.Helpers.Seilwinde.Ui\FwAssist.Helpers.Seilwinde.Ui.csproj" />
     <ProjectReference Include="..\Helpers\Dokumente\FwAssist.Helpers.Dokumente.Ui\FwAssist.Helpers.Dokumente.Ui.csproj" />
+    <ProjectReference Include="..\Helpers\Wasserfoerderung\FwAssist.Helpers.Wasserfoerderung.Ui\FwAssist.Helpers.Wasserfoerderung.Ui.csproj" />
   </ItemGroup>
 
 </Project>

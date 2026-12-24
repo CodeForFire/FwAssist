@@ -1,0 +1,1 @@
+A new Wasserförderung helper works out the Druckverlust of a B-Leitung over a long Förderstrecke, the number of pumps and the Pumpenabstand, as Richtwerte from the Staatliche Feuerwehrschulen Bayerns' Fachinformation 03-014, and shows its working (#14).
