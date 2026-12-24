@@ -10,8 +10,9 @@ namespace FwAssist.App.Android.Services;
 /// <summary>
 /// The heading from the rotation-vector sensor, corrected from magnetic to true north with the
 /// declination at the last fix and turned by how the screen is rotated, so it is the direction the
-/// top of the screen points. Runs only while the Richtungspfeil does and the app is in the
-/// foreground.
+/// top of the screen points. The magnetometer's own heading runs beside it, only for
+/// <see cref="CompassCheck"/> to notice a disturbed compass. Runs only while the Richtungspfeil
+/// does and the app is in the foreground.
 /// </summary>
 internal sealed class AndroidCompass : Java.Lang.Object, ICompass, ISensorEventListener
 {
@@ -20,6 +21,7 @@ internal sealed class AndroidCompass : Java.Lang.Object, ICompass, ISensorEventL
 
     private readonly Context _context;
     private readonly Func<GeoFix?> _lastFix;
+    private CompassCheck _check = new();
     private bool _running;
     private bool _paused;
     private double? _smoothed;
@@ -48,6 +50,7 @@ internal sealed class AndroidCompass : Java.Lang.Object, ICompass, ISensorEventL
 
         _running = true;
         _smoothed = null;
+        _check = new CompassCheck();
         if (!_paused)
         {
             Register();
@@ -89,23 +92,39 @@ internal sealed class AndroidCompass : Java.Lang.Object, ICompass, ISensorEventL
             return;
         }
 
-        var rotation = new float[9];
-        SensorManager.GetRotationMatrixFromVector(rotation, values.Take(4).ToArray());
-        var orientation = new float[3];
-        SensorManager.GetOrientation(rotation, orientation);
-        var magnetic = orientation[0] * 180.0 / Math.PI;
+        var magnetic = MagneticHeading(values);
+        if (e.Sensor?.Type == SensorType.GeomagneticRotationVector)
+        {
+            _check.Magnetometer(magnetic);
+            return;
+        }
+
+        _check.Estimate(values.Count > 4 ? values[4] : null);
+        _check.Heading(magnetic, TimeSpan.FromMilliseconds(e.Timestamp / 1e6));
         var heading = Normalize(magnetic + Declination() + ScreenRotation());
 
         // Smoothed the short way round, so 359° and 1° average to 0°, not 180°.
         _smoothed = _smoothed is { } previous
             ? Normalize(previous + (Smoothing * Math.IEEERemainder(heading - previous, 360)))
             : heading;
-        HeadingChanged?.Invoke(this, new HeadingEventArgs(_smoothed.Value));
+        HeadingChanged?.Invoke(this, new HeadingEventArgs(_smoothed.Value, _check.AccuracyDegrees, _check.Calibration));
     }
 
     public void OnAccuracyChanged(Sensor? sensor, [GeneratedEnum] SensorStatus accuracy)
     {
-        // The rotation vector reports its own accuracy in every reading; nothing to do here.
+        if (sensor?.Type == SensorType.RotationVector)
+        {
+            _check.Status((int)accuracy);
+        }
+    }
+
+    private static double MagneticHeading(IList<float> values)
+    {
+        var rotation = new float[9];
+        SensorManager.GetRotationMatrixFromVector(rotation, values.Take(4).ToArray());
+        var orientation = new float[3];
+        SensorManager.GetOrientation(rotation, orientation);
+        return orientation[0] * 180.0 / Math.PI;
     }
 
     private static double Normalize(double degrees)
@@ -116,9 +135,16 @@ internal sealed class AndroidCompass : Java.Lang.Object, ICompass, ISensorEventL
 
     private void Register()
     {
-        if (Manager is { } manager && manager.GetDefaultSensor(SensorType.RotationVector) is { } sensor)
+        if (Manager is not { } manager || manager.GetDefaultSensor(SensorType.RotationVector) is not { } sensor)
         {
-            manager.RegisterListener(this, sensor, SensorDelay.Ui);
+            return;
+        }
+
+        _check.Interrupt();
+        manager.RegisterListener(this, sensor, SensorDelay.Ui);
+        if (manager.GetDefaultSensor(SensorType.GeomagneticRotationVector) is { } magnetometer)
+        {
+            manager.RegisterListener(this, magnetometer, SensorDelay.Ui);
         }
     }
 

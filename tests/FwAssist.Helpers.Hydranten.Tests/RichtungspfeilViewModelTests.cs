@@ -522,4 +522,115 @@ public class RichtungspfeilViewModelTests
         Assert.Equal(0, _system.AppSettings);
         Assert.Equal(1, _location.Starts);
     }
+
+    // How far off the compass may be stands beside the GPS, rounded up to 5° (#262).
+    [Theory]
+    [InlineData(0.4, "GPS ± 8 m · Kompass ± 5°")]
+    [InlineData(5.0, "GPS ± 8 m · Kompass ± 5°")]
+    [InlineData(11.0, "GPS ± 8 m · Kompass ± 15°")]
+    [InlineData(null, "GPS ± 8 m")]
+    public async Task The_compass_accuracy_stands_beside_the_gps_accuracy_where_the_phone_gives_one(double? accuracy, string expected)
+    {
+        var pfeil = await Running();
+        _location.Move(Phone, _time.GetUtcNow(), accuracy: 7.2);
+
+        _compass.Turn(90, accuracy);
+
+        Assert.Equal(expected, pfeil.AccuracyText);
+        Assert.Null(pfeil.KompassHinweis);
+    }
+
+    [Fact]
+    public async Task A_compass_estimate_worse_than_30_degrees_warns_until_it_is_back_at_25()
+    {
+        var pfeil = await Running();
+        _location.Move(Phone, _time.GetUtcNow());
+
+        _compass.Turn(90, 30);
+        Assert.Null(pfeil.KompassHinweis);
+
+        _compass.Turn(90, 31);
+        Assert.Equal("Kompass ungenau: Handy in Achterform bewegen.", pfeil.KompassHinweis);
+        Assert.True(pfeil.ShowsArrow);
+
+        _compass.Turn(90, 26);
+        Assert.NotNull(pfeil.KompassHinweis);
+
+        _compass.Turn(90, 25);
+        Assert.Null(pfeil.KompassHinweis);
+    }
+
+    // The Galaxy A54 gives no estimate, so the warning has to work without one (#262).
+    [Fact]
+    public async Task A_poor_calibration_warns_without_an_estimate_and_a_good_one_does_not()
+    {
+        var pfeil = await Running();
+
+        _compass.Turn(90, calibration: CompassCalibration.Good);
+        Assert.Null(pfeil.KompassHinweis);
+
+        _compass.Turn(90, calibration: CompassCalibration.Poor);
+        Assert.Equal(RichtungspfeilViewModel.KompassUngenauText, pfeil.KompassHinweis);
+    }
+
+    // Only an estimate that was itself too poor has to come back to 25°.
+    [Fact]
+    public async Task A_calibration_warning_ends_with_the_calibration_whatever_the_estimate_up_to_30_degrees()
+    {
+        var pfeil = await Running();
+
+        _compass.Turn(90, 26, CompassCalibration.Poor);
+        Assert.NotNull(pfeil.KompassHinweis);
+
+        _compass.Turn(90, 26, CompassCalibration.Good);
+        Assert.Null(pfeil.KompassHinweis);
+    }
+
+    [Fact]
+    public async Task The_compass_warning_and_its_end_are_each_said_once_and_the_degrees_never()
+    {
+        await Running();
+        _compass.Turn(90, 10);
+        _reader.Said.Clear();
+        _reader.SaidAtOnce.Clear();
+
+        _compass.Turn(90, 40);
+        _compass.Turn(95, 50);
+        _compass.Turn(90, 45);
+        Assert.Equal([RichtungspfeilViewModel.KompassUngenauText], _reader.Said);
+
+        _compass.Turn(90, 10);
+        _compass.Turn(90, 15);
+        Assert.Equal([RichtungspfeilViewModel.KompassUngenauText, RichtungspfeilViewModel.KompassGenauText], _reader.Said);
+
+        // At once: a text that waits is replaced by the next one, such as the GPS signal being lost.
+        Assert.Equal(_reader.Said, _reader.SaidAtOnce);
+    }
+
+    // Nothing says the compass is right again when the phone merely stops giving an estimate.
+    [Fact]
+    public async Task A_poor_estimate_that_goes_missing_warns_on_until_the_calibration_is_good()
+    {
+        var pfeil = await Running();
+        _compass.Turn(90, 40);
+
+        _compass.Turn(90);
+        Assert.NotNull(pfeil.KompassHinweis);
+        Assert.DoesNotContain(RichtungspfeilViewModel.KompassGenauText, _reader.Said);
+
+        _compass.Turn(90, calibration: CompassCalibration.Good);
+        Assert.Null(pfeil.KompassHinweis);
+    }
+
+    [Fact]
+    public async Task The_compass_warning_does_not_hide_the_one_about_the_position()
+    {
+        _location.IsApproximate = true;
+        var pfeil = await Running();
+
+        _compass.Turn(90, calibration: CompassCalibration.Poor);
+
+        Assert.Equal(RichtungspfeilViewModel.UngefaehrText, pfeil.Hinweis);
+        Assert.Equal(RichtungspfeilViewModel.KompassUngenauText, pfeil.KompassHinweis);
+    }
 }
