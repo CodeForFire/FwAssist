@@ -85,7 +85,7 @@ public static class Strahlenschutzreferenz
         [
             new("IA", "Bis zum 10⁴-fachen der Freigrenze. Umschlossene Stoffe geprüfter Bauart und Typ-B- oder Typ-C-Behälter bis zum 10⁷-fachen."),
             new("IIA", "Über dem 10⁴-fachen bis zum 10⁷-fachen der Freigrenze."),
-            new("IIIA", "Über dem 10⁷-fachen der Freigrenze, Kernbrennstoffe nach AtG, oder ein Bereich, der eine sachkundige Person braucht."),
+            new("IIIA", "Über dem 10⁷-fachen der Freigrenze, Kernbrennstoffe nach Atomgesetz (AtG), oder ein Bereich, der eine sachkundige Person braucht."),
         ],
         [
             "Bereiche sind am Zugang gekennzeichnet und im Feuerwehrplan eingetragen.",

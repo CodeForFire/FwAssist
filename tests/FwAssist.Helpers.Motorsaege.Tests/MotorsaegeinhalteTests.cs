@@ -64,7 +64,7 @@ public class MotorsaegeinhalteTests
     public void Each_module_tab_opens_with_what_it_assumes()
     {
         Assert.Equal("MODUL A", Motorsaegeinhalte.ModulA[0].Titel);
-        Assert.Contains("bis 20\u00A0cm BHD", Motorsaegeinhalte.ModulA[0].Zeilen[0].Text, StringComparison.Ordinal);
+        Assert.Contains("bis 20\u00A0cm Brusthöhen\u00ADdurchmesser (BHD)", Motorsaegeinhalte.ModulA[0].Zeilen[0].Text, StringComparison.Ordinal);
         Assert.Equal("MODUL B", Motorsaegeinhalte.ModulB[0].Titel);
         Assert.Contains("Setzt Modul\u00A0A voraus", Motorsaegeinhalte.ModulB[0].Zeilen[0].Text, StringComparison.Ordinal);
         Assert.Equal("MODUL C", Motorsaegeinhalte.ModulC[0].Titel);

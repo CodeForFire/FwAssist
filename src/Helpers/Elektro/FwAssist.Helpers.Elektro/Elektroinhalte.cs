@@ -329,7 +329,7 @@ public static class Elektroinhalte
             [
                 ReferenzZeile.Bullet("Eine Fachfirma setzt PV-Anlage und Speicher in einen sicheren Zustand"),
                 ReferenzZeile.Bullet("Die Einsatzstelle mit Hinweisen zu den verbliebenen Gefahren an den Betreiber übergeben"),
-                ReferenzZeile.Bullet("Beschädigte Lithium-Speicher werden nach ADR, Sondervorschrift" + N + "661 befördert"),
+                ReferenzZeile.Bullet("Beschädigte Lithium-Speicher werden nach Gefahrgutrecht (ADR), Sondervorschrift" + N + "661 befördert"),
             ],
             [],
             "Quelle: " + Dguv205019 + "; " + Speichermerkblatt),
@@ -401,7 +401,7 @@ public static class Elektroinhalte
             [
                 ReferenzZeile.Bullet("Bereiche, in die Wasser kommt, rechtzeitig an sicherer Stelle abschalten"),
                 ReferenzZeile.Bullet("Überflutete Anlagen erst betreten, wenn die Spannungsfreiheit festgestellt ist. Den Netzbetreiber verständigen"),
-                ReferenzZeile.Bullet("Nur eigene Pumpen, vorrangig aus eigenen Stromerzeugern. Ein anderer Anschluss nur über einen SPE-PRCD nahe an der Entnahmestelle"),
+                ReferenzZeile.Bullet("Nur eigene Pumpen, vorrangig aus eigenen Stromerzeugern. Ein anderer Anschluss nur über einen tragbaren Fehlerstrom-Schutzschalter mit geschaltetem Schutzleiter (SPE-PRCD) nahe an der Entnahmestelle"),
             ],
             [],
             "Quelle: " + Vde0132 + ", 5.1.3"),

@@ -127,7 +127,7 @@ public static class Erstmassnahmeninhalte
                 ReferenzZeile.Bullet("Explosions- oder Zerknallgefahr: Gefahrenbereich erheblich erweitern, jede Deckung nutzen"),
                 ReferenzZeile.Bullet("Größere Mengen Explosivstoffe, militärische Munition oder mehrere m³ druckverflüssigtes Gas unter Brandeinwirkung: Gefahrenbereich mindestens 500" + Nbsp + "m, Absperrbereich 1000" + Nbsp + "m, mit Deckung"),
                 ReferenzZeile.Bullet("Verkleinern erst, wenn erkundet ist, welche Gefahr besteht"),
-                ReferenzZeile.Bullet("Explosionsgefahr nach %-UEG beurteilen, gemessen mit dem Gaswarngerät"),
+                ReferenzZeile.Bullet("Explosionsgefahr nach Prozent der unteren Explosionsgrenze (UEG) beurteilen, gemessen mit dem Gaswarngerät"),
             ],
             [],
             "Quelle: " + FwDv + " 1.5.3.5, 4.4.2.1, 1.5.2, 4.3"),
@@ -159,7 +159,7 @@ public static class Erstmassnahmeninhalte
             "INFORMATIONEN, STUFE FÜR STUFE",
             [
                 new("1", "Sofort: Gefahrzettel, Feuerwehrpläne"),
-                new("2", "Kurz: Betriebsanweisungen, Sicherheitsdatenblätter, Begleitpapiere, ERI-Cards"),
+                new("2", "Kurz: Betriebsanweisungen, Sicherheitsdatenblätter, Begleitpapiere, Einsatzkarten für Gefahrgutunfälle (ERI-Cards)"),
                 new("3", "Ausführlich: Datenbanken, Nachschlagewerke"),
                 new("4", "Experten: TUIS, Fachberater ABC, besondere Gefahrguteinheiten, sachkundige Personen"),
             ],

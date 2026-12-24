@@ -22,7 +22,7 @@ public static class ElektroAbkuerzungen
         new("MS", "Mittelspannung: hier bis 30\u00A0kV", nameof(ElektroSeite.Freileitung)),
         new("NS", "Niederspannung: bis AC 1.000\u00A0V oder DC 1.500\u00A0V", nameof(ElektroSeite.Regeln), nameof(ElektroSeite.Abstand), nameof(ElektroSeite.Loeschen), nameof(ElektroSeite.Freileitung)),
         new("PV", "Photovoltaik: Strom aus Sonnenlicht"),
-        new("SPE-PRCD", "Tragbarer Fehlerstromschutzschalter mit geschaltetem Schutzleiter", nameof(ElektroSeite.Einsatz)),
+        new("SPE-PRCD", "Tragbarer Fehlerstrom-Schutzschalter mit geschaltetem Schutzleiter", nameof(ElektroSeite.Einsatz)),
         new("VDE", "Verband der Elektrotechnik Elektronik Informationstechnik"),
     ];
 }

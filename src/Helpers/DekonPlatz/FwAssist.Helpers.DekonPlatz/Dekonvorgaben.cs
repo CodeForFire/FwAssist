@@ -50,11 +50,11 @@ public static class Dekonvorgaben
             "Maßnahmen",
             [
                 new("1. Wenn nötig: Augen spülen", "TK"),
-                new("2. Verdacht auf A-Stoffe und Messgerät da: auf radioaktive Kontamination messen", "TK"),
+                new("2. Verdacht auf radioaktive Stoffe (A-Stoffe) und Messgerät da: auf radioaktive Kontamination messen", "TK"),
                 new("3. Betroffene Körperstellen frei machen", "TK"),
                 new("4. Sichtbaren Stoff mit Papiertüchern oder Kompressen abtupfen", "TK"),
                 new("5. Noch nötig und nichts spricht dagegen: mit Wasser, Seife und Schwamm abwaschen", "TK"),
-                new("6. Verdacht auf B-Stoffe und Mittel da: betroffene Körperstellen desinfizieren", "TK"),
+                new("6. Verdacht auf biologische Stoffe (B-Stoffe) und Mittel da: betroffene Körperstellen desinfizieren", "TK"),
                 new("7. Person warm halten", "TK"),
             ],
             []),
@@ -100,7 +100,7 @@ public static class Dekonvorgaben
             [
                 new("Wenn nach dem Ablegen der Schutzkleidung komplettes Entkleiden und Duschen nötig sind", "BBK"),
                 new("Erweitert die Stufe II", "TK"),
-                new("Durch eine Dekon-Einheit mit GW Dekon P", "TK"),
+                new("Durch eine Dekon-Einheit mit Gerätewagen Dekontamination Personal (GW Dekon P)", "TK"),
                 new("Platzbedarf: 10 m x 25 m", "TK"),
                 new("Kein Lageplan: Wie die Anlage steht, legt der Einsatzführer fest", "HB 10"),
             ],
