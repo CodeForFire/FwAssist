@@ -27,12 +27,13 @@ public class WasserfoerderungViewModelTests
 
         Assert.Equal("800", vm.Foerderstrom.Text);
         Assert.Equal("8", vm.Ausgangsdruck.Text);
+        Assert.Equal("0,5", vm.Reserve.Text);
         Assert.Empty(vm.Strecke.Text);
         Assert.Empty(vm.Steigung.Text);
         Assert.Empty(vm.Gefaelle.Text);
         Assert.False(vm.HasResults);
         Assert.Empty(vm.ResultNote);
-        Assert.Equal(WasserfoerderungRechenweg.Foerderstrecke(null, 0m, 0m, 800m, 8m), vm.Rechenweg);
+        Assert.Equal(WasserfoerderungRechenweg.Foerderstrecke(null, 0m, 0m, 800m, 8m, 0.5m), vm.Rechenweg);
     }
 
     [Fact]
@@ -43,10 +44,10 @@ public class WasserfoerderungViewModelTests
         Assert.True(vm.HasResults);
         Assert.Equal(["Druckverlust", "Pumpen", "Pumpenabstand"], vm.Results.Select(r => r.Label));
         Assert.Equal("19,44 bar", Line(vm, "Druckverlust"));
-        Assert.Equal("3", Line(vm, "Pumpen"));
-        Assert.Equal("420 m", Line(vm, "Pumpenabstand"));
+        Assert.Equal("4", Line(vm, "Pumpen"));
+        Assert.Equal("380 m", Line(vm, "Pumpenabstand"));
         Assert.Equal(
-            "Eine Pumpe an der Wasserentnahme, 2 als Verstärkerpumpe im Pumpenabstand. "
+            "Eine Pumpe an der Wasserentnahme, 3 als Verstärkerpumpe im Pumpenabstand. "
                 + "Die Pumpe an der Einsatzstelle kommt dazu.",
             vm.ResultNote);
     }
@@ -107,7 +108,7 @@ public class WasserfoerderungViewModelTests
         vm.Foerderstrom.Text = "1000";
         vm.Ausgangsdruck.Text = "10";
 
-        Assert.Equal(WasserfoerderungRechenweg.Foerderstrecke(1260m, 43.2m, 3m, 1000m, 10m), vm.Rechenweg);
+        Assert.Equal(WasserfoerderungRechenweg.Foerderstrecke(1260m, 43.2m, 3m, 1000m, 10m, 0.5m), vm.Rechenweg);
     }
 
     [Fact]
@@ -128,6 +129,35 @@ public class WasserfoerderungViewModelTests
         vm.Gefaelle.Text = "2001";
         Assert.False(vm.HasResults);
         Assert.Equal("Von 0 bis 2.000 m möglich.", vm.Gefaelle.Error);
+    }
+
+    // The Reserve is the app's own assumption: the user can take it away and gets the source's figures.
+    [Fact]
+    public void Without_a_reserve_the_whole_available_pressure_is_used()
+    {
+        var vm = Filled();
+
+        vm.Reserve.Text = "0";
+        Assert.Equal("3", Line(vm, "Pumpen"));
+        Assert.Equal("420 m", Line(vm, "Pumpenabstand"));
+
+        vm.Reserve.Text = string.Empty;
+        Assert.Equal("3", Line(vm, "Pumpen"));
+        Assert.Contains(vm.Rechenweg, z => z.Contains("− 0 bar Reserve = 6,5 bar.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_bad_reserve_says_so_and_shows_no_result()
+    {
+        var vm = Filled();
+
+        vm.Reserve.Text = "2,1";
+        Assert.Equal("Von 0 bis 2 bar möglich.", vm.Reserve.Error);
+        Assert.False(vm.HasResults);
+
+        vm.Reserve.Text = "2";
+        Assert.True(vm.HasResults);
+        Assert.Contains(vm.Rechenweg, z => z.Contains("− 2 bar Reserve = 4,5 bar.", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -155,11 +185,11 @@ public class WasserfoerderungViewModelTests
 
         vm.Foerderstrom.Text = "1200";
         Assert.True(vm.Foerderstrom.IsValid);
-        Assert.Equal("6", Line(vm, "Pumpen"));
+        Assert.Equal("7", Line(vm, "Pumpen"));
     }
 
     [Theory]
-    [InlineData("1,9")]
+    [InlineData("3,9")]
     [InlineData("10,1")]
     public void An_ausgangsdruck_out_of_range_says_so_and_shows_no_result(string bar)
     {
@@ -167,7 +197,7 @@ public class WasserfoerderungViewModelTests
 
         vm.Ausgangsdruck.Text = bar;
 
-        Assert.Equal("Von 2 bis 10 bar möglich.", vm.Ausgangsdruck.Error);
+        Assert.Equal("Von 4 bis 10 bar möglich.", vm.Ausgangsdruck.Error);
         Assert.False(vm.HasResults);
     }
 
@@ -183,7 +213,7 @@ public class WasserfoerderungViewModelTests
         Assert.Equal("10", vm.Ausgangsdruck.Text);
         Assert.Equal("13,14 bar", Line(vm, "Druckverlust"));
         Assert.Equal("2", Line(vm, "Pumpen"));
-        Assert.Equal("800 m", Line(vm, "Pumpenabstand"));
+        Assert.Equal("760 m", Line(vm, "Pumpenabstand"));
     }
 
     [Fact]
@@ -193,6 +223,7 @@ public class WasserfoerderungViewModelTests
         vm.Gefaelle.Text = "3";
         vm.Foerderstrom.Text = "1000";
         vm.Ausgangsdruck.Text = "10";
+        vm.Reserve.Text = "1";
 
         vm.ResetCommand.Execute(null);
 
@@ -201,6 +232,7 @@ public class WasserfoerderungViewModelTests
         Assert.Empty(vm.Gefaelle.Text);
         Assert.Equal("1000", vm.Foerderstrom.Text);
         Assert.Equal("10", vm.Ausgangsdruck.Text);
+        Assert.Equal("1", vm.Reserve.Text);
         Assert.False(vm.HasResults);
         Assert.True(vm.Undo.CanUndo);
 
@@ -219,6 +251,7 @@ public class WasserfoerderungViewModelTests
         vm.Gefaelle.Text = "3";
         vm.Foerderstrom.Text = "1000";
         vm.Ausgangsdruck.Text = "10";
+        vm.Reserve.Text = "1";
 
         Assert.Equal(
             ["wasserfoerderung.strecke", "wasserfoerderung.steigung", "wasserfoerderung.gefaelle"],
@@ -229,6 +262,7 @@ public class WasserfoerderungViewModelTests
         Assert.Null(_settings.Get("wasserfoerderung.strecke"));
         Assert.Equal("1000", _settings.Get("wasserfoerderung.foerderstrom"));
         Assert.Equal("10", _settings.Get("wasserfoerderung.ausgangsdruck"));
+        Assert.Equal("1", _settings.Get("wasserfoerderung.reserve"));
         Assert.Null(_deviceOnly.Get("wasserfoerderung.foerderstrom"));
     }
 

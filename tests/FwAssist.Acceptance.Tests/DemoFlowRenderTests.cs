@@ -2147,7 +2147,7 @@ public class DemoFlowRenderTests
         PhoneRender.Settle();
 
         Assert.Equal(
-            ["Druckverlust", "19,44 bar", "Pumpen", "3", "Pumpenabstand", "420 m"],
+            ["Druckverlust", "19,44 bar", "Pumpen", "4", "Pumpenabstand", "380 m"],
             ResultTexts(phone.Window));
         Assert.Contains(page.ResultNote, VisibleTexts(phone.Window));
         Assert.True(Named(phone, "ResetButton").IsEffectivelyVisible);
@@ -2160,7 +2160,8 @@ public class DemoFlowRenderTests
         Assert.All(page.Rechenweg, line => Assert.Contains(line, texts));
         Assert.Contains(WasserfoerderungViewModel.Richtwerte, texts);
         Assert.Contains(WasserfoerderungViewModel.ZweiLeitungen, texts);
-        Assert.Contains(WasserfoerderungViewModel.Reserve, texts);
+        Assert.Contains(WasserfoerderungViewModel.ReserveHinweis, texts);
+        Assert.Contains(WasserfoerderungViewModel.Ersatz, texts);
         Assert.Contains(WasserfoerderungViewModel.Quelle, texts);
         phone.Capture("70-wasserfoerderung-rechenweg.png");
     }

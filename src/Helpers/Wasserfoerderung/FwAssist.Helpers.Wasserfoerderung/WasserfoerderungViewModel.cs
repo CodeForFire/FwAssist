@@ -24,10 +24,14 @@ public sealed partial class WasserfoerderungViewModel : ObservableObject
         "Über 1.000 l/min auf zwei B-Leitungen verteilen. Dann mit dem Förderstrom einer Leitung rechnen.";
 
     /// <summary>What stands ready beside the Förderstrecke.</summary>
-    public const string Reserve = "Reserve: je Pumpe zwei B-Schläuche, je drei Pumpen eine Reservepumpe.";
+    public const string Ersatz = "Ersatz bereithalten: je Pumpe zwei B-Schläuche, je drei Pumpen eine Reservepumpe.";
 
     /// <summary>In place of the pumps, where not even one Schlauch per pump is covered.</summary>
     public const string ZuSteil = "Zu steil: Der verfügbare Druck reicht nicht für einen B-Schlauch je Pumpe.";
+
+    /// <summary>The Reserve is not from the source, and the page says so.</summary>
+    public const string ReserveHinweis =
+        "Die Reserve ist eine Annahme dieser App und steht nicht in der Quelle. Ohne Reserve: 0 eingeben.";
 
     /// <summary>The source, as the page names it.</summary>
     public const string Quelle = "Quelle: " + WasserfoerderungRechner.Quelle + ".";
@@ -67,7 +71,16 @@ public sealed partial class WasserfoerderungViewModel : ObservableObject
             "800"));
 
         // 8 bar is the smaller of the source's two Ausgangsdrücke and gives the shorter Pumpenabstand.
-        Ausgangsdruck = Field(new("ausgangsdruck", "Ausgangsdruck in bar", 2m, 10m, "Von 2 bis 10 bar möglich.", "8"));
+        Ausgangsdruck = Field(new("ausgangsdruck", "Ausgangsdruck in bar", 4m, 10m, "Von 4 bis 10 bar möglich.", "8"));
+
+        // At most 2 bar, so that the smallest Ausgangsdruck still leaves pressure for the way.
+        Reserve = Field(new(
+            "reserve",
+            "Reserve je Pumpe in bar",
+            0m,
+            2m,
+            "Von 0 bis 2 bar möglich.",
+            Formatting.Number(WasserfoerderungRechner.ReserveBar, 1)));
         Recalculate();
     }
 
@@ -86,6 +99,8 @@ public sealed partial class WasserfoerderungViewModel : ObservableObject
     public NumberField Foerderstrom { get; }
 
     public NumberField Ausgangsdruck { get; }
+
+    public NumberField Reserve { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasResults))]
@@ -106,7 +121,7 @@ public sealed partial class WasserfoerderungViewModel : ObservableObject
     [RelayCommand]
     private void SetAusgangsdruck(string bar) => Ausgangsdruck.Text = bar;
 
-    /// <summary>The next Förderstrecke starts here: what was measured goes, the pumps and the Förderstrom stay.</summary>
+    /// <summary>The next Förderstrecke starts here: what was measured goes, the pumps, the Förderstrom and the Reserve stay.</summary>
     [RelayCommand]
     private void Reset() => Undo.Reset([Strecke, Steigung, Gefaelle], () =>
     {
@@ -117,8 +132,8 @@ public sealed partial class WasserfoerderungViewModel : ObservableObject
 
     private static string Key(string name) => $"{WasserfoerderungModule.HelperId}.{name}";
 
-    // An empty height counts as none; a bad one is not known.
-    private static decimal? Hoehe(NumberField field) => field.IsValid ? field.Value ?? 0m : null;
+    // An empty height or Reserve counts as none; a bad one is not known.
+    private static decimal? OderNull(NumberField field) => field.IsValid ? field.Value ?? 0m : null;
 
     private static string Note(int pumpen) => pumpen == 1
         ? "Eine Pumpe an der Wasserentnahme reicht. Die Pumpe an der Einsatzstelle kommt dazu."
@@ -134,22 +149,24 @@ public sealed partial class WasserfoerderungViewModel : ObservableObject
         Undo.Touched();
         Recalculate();
         _screenReader.AnnounceRechner(
-            [Strecke, Steigung, Gefaelle, Foerderstrom, Ausgangsdruck],
+            [Strecke, Steigung, Gefaelle, Foerderstrom, Ausgangsdruck, Reserve],
             Results.Select(r => $"{r.Label} {r.Value}"));
     }
 
     private void Recalculate()
     {
-        var steigung = Hoehe(Steigung);
-        var gefaelle = Hoehe(Gefaelle);
+        var steigung = OderNull(Steigung);
+        var gefaelle = OderNull(Gefaelle);
+        var reserve = OderNull(Reserve);
         Rechenweg = WasserfoerderungRechenweg.Foerderstrecke(
-            Strecke.Value, steigung, gefaelle, Foerderstrom.Value, Ausgangsdruck.Value);
+            Strecke.Value, steigung, gefaelle, Foerderstrom.Value, Ausgangsdruck.Value, reserve);
         if (Strecke.Value is not { } strecke
             || steigung is not { } auf
             || gefaelle is not { } ab
             || Foerderstrom.Value is not { } foerderstrom
             || Ausgangsdruck.Value is not { } ausgangsdruck
-            || WasserfoerderungRechner.Foerderstrecke(strecke, auf, ab, foerderstrom, ausgangsdruck) is not { } ergebnis)
+            || reserve is not { } zurueck
+            || WasserfoerderungRechner.Foerderstrecke(strecke, auf, ab, foerderstrom, ausgangsdruck, zurueck) is not { } ergebnis)
         {
             ResultNote = string.Empty;
             Results = [];

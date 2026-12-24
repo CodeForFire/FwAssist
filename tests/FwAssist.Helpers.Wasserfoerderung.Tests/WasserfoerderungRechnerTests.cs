@@ -33,7 +33,7 @@ public class WasserfoerderungRechnerTests
     {
         Assert.Equal(1200m, WasserfoerderungRechner.MaxFoerderstrom);
         Assert.Null(WasserfoerderungRechner.Reibung(1200.1m));
-        Assert.Null(WasserfoerderungRechner.Foerderstrecke(1000m, 0m, 0m, 1200.1m, 8m));
+        Assert.Null(WasserfoerderungRechner.Foerderstrecke(1000m, 0m, 0m, 1200.1m, 8m, 0m));
     }
 
     // Fachinformation 03-014, S. 9: 1,5 bar at the next pump's inlet leave 8,5 bar of 10 and 6,5 of 8.
@@ -42,11 +42,33 @@ public class WasserfoerderungRechnerTests
     [InlineData(8, 6.5)]
     public void The_available_pressure_is_the_ausgangsdruck_less_the_eingangsdruck(int ausgangsdruck, double verfuegbar)
     {
-        Assert.Equal((decimal)verfuegbar, WasserfoerderungRechner.Verfuegbar(ausgangsdruck));
+        Assert.Equal((decimal)verfuegbar, WasserfoerderungRechner.Verfuegbar(ausgangsdruck, 0m));
+    }
+
+    // The Reserve is the app's own assumption, held back on top of the source's Eingangsdruck.
+    [Fact]
+    public void A_reserve_is_taken_off_what_is_available()
+    {
+        Assert.Equal(0.5m, WasserfoerderungRechner.ReserveBar);
+        Assert.Equal(6m, WasserfoerderungRechner.Verfuegbar(8m, WasserfoerderungRechner.ReserveBar));
+        Assert.Equal(7.5m, WasserfoerderungRechner.Verfuegbar(10m, 1m));
+    }
+
+    // 19,44 bar on three pumps would use 6,48 of 6,5 bar. With the Reserve it takes a fourth.
+    [Fact]
+    public void The_reserve_shortens_the_pumpenabstand_and_can_take_another_pump()
+    {
+        var ergebnis = WasserfoerderungRechner.Foerderstrecke(1260m, 43.2m, 0m, 800m, 8m, 0.5m);
+
+        Assert.NotNull(ergebnis);
+        Assert.Equal(19.44m, ergebnis.DruckverlustBar);
+        Assert.Equal(6m, ergebnis.VerfuegbarBar);
+        Assert.Equal(380m, ergebnis.AbstandMeter);
+        Assert.Equal(4, ergebnis.Pumpen);
     }
 
     // Fachinformation 03-014, Tabelle 4 (S. 32): Pumpenabstand in der Ebene, there rounded to "ca."
-    // values. Rounded down to whole B-Schläuche, each is at most one Schlauch below the source.
+    // values and without a Reserve. Rounded down to whole B-Schläuche, each is at most one Schlauch below the source.
     [Theory]
     [InlineData(10, 600, 1210, 1200)]
     [InlineData(10, 800, 700, 700)]
@@ -56,10 +78,10 @@ public class WasserfoerderungRechnerTests
     [InlineData(8, 800, 540, 540)]
     [InlineData(8, 1000, 380, 380)]
     [InlineData(8, 1200, 270, 260)]
-    public void On_level_ground_the_pumpenabstand_is_the_sources_rounded_down_to_whole_schlaeuche(
+    public void On_level_ground_without_a_reserve_the_pumpenabstand_is_the_sources_rounded_down_to_whole_schlaeuche(
         int ausgangsdruck, int foerderstrom, int quelle, int abstand)
     {
-        var ergebnis = WasserfoerderungRechner.Foerderstrecke(5000m, 0m, 0m, foerderstrom, ausgangsdruck);
+        var ergebnis = WasserfoerderungRechner.Foerderstrecke(5000m, 0m, 0m, foerderstrom, ausgangsdruck, 0m);
 
         Assert.NotNull(ergebnis);
         Assert.Equal(abstand, ergebnis.AbstandMeter);
@@ -70,7 +92,7 @@ public class WasserfoerderungRechnerTests
     [Fact]
     public void A_foerderstrecke_uphill_adds_reibung_and_hoehe_and_spreads_the_pumps()
     {
-        var ergebnis = WasserfoerderungRechner.Foerderstrecke(1260m, 43.2m, 0m, 800m, 8m);
+        var ergebnis = WasserfoerderungRechner.Foerderstrecke(1260m, 43.2m, 0m, 800m, 8m, 0m);
 
         Assert.NotNull(ergebnis);
         Assert.Equal(1.2m, ergebnis.Reibung.BarJe100Meter);
@@ -85,7 +107,7 @@ public class WasserfoerderungRechnerTests
     [Fact]
     public void Gefaelle_gives_pressure_back()
     {
-        var ergebnis = WasserfoerderungRechner.Foerderstrecke(1000m, 0m, 20m, 800m, 8m);
+        var ergebnis = WasserfoerderungRechner.Foerderstrecke(1000m, 0m, 20m, 800m, 8m, 0m);
 
         Assert.NotNull(ergebnis);
         Assert.Equal(-2m, ergebnis.HoeheBar);
@@ -157,7 +179,7 @@ public class WasserfoerderungRechnerTests
     public void A_way_too_steep_for_one_schlauch_per_pump_has_no_pumpenabstand()
     {
         // 6,5 bar ÷ 100,84 bar × 100 m = 6,4 m.
-        var ergebnis = WasserfoerderungRechner.Foerderstrecke(100m, 1000m, 0m, 600m, 8m);
+        var ergebnis = WasserfoerderungRechner.Foerderstrecke(100m, 1000m, 0m, 600m, 8m, 0m);
 
         Assert.NotNull(ergebnis);
         Assert.Equal(100.7m, ergebnis.DruckverlustBar);

@@ -62,6 +62,8 @@
                      IsVisible="{Binding !Ausgangsdruck.IsValid}" />
         </StackPanel>
 
+        <ContentControl Content="{Binding Reserve}" />
+
         <!-- Inset on the right so the overlay scroll bar never sits on the right-aligned values. -->
         <StackPanel x:Name="ResultPanel" Spacing="4" Margin="0,0,8,0" IsVisible="{Binding HasResults}">
           <ItemsControl x:Name="Results" ItemsSource="{Binding Results}">
@@ -95,8 +97,9 @@
 
         <StackPanel x:Name="Hinweise" Spacing="6">
           <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:WasserfoerderungViewModel.Richtwerte}" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:WasserfoerderungViewModel.ReserveHinweis}" />
           <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:WasserfoerderungViewModel.ZweiLeitungen}" />
-          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:WasserfoerderungViewModel.Reserve}" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:WasserfoerderungViewModel.Ersatz}" />
           <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:WasserfoerderungViewModel.Quelle}" />
         </StackPanel>
       </StackPanel>

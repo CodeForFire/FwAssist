@@ -24,6 +24,13 @@ public static class WasserfoerderungRechner
     /// <summary>The Eingangsdruck a Verstärkerpumpe needs at least, in bar (<see cref="Quelle"/>, S. 9).</summary>
     public const decimal MindestEingangsdruckBar = 1.5m;
 
+    /// <summary>
+    /// The Reserve the Rechner starts with, in bar: held back at every pump on top of the
+    /// Eingangsdruck. This is the app's own assumption and not from <see cref="Quelle"/>, which
+    /// names no margin beyond the Mindesteingangsdruck. The user can change it on screen.
+    /// </summary>
+    public const decimal ReserveBar = 0.5m;
+
     /// <summary>Metres of Steigung that cost 1 bar, and of Gefälle that give 1 bar (<see cref="Quelle"/>, S. 11).</summary>
     public const decimal MeterJeBar = 10m;
 
@@ -68,7 +75,8 @@ public static class WasserfoerderungRechner
         decimal steigungMeter,
         decimal gefaelleMeter,
         decimal foerderstromLiterJeMinute,
-        decimal ausgangsdruckBar)
+        decimal ausgangsdruckBar,
+        decimal reserveBar)
     {
         if (Reibung(foerderstromLiterJeMinute) is not { } reibung)
         {
@@ -78,7 +86,7 @@ public static class WasserfoerderungRechner
         var reibungBar = Reibungsverlust(streckeMeter, reibung.BarJe100Meter);
         var hoeheBar = Hoehendruck(steigungMeter, gefaelleMeter);
         var druckverlust = reibungBar + hoeheBar;
-        var verfuegbar = Verfuegbar(ausgangsdruckBar);
+        var verfuegbar = Verfuegbar(ausgangsdruckBar, reserveBar);
         var abstand = Pumpenabstand(streckeMeter, druckverlust, verfuegbar);
 
         return new FoerderErgebnis(
@@ -102,8 +110,12 @@ public static class WasserfoerderungRechner
     public static decimal Hoehendruck(decimal steigungMeter, decimal gefaelleMeter) =>
         RoundUp((steigungMeter - gefaelleMeter) / MeterJeBar * Hundertstel) / Hundertstel;
 
-    /// <summary>What a pump has for the way to the next one, in bar: its Ausgangsdruck less the Eingangsdruck the next one needs.</summary>
-    public static decimal Verfuegbar(decimal ausgangsdruckBar) => ausgangsdruckBar - MindestEingangsdruckBar;
+    /// <summary>
+    /// What a pump has for the way to the next one, in bar: its Ausgangsdruck less the Eingangsdruck
+    /// the next one needs and less the Reserve that is held back.
+    /// </summary>
+    public static decimal Verfuegbar(decimal ausgangsdruckBar, decimal reserveBar) =>
+        ausgangsdruckBar - MindestEingangsdruckBar - reserveBar;
 
     /// <summary>
     /// How far one pump pushes the water, in metres, rounded down to whole B-Schläuche. A loss the

@@ -32,14 +32,15 @@ public static class WasserfoerderungRechenweg
 
     /// <summary>
     /// The steps. A value that is <see langword="null"/> has not been entered, or is not valid, and
-    /// its name stands in its place. An empty Steigung or Gefälle is 0 m by the time it arrives here.
+    /// its name stands in its place. An empty Steigung, Gefälle or Reserve is 0 by the time it arrives here.
     /// </summary>
     public static IReadOnlyList<string> Foerderstrecke(
         decimal? streckeMeter,
         decimal? steigungMeter,
         decimal? gefaelleMeter,
         decimal? foerderstromLiterJeMinute,
-        decimal? ausgangsdruckBar)
+        decimal? ausgangsdruckBar,
+        decimal? reserveBar)
     {
         var reibung = foerderstromLiterJeMinute is { } q ? WasserfoerderungRechner.Reibung(q) : null;
         decimal? reibungBar = streckeMeter is { } s && reibung is not null
@@ -49,7 +50,9 @@ public static class WasserfoerderungRechenweg
             ? WasserfoerderungRechner.Hoehendruck(auf, ab)
             : null;
         decimal? druckverlust = reibungBar + hoeheBar;
-        decimal? verfuegbar = ausgangsdruckBar is { } a ? WasserfoerderungRechner.Verfuegbar(a) : null;
+        decimal? verfuegbar = ausgangsdruckBar is { } a && reserveBar is { } r
+            ? WasserfoerderungRechner.Verfuegbar(a, r)
+            : null;
         decimal? abstand = streckeMeter is { } s2 && druckverlust is { } v && verfuegbar is { } p
             ? WasserfoerderungRechner.Pumpenabstand(s2, v, p)
             : null;
@@ -61,7 +64,8 @@ public static class WasserfoerderungRechenweg
             Hoehe(steigungMeter, gefaelleMeter, hoeheBar),
             Verlust(reibungBar, hoeheBar),
             $"Verfügbar je Pumpe: {Term(ausgangsdruckBar, "Ausgangsdruck", x => $"{Druck(x)} Ausgangsdruck")} "
-                + $"− {Eingangsdruck} Eingangsdruck der nächsten Pumpe"
+                + $"− {Eingangsdruck} Eingangsdruck der nächsten Pumpe "
+                + $"− {Term(reserveBar, "Reserve", x => $"{Druck(x)} Reserve")}"
                 + (verfuegbar is { } frei ? $" = {Druck(frei)}." : "."),
             Abstand(streckeMeter, druckverlust, verfuegbar, abstand),
             Pumpen(streckeMeter, abstand),
