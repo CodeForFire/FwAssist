@@ -16,6 +16,7 @@ public partial class ShellView : UserControl
     private IInsetsManager? _insets;
     private TextSizeSection? _textSize;
     private ThemeSection? _theme;
+    private double _keyboardHeight;
 
     public ShellView() => InitializeComponent();
 
@@ -84,22 +85,38 @@ public partial class ShellView : UserControl
     }
 
     /// <summary>
-    /// Ends the page <paramref name="height"/> above the bottom, where the soft keyboard begins, and
-    /// scrolls the field being typed into back into view. From targetSdk 35 Android draws the app
-    /// edge to edge and <c>adjustResize</c> no longer shrinks the window, so without this the
-    /// keyboard lies over the lower third of the page (#129).
+    /// Ends the page where the soft keyboard, <paramref name="height"/> high, begins, and scrolls the
+    /// field being typed into back into view. From Android 15 on the app is drawn edge to edge and
+    /// <c>adjustResize</c> no longer shrinks the window, so the page gets a margin; without it the
+    /// keyboard lies over the lower third (#129). Before that Android shrinks the window itself, and a
+    /// margin would take the keyboard off the page a second time.
     /// </summary>
     public void MakeRoomForKeyboard(double height)
     {
-        if (Math.Abs(Root.Margin.Bottom - Math.Max(0, height)) < 0.5)
+        height = Math.Max(0, height);
+        if (Math.Abs(_keyboardHeight - height) < 0.5)
         {
             return;
         }
 
-        Root.Margin = new Thickness(0, 0, 0, Math.Max(0, height));
-        if (height > 0 && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Control focused)
+        _keyboardHeight = height;
+        var windowShrinks = DataContext is ShellViewModel { WindowShrinksForKeyboard: true };
+        Root.Margin = new Thickness(0, 0, 0, windowShrinks ? 0 : height);
+        ShowFocusedField();
+    }
+
+    // Where Android shrinks the window, it may do so only after it has told of the keyboard.
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        ShowFocusedField();
+    }
+
+    private void ShowFocusedField()
+    {
+        if (_keyboardHeight > 0 && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Control focused)
         {
-            // After the layout the new margin causes: before it the field still has its old place.
+            // After the layout the change causes: before it the field still has its old place.
             Dispatcher.UIThread.Post(focused.BringIntoView, DispatcherPriority.Loaded);
         }
     }
