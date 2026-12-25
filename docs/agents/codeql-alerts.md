@@ -20,7 +20,7 @@ avoid:
 | `cs/constant-condition` | A `switch` arm or `?.` that the preceding code already decided, e.g. `null =>` after a non-null pattern | Drop the arm or the `?`; cover the remaining cases with `_ =>` | `CA1508`, in part |
 | `cs/reference-equality-with-object` | `b.DataContext == row`: both sides typed `object` | `ReferenceEquals(b.DataContext, row)` | — |
 | `cs/missed-readonly-modifier` | A field assigned only in the constructor | `readonly` | `IDE0044` |
-| `cs/empty-catch-block` | `catch (X) { }` | A comment inside the block saying why the failure may vanish, or the failure surfacing as [in AGENTS.md](../../AGENTS.md#c-and-net) | — |
+| `cs/empty-catch-block` | `catch (X) { }` | A comment inside the block saying why the failure may vanish, or the failure surfacing as [in csharp.md](csharp.md#c-and-net) | — |
 | `cs/catch-nullreferenceexception` | `catch (NullReferenceException)` | Check for `null` before the call | — |
 | `cs/complex-block` | Four loops or `if`s with bodies one after another in one block | Pull the repeated loop into a helper | — |
 

@@ -1321,7 +1321,7 @@ public class DemoFlowRenderTests
     }
 
     // A label in a drawing cannot follow the text size, so at least it is never below the smallest
-    // step of the type ramp on a 412 dp phone (AGENTS.md, "Font size"). The terms at the Deich are
+    // step of the type ramp on a 412 dp phone (docs/agents/ui.md, "Font size"). The terms at the Deich are
     // drawn wider than the page for that, and scroll sideways.
     [AvaloniaFact]
     public void Every_label_in_a_deichverteidigung_drawing_reads_at_11_dp_or_more()

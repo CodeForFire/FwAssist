@@ -240,7 +240,8 @@ fire brigades: .NET 10 + Avalonia 12, the same stack, theme, workflows and
 rules as [Lagebuch](https://github.com/CodeForFire/lagebuch), with a mobile-only
 focus. The code and its documentation are in English, as are issues, pull
 requests and commit messages; the UI is German. Conventions are in
-[CONTRIBUTING.md](CONTRIBUTING.md) and, in full, in [AGENTS.md](AGENTS.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) and, in full, in [AGENTS.md](AGENTS.md) and the
+[docs/agents/](docs/agents) files it points to.
 
 ### Layout
 
@@ -253,7 +254,8 @@ src/FwAssist.Composition/     the list of helpers, wired by hand
 src/FwAssist.App.Android/     thin Android head, one launcher alias per helper
 ```
 
-Adding a helper is a checklist: see [AGENTS.md, "Helpers"](AGENTS.md#helpers).
+Adding a helper is a checklist: see
+[docs/agents/adding-a-helper.md](docs/agents/adding-a-helper.md).
 
 ### Build & Test
 
