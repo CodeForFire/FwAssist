@@ -63,6 +63,8 @@
   <!-- The widest a page gets. On a tablet or a phone held sideways the rest stays free either
        side, so a tile or a button is not a screen wide. See AGENTS.md, "Mobile" (#129). -->
   <x:Double x:Key="ContentMaxWidth">640</x:Double>
+  <!-- The same for a page with two panes, on a window wide enough for them (ShellView). -->
+  <x:Double x:Key="TwoPaneMaxWidth">1040</x:Double>
   <!-- How much larger than the page a drawing is shown. ShellView sets it from SCHRIFTGRÖSSE and
        Android's font size (TypeScale.Apply); it is never below 1 (#129). -->
   <x:Double x:Key="DrawingZoom">1</x:Double>
