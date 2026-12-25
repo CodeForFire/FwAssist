@@ -3,7 +3,8 @@
              xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
              xmlns:vm="clr-namespace:FwAssist.Helpers.Baustoffe;assembly=FwAssist.Helpers.Baustoffe"
              x:Class="FwAssist.Helpers.Baustoffe.Ui.BaustoffeView"
-             x:DataType="vm:BaustoffeViewModel">
+             x:DataType="vm:BaustoffeViewModel"
+             Classes="two-pane">
   <UserControl.Styles>
     <Style Selector="TextBlock.line">
       <Setter Property="FontSize" Value="{DynamicResource FontSizeLine}" />
@@ -72,12 +73,12 @@
 
     <!-- The page is written before the buttons under it, so a screen reader meets it first (#129). -->
     <Grid RowDefinitions="*,Auto">
-      <ScrollViewer x:Name="Scroller" Grid.Row="0">
-        <!-- Inset on the right so the overlay scroll bar never sits on the right-aligned values. -->
-        <StackPanel Spacing="20" Margin="0,0,8,0">
-
-          <!-- HOLZ: the Abbrand-Rechner. The form scrolls, so the keyboard leaves the field visible. -->
-          <StackPanel x:Name="HolzRechner" Spacing="12" IsVisible="{Binding IsHolz}">
+      <ScrollViewer x:Name="Scroller" Classes="form" Grid.Row="0">
+        <Grid x:Name="Bereiche" Classes="panes" Classes.single="{Binding !IsHolz}" ColumnDefinitions="*,*" RowDefinitions="*,Auto">
+        <ScrollViewer x:Name="Eingaben" Classes="inputs">
+          <!-- HOLZ: the Abbrand-Rechner. The form scrolls, so the keyboard leaves the field visible.
+               Inset on the right so the overlay scroll bar never sits on the right-aligned values. -->
+          <StackPanel x:Name="HolzRechner" Spacing="12" Margin="0,0,8,0" IsVisible="{Binding IsHolz}">
             <StackPanel Spacing="4">
               <TextBlock Classes="overline label" Text="Holz" />
               <!-- A label too long for a third of the row takes a row of its own, never breaking a word. -->
@@ -132,7 +133,12 @@
               <ContentControl x:Name="Brenndauer" Grid.Column="0" Content="{Binding Brenndauer}" />
             </Grid>
             <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:BaustoffeViewModel.ZeitHinweis}" />
+          </StackPanel>
+        </ScrollViewer>
 
+        <ScrollViewer x:Name="Ergebnisse" Classes="results">
+        <StackPanel Spacing="20" Margin="0,0,8,0">
+          <StackPanel x:Name="HolzErgebnis" Spacing="12" IsVisible="{Binding IsHolz}">
             <StackPanel x:Name="ResultPanel" Spacing="8" IsVisible="{Binding HasResults}">
               <!-- The drawing has no labels, so it keeps its size; the legend beside it wraps. -->
               <Grid ColumnDefinitions="Auto,16,*">
@@ -238,15 +244,19 @@
             <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:Baustoffinhalte.SourceNote}" />
           </StackPanel>
         </StackPanel>
+        </ScrollViewer>
+        </Grid>
       </ScrollViewer>
 
       <!-- RÜCKGÄNGIG stands above ZURÜCKSETZEN, not in its place: a second tap must not take the reset back (#129). -->
-      <StackPanel Grid.Row="1" Margin="0,12,0,0" Spacing="8" IsVisible="{Binding IsHolz}">
-        <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
-                Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
-        <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
-                Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
-      </StackPanel>
+      <Panel Grid.Row="1" Classes="hide-while-typing">
+        <StackPanel Margin="0,12,0,0" Spacing="8" IsVisible="{Binding IsHolz}">
+          <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
+                  Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
+          <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
+                  Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
+        </StackPanel>
+      </Panel>
     </Grid>
   </DockPanel>
 </UserControl>

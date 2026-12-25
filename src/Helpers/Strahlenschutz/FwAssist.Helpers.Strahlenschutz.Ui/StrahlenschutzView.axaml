@@ -3,7 +3,8 @@
              xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
              xmlns:vm="clr-namespace:FwAssist.Helpers.Strahlenschutz;assembly=FwAssist.Helpers.Strahlenschutz"
              x:Class="FwAssist.Helpers.Strahlenschutz.Ui.StrahlenschutzView"
-             x:DataType="vm:StrahlenschutzViewModel">
+             x:DataType="vm:StrahlenschutzViewModel"
+             Classes="two-pane">
   <UserControl.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -45,8 +46,9 @@
     </Border>
     <!-- The form is written before the button under it, so a screen reader meets it first (#129). -->
     <Grid RowDefinitions="*,Auto">
-    <ScrollViewer x:Name="Form" Grid.Row="0">
-      <StackPanel Spacing="20">
+    <ScrollViewer x:Name="Form" Classes="form" Grid.Row="0">
+      <Grid x:Name="Bereiche" Classes="panes" Classes.single="{Binding !IsTkz}" ColumnDefinitions="*,*" RowDefinitions="*,Auto">
+      <ScrollViewer x:Name="Eingaben" Classes="inputs">
         <StackPanel x:Name="TkzFields" Spacing="12" IsVisible="{Binding IsTkz}">
           <ContentControl Content="{Binding Tkz}" />
           <!-- Where the TKZ is read, right under its field, for whoever does not know Klasse 7 by heart (#112). -->
@@ -80,7 +82,12 @@
                        Text="7A (I-WEISS) hat kein TKZ-Feld: TKZ 0. Auch das Beförderungspapier nennt die TKZ." />
           </StackPanel>
           <ContentControl Content="{Binding TkzAbstand}" />
+        </StackPanel>
+      </ScrollViewer>
 
+      <ScrollViewer x:Name="Ergebnisse" Classes="results">
+      <StackPanel Spacing="20">
+        <StackPanel x:Name="TkzErgebnis" Spacing="12" IsVisible="{Binding IsTkz}">
           <!-- Inset on the right so the overlay scroll bar never sits on the right-aligned values. -->
           <StackPanel x:Name="ResultPanel" Spacing="4" Margin="0,0,8,0" IsVisible="{Binding HasResults}">
             <TextBlock Classes="overline" Text="RICHTWERT" />
@@ -123,14 +130,18 @@
         <!-- The reference sections of the chosen tab. -->
         <ctl:Referenzabschnitte x:Name="Abschnitte" ItemsSource="{Binding Abschnitte}" Classes="long-keys" Margin="0,0,8,0" />
       </StackPanel>
+      </ScrollViewer>
+      </Grid>
     </ScrollViewer>
     <!-- RÜCKGÄNGIG stands above ZURÜCKSETZEN, not in its place: a second tap must not take the reset back (#129). -->
-    <StackPanel Grid.Row="1" Margin="0,12,0,0" Spacing="8" IsVisible="{Binding IsTkz}">
-      <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
-              Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
-      <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
-              Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" IsVisible="{Binding IsTkz}" />
-    </StackPanel>
+    <Panel Grid.Row="1" Classes="hide-while-typing">
+      <StackPanel Margin="0,12,0,0" Spacing="8" IsVisible="{Binding IsTkz}">
+        <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
+                Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
+        <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
+                Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" IsVisible="{Binding IsTkz}" />
+      </StackPanel>
+    </Panel>
     </Grid>
   </DockPanel>
 </UserControl>
