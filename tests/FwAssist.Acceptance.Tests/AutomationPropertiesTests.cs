@@ -15,7 +15,7 @@ using FwAssist.Ui.Controls;
 namespace FwAssist.Acceptance.Tests;
 
 // Every control a screen reader cannot name from its own text carries an AutomationProperties.Name
-// (AGENTS.md, "Avalonia UI"). Walks every page the app has: home, settings and each helper.
+// (docs/agents/ui.md, "Avalonia UI"). Walks every page the app has: home, settings and each helper.
 // Button covers ToggleButton and RadioButton, which derive from it: the tabs, the Stoppuhr's
 // Vorgaben and the fold-out headings. A ProgressBar counts while hidden too, because the download
 // it shows cannot be started from here.

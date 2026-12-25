@@ -58,10 +58,10 @@
   <CornerRadius x:Key="RadiusLg">12</CornerRadius>
   <!-- A gloved thumb is not a mouse pointer. Lagebuch uses 36 on the desktop and 48 only in its
        narrow layout; this app has no desktop, so every control is at Android's 48dp touch-target
-       minimum. See AGENTS.md, "Mobile". -->
+       minimum. See docs/agents/ui.md, "Mobile". -->
   <x:Double x:Key="ControlHeight">48</x:Double>
   <!-- The widest a page gets. On a tablet or a phone held sideways the rest stays free either
-       side, so a tile or a button is not a screen wide. See AGENTS.md, "Mobile" (#129). -->
+       side, so a tile or a button is not a screen wide. See docs/agents/ui.md, "Mobile" (#129). -->
   <x:Double x:Key="ContentMaxWidth">640</x:Double>
   <!-- How much larger than the page a drawing is shown. ShellView sets it from SCHRIFTGRÖSSE and
        Android's font size (TypeScale.Apply); it is never below 1 (#129). -->

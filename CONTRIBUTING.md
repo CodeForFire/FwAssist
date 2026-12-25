@@ -17,7 +17,7 @@ judgement beats ours. Propose it under
 [Ideen](https://github.com/CodeForFire/FwAssist/discussions/categories/ideen),
 in German or English.
 
-Want to build a helper? [`AGENTS.md`](AGENTS.md#helpers) lists every place a new
+Want to build a helper? [`docs/agents/adding-a-helper.md`](docs/agents/adding-a-helper.md) lists every place a new
 helper touches; the Stoppuhr under `src/Helpers/Stoppuhr/` is the pattern to
 copy. Open an issue first, so the idea is agreed before the code is written.
 
@@ -166,7 +166,7 @@ A PR template with a short checklist will guide you:
 - `make ci` green locally
 - **UI changes**: before/after phone screenshots (`make phone-screenshots`)
 - **UI changes**: follow Material 3 as far as Avalonia allows, with the
-  deviations listed in [`AGENTS.md`](AGENTS.md#material-design)
+  deviations listed in [`docs/agents/ui.md`](docs/agents/ui.md#material-design)
 - **Changes under `src/`**: a changelog entry as a new file in `changelog.d/`
   — CI checks for this (see [Changelog entries](#changelog-entries))
 - No real personal or Einsatz data, in code, fixtures or screenshots

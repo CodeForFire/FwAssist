@@ -17,7 +17,7 @@
 #   * A one-off false positive is dismissed on the alert itself with a written
 #     reason, not excluded here -- a rule-wide filter is for rule-wide decisions.
 #
-# See AGENTS.md, "Static analysis", for the procedure when a new alert appears.
+# See docs/agents/codeql-alerts.md for the procedure when a new alert appears.
 
 query-filters:
   # == CA1031 (do not catch general exception types) ==

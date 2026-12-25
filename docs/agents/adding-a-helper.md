@@ -2,7 +2,9 @@
 
 [AGENTS.md › Helpers](../../AGENTS.md#helpers) holds the rule:
 each helper is its own module with a permanent `Id`. This file lists every
-place a new helper is registered.
+place a new helper is registered, and then what its pages follow:
+[a Rechner](#a-rechner), [a reference page](#a-reference-page) and
+[abbreviations](#abbreviations).
 
 **Adding a helper** touches exactly these places:
 
@@ -26,3 +28,39 @@ place a new helper is registered.
    `.github/workflows/mutation.yml`.
 6. The helper's page in `DemoFlowRenderTests`, and its line in the README and
    in `docs/play/listing-de-DE.md`.
+
+## A Rechner
+
+**A Rechner shows its working.** Every helper that computes a result has a
+`SO WIRD GERECHNET` section below it, from the first pull request on: the rule
+before anything is typed, the user's own numbers worked through once they are.
+A Kommandant has to be able to explain the number to the Einsatzleitung. The
+lines come from a `<Name>Rechenweg` class in the helper's logic project, built
+from the same constants and step methods that compute the result. Each step
+starts from the rounded figure the screen shows, so every line can be
+recomputed by hand. A test asserts that every result appears in the
+explanation. `SandsackRechenweg` and `SchaumRechenweg` are the pattern (#103).
+
+A Rechner names its measured fields in
+`DeviceOnlyKeys`, and its module passes them on as `IHelperModule.DeviceOnlyKeys`.
+`CompositionRoot.CreateShell` moves them out of `Settings` with
+`HelperSettingsMigration` at every start, before any page opens, not when the
+Rechner is opened (#237).
+
+## A reference page
+
+**A reference page** is a list of `ReferenzAbschnitt`s (`FwAssist.AppLogic.Referenz`): a
+heading, keyed lines, notes and the source, with a drawing named by key where the helper has one.
+A view shows them with `ctl:Referenzabschnitte` and keeps its drawings among its own resources;
+it does not copy the records or the section template (#244).
+
+## Abbreviations
+
+**Abbreviations** a page shows are explained behind the book button in the title bar. The
+helper's view model implements `IMitAbkuerzungen` (`FwAssist.AppLogic.Referenz`) with the list from
+its `<Name>Abkuerzungen` class, each entry naming the tabs it is on, and the shell shows the button
+and the list. A text that adds an abbreviation adds its entry; `AbkuerzungenTests` fails when an
+entry names the wrong tabs (#280). Where the line has room, the first use on a tab gives the word
+with the abbreviation in brackets, `Massenanfall von Verletzten (MANV)`. A word
+too long for a line at a large text size gets a soft hyphen, `\u00AD`, between its parts. Avalonia
+breaks there but draws no hyphen, so choose a wording that needs none where there is one (#290).
