@@ -27,4 +27,9 @@
     <Compile Include="..\..\src\FwAssist.App.Android\Services\LauncherAlias.cs" Link="Shared\LauncherAlias.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The guide for Wehren, so WehrdatenDocsTests holds it to the parser. -->
+    <None Include="..\..\docs\wehrdaten\**\*.json" LinkBase="wehrdaten" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

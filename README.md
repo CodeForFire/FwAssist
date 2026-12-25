@@ -85,7 +85,8 @@ keine Werbung. Die App nutzt vier Berechtigungen:
   Nextcloud-Freigaben eurer Wehren abgleicht, deren Link ihr eingebt. Dabei wird
   nichts über euch oder einen Einsatz gesendet; Karte und Dokumente
   funktionieren danach ohne Netz. Die Dokumente liegen nur auf dem Handy und
-  nicht in der Datensicherung.
+  nicht in der Datensicherung. Dasselbe gilt für die Kontakte, die eine Wehr
+  in ihrer Freigabe bereitstellen kann ([Anleitung](docs/wehrdaten/README.md)).
 - **Standort**, erst wenn in der Hydrantenkarte der Richtungspfeil,
   **Mein Standort** oder **STANDORT ÜBERNEHMEN** zum ersten Mal benutzt wird, und nur solange der Pfeil offen
   ist oder die Karte den Standort sucht. Ist er freigegeben, sucht ihn die Karte

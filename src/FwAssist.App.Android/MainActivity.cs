@@ -9,6 +9,7 @@ using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Documents;
 using FwAssist.AppLogic.Services.Map;
+using FwAssist.AppLogic.Services.Wehrdaten;
 using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
 using FwAssist.Ui.Services;
@@ -48,6 +49,9 @@ public class MainActivity : AvaloniaMainActivity
     private static AndroidQrScanner? _qrScanner;
     private static AndroidLauncherIcons? _launcherIcons;
 
+    // Created with the shell, once per process: the Wehrdaten read the same shelf the Dokumente fill.
+    private static ShareShelf? _documents;
+
     protected override void OnCreate(global::Android.OS.Bundle? savedInstanceState)
     {
         var context = ApplicationContext
@@ -69,6 +73,7 @@ public class MainActivity : AvaloniaMainActivity
         _launcherIcons.Activity = this;
         _location.Activity = this;
         _compass.Activity = this;
+        _documents ??= new ShareShelf(DocumentsHttp, Path.Join(files, "documents"), time);
         _shell ??= CompositionRoot.CreateShell(
             new HelperServices(
                 time,
@@ -82,10 +87,11 @@ public class MainActivity : AvaloniaMainActivity
                 _screenReader,
                 new AndroidSystemSettings(context),
                 Awake: _awake,
-                Documents: new ShareShelf(DocumentsHttp, Path.Join(files, "documents"), time),
+                Documents: _documents,
                 DocumentViewer: new AndroidDocumentViewer(context),
                 QrScanner: _qrScanner,
-                Dialer: new AndroidPhoneDialer(context)),
+                Dialer: new AndroidPhoneDialer(context),
+                Wehrdaten: new ShelfWehrdaten(_documents)),
             _launcherIcons,
             new AndroidExternalLinks(context),
             AppVersionText.Of(typeof(MainActivity).Assembly));

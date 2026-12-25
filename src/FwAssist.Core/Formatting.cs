@@ -44,6 +44,9 @@ public static class Formatting
     /// <summary>A day alone, "27.10.2026".</summary>
     public static string Date(DateTimeOffset t) => t.ToString("dd.MM.yyyy", De);
 
+    /// <summary>A date without a time, "27.10.2026".</summary>
+    public static string Date(DateOnly d) => d.ToString("dd.MM.yyyy", De);
+
     /// <summary>Clock time alone, "14:05".</summary>
     public static string TimeOfDay(DateTimeOffset t) => t.ToString("HH:mm", De);
 

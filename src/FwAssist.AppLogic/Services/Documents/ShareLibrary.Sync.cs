@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using FwAssist.AppLogic.Services.Wehrdaten;
 
 namespace FwAssist.AppLogic.Services.Documents;
 
@@ -136,14 +137,23 @@ public sealed partial class ShareLibrary
     {
         var (entries, endpoint, name) = await ListWithEndpointAsync(link, cancellationToken);
 
+        var old = Current;
+
+        // The old copy counts only when it is of this share; a copy of another share keeps nothing.
+        var previous = old is not null && NextcloudShareLink.TryParse(old.Link, out var oldLink) && oldLink.IsSameShare(link) ? old : null;
+        var data = new WehrdatenRun(previous?.Wehrdaten, StillReads);
         var skipped = new List<string>();
         var wanted = new List<ShareEntry>();
         var ignored = 0;
         foreach (var entry in entries)
         {
-            // Never fetched and never kept: a copy from before the allowlist leaves the index here.
-            if (!DocumentTypes.IsAllowed(entry.Name))
+            if (WehrdatenArt.IsInFolder(entry.Path))
             {
+                data.Offer(entry);
+            }
+            else if (!DocumentTypes.IsAllowed(entry.Name))
+            {
+                // Never fetched and never kept: a copy from before the allowlist leaves the index here.
                 ignored++;
             }
             else if (entry.Size > _maxFileBytes)
@@ -163,13 +173,16 @@ public sealed partial class ShareLibrary
         }
 
         Directory.CreateDirectory(_root);
-        var old = Current;
         var started = _time.GetUtcNow();
         var live = old?.Documents.Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal) ?? [];
+
+        // The old index's Wehrdaten files. One fetched anew under the same name replaces a copy that no
+        // longer reads, but a failed run must not delete it: the old index still points at it.
+        var liveData = old?.Wehrdaten?.Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal) ?? [];
         var kept = new Dictionary<string, SharedDocument>(StringComparer.Ordinal);
-        if (old is not null && NextcloudShareLink.TryParse(old.Link, out var oldLink) && oldLink.IsSameShare(link))
+        if (previous is not null)
         {
-            foreach (var document in old.Documents)
+            foreach (var document in previous.Documents)
             {
                 kept.TryAdd(document.Path, document);
             }
@@ -206,6 +219,22 @@ public sealed partial class ShareLibrary
             }
         }
 
+        var dataDownloads = new List<(ShareEntry Entry, WehrdatenArt Art, string Local)>();
+        foreach (var (entry, art) in data.Wanted)
+        {
+            var local = LocalName(link, entry, started);
+
+            // Old is only a copy that still reads; one that no longer does is fetched anew.
+            if (data.Old(art) is { } existing && IsUpToDate(existing, entry, local))
+            {
+                data.Accept(ToDocument(entry, local));
+            }
+            else
+            {
+                dataDownloads.Add((entry, art, local));
+            }
+        }
+
         // Every download lands in a .tmp next to its final name. Until the index is written the
         // final names, and so the old copy, are untouched; a failure deletes the .tmp files again,
         // and every final name this run created that the old index does not list.
@@ -215,9 +244,10 @@ public sealed partial class ShareLibrary
         var committed = false;
         try
         {
+            progress?.Report(new SyncProgress(0, downloads.Count));
+            var dataDone = await DownloadWehrdatenAsync(endpoint, dataDownloads, data, temps, cancellationToken);
             var done = new List<(ShareEntry Entry, string Local, string Temp)>();
             var finished = 0;
-            progress?.Report(new SyncProgress(0, downloads.Count));
             foreach (var (entry, local) in downloads)
             {
                 var temp = ResolveInRoot(local + TempSuffix);
@@ -250,6 +280,13 @@ public sealed partial class ShareLibrary
                 throw new ShareException(Incomplete);
             }
 
+            // The same for the Wehrdaten: without a readable index a refused file has no previous copy
+            // to keep, and the commit would delete the one that is still in the folder.
+            if (RefuseSkips && data.Errors.Count > 0 && HoldsWehrdaten())
+            {
+                throw new ShareException($"{data.Errors[0].Message} Die vorhandenen Daten bleiben erhalten.");
+            }
+
             foreach (var (entry, local, _) in done)
             {
                 result[entry.Path] = ToDocument(entry, local);
@@ -262,7 +299,12 @@ public sealed partial class ShareLibrary
                 throw TooLargeFor(total);
             }
 
-            foreach (var (_, local, temp) in done)
+            foreach (var (entry, local, _) in dataDone)
+            {
+                data.Accept(ToDocument(entry, local));
+            }
+
+            foreach (var (_, local, temp) in done.Concat(dataDone))
             {
                 // Names carry the share, path, ETag (or the sync's start time) and size, so a live
                 // name on disk already holds this version: it is used as it is, never overwritten,
@@ -270,24 +312,25 @@ public sealed partial class ShareLibrary
                 if (!live.Contains(local) || !File.Exists(ResolveInRoot(local)))
                 {
                     File.Move(temp, ResolveInRoot(local), overwrite: true);
-                    if (!live.Contains(local))
+                    if (!live.Contains(local) && !liveData.Contains(local))
                     {
                         created.Add(ResolveInRoot(local));
                     }
                 }
             }
 
-            var index = new ShareIndex(link.Text, name, started, documents);
+            var wehrdaten = data.Accepted();
+            var index = new ShareIndex(link.Text, name, started, documents, wehrdaten, data.Errors);
             new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName)).Write(index);
             committed = true;
             _current = index;
             _loaded = true;
 
-            var referenced = documents.Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal);
+            var referenced = documents.Concat(wehrdaten).Select(d => d.LocalFile).ToHashSet(StringComparer.Ordinal);
             var paths = documents.Select(d => d.Path).ToHashSet(StringComparer.Ordinal);
             var removed = old?.Documents.Count(d => !paths.Contains(d.Path)) ?? 0;
             DeleteLeftovers(referenced);
-            return new SyncReport(done.Count, removed, skipped, ignored);
+            return new SyncReport(done.Count, removed, skipped, ignored, data.Errors.Select(e => e.Message).ToList());
         }
         finally
         {
@@ -298,6 +341,85 @@ public sealed partial class ShareLibrary
                     TryDelete(path);
                 }
             }
+        }
+    }
+
+    // Downloads each Wehrdaten file to its .tmp and checks it whole there, before anything commits. A
+    // file that fails, or arrives incomplete, is refused and its kind keeps the phone's copy; one that
+    // passes waits with its .tmp for the commit, like a document.
+    private async Task<List<(ShareEntry Entry, string Local, string Temp)>> DownloadWehrdatenAsync(
+        Endpoint endpoint, List<(ShareEntry Entry, WehrdatenArt Art, string Local)> downloads, WehrdatenRun data, List<string> temps, CancellationToken cancellationToken)
+    {
+        var done = new List<(ShareEntry Entry, string Local, string Temp)>();
+        foreach (var (entry, art, local) in downloads)
+        {
+            var temp = ResolveInRoot(local + TempSuffix);
+            temps.Add(temp);
+            string? problem;
+            try
+            {
+                var (complete, _) = await DownloadAsync(endpoint, entry, temp, cancellationToken);
+                problem = complete
+                    ? art.Check(await File.ReadAllBytesAsync(temp, cancellationToken))
+                    : $"{art.FileName} kam nicht vollständig an.";
+            }
+            catch (ShareException e) when (!string.Equals(e.Message, RedirectedMessage, StringComparison.Ordinal))
+            {
+                // A server may refuse a hidden file alone; the documents still update. A redirect
+                // still ends the sync, as it does for a document.
+                problem = NotLoaded(art, e.Message);
+            }
+            catch (HttpRequestException)
+            {
+                // The connection failed for this file; if it is gone altogether, the documents say so.
+                problem = NotLoaded(art, NoConnection);
+            }
+            catch (WebException)
+            {
+                problem = NotLoaded(art, NoConnection);
+            }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                // HttpClient's own timeout, as in SyncAsync.
+                problem = NotLoaded(art, NoConnection);
+            }
+
+            if (problem is null)
+            {
+                done.Add((entry, local, temp));
+            }
+            else
+            {
+                // Its .tmp goes with the leftovers after the commit, or with the rollback.
+                data.Refuse(art, problem);
+            }
+        }
+
+        return done;
+    }
+
+    private static string NotLoaded(WehrdatenArt art, string why) => $"{art.FileName} konnte nicht geladen werden: {why}";
+
+    // Whether the folder holds a Wehrdaten file, for when no index says so. A document is never .json.
+    private bool HoldsWehrdaten() =>
+        Directory.EnumerateFiles(_root, "*.json").Any(p => LocalFilePattern().IsMatch(Path.GetFileName(p)));
+
+    // Whether the phone's copy of a Wehrdaten file is there and still passes its kind's check. A copy
+    // that cannot be read is no copy: false, and the sync fetches it again rather than keep it.
+    private bool StillReads(WehrdatenArt art, string local)
+    {
+        try
+        {
+            var path = ResolveInRoot(local);
+            return File.Exists(path) && art.Check(File.ReadAllBytes(path)) is null;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 
@@ -481,13 +603,18 @@ public sealed partial class ShareLibrary
     private static string HostOf(string link) =>
         NextcloudShareLink.TryParse(link, out var parsed) ? parsed.Host : link;
 
+    private static bool IsValidEntry(SharedDocument? d) =>
+        d is not null && !string.IsNullOrEmpty(d.Path) && !string.IsNullOrEmpty(d.Name) && d.LocalFile is not null && LocalFilePattern().IsMatch(d.LocalFile);
+
     private ShareIndex? LoadIndex()
     {
         try
         {
             if (new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName)).TryRead(out var index) &&
                 index.Documents is not null && index.Link is not null &&
-                index.Documents.All(d => d is not null && !string.IsNullOrEmpty(d.Path) && !string.IsNullOrEmpty(d.Name) && d.LocalFile is not null && LocalFilePattern().IsMatch(d.LocalFile)))
+                index.Documents.All(IsValidEntry) &&
+                (index.Wehrdaten ?? []).All(d => IsValidEntry(d) && WehrdatenArt.TryOfPath(d.Path, out _)) &&
+                (index.WehrdatenFehler ?? []).All(f => f is not null && f.Art is not null && f.Message is not null))
             {
                 // An index from before names existed reads as named by its server.
                 return string.IsNullOrEmpty(index.Name) ? index with { Name = HostOf(index.Link) } : index;

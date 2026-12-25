@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Documents;
+using FwAssist.AppLogic.Services.Wehrdaten;
 using FwAssist.Core;
 
 namespace FwAssist.Helpers.Dokumente;
@@ -26,6 +27,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
     private readonly TimeProvider _time;
     private readonly IQrScanner? _qrScanner;
     private readonly IScreenReader? _screenReader;
+    private readonly IWehrdaten? _wehrdaten;
 
     // Set once the scanner said it cannot run here; kept for the process, like the shelf's view model.
     private bool _scanUnavailable;
@@ -44,7 +46,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
     // The running update, so ABBRECHEN can stop it.
     private CancellationTokenSource? _syncCancel;
 
-    public DokumenteViewModel(IShareShelf shelf, IDocumentViewer viewer, IHelperSettings settings, IScreenReader? screenReader, TimeProvider time, IQrScanner? qrScanner = null)
+    public DokumenteViewModel(IShareShelf shelf, IDocumentViewer viewer, IHelperSettings settings, IScreenReader? screenReader, TimeProvider time, IQrScanner? qrScanner = null, IWehrdaten? wehrdaten = null)
     {
         ArgumentNullException.ThrowIfNull(shelf);
         ArgumentNullException.ThrowIfNull(viewer);
@@ -56,6 +58,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         _time = time;
         _qrScanner = qrScanner;
         _screenReader = screenReader;
+        _wehrdaten = wehrdaten;
 
         var open = Enum.TryParse<DokumenteSeite>(settings.Get(SeiteKey), out var seite) && Enum.IsDefined(seite) ? seite : DokumenteSeite.Dokumente;
         _seite = shelf.Wehren.Count == 0 ? DokumenteSeite.Quelle : open;
@@ -268,9 +271,10 @@ public sealed partial class DokumenteViewModel : ObservableObject
         await Run(async (progress, token) =>
         {
             var report = await _shelf.SyncAllAsync(progress, token);
+            var wehrdaten = string.Concat((report.WehrdatenFehler ?? []).Select(f => $"\n{f.Name}: {f.Message}"));
             return report.Failed.Count > 0
-                ? (string.Join("\n", report.Failed.Select(f => $"{f.Name}: {f.Message}")) + Ignored(report.Ignored, "\n") + Skipped(report.Skipped, "\n"), true)
-                : (Describe(report), false);
+                ? (string.Join("\n", report.Failed.Select(f => $"{f.Name}: {f.Message}")) + Ignored(report.Ignored, "\n") + Skipped(report.Skipped, "\n") + wehrdaten, true)
+                : (Describe(report) + wehrdaten, wehrdaten.Length > 0);
         });
 
     /// <summary>Stops the running update; the phone keeps the copy it had.</summary>
@@ -387,7 +391,8 @@ public sealed partial class DokumenteViewModel : ObservableObject
             }
 
             Seite = DokumenteSeite.Dokumente;
-            return ($"{name} hinzugefügt.{Ignored(report.Ignored, " ")}{Skipped(report.Skipped, " ")}", false);
+            var wehrdaten = string.Concat((report.WehrdatenFehler ?? []).Select(m => $"\n{m}"));
+            return ($"{name} hinzugefügt.{Ignored(report.Ignored, " ")}{Skipped(report.Skipped, " ")}{wehrdaten}", wehrdaten.Length > 0);
         });
     }
 
@@ -650,7 +655,8 @@ public sealed partial class DokumenteViewModel : ObservableObject
             name,
             NextcloudShareLink.TryParse(wehr.Index.Link, out var link) ? link.Host : string.Empty,
             SizeOf(wehr.Index.Documents.Sum(d => d.Size)),
-            StandOf(wehr.Index.LastSync))
+            StandOf(wehr.Index.LastSync),
+            _wehrdaten?.StatusOf(wehr.Id))
         {
             IsConfirming = string.Equals(wehr.Id, _confirmingId, StringComparison.Ordinal),
         };

@@ -108,7 +108,7 @@ internal sealed class FakeShareShelf : IShareShelf
             throw new InvalidOperationException("Not a Wehr of this shelf.");
         }
 
-        if (!wehr.Index.Documents.Contains(document))
+        if (!wehr.Index.Documents.Concat(wehr.Index.Wehrdaten ?? []).Contains(document))
         {
             throw new InvalidOperationException("Not a document of this Wehr on the phone.");
         }

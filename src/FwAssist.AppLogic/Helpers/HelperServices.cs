@@ -2,6 +2,7 @@ using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Documents;
 using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
+using FwAssist.AppLogic.Services.Wehrdaten;
 
 namespace FwAssist.AppLogic.Helpers;
 
@@ -33,6 +34,10 @@ namespace FwAssist.AppLogic.Helpers;
 /// <param name="DocumentViewer">Opens a synced file in whatever app handles it; null offers no way to open one.</param>
 /// <param name="QrScanner">Reads a QR code with the camera; null offers no scanning.</param>
 /// <param name="Dialer">Opens the phone's dialer with a fixed number; null offers no dialling.</param>
+/// <param name="Wehrdaten">
+/// The data the Wehren on <paramref name="Documents"/> publish for the app, such as their Kontaktliste
+/// (#210); null where there is none to be had.
+/// </param>
 public sealed record HelperServices(
     TimeProvider Time,
     ITicker Ticker,
@@ -49,4 +54,5 @@ public sealed record HelperServices(
     IShareShelf? Documents = null,
     IDocumentViewer? DocumentViewer = null,
     IQrScanner? QrScanner = null,
-    IPhoneDialer? Dialer = null);
+    IPhoneDialer? Dialer = null,
+    IWehrdaten? Wehrdaten = null);

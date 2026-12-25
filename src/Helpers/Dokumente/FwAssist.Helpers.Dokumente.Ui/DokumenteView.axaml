@@ -137,6 +137,8 @@
                   <TextBlock x:Name="HostText" TextWrapping="Wrap" Text="{Binding Host, StringFormat='Server: {0}'}" />
                   <TextBlock x:Name="SizeLine" Classes="secondary" TextWrapping="Wrap" Text="{Binding SizeText}" />
                   <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding StandText}" />
+                  <TextBlock x:Name="WehrdatenLine" Classes="secondary" TextWrapping="Wrap"
+                             Text="{Binding WehrdatenText}" IsVisible="{Binding HasWehrdatenText}" />
                   <Button x:Name="RemoveButton" HorizontalAlignment="Stretch" Content="ENTFERNEN"
                           Command="{Binding $parent[ItemsControl].((vm:DokumenteViewModel)DataContext).RemoveCommand}"
                           CommandParameter="{Binding}" IsVisible="{Binding !IsConfirming}" />

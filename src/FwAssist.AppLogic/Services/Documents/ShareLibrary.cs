@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
+using FwAssist.AppLogic.Services.Wehrdaten;
 
 namespace FwAssist.AppLogic.Services.Documents;
 
@@ -37,6 +38,7 @@ public sealed partial class ShareLibrary
     private const string NoConnection = "Keine Verbindung zum Server. Internetverbindung prüfen.";
     private const string TooMany = "Die Freigabe enthält zu viele Dateien.";
     private const string TooDeep = "Die Freigabe ist zu tief verschachtelt.";
+    private const string RedirectedMessage = "Der Server leitet auf eine andere Adresse um. Abgebrochen.";
     private const string Invalid = "Der Server hat ungültige Einträge geliefert. Die vorhandenen Dokumente bleiben erhalten.";
 
     private const string PropfindBody =
@@ -130,6 +132,13 @@ public sealed partial class ShareLibrary
             {
                 if (entry.IsFolder)
                 {
+                    // Wehrdaten lie in the reserved folder itself; nothing below it is ever read,
+                    // so it is not listed either.
+                    if (WehrdatenArt.IsInFolder(entry.Path))
+                    {
+                        continue;
+                    }
+
                     if (depth >= MaxDepth)
                     {
                         throw new ShareException(TooDeep);
@@ -177,7 +186,7 @@ public sealed partial class ShareLibrary
 
     private static ShareException NotFound() => new(NotFoundMessage);
 
-    private static ShareException Redirected() => new("Der Server leitet auf eine andere Adresse um. Abgebrochen.");
+    private static ShareException Redirected() => new(RedirectedMessage);
 
     // Lists one folder. Returns null when the server answers 404 (or 401, if unauthorizedIsMissing),
     // so the caller can try the other endpoint. Paths of the result are relative to the share root;

@@ -35,6 +35,7 @@ public sealed class DokumenteModule : IHelperModule
             services.DeviceOnlySettings ?? new InMemoryHelperSettings(),
             services.ScreenReader,
             services.Time,
-            services.QrScanner);
+            services.QrScanner,
+            services.Wehrdaten);
     }
 }

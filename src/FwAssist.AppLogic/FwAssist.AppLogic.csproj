@@ -13,6 +13,7 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="libphonenumber-csharp" />
     <PackageReference Include="ZXing.Net" />
   </ItemGroup>
 

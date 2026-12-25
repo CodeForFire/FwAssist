@@ -44,6 +44,7 @@
     <PackageVersion Include="Xamarin.AndroidX.Camera.Lifecycle" Version="1.6.2" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageVersion Include="libphonenumber-csharp" Version="9.0.45" />
     <PackageVersion Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
 </Project>

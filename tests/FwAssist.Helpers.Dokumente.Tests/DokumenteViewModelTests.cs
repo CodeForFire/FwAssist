@@ -586,6 +586,89 @@ public class DokumenteViewModelTests
     }
 
     [Fact]
+    public void Sources_say_what_each_wehr_publishes_for_the_app()
+    {
+        var wehrdaten = new FakeWehrdaten();
+        wehrdaten.SetStatus("a", "Wehrdaten: 42 Kontakte (Stand 01.12.2026)");
+        _shelf.Put(Wehr("a", "FF Altstadt", null, Doc("Hinweis.pdf")));
+        _shelf.Put(Wehr("b", "FF Zweitdorf", null, Doc("Plan.pdf")));
+
+        var vm = new DokumenteViewModel(_shelf, _viewer, _settings, _reader, new UtcTime(), wehrdaten: wehrdaten);
+
+        Assert.Equal("Wehrdaten: 42 Kontakte (Stand 01.12.2026)", vm.Sources[0].WehrdatenText);
+        Assert.True(vm.Sources[0].HasWehrdatenText);
+        Assert.Null(vm.Sources[1].WehrdatenText);
+        Assert.False(vm.Sources[1].HasWehrdatenText);
+    }
+
+    [Fact]
+    public void Sources_follow_the_shelf_to_a_refused_wehrdaten_file()
+    {
+        var wehrdaten = new FakeWehrdaten();
+        _shelf.Put(Wehr("a", "FF Altstadt", null, Doc("Hinweis.pdf")));
+        var vm = new DokumenteViewModel(_shelf, _viewer, _settings, _reader, new UtcTime(), wehrdaten: wehrdaten);
+        Assert.Null(vm.Sources[0].WehrdatenText);
+
+        wehrdaten.SetStatus("a", "kontakte.json ist kein gültiges JSON (Zeile 3).");
+        _shelf.RaiseChanged();
+
+        Assert.Equal("kontakte.json ist kein gültiges JSON (Zeile 3).", vm.Sources[0].WehrdatenText);
+    }
+
+    [Fact]
+    public void Without_wehrdaten_the_sources_say_nothing_about_them()
+    {
+        var vm = WithTwo();
+
+        Assert.All(vm.Sources, s => Assert.False(s.HasWehrdatenText));
+    }
+
+    [Fact]
+    public async Task Update_names_a_refused_wehrdaten_file_with_its_wehr_as_an_error()
+    {
+        var vm = WithTwo();
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(
+            1, 0, [], [], WehrdatenFehler: [new ShelfFailure("FF Zweitdorf", "kontakte.json: „format“ muss „fwassist.kontakte“ sein.")]));
+
+        await vm.SyncCommand.ExecuteAsync(null);
+
+        const string expected = "1 Datei geladen.\nFF Zweitdorf: kontakte.json: „format“ muss „fwassist.kontakte“ sein.";
+        Assert.Equal(expected, vm.Status);
+        Assert.True(vm.IsError);
+        Assert.Contains(expected, _reader.Said);
+    }
+
+    [Fact]
+    public async Task Update_with_a_failing_wehr_also_names_a_refused_wehrdaten_file()
+    {
+        var vm = WithTwo();
+        _shelf.NextSyncAll = (_, _) => Task.FromResult(new ShelfSyncReport(
+            0, 0, [], [new ShelfFailure("FF Altstadt", "Keine Verbindung.")], WehrdatenFehler: [new ShelfFailure("FF Zweitdorf", "kontakte.json ist kein gültiges JSON.")]));
+
+        await vm.SyncCommand.ExecuteAsync(null);
+
+        Assert.Equal("FF Altstadt: Keine Verbindung.\nFF Zweitdorf: kontakte.json ist kein gültiges JSON.", vm.Status);
+        Assert.True(vm.IsError);
+    }
+
+    [Fact]
+    public async Task Adding_a_wehr_with_a_refused_wehrdaten_file_says_so()
+    {
+        _shelf.NextAdd = (link, _, _) =>
+        {
+            _shelf.Put(new ShelfWehr("w1", new ShareIndex(link.Text, "FF Musterstadt", new DateTimeOffset(2026, 12, 3, 14, 20, 0, TimeSpan.Zero), [Doc("a.pdf")])));
+            return Task.FromResult(new SyncReport(1, 0, [], WehrdatenFehler: ["kontakte.json, Eintrag 1: „name“ fehlt."]));
+        };
+        var vm = Create();
+        vm.LinkInput = LinkA;
+
+        await vm.AddWehrCommand.ExecuteAsync(null);
+
+        Assert.Equal("FF Musterstadt hinzugefügt.\nkontakte.json, Eintrag 1: „name“ fehlt.", vm.Status);
+        Assert.True(vm.IsError);
+    }
+
+    [Fact]
     public void Removing_a_wehr_asks_first_and_removes_only_it()
     {
         var vm = WithTwo();

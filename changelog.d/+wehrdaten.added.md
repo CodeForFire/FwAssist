@@ -1,0 +1,1 @@
+A Wehr can now publish its Kontaktliste as `.fwassist/kontakte.json` in its Dokumente share: the file is checked whole on every update, a faulty one keeps the previous copy and says on QUELLE which entry is wrong, and `docs/wehrdaten/` explains the format to the Wehr (#210).
