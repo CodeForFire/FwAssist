@@ -94,6 +94,10 @@ public class MainActivity : AvaloniaMainActivity
         // Avalonia lays out in dp and knows nothing of Android's font size, so the shell is told.
         // Android recreates the Activity when the user changes it, which is why here is enough.
         shell.TextSize.SystemScale = Resources?.Configuration?.FontScale ?? 1.0;
+
+        // From Android 15 on the app is drawn edge to edge (its targetSdk is above 34) and
+        // adjustResize no longer shrinks the window. Avalonia goes by the same version.
+        shell.WindowShrinksForKeyboard = !OperatingSystem.IsAndroidVersionAtLeast(35);
         FwAssist.Ui.App.CreateShell = () => shell;
         CompositionRoot.RegisterViews(FwAssist.Ui.App.Views);
 

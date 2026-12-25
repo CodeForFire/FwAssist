@@ -116,6 +116,12 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty]
     private bool _reduceMotion;
 
+    /// <summary>
+    /// Whether Android itself ends the window where the soft keyboard begins, as it does before
+    /// Android 15. The head sets it; the shell's view makes the room only where Android does not.
+    /// </summary>
+    public bool WindowShrinksForKeyboard { get; set; }
+
     public bool IsHome => ReferenceEquals(Current, Home);
 
     /// <summary>Whether the title bar has the arrow: not on the overview, and not past the disclaimer.</summary>
