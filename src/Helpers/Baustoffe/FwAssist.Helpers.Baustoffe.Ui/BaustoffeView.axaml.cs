@@ -8,6 +8,11 @@ public partial class BaustoffeView : UserControl
 {
     public BaustoffeView() => InitializeComponent();
 
-    // Each tab is its own page, so it starts at its first line.
-    private void OnSeiteChanged(object? sender, RoutedEventArgs e) => Scroller.Offset = Vector.Zero;
+    // Each tab is its own page, so it starts at its first line. With two panes the panes scroll, not the form.
+    private void OnSeiteChanged(object? sender, RoutedEventArgs e)
+    {
+        Scroller.Offset = Vector.Zero;
+        Eingaben.Offset = Vector.Zero;
+        Ergebnisse.Offset = Vector.Zero;
+    }
 }

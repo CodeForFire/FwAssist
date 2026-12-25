@@ -2100,8 +2100,8 @@ public class DemoFlowRenderTests
         var upright = (Bar: TopLeft(phone, bar), Reset: TopLeft(phone, reset));
         Assert.True(upright.Reset.Y >= upright.Bar.Y + bar.Bounds.Height, "upright, ZURÜCKSETZEN is under the bar");
 
-        phone.Window.Width = 915;
-        phone.Window.Height = 412;
+        phone.Window.Width = 800;
+        phone.Window.Height = 360;
         PhoneRender.Settle();
 
         var sideways = (Bar: TopLeft(phone, bar), Reset: TopLeft(phone, reset));
