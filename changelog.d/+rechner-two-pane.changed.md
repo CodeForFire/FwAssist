@@ -1,0 +1,1 @@
+Sandsack, Seilwinde, Strahlenschutz and Baustoffe im Brand now show the results beside the inputs on a tablet or a phone held sideways, as Schaummittel does, and on every device ZURÜCKSETZEN makes room for the form while the keyboard is open.
