@@ -13,6 +13,13 @@
     <Style Selector="ContentControl#Page > :is(UserControl):not(.wide)">
       <Setter Property="MaxWidth" Value="{StaticResource ContentMaxWidth}" />
     </Style>
+    <!-- A page that can show two panes side by side has the class "two-pane" and gets the room for
+         them from 840 dp on, Material's expanded width. Below, it is a column like any other. -->
+    <ContainerQuery Name="fenster" Query="min-width:840">
+      <Style Selector="ContentControl#Page > :is(UserControl).two-pane:not(.wide)">
+        <Setter Property="MaxWidth" Value="{StaticResource TwoPaneMaxWidth}" />
+      </Style>
+    </ContainerQuery>
   </UserControl.Styles>
   <DockPanel x:Name="Root">
     <!-- The signal strip Lagebuch's header carries, so the two apps read as one family. -->
@@ -43,7 +50,7 @@
         </Button>
       </Grid>
     </Border>
-    <Panel>
+    <Panel Container.Name="fenster" Container.Sizing="Width">
       <!-- Hidden, not replaced: the helper is still there, scrolled to where it was, once the
            abbreviations close. A screen reader does not reach it under them. -->
       <ContentControl x:Name="Page" Content="{Binding Current}" IsVisible="{Binding !IsAbkuerzungenOpen}" />
