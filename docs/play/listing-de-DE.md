@@ -41,8 +41,9 @@ BRAND
 • Wasserförderung — Schlauchstrecke planen oder abfahren, mit den Standorten der Pumpen
 
 THL
-• RTH-Landeplatz — Vorgaben und Ablauf für den Landeplatz, bei Tag und bei Nacht
+• RTH-Landeplatz — Vorgaben und Ablauf, bei Tag und bei Nacht
 • Sandsack — Richtwerte für einen Sandsackdamm, dazu Quellkade, Deichfuß und Material
+• Schneelast — Last aus Schneeproben
 • Seilwinde — Zugkraft als Richtwert, lose Rolle, Kräfte an Anschlagmitteln
 • Motorsäge — Fälltechniken Modul A bis D
 • Elektro — Abstände, PV, Speicher, E-Fahrzeuge

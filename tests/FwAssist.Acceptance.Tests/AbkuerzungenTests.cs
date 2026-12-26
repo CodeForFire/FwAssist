@@ -15,6 +15,7 @@ using FwAssist.Helpers.Hydranten;
 using FwAssist.Helpers.Kennzeichnungen;
 using FwAssist.Helpers.Motorsaege;
 using FwAssist.Helpers.RthLandeplatz;
+using FwAssist.Helpers.Schneelast;
 using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Strahlenschutz;
@@ -32,6 +33,7 @@ public class AbkuerzungenTests
     // Wasserförderung FP and FPN only when a pump of the usual size does not do.
     public static TheoryData<string> HelpersWithAbbreviations =>
     [
+        SchneelastModule.HelperId,
         SeilwindeModule.HelperId,
         MotorsaegeModule.HelperId,
         ElektroModule.HelperId,

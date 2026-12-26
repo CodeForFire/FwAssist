@@ -25,6 +25,8 @@ using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Sandsack.Ui;
 using FwAssist.Helpers.Schaummittel;
 using FwAssist.Helpers.Schaummittel.Ui;
+using FwAssist.Helpers.Schneelast;
+using FwAssist.Helpers.Schneelast.Ui;
 using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Seilwinde.Ui;
 using FwAssist.Helpers.Stoppuhr;
@@ -60,6 +62,7 @@ public static class CompositionRoot
         new WasserfoerderungModule(),
         new RthLandeplatzModule(),
         new SandsackModule(),
+        new SchneelastModule(),
         new SeilwindeModule(),
         new MotorsaegeModule(),
         new ElektroModule(),
@@ -91,6 +94,7 @@ public static class CompositionRoot
         TuisViews.Register(views);
         ErstmassnahmenViews.Register(views);
         SeilwindeViews.Register(views);
+        SchneelastViews.Register(views);
         MotorsaegeViews.Register(views);
         ElektroViews.Register(views);
         BaustoffeViews.Register(views);
