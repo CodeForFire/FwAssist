@@ -1,0 +1,29 @@
+<!-- The Schneelast helper's picture (#18), drawn for this app: a roof pitched by 20° with ice, snow
+     and the pipe at right angles to it. Nothing is traced or copied from a source. The picture
+     keeps its own colours and light ground in both themes. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ControlTemplate x:Key="Schneerohr">
+    <Viewbox Stretch="Uniform">
+      <Canvas Width="360" Height="230" ClipToBounds="True">
+        <Path Data="M0,0 L360,0 L360,230 L0,230 Z" Fill="#FFFFFF" />
+        <Path Data="M24.0,178.0 L329.4,66.8 L308.2,8.6 L2.8,119.7 Z" Fill="#DCE9F5" />
+        <Path Data="M24.0,178.0 L329.4,66.8 L326.3,58.4 L20.9,169.5 Z" Fill="#7FB2DE" />
+        <Path Data="M27.1,186.5 L332.5,75.3 L329.4,66.8 L24.0,178.0 Z" Fill="#6B4A2F" />
+        <Path Data="M163.1,127.4 L191.3,117.1 L155.7,19.4 L127.5,29.7 Z" Fill="#33D9822B" Stroke="#B8640F" StrokeThickness="2.5" />
+        <Path Data="M187.2,105.8 L198.4,101.7 L202.5,113.0" Stroke="#1F2329" StrokeThickness="1.2" />
+        <Path Data="M262,133 L261.9,86.1" Stroke="#1F2329" StrokeThickness="1.2" />
+        <Path Data="M24,206 L329,206" Stroke="#1F2329" StrokeThickness="1.2" />
+        <Path Data="M24,200 L24,212" Stroke="#1F2329" StrokeThickness="1.2" />
+        <Path Data="M329,200 L329,212" Stroke="#1F2329" StrokeThickness="1.2" />
+        <TextBlock Canvas.Left="10" Canvas.Top="10" FontSize="13" FontWeight="Bold" Foreground="#1F2329" Text="Rohr senkrecht" />
+        <TextBlock Canvas.Left="10" Canvas.Top="27" FontSize="13" FontWeight="Bold" Foreground="#1F2329" Text="zur Dachfläche," />
+        <TextBlock Canvas.Left="10" Canvas.Top="44" FontSize="13" Foreground="#1F2329" Text="bis auf die Dachhaut" />
+        <TextBlock Canvas.Left="236" Canvas.Top="48" FontSize="13" Foreground="#1F2329" Text="Schnee" />
+        <TextBlock Canvas.Left="226" Canvas.Top="134" FontSize="13" Foreground="#1F2329" Text="Eis mitwiegen" />
+        <TextBlock Canvas.Left="226" Canvas.Top="151" FontSize="13" Foreground="#1F2329" Text="oder Dicke messen" />
+        <TextBlock Canvas.Left="24" Canvas.Top="210" FontSize="13" FontWeight="Bold" Foreground="#1F2329" Width="305" TextAlignment="Center" Text="Die Last gilt je m² Grundriss" />
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+</ResourceDictionary>

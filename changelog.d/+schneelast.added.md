@@ -1,0 +1,1 @@
+New helper Schneelast works out the snow load on a roof from weighed samples, compares it with the Schneelast in the building's Statik, estimates what today's norm requires from the Schneelastzone and the height, and lists the signs of collapse and the rules for measuring and clearing (#18).
