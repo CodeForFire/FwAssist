@@ -309,7 +309,8 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
         List<int> unerreichbar = [];
         foreach (var abschnitt in plan.Abschnitte)
         {
-            if (!await _erreichbar(strecke.Bei(abschnitt.Von)))
+            var istErreichbar = await _erreichbar(strecke.Bei(abschnitt.Von));
+            if (!istErreichbar)
             {
                 unerreichbar.Add(abschnitt.Nummer);
             }

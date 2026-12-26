@@ -170,7 +170,7 @@ public sealed class AbfahrenTests : IDisposable
         for (var i = 0; i < 200; i++)
         {
             _aufbau.Uhr.Advance(TimeSpan.FromSeconds(1));
-            _aufbau.Fix((i % 2) * 6, (i % 3) * 3);
+            _aufbau.Fix((i % 2) * 6.0, (i % 3) * 3.0);
         }
 
         Assert.Equal(0, fahrt.Strecke.Geplant().Laenge);

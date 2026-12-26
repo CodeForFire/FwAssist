@@ -20,13 +20,10 @@ public static class Pumpenplaner
         ArgumentNullException.ThrowIfNull(profil);
         var abschnitte = new List<Abschnitt>();
         var von = 0;
-        foreach (var pumpe in (gesetzt ?? []).Where(p => p < profil.Laenge || (offen && p == profil.Laenge)))
+        foreach (var pumpe in (gesetzt ?? []).Where(p => p > 0 && (p < profil.Laenge || (offen && p == profil.Laenge))).Distinct().Order())
         {
-            if (pumpe > von)
-            {
-                abschnitte.Add(Miss(auftrag, profil, abschnitte.Count + 1, von, pumpe));
-                von = pumpe;
-            }
+            abschnitte.Add(Miss(auftrag, profil, abschnitte.Count + 1, von, pumpe));
+            von = pumpe;
         }
 
         if (offen && von == profil.Laenge)

@@ -485,12 +485,10 @@ public sealed partial class AbfahrenViewModel : ObservableObject
             _barometer?.Start();
         }
 
-        if (await Zugang.StarteAsync(this))
+        // Left, or ended, while Android's dialog was open: then the screen may go off.
+        if (await Zugang.StarteAsync(this) && _isDa && Laeuft)
         {
-            if (_isDa && Laeuft)
-            {
-                _awake?.Hold(WasserfoerderungModule.HelperId);
-            }
+            _awake?.Hold(WasserfoerderungModule.HelperId);
         }
 
         Geaendert();
