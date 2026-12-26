@@ -34,6 +34,7 @@ using FwAssist.Helpers.Motorsaege;
 using FwAssist.Helpers.RthLandeplatz;
 using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
+using FwAssist.Helpers.Schneelast;
 using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Strahlenschutz;
@@ -2129,6 +2130,83 @@ public class DemoFlowRenderTests
         {
             Assert.True(control.Bounds.Height >= 48, $"{control.GetType().Name} is {control.Bounds.Height} high");
         }
+    }
+
+    // The samples of the issue's mock-up on WIEGEN, their explanation, and the EINSATZ tab (#18).
+    [AvaloniaFact]
+    public void The_schneelast_works_out_the_load_from_three_samples_and_shows_the_einsatz_tab()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(SchneelastModule.HelperId);
+        PhoneRender.Settle();
+        var page = Assert.IsType<SchneelastViewModel>(phone.Shell.Current);
+        Assert.Contains(SchneelastViewModel.Richtwert, VisibleTexts(phone.Window));
+        page.Probe1.Text = "0,62";
+        page.Probe2.Text = "0,70";
+        page.Probe3.Text = "0,81";
+        page.Durchmesser.Text = "10";
+        page.Eis.Text = "1";
+        page.Neigung.Text = "20";
+        page.Grundflaeche.Text = "240";
+        page.Statik.Text = "1,5";
+        PhoneRender.Settle();
+
+        Assert.Equal(
+            ["Mittel aus 3 Proben", "107 kg/m²\n1,07 kN/m²", "Schwerste Probe", "121 kg/m²\n1,21 kN/m²", "Ganzes Dach", "25,7 t", "Mittel, Anteil an der Statik", "72 %", "Schwerste, Anteil an der Statik", "81 %"],
+            ResultTexts(phone.Window));
+        Assert.True(Named(phone, "ResetButton").IsEffectivelyVisible);
+        phone.Capture("69-schneelast-wiegen.png");
+
+        Named(phone, "RechenwegPanel").BringIntoView();
+        PhoneRender.Settle();
+        var texts = VisibleTexts(phone.Window);
+        Assert.All(page.Rechenweg, line => Assert.Contains(line, texts));
+        Assert.Contains(SchneelastRechenweg.Quelle, texts);
+        phone.Capture("70-schneelast-rechenweg.png");
+
+        ((RadioButton)Named(phone, "ZoneTab")).IsChecked = true;
+        PhoneRender.Settle();
+        texts = VisibleTexts(phone.Window);
+        Assert.Contains(SchneelastViewModel.ZoneRichtwert, texts);
+        Assert.False(Named(phone, "NormPanel").IsEffectivelyVisible);
+        Assert.True(Named(phone, "ZonenlisteLink").IsEffectivelyVisible);
+        page.Hoehe.Text = "450";
+        phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(r => r.DataContext is ZoneWahl { Zone.Name: "2" }).IsChecked = true;
+        PhoneRender.Settle();
+        texts = VisibleTexts(phone.Window);
+        Assert.Contains("112 kg/m²\n1,12 kN/m²", texts);
+        Assert.All(page.NormRechenweg, line => Assert.Contains(line, texts));
+        Assert.All(Schneelastinhalte.Zone, a => Assert.Contains(a.Titel, texts));
+        phone.Capture("73-schneelast-zone.png");
+
+        ((RadioButton)Named(phone, "WiegenTab")).IsChecked = true;
+        PhoneRender.Settle();
+        Assert.Contains("Norm heute, geschätzt", ResultTexts(phone.Window));
+        Assert.Contains(SchneelastViewModel.NormHinweis, VisibleTexts(phone.Window));
+        Named(phone, "RechenwegPanel").BringIntoView();
+        PhoneRender.Settle();
+        phone.Capture("74-schneelast-norm.png");
+
+        ((RadioButton)Named(phone, "EinsatzTab")).IsChecked = true;
+        PhoneRender.Settle();
+        texts = VisibleTexts(phone.Window);
+        Assert.False(Named(phone, "WiegenSeite").IsEffectivelyVisible);
+        Assert.False(Named(phone, "ZoneSeite").IsEffectivelyVisible);
+        Assert.False(Named(phone, "ResetButton").IsEffectivelyVisible);
+        Assert.All(Schneelastinhalte.Einsatz, a =>
+        {
+            Assert.Contains(a.Titel, texts);
+            Assert.All(a.Zeilen, z => Assert.Contains(z.Text, texts));
+        });
+        Assert.All(Schneelastinhalte.Quellen, q => Assert.Contains(q, texts));
+        phone.Capture("71-schneelast-einsatz.png");
+
+        var zeichnung = phone.Window.GetVisualDescendants().OfType<ZeichnungControl>().Single(z => z.IsEffectivelyVisible);
+        Assert.Equal(Schneelastinhalte.RohrZeichnung, zeichnung.Key);
+        Assert.NotEmpty(zeichnung.GetVisualDescendants().OfType<Canvas>());
+        zeichnung.BringIntoView();
+        PhoneRender.Settle();
+        phone.Capture("72-schneelast-messen.png");
     }
 
     private static BaustoffeViewModel OpenBaustoffe(PhoneRender phone)

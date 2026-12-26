@@ -16,6 +16,7 @@ using FwAssist.Helpers.Motorsaege;
 using FwAssist.Helpers.RthLandeplatz;
 using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
+using FwAssist.Helpers.Schneelast;
 using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Tuis;
@@ -46,6 +47,7 @@ public class TabStripTests
         { ErstmassnahmenModule.HelperId, 3 },
         { BaustoffeModule.HelperId, 4 },
         { SandsackModule.HelperId, 2 },
+        { SchneelastModule.HelperId, 3 },
         { SeilwindeModule.HelperId, 2 },
         { MotorsaegeModule.HelperId, 6 },
         { ElektroModule.HelperId, 7 },

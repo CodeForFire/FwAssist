@@ -15,6 +15,7 @@ using FwAssist.Helpers.Hydranten;
 using FwAssist.Helpers.Kennzeichnungen;
 using FwAssist.Helpers.Motorsaege;
 using FwAssist.Helpers.RthLandeplatz;
+using FwAssist.Helpers.Schneelast;
 using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Strahlenschutz;
@@ -30,6 +31,7 @@ public class AbkuerzungenTests
     // The Hydrantenkarte shows DN and FZG only with a hydrant and a vehicle on the map.
     public static TheoryData<string> HelpersWithAbbreviations =>
     [
+        SchneelastModule.HelperId,
         SeilwindeModule.HelperId,
         MotorsaegeModule.HelperId,
         ElektroModule.HelperId,

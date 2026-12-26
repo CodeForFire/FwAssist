@@ -38,6 +38,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 |---|---|
 | **RTH-Landeplatz** | Vorgaben und Ablauf, wenn die Feuerwehr einen Landeplatz für den Rettungshubschrauber vorbereitet, getrennt für Tag und Nacht. |
 | **Sandsack** | Richtwerte für einen Sandsackdamm: aus Länge, Höhe und Zahl der Helfer die Sandsäcke, der Sand in m³ und Tonnen und die Arbeitszeit für Füllen, Tragen und Verlegen. Dazu der Rest der THW-Taschenkarte Deichverteidigung in eigenen Worten und mit eigenen Zeichnungen: Sandsack, Sandsackdamm, Quellkade, Deichfußsicherung, Begriffe am Deich und Material. |
+| **Schneelast** | Die Schneelast auf einem Dach aus gewogenen Schneeproben als Richtwert, nach den Merkblättern der Bauaufsicht: aus Gewicht, Rohrdurchmesser, Eis und Dachneigung die Last in kg/m² und kN/m², für das Mittel und die schwerste Probe, dazu das Gewicht auf dem ganzen Dach und der Anteil an der Schneelast aus der Statik, mit Rechenweg. Fehlt die Statik, schätzt der Helfer aus Schneelastzone, Höhe und Dachneigung, was die heutige Norm verlangt; ein Statiker muss das prüfen. Sagt nicht, ob das Dach hält. Zum Nachschlagen: Anzeichen für Einsturzgefahr, Sicherheit vor dem Betreten, richtig messen (mit Zeichnung) und das Dach räumen, nach DFV-Fachempfehlung. |
 | **Seilwinde** | Richtwerte für das Ziehen mit Seilwinde oder Mehrzweckzug: aus Gewicht, Untergrund, ob die Last rollt oder rutscht, und Neigung die benötigte Zugkraft nach der Bergetabelle des Landesfeuerwehrverbands Kärnten. Dazu, ob das Gerät direkt reicht oder eine lose Rolle braucht – gelb, wenn eine Rolle nötig ist, rot, wenn sie nicht reicht, mit dem Hinweis, wenn zwei Rollen reichen würden –, die Kräfte an Seil und Anschlagmitteln mit der kleinsten passenden Rundschlinge, eine Zeichnung mit den Kräften, die gängigen Umlenkungen und was Festpunkte halten. Nur ein Hinweis, keine amtliche Vorgabe. |
 | **Motorsäge** | Fälltechniken nach den Modulen A, B, C und D der DGUV 214-059, jedes Modul auf einem eigenen Tab, mit den bayerischen Maßen von KUVB, Bayerischen Staatsforsten, Waldbauernschule und LWF: Musterstock, Fällheberschnitt, Stütz- und Haltebandtechnik, Fächer-, Stech- und Herzstechschnitt, Seit- und Rückhänger, Druck- und Zugseite, geworfene Bäume und Wurzelteller, Stufen-, Kerb- und Gegenschnitt aus dem Korb und einfaches Rigging mit Gewicht als Faustformel. Dazu Gefahrenbereich, Rückweiche, Baumhöhe mit dem Meterstab, PSA und Einsatztaktik. 17 Zeichnungen. Ersetzt keine Ausbildung. |
 | **Elektro** | Die fünf Sicherheitsregeln, Annäherungsabstände für Wechsel- und Gleichspannung bis 380 kV, Strahlrohrabstände nach DIN VDE 0132 (N-1-5, H-5-10) mit den Zuschlägen, Schaum, Pulver und CO₂, die Spannung einer Freileitung an der Isolatorlänge abschätzen, herabgefallene Leitungen und Spannungstrichter, Photovoltaik und Lithium-Speicher, Elektrofahrzeuge und Einsatztaktik. 6 Zeichnungen. Jeder Abschnitt nennt seine Quelle. Ersetzt keine Ausbildung. |
@@ -225,6 +226,14 @@ weiteren Helfer.
 | Elektro: Einsatz | Elektro: Isolatorlängen | Elektro: PV-Anlage |
 |---|---|---|
 | ![Elektro: Einsatz](docs/screenshots/66-elektro-einsatz.png) | ![Elektro: Isolatorlängen](docs/screenshots/67-elektro-isolatoren.png) | ![Elektro: PV-Anlage](docs/screenshots/68-elektro-pv-anlage.png) |
+
+| Schneelast: Wiegen | Schneelast: So wird gerechnet |
+|---|---|
+| ![Schneelast: Wiegen](docs/screenshots/69-schneelast-wiegen.png) | ![Schneelast: So wird gerechnet](docs/screenshots/70-schneelast-rechenweg.png) |
+
+| Schneelast: Zone | Schneelast: Einsatz | Schneelast: So wird gemessen |
+|---|---|---|
+| ![Schneelast: Zone](docs/screenshots/73-schneelast-zone.png) | ![Schneelast: Einsatz](docs/screenshots/71-schneelast-einsatz.png) | ![Schneelast: So wird gemessen](docs/screenshots/72-schneelast-messen.png) |
 
 ## Mitmachen & Kontakt
 
