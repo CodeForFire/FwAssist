@@ -340,7 +340,7 @@ public class SchneelastViewModelTests
 
         Choose(vm, "2");
 
-        Assert.Equal("Auf dem Dach 112 kg/m², 1,12 kN/m².", reader.Said[^1]);
+        Assert.Equal($"Auf dem Dach 112 kg/m², 1,12 kN/m². {SchneelastViewModel.ZoneRichtwert}", reader.Said[^1]);
         vm.IsEinsatz = true;
         Assert.False(vm.IsRechner);
     }
@@ -353,7 +353,7 @@ public class SchneelastViewModelTests
         vm.Probe1.Text = "101";
         vm.IsZone = true;
         Choose(vm, "2");
-        Assert.Equal("Auf dem Dach 112 kg/m², 1,12 kN/m².", reader.Said[^1]);
+        Assert.Equal($"Auf dem Dach 112 kg/m², 1,12 kN/m². {SchneelastViewModel.ZoneRichtwert}", reader.Said[^1]);
 
         vm.Neigung.Text = "61";
         Assert.Equal("Dachneigung in °: Von 0 bis 60° möglich.", reader.Said[^1]);
@@ -376,10 +376,22 @@ public class SchneelastViewModelTests
         Assert.Empty(reader.Said);
 
         vm.Probe1.Text = "0,785";
-        Assert.Equal("Aus 1 Probe 100 kg/m², 1,00 kN/m².", reader.Said[^1]);
+        Assert.Equal($"Aus 1 Probe 100 kg/m², 1,00 kN/m². {SchneelastViewModel.Richtwert}", reader.Said[^1]);
 
         vm.Neigung.Text = "70";
         Assert.Equal("Dachneigung in °: Von 0 bis 60° möglich.", reader.Said[^1]);
+    }
+
+    [Fact]
+    public void A_screen_reader_hears_the_advice_on_the_norm_only_with_its_estimate()
+    {
+        var reader = new FakeScreenReader();
+        var vm = Filled(Page(reader));
+        Assert.DoesNotContain(SchneelastViewModel.NormHinweis, reader.Said[^1], StringComparison.Ordinal);
+
+        Choose(vm, "2");
+
+        Assert.EndsWith($"Norm heute, geschätzt 112 kg/m², 1,12 kN/m². {SchneelastViewModel.NormHinweis} {SchneelastViewModel.Richtwert}", reader.Said[^1], StringComparison.Ordinal);
     }
 
     // The two stores swapped would put Einsatz data into the backup.

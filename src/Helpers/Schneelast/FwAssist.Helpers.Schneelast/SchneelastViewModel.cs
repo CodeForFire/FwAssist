@@ -251,7 +251,21 @@ public sealed partial class SchneelastViewModel : ObservableObject, IMitAbkuerzu
         Recalculate();
 
         // Only the fields on screen: an error on the other tab must not silence this one's result.
-        _screenReader.AnnounceRechner(IsZone ? [Hoehe, Neigung] : Felder.Where(f => f != Hoehe), (IsZone ? NormResults : Results).Select(r => $"{r.Label} {r.Value.Replace("\n", ", ", StringComparison.Ordinal)}"));
+        _screenReader.AnnounceRechner(IsZone ? [Hoehe, Neigung] : Felder.Where(f => f != Hoehe), Gesprochen());
+    }
+
+    // The results of the open tab with the advice beside them: a load heard without it could be
+    // taken for what the roof carries.
+    private IEnumerable<string> Gesprochen()
+    {
+        var results = IsZone ? NormResults : Results;
+        if (results.Count == 0)
+        {
+            return [];
+        }
+
+        string[] rat = IsZone ? [ZoneRichtwert] : HasNormHinweis ? [NormHinweis, Richtwert] : [Richtwert];
+        return results.Select(r => $"{r.Label} {r.Value.Replace("\n", ", ", StringComparison.Ordinal)}").Concat(rat.Select(r => r.TrimEnd('.')));
     }
 
     private void Recalculate()
