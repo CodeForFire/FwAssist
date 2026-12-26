@@ -16,6 +16,9 @@ public static class NormlastRechenweg
     public const string Quelle =
         "Quelle: DIN EN 1991-1-3/NA, April 2019; Zonen der Gemeinden: DIBt, Stand 07.02.2023";
 
+    /// <summary>Stands in for the load on a roof the norm counts no snow on.</summary>
+    public const string OhneSchaetzung = "Auf dem Dach: ab 60° rechnet die Norm ohne Schnee, darum keine Schätzung.";
+
     /// <summary>The steps, with what is entered so far.</summary>
     public static IReadOnlyList<string> Schritte(Schneelastzone? zone, decimal? hoehe, decimal? neigung)
     {
@@ -24,9 +27,7 @@ public static class NormlastRechenweg
         [
             Boden(zone, hoehe),
             Beiwert(neigung),
-            last is null
-                ? "Auf dem Dach: Last auf dem Boden × Formbeiwert."
-                : $"Auf dem Dach: {Zwei(last.Boden)} × {Zwei(last.Formbeiwert)} = {SchneelastRechenweg.KilonewtonJeQm(last.Dach)} = {SchneelastRechenweg.KgJeQm(last.Kg)}.",
+            neigung >= Normlast.SteilAb ? OhneSchaetzung : Dach(last),
             SichereSeite,
         ];
     }
@@ -52,6 +53,10 @@ public static class NormlastRechenweg
         var ergebnis = $"{rule} = {SchneelastRechenweg.KilonewtonJeQm(wert)}";
         return wert < zone.Mindestwert ? $"{ergebnis}, aber {mindest}." : $"{ergebnis}.";
     }
+
+    private static string Dach(Normlast? last) => last is null
+        ? "Auf dem Dach: Last auf dem Boden × Formbeiwert."
+        : $"Auf dem Dach: {Zwei(last.Boden)} × {Zwei(last.Formbeiwert)} = {SchneelastRechenweg.KilonewtonJeQm(last.Dach)} = {SchneelastRechenweg.KgJeQm(last.Kg)}.";
 
     private static string Beiwert(decimal? neigung)
     {

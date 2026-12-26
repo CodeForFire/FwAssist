@@ -80,6 +80,17 @@ public class NormlastTests
             ],
             NormlastRechenweg.Schritte(Zone("1a"), 100m, 45m));
 
+    [Theory]
+    [InlineData(60)]
+    [InlineData(70)]
+    public void A_roof_too_steep_for_an_estimate_shows_none_in_the_steps(int neigung)
+    {
+        var schritte = NormlastRechenweg.Schritte(Zone("2"), 450m, neigung);
+
+        Assert.Equal(NormlastRechenweg.OhneSchaetzung, schritte[2]);
+        Assert.DoesNotContain(schritte, s => s.Contains("kg/m²", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void Before_anything_is_entered_the_rule_stands_there()
     {

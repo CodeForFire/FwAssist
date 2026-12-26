@@ -249,7 +249,9 @@ public sealed partial class SchneelastViewModel : ObservableObject, IMitAbkuerzu
     {
         Undo.Touched();
         Recalculate();
-        _screenReader.AnnounceRechner(Felder, (IsZone ? NormResults : Results).Select(r => $"{r.Label} {r.Value.Replace("\n", ", ", StringComparison.Ordinal)}"));
+
+        // Only the fields on screen: an error on the other tab must not silence this one's result.
+        _screenReader.AnnounceRechner(IsZone ? [Hoehe, Neigung] : Felder.Where(f => f != Hoehe), (IsZone ? NormResults : Results).Select(r => $"{r.Label} {r.Value.Replace("\n", ", ", StringComparison.Ordinal)}"));
     }
 
     private void Recalculate()

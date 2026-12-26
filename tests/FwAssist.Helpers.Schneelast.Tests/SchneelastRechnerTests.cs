@@ -73,6 +73,15 @@ public class SchneelastRechnerTests
     }
 
     [Fact]
+    public void Equal_samples_finer_than_a_gram_have_the_same_mean_and_heaviest()
+    {
+        var ergebnis = SchneelastRechner.Rechne([0.0117m, 0.0117m], 5m, 0m, 0m);
+
+        Assert.Equal(0.012m, ergebnis.Schwerste.ProbeKg);
+        Assert.Equal(ergebnis.Mittel, ergebnis.Schwerste);
+    }
+
+    [Fact]
     public void A_load_above_the_statik_is_more_than_100_per_cent() =>
         Assert.Equal(126m, SchneelastRechner.AnteilProzent(1.07m, 0.85m));
 

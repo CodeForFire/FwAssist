@@ -112,7 +112,7 @@ public static class SchneelastRechner
             oeffnung,
             faktor,
             Last(MittelKg(probenKg), oeffnung, eisCm, faktor),
-            Last(probenKg.Max(), oeffnung, eisCm, faktor));
+            Last(Auf(probenKg.Max(), Tausendstel), oeffnung, eisCm, faktor));
     }
 
     private static decimal Auf(decimal value, decimal schritt) => Math.Ceiling(value / schritt) * schritt;

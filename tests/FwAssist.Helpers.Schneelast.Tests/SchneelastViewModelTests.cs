@@ -346,6 +346,27 @@ public class SchneelastViewModelTests
     }
 
     [Fact]
+    public void An_error_on_the_other_tab_does_not_silence_the_result()
+    {
+        var reader = new FakeScreenReader();
+        var vm = Filled(Page(reader));
+        vm.Probe1.Text = "101";
+        vm.IsZone = true;
+        Choose(vm, "2");
+        Assert.Equal("Auf dem Dach 112 kg/m², 1,12 kN/m².", reader.Said[^1]);
+
+        vm.Neigung.Text = "61";
+        Assert.Equal("Dachneigung in °: Von 0 bis 60° möglich.", reader.Said[^1]);
+        vm.Neigung.Text = "20";
+        vm.Hoehe.Text = "1501";
+        Assert.StartsWith("Höhe über dem Meer in m: ", reader.Said[^1], StringComparison.Ordinal);
+
+        vm.IsWiegen = true;
+        vm.Probe1.Text = "0,62";
+        Assert.StartsWith("Mittel aus 3 Proben 107 kg/m²", reader.Said[^1], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_screen_reader_hears_the_result_or_what_is_wrong()
     {
         var reader = new FakeScreenReader();
