@@ -334,6 +334,22 @@
           "FwAssist.Ui": "[1.0.0, )"
         }
       },
+      "fwassist.helpers.wasserfoerderung": {
+        "type": "Project",
+        "dependencies": {
+          "CommunityToolkit.Mvvm": "[8.4.2, )",
+          "FwAssist.AppLogic": "[1.0.0, )",
+          "FwAssist.Core": "[1.0.0, )"
+        }
+      },
+      "fwassist.helpers.wasserfoerderung.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Avalonia": "[12.2.2, )",
+          "FwAssist.Helpers.Wasserfoerderung": "[1.0.0, )",
+          "FwAssist.Ui": "[1.0.0, )"
+        }
+      },
       "fwassist.helpers.zmz": {
         "type": "Project",
         "dependencies": {

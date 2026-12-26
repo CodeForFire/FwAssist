@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
+             xmlns:map="clr-namespace:FwAssist.Ui.Map;assembly=FwAssist.Ui"
+             xmlns:ui="clr-namespace:FwAssist.Helpers.Wasserfoerderung.Ui"
+             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.AbschnitteView"
+             x:DataType="vm:SchlauchstreckeViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.nummer">
+      <Setter Property="MinWidth" Value="32" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Background" Value="#FFB23E" />
+    </Style>
+    <Style Selector="Border.nummer > TextBlock">
+      <Setter Property="Foreground" Value="#1D1200" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- The colours and the shapes of the marks on the map. -->
+    <Style Selector="Border.nummer.entnahme">
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Background" Value="#0B57A4" />
+    </Style>
+    <Style Selector="Border.nummer.entnahme > TextBlock">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="16">
+    <Border x:Name="Hinweise" Classes="card warnung" IsVisible="{Binding HasHinweise}">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="overline" Text="ACHTUNG" />
+        <ItemsControl ItemsSource="{Binding Hinweise}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Classes="line" Text="{Binding}" Margin="0,0,0,4" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <StackPanel Spacing="8">
+      <TextBlock Classes="overline" Text="PUMPEN UND ABSCHNITTE" />
+      <ItemsControl x:Name="Liste" ItemsSource="{Binding Abschnitte}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:AbschnittZeile">
+            <Border Classes="card" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Border Classes="nummer" Classes.entnahme="{Binding IsEntnahme}">
+                  <TextBlock Text="{Binding Nummer}" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Classes="line" FontWeight="SemiBold" Text="{Binding Titel}" />
+                  <TextBlock Classes="secondary" Text="{Binding Angaben}" TextWrapping="Wrap" />
+                  <TextBlock Classes="secondary" TextWrapping="Wrap">
+                    <Run Text="{Binding DruckLabel, Mode=OneWay}" />
+                    <Run FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding Druck, Mode=OneWay}" />
+                  </TextBlock>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Classes="secondary" Text="{x:Static vm:EinstellungenViewModel.Richtwerte}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <StackPanel x:Name="Rechenweg" Spacing="6">
+      <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
+      <ItemsControl ItemsSource="{Binding Rechenweg}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" Margin="0,0,0,6" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

@@ -38,6 +38,7 @@ using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Tuis;
+using FwAssist.Helpers.Wasserfoerderung;
 using FwAssist.Helpers.Zmz;
 using FwAssist.Ui.Controls;
 using FwAssist.Ui.Map;
@@ -3597,5 +3598,117 @@ public class DemoFlowRenderTests
         {
             Assert.True(button.Bounds.Height >= 48, $"A Dokumente row is {button.Bounds.Height} high");
         }
+    }
+
+    // From the Musterbach at the south end of the Hauptstraße over the Marktplatz to the end of the
+    // Bahnhofstraße: 1.1 km, uphill all the way.
+    private static readonly GeoPoint Wasserentnahme = new(48.1735, 11.2555);
+    private static readonly GeoPoint Wasserabgabe = new(48.1815, 11.2495);
+
+    private static WasserfoerderungViewModel OpenWasserfoerderung(PhoneRender phone)
+    {
+        phone.Shell.Open(WasserfoerderungModule.HelperId);
+        PhoneRender.Settle();
+        return Assert.IsType<WasserfoerderungViewModel>(phone.Shell.Current);
+    }
+
+    private static WasserfoerderungViewModel PlannedWasserfoerderung(PhoneRender phone)
+    {
+        var page = OpenWasserfoerderung(phone);
+        page.Planen.ZeigeKarteCommand.Execute(null);
+        PhoneRender.Settle();
+        page.Planen.Karte.TippeCommand.Execute(Wasserentnahme);
+        page.Planen.Karte.TippeCommand.Execute(Wasserabgabe);
+        PhoneRender.SettleUntil(() => page.Planen.ZeigtStrecke);
+        PhoneRender.Settle();
+        return page;
+    }
+
+    // One fix a second along the Hauptstraße, 10 m apart, until the metre asked for or the alarm.
+    private static WasserfoerderungViewModel DrivenWasserfoerderung(PhoneRender phone, int metres)
+    {
+        var page = OpenWasserfoerderung(phone);
+        page.IsAbfahren = true;
+        page.Abfahren.StartenCommand.Execute(null);
+        for (var m = 0; m <= metres && !page.Abfahren.IsAlarm; m += 10)
+        {
+            phone.Location.Move(new GeoPoint(Wasserentnahme.Latitude + (m / 111_195.0), Wasserentnahme.Longitude), phone.Time.GetUtcNow(), accuracy: 4);
+            phone.Time.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        PhoneRender.Settle();
+        return page;
+    }
+
+    [AvaloniaFact]
+    public void The_wasserfoerderung_starts_with_the_settings_and_the_spacing_on_the_flat()
+    {
+        var phone = new PhoneRender();
+        OpenWasserfoerderung(phone);
+
+        var texts = VisibleTexts(phone.Window).ToList();
+        Assert.Contains("700\u00A0m", texts);
+        Assert.Contains("SO WIRD GERECHNET", texts);
+        phone.Capture("69-wasserfoerderung-einstellungen.png");
+    }
+
+    [AvaloniaFact]
+    public void The_wasserfoerderung_routes_the_schlauchstrecke_and_lists_its_pumps()
+    {
+        var phone = new PhoneRender();
+        var page = PlannedWasserfoerderung(phone);
+
+        var plan = Assert.IsType<Pumpenplan>(page.Planen.Strecke.Plan);
+        Assert.InRange(plan.Laenge, 1080, 1140);
+        Assert.InRange(plan.Standorte[1], 495, 505);
+        Assert.Contains("Entnahme", VisibleTexts(phone.Window));
+        phone.Capture("70-wasserfoerderung-karte.png");
+
+        page.Planen.ZeigeAbschnitteCommand.Execute(null);
+        PhoneRender.Settle();
+        Assert.Contains("PUMPEN UND ABSCHNITTE", VisibleTexts(phone.Window));
+        phone.Capture("71-wasserfoerderung-abschnitte.png");
+    }
+
+    [AvaloniaFact]
+    public void The_wasserfoerderung_offers_glove_sized_buttons_to_move_a_pump()
+    {
+        var phone = new PhoneRender();
+        var page = PlannedWasserfoerderung(phone);
+
+        page.Planen.Strecke.VersetzenStartenCommand.Execute(null);
+        PhoneRender.Settle();
+
+        var buttons = phone.Window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
+        Assert.Contains(buttons, b => Equals(b.Content, "20 M ZURÜCK"));
+        Assert.All(buttons, b => Assert.True(b.Bounds.Height >= 47.5, $"{b.Name} is {b.Bounds.Height} high."));
+        phone.Capture("wasserfoerderung-versetzen.png");
+    }
+
+    [AvaloniaFact]
+    public void The_wasserfoerderung_shows_the_pressure_left_while_the_way_is_driven()
+    {
+        var phone = new PhoneRender();
+        var page = DrivenWasserfoerderung(phone, 350);
+
+        Assert.True(page.Abfahren.Laeuft);
+        Assert.Contains("Noch verfügbarer Druck", VisibleTexts(phone.Window));
+        phone.Capture("72-wasserfoerderung-aufzeichnung.png");
+    }
+
+    [AvaloniaFact]
+    public void The_wasserfoerderung_alarm_fills_the_page_until_verstanden_is_tapped()
+    {
+        var phone = new PhoneRender();
+        var page = DrivenWasserfoerderung(phone, 1000);
+
+        Assert.True(phone.Alarm.IsOn);
+        Assert.Contains("VERSTÄRKERPUMPE 2", VisibleTexts(phone.Window));
+        phone.Capture("73-wasserfoerderung-alarm.png");
+
+        ((Button)Named(phone, "Verstanden")).Command?.Execute(null);
+        PhoneRender.Settle();
+        Assert.False(phone.Alarm.IsOn);
+        Assert.False(page.Abfahren.IsAlarm);
     }
 }

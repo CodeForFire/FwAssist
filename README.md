@@ -31,6 +31,7 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 | **Schaummittel** | Rechnet in beide Richtungen: wie viel Schaum der Vorrat ergibt und wie viel Wasser und Schaummittel ein Raum braucht. |
 | **Baustoffe im Brand** | Was ein Holzbalken nach einer Brenndauer noch hat, nach DIN EN 1995-1-2: Abbrandtiefe, Restquerschnitt, Restfläche und Rest-Biegewiderstand als Richtwert, mit Zeichnung und Rechenweg. Sagt nicht, ob das Bauteil trägt. Dazu für Stahl, Beton und Mauerwerk das Verhalten im Brand und die Anzeichen für Einsturzgefahr. |
 | **Hydrantenkarte** | Hydranten rund um die Einsatzstelle auf einer Offline-Karte aus OpenStreetMap: die nächsten mit Bauart, Nennweite, Schlauchweg über Straßen und Wege bis zum Fahrzeug, das das Wasser bekommt, und Zahl der B-Schläuche (mit geladenem Straßennetz, sonst Luftlinie und Mindestzahl), und ein Richtungspfeil vom eigenen Standort zum gewählten Hydranten, der mit geladenem Straßennetz dem Weg zu Fuß folgt und die nächste Abbiegung nennt. Kartenpakete gibt es bisher für Landkreise in Bayern. |
+| **Wasserförderung** | Wasserförderung über lange Schlauchstrecken in geschlossener Schaltreihe, mit B-, A- oder F-Schlauch und bis zu vier parallelen Leitungen. PLANEN legt die Strecke zwischen Wasserentnahme und Wasserabgabe auf der Offline-Karte über Straßen und Wege und setzt die Verstärkerpumpen nach Reibung und Höhe; ABFAHREN zeichnet den gefahrenen Weg auf und meldet mit Ton und Vibration, wo eine Verstärkerpumpe nötig wird. Dazu Schläuche, Reserven, Füllzeit und der Rechenweg. Richtwerte nach der Fachinformation 03-014 der Staatlichen Feuerwehrschulen Bayern, vor Ort zu prüfen. |
 
 ### THL
 
@@ -225,6 +226,14 @@ weiteren Helfer.
 | Elektro: Einsatz | Elektro: Isolatorlängen | Elektro: PV-Anlage |
 |---|---|---|
 | ![Elektro: Einsatz](docs/screenshots/66-elektro-einsatz.png) | ![Elektro: Isolatorlängen](docs/screenshots/67-elektro-isolatoren.png) | ![Elektro: PV-Anlage](docs/screenshots/68-elektro-pv-anlage.png) |
+
+| Wasserförderung: Einstellungen | Wasserförderung: Karte | Wasserförderung: Pumpen und Abschnitte |
+|---|---|---|
+| ![Wasserförderung: Einstellungen](docs/screenshots/69-wasserfoerderung-einstellungen.png) | ![Wasserförderung: Karte](docs/screenshots/70-wasserfoerderung-karte.png) | ![Wasserförderung: Pumpen und Abschnitte](docs/screenshots/71-wasserfoerderung-abschnitte.png) |
+
+| Wasserförderung: Aufzeichnung | Wasserförderung: Verstärkerpumpe nötig |
+|---|---|
+| ![Wasserförderung: Aufzeichnung](docs/screenshots/72-wasserfoerderung-aufzeichnung.png) | ![Wasserförderung: Verstärkerpumpe nötig](docs/screenshots/73-wasserfoerderung-alarm.png) |
 
 ## Mitmachen & Kontakt
 

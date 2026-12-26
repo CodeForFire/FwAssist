@@ -340,18 +340,21 @@ the app does.
   declarations say, change the page first and roll out after. STANDORT ÜBERNEHMEN
   is such a change, because the page said the position is never stored. So is
   "Kartenpakete aktuell halten" (#284): the page said the list loads only when the user loads it,
-  and now the app also fetches it when it is opened, for whoever chose that.
+  and now the app also fetches it when it is opened, for whoever chose that. And so is the
+  Wasserförderung's AUFZEICHNUNG (#14): a whole route is stored, not one position.
 - **Data safety — no data collected, no data shared.** No account, no server of
   ours, no telemetry, no crash reporting, no ads or analytics SDKs; the vendor
   receives nothing. Four permissions exist, and none collects anything:
   *Standort* (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`) feeds the
   Hydrantenkarte's Richtungspfeil, Mein Standort and STANDORT ÜBERNEHMEN on the
   device only; the position is never sent, and stored only as the vehicle's
-  position the user sets with it, outside the backup, until deleted; *Internet* downloads a Kartenpaket, or the
+  position the user sets with it, outside the backup, until deleted. In the Wasserförderung it feeds
+  Mein Standort, and AUFZEICHNUNG STARTEN records the way driven: only while the helper is open and in
+  the foreground, kept on the device, outside the backup, until deleted, and never sent; *Internet* downloads a Kartenpaket, or the
   documents of a Wehr's Nextcloud public share, when the user asks for them, and the list of
   Kartenpakete also when the app is opened, if the user chose to keep them current,
   over https, sending nothing but the request; *Vibrieren* signals the arrival
-  at a hydrant; *Kamera* (`CAMERA`) reads a Wehr's QR code in the Dokumente
+  at a hydrant and a Verstärkerpumpe needed on the way driven; *Kamera* (`CAMERA`) reads a Wehr's QR code in the Dokumente
   helper while the scanner is open, and its frames stay in memory, never stored
   or sent. What a user types into the TUIS helper's BEREITHALTEN form, and the
   measurements typed into a Rechner, stay in the device-only store, outside Android's backup, until the user clears them; neither

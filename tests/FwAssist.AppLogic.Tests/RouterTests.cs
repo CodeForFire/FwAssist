@@ -383,4 +383,26 @@ public class RouterTests
     [InlineData(0, 2001)]
     public void A_point_beyond_any_side_of_a_box_is_outside_it(double x, double y) =>
         Assert.False(GeoBox.Around(At(0, 0), 2000).Contains(At(x, y)));
+
+    [Fact]
+    public void The_distance_to_a_way_counts_only_ways_the_mode_may_use()
+    {
+        // A footpath 10 m away, a street 40 m away.
+        var network = new RoadNetwork(
+        [
+            Way(1, 1, 2, (0, 0), (100, 0), driveForward: false, driveBackward: false),
+            Way(2, 3, 4, (0, 50), (100, 50)),
+        ]);
+
+        Assert.Equal(10, Router.MetresToWay(network, At(50, 10), Fortbewegung.ZuFuss) ?? -1, precision: 1);
+        Assert.Equal(40, Router.MetresToWay(network, At(50, 10), Fortbewegung.Fahrzeug) ?? -1, precision: 1);
+    }
+
+    [Fact]
+    public void Far_from_every_way_there_is_no_distance()
+    {
+        var network = new RoadNetwork([Way(1, 1, 2, (0, 0), (100, 0))]);
+
+        Assert.Null(Router.MetresToWay(network, At(50, Router.MaxSnapMetres + 50), Fortbewegung.ZuFuss));
+    }
 }

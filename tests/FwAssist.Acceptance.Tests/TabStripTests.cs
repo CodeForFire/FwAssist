@@ -19,6 +19,7 @@ using FwAssist.Helpers.Schaummittel;
 using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Tuis;
+using FwAssist.Helpers.Wasserfoerderung;
 using FwAssist.Helpers.Zmz;
 using FwAssist.Ui.Controls;
 
@@ -47,6 +48,7 @@ public class TabStripTests
         { BaustoffeModule.HelperId, 4 },
         { SandsackModule.HelperId, 2 },
         { SeilwindeModule.HelperId, 2 },
+        { WasserfoerderungModule.HelperId, 2 },
         { MotorsaegeModule.HelperId, 6 },
         { ElektroModule.HelperId, 7 },
         { Einstellungen, 4 },

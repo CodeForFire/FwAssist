@@ -19,6 +19,7 @@ using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Tuis;
+using FwAssist.Helpers.Wasserfoerderung;
 using FwAssist.Helpers.Zmz;
 
 namespace FwAssist.Acceptance.Tests;
@@ -27,7 +28,8 @@ namespace FwAssist.Acceptance.Tests;
 // is true, so every abbreviation is looked for on every tab.
 public class AbkuerzungenTests
 {
-    // The Hydrantenkarte shows DN and FZG only with a hydrant and a vehicle on the map.
+    // The Hydrantenkarte shows DN and FZG only with a hydrant and a vehicle on the map, the
+    // Wasserförderung FP and FPN only when a pump of the usual size does not do.
     public static TheoryData<string> HelpersWithAbbreviations =>
     [
         SeilwindeModule.HelperId,
@@ -166,7 +168,7 @@ public class AbkuerzungenTests
             phone.Shell.Open(module.Id);
             PhoneRender.Settle();
             var button = Named<Button>(phone, "AbkuerzungenButton");
-            Assert.Equal(module.Id == HydrantenModule.HelperId || HelpersWithAbbreviations.Any(h => h.Data == module.Id), button.IsEffectivelyVisible);
+            Assert.Equal(module.Id is HydrantenModule.HelperId or WasserfoerderungModule.HelperId || HelpersWithAbbreviations.Any(h => h.Data == module.Id), button.IsEffectivelyVisible);
             Assert.Equal(phone.Shell.Current is IMitAbkuerzungen, button.IsEffectivelyVisible);
             if (button.IsEffectivelyVisible)
             {
