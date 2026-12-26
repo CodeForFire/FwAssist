@@ -20,6 +20,7 @@ using FwAssist.Helpers.Schneelast;
 using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Tuis;
+using FwAssist.Helpers.Wasserfoerderung;
 using FwAssist.Helpers.Zmz;
 using FwAssist.Ui.Controls;
 
@@ -49,6 +50,7 @@ public class TabStripTests
         { SandsackModule.HelperId, 2 },
         { SchneelastModule.HelperId, 3 },
         { SeilwindeModule.HelperId, 2 },
+        { WasserfoerderungModule.HelperId, 2 },
         { MotorsaegeModule.HelperId, 6 },
         { ElektroModule.HelperId, 7 },
         { Einstellungen, 4 },

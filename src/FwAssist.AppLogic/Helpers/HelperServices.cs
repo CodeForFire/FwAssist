@@ -37,6 +37,8 @@ namespace FwAssist.AppLogic.Helpers;
 /// Opens a web page in the phone's browser. The shell fills it in for every helper it creates; null
 /// offers no link.
 /// </param>
+/// <param name="Alarm">An alarm that sounds and vibrates until it is confirmed, on a silent phone too; null stays quiet.</param>
+/// <param name="Barometer">The air pressure, for height differences where no Kartenpaket has heights; null has none.</param>
 public sealed record HelperServices(
     TimeProvider Time,
     ITicker Ticker,
@@ -54,4 +56,6 @@ public sealed record HelperServices(
     IDocumentViewer? DocumentViewer = null,
     IQrScanner? QrScanner = null,
     IPhoneDialer? Dialer = null,
-    IExternalLinks? ExternalLinks = null);
+    IExternalLinks? ExternalLinks = null,
+    IAlarmSignal? Alarm = null,
+    IBarometer? Barometer = null);

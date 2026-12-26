@@ -19,14 +19,19 @@
          hydrant, its Mein Standort button, which centres the map on the phone once, and its
          STANDORT ÜBERNEHMEN, which pins the vehicle where the phone is. Asked for only when one of
          them is first used, used only while the arrow is open or a button waits for its fix and the
-         app is in front, never sent, and stored only as the vehicle position the user sets with it. Coarse is listed with fine
+         app is in front, never sent, and stored only as the vehicle position the user sets with it.
+         And the Wasserförderung: its Mein Standort button, and ABFAHREN, which records the way of
+         the hose from AUFZEICHNUNG STARTEN to AUFZEICHNUNG BEENDEN, only while the helper is open
+         and in front (no background location), and keeps it on the phone, outside the backup, until
+         the user deletes it. Coarse is listed with fine
          because Android 12 lets the user grant only the approximate position. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- The Richtungspfeil's arrival at the hydrant: a short vibration with the tone, so a crew
          member walking with eyes on the street notices it, and still notices it on a phone set to
-         vibrate. Nothing else vibrates. A normal permission: Android grants it at install, with no
+         vibrate; the Stoppuhr's Zeitmarken likewise. And the Wasserförderung's alarm at the place of a
+         Verstärkerpumpe, which vibrates until it is confirmed. Nothing else vibrates. A normal permission: Android grants it at install, with no
          dialog, and it reads or sends nothing. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -44,6 +49,8 @@
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+    <!-- Without a barometer a recorded Schlauchstrecke outside the Kartenpakete has no heights, and says so. -->
+    <uses-feature android:name="android.hardware.sensor.barometer" android:required="false" />
     <!-- Without a camera the link is typed in by hand. CAMERA implies a back camera with autofocus,
          so both are declared not required too; camera.any lets a tablet with only a front camera in. -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
@@ -52,7 +59,7 @@
     <!-- ScanActivity's portrait lock would make Google Play require a portrait screen as well. -->
     <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
     <!-- Android's Auto Backup copies the app's data into the user's Google account. The two rule
-         files keep the vehicle position (helper-settings-device), the Kartenpakete (files/maps) and
+         files keep the vehicle position and the Schlauchstrecken (helper-settings-device), the Kartenpakete (files/maps) and
          the Dokumente (files/documents) out of it: the first is Einsatz data, the others large
          enough to push the app past the backup quota, after which Android backs up nothing. data_extraction_rules is read from Android 12,
          fullBackupContent before. BackupRulesTests holds the line. -->
@@ -212,6 +219,18 @@
                         android:targetActivity="de.codeforfire.fwassist.MainActivity"
                         android:label="Seilwinde"
                         android:icon="@drawable/ic_helper_seilwinde"
+                        android:exported="true"
+                        android:enabled="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias android:name="de.codeforfire.fwassist.launcher.wasserfoerderung"
+                        android:targetActivity="de.codeforfire.fwassist.MainActivity"
+                        android:label="Wasserförderung"
+                        android:icon="@drawable/ic_helper_wasserfoerderung"
                         android:exported="true"
                         android:enabled="true">
             <intent-filter>

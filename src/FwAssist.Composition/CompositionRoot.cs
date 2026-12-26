@@ -35,6 +35,8 @@ using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Strahlenschutz.Ui;
 using FwAssist.Helpers.Tuis;
 using FwAssist.Helpers.Tuis.Ui;
+using FwAssist.Helpers.Wasserfoerderung;
+using FwAssist.Helpers.Wasserfoerderung.Ui;
 using FwAssist.Helpers.Zmz;
 using FwAssist.Helpers.Zmz.Ui;
 using FwAssist.Ui;
@@ -57,6 +59,7 @@ public static class CompositionRoot
         new SchaummittelModule(),
         new BaustoffeModule(),
         new HydrantenModule(),
+        new WasserfoerderungModule(),
         new RthLandeplatzModule(),
         new SandsackModule(),
         new SchneelastModule(),
@@ -95,6 +98,7 @@ public static class CompositionRoot
         MotorsaegeViews.Register(views);
         ElektroViews.Register(views);
         BaustoffeViews.Register(views);
+        WasserfoerderungViews.Register(views);
     }
 
     public static ShellViewModel CreateShell(

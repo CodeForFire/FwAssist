@@ -1,0 +1,146 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
+             xmlns:map="clr-namespace:FwAssist.Ui.Map;assembly=FwAssist.Ui"
+             xmlns:ui="clr-namespace:FwAssist.Helpers.Wasserfoerderung.Ui"
+             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.AbfahrenView"
+             x:DataType="vm:AbfahrenViewModel">
+  <UserControl.Styles>
+    <!-- The alarm: amber over the whole width, with the bell and the words, so it reads without the colour. -->
+    <Style Selector="Border#Alarm">
+      <Setter Property="Background" Value="{DynamicResource AmberBrush}" />
+      <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style Selector="Border#Alarm TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource AmberInkBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="ProgressBar">
+      <Setter Property="MinHeight" Value="8" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceTopBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Panel>
+    <Grid x:Name="Einstellungsseite" RowDefinitions="*,Auto" Margin="16" MaxWidth="{StaticResource ContentMaxWidth}" IsVisible="{Binding IsEinstellungen}">
+      <ScrollViewer x:Name="Form">
+        <StackPanel Spacing="16" Margin="0,0,8,0">
+          <Border Classes="card">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="overline" Text="SO GEHT ES" />
+              <TextBlock Classes="line" Text="An der Wasserentnahme starten und den Weg der Schlauchstrecke abfahren. Bei jeder nötigen Verstärkerpumpe kommen Alarmton und Vibration." />
+              <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Die App muss dabei offen bleiben. Der Beifahrer bedient das Handy. Die Strecke bleibt auf diesem Handy, bis du sie löschst." />
+            </StackPanel>
+          </Border>
+          <ui:EinstellungenView DataContext="{Binding Einstellungen}" />
+        </StackPanel>
+      </ScrollViewer>
+      <StackPanel Grid.Row="1" Spacing="8" Margin="0,12,0,0">
+        <Border x:Name="StartStatus" Classes="card" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="line" Text="{Binding Status}" />
+            <Button Classes="breit" Content="{Binding StatusAktion}" Command="{Binding HandleStatusCommand}"
+                    IsVisible="{Binding StatusAktion, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+        </Border>
+        <Button x:Name="Starten" Classes="breit signal" Content="{Binding StartLabel}" Command="{Binding StartenCommand}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- The map fills the page; what the user taps sits at the bottom, in thumb reach. -->
+    <ui:Kartenteilung x:Name="Kartenseite" IsVisible="{Binding IsKarte}">
+      <Grid RowDefinitions="Auto,*">
+        <Border x:Name="Alarm" IsVisible="{Binding IsAlarm}">
+          <StackPanel Spacing="4">
+            <PathIcon Width="44" Height="44" Foreground="{DynamicResource AmberInkBrush}"
+                      Data="M12,2 A6,6 0 0 1 18,8 V13 L20,16 V17 H4 V16 L6,13 V8 A6,6 0 0 1 12,2 Z M9.5,18.5 H14.5 A2.5,2.5 0 0 1 9.5,18.5 Z M1,8 A11,11 0 0 1 3.5,1.5 L5,2.8 A9,9 0 0 0 3,8 Z M23,8 A11,11 0 0 0 20.5,1.5 L19,2.8 A9,9 0 0 1 21,8 Z" />
+            <Viewbox StretchDirection="DownOnly">
+              <TextBlock x:Name="AlarmTitel" Classes="display" Foreground="{DynamicResource AmberInkBrush}" FontSize="{DynamicResource FontSizeHero}" Text="{Binding AlarmTitel}" />
+            </Viewbox>
+            <TextBlock x:Name="AlarmText" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeLarge}" Text="{Binding AlarmText}" />
+          </StackPanel>
+        </Border>
+        <Panel Grid.Row="1">
+          <ui:KarteView x:Name="Karte" DataContext="{Binding Karte}" />
+        <Border x:Name="StatusBanner" Classes="map-banner" VerticalAlignment="Top"
+                IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <StackPanel Spacing="8">
+            <TextBlock x:Name="StatusText" Text="{Binding Status}" TextWrapping="Wrap" />
+            <Button x:Name="StatusAktion" Classes="breit" Content="{Binding StatusAktion}" Command="{Binding HandleStatusCommand}"
+                    IsVisible="{Binding StatusAktion, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+        </Border>
+        </Panel>
+      </Grid>
+      <Grid RowDefinitions="*,Auto" Margin="12" MaxWidth="{StaticResource ContentMaxWidth}">
+        <ScrollViewer x:Name="Karteikarte" Margin="0,0,0,8">
+          <Panel>
+            <Border x:Name="Fahrt" Classes="map-banner" Margin="0" VerticalAlignment="Top" IsVisible="{Binding ZeigtFahrt}">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="overline" Text="{Binding FahrtTitel}" TextWrapping="Wrap" />
+                <TextBlock Classes="secondary" Text="Noch verfügbarer Druck" TextWrapping="Wrap" />
+                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                  <TextBlock x:Name="Rest" Classes="metric" FontSize="{DynamicResource FontSizeGiant}" Text="{Binding RestText}" />
+                </Viewbox>
+                <ProgressBar Minimum="0" Maximum="1" Value="{Binding Verbraucht, Mode=OneWay}" AutomationProperties.Name="{Binding VerbrauchtText}" />
+                <TextBlock x:Name="VerbrauchtText" Classes="line" FontWeight="SemiBold" Text="{Binding VerbrauchtText}" />
+                <TextBlock x:Name="SeitPumpe" Classes="secondary" Text="{Binding SeitPumpeText}" TextWrapping="Wrap" />
+                <TextBlock x:Name="Gesamt" Classes="secondary" Text="{Binding GesamtText}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <Border x:Name="AlarmKarte" Classes="map-banner" Margin="0" VerticalAlignment="Top" IsVisible="{Binding IsAlarm}">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="line" FontWeight="SemiBold" Text="{Binding AlarmAbschnitt}" />
+                <TextBlock Classes="secondary" Text="{Binding AlarmDruck}" TextWrapping="Wrap" />
+                <TextBlock Classes="secondary" Text="Ton und Vibration, bis du bestätigst." TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <Panel IsVisible="{Binding ZeigtStrecke}">
+              <ui:StreckeView DataContext="{Binding Strecke}" />
+            </Panel>
+          </Panel>
+        </ScrollViewer>
+        <StackPanel x:Name="Knoepfe" Grid.Row="1" Spacing="8">
+          <Button x:Name="Verstanden" Classes="breit signal" MinHeight="64" FontSize="{DynamicResource FontSizeLarge}" Content="VERSTANDEN"
+                  Command="{Binding VerstandenCommand}" IsVisible="{Binding IsAlarm}" />
+          <StackPanel Spacing="8" IsVisible="{Binding ZeigtFahrt}">
+            <Button x:Name="PumpeSetzen" Classes="breit signal" Content="PUMPE HIER SETZEN" Command="{Binding PumpeSetzenCommand}" />
+            <Button x:Name="Beenden" Classes="breit" Content="AUFZEICHNUNG BEENDEN" Command="{Binding BeendenCommand}" />
+          </StackPanel>
+          <Button x:Name="Abbrechen" Classes="breit" Content="ABBRECHEN" Command="{Binding AbbrechenCommand}" IsVisible="{Binding Sucht}" />
+          <StackPanel Spacing="8" IsVisible="{Binding ZeigtStrecke}">
+            <Button x:Name="ZuAbschnitten" Classes="breit signal" Content="PUMPEN UND ABSCHNITTE" Command="{Binding ZeigeAbschnitteCommand}" />
+            <Button x:Name="PumpeVersetzen" Classes="breit" Content="PUMPE VERSETZEN" Command="{Binding Strecke.VersetzenStartenCommand}" />
+          </StackPanel>
+          <Panel IsVisible="{Binding Strecke.IsVersetzen}">
+            <ui:VersetzenView DataContext="{Binding Strecke}" />
+          </Panel>
+        </StackPanel>
+      </Grid>
+    </ui:Kartenteilung>
+
+    <Grid x:Name="Abschnittsseite" RowDefinitions="*,Auto" Margin="16" MaxWidth="{StaticResource ContentMaxWidth}" IsVisible="{Binding IsAbschnitte}">
+      <ScrollViewer>
+        <StackPanel Spacing="16" Margin="0,0,8,0">
+          <ui:AbschnitteView DataContext="{Binding Strecke}" />
+          <StackPanel Spacing="8">
+            <Button x:Name="Einstellungen" Classes="breit" Content="EINSTELLUNGEN" Command="{Binding ZeigeEinstellungenCommand}" />
+            <Button x:Name="Fortsetzen" Classes="breit" Content="WEITER AUFZEICHNEN" Command="{Binding FortsetzenCommand}" />
+            <Button x:Name="Loeschen" Classes="breit" Content="AUFZEICHNUNG LÖSCHEN" Command="{Binding LoeschenCommand}" IsVisible="{Binding !FragtLoeschen}" />
+            <Border Classes="card warnung" IsVisible="{Binding FragtLoeschen}">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="line" Text="Die aufgezeichnete Strecke mit allen Pumpen wird gelöscht." />
+                <Button x:Name="Behalten" Classes="breit" Content="BEHALTEN" Command="{Binding BehaltenCommand}" />
+                <Button x:Name="WirklichLoeschen" Classes="breit signal" Content="ENDGÜLTIG LÖSCHEN" Command="{Binding WirklichLoeschenCommand}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+      <Button x:Name="ZurKarte" Grid.Row="1" Classes="breit" Margin="0,12,0,0" Content="ZUR KARTE" Command="{Binding ZeigeKarteCommand}" />
+    </Grid>
+  </Panel>
+</UserControl>

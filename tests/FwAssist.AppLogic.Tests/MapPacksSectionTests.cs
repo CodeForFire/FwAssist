@@ -940,4 +940,38 @@ public class MapPacksSectionTests
         Assert.True(section.HasError);
         Assert.Equal("STRASSENNETZ LADEN", Row(section, "ffb").RoadsActionLabel);
     }
+
+    // Packs installed before the app kept the heights: the same edition is fetched once more, and
+    // whoever routes with its road graph keeps one (#14).
+    [Fact]
+    public async Task A_current_pack_without_heights_can_be_loaded_again_even_before_the_list_is()
+    {
+        var library = new FakeRegionPackLibrary();
+        library.Preinstall(new InstalledRegionPack(FfbWithRoads, Path.Join("regions", "ffb"), HasRoads: true, LacksHeights: true));
+        var section = new MapPacksSection(library);
+        var row = Row(section, "ffb");
+
+        Assert.Equal(MapPackState.Installed, row.State);
+        Assert.Equal("HÖHEN LADEN", row.ActionLabel);
+        Assert.Equal(MapPackRow.HeightsText, row.UpdateReason);
+        await section.InstallCommand.ExecuteAsync(row);
+
+        Assert.Equal(1, library.InstallCount);
+        Assert.Equal(["ffb"], library.RoadsInstalls);
+        Assert.Null(Row(section, "ffb").ActionLabel);
+        Assert.Null(Row(section, "ffb").UpdateReason);
+    }
+
+    [Fact]
+    public async Task An_update_brings_the_heights_so_it_is_what_a_pack_without_them_is_offered()
+    {
+        var library = new FakeRegionPackLibrary { Catalogue = [Ffb with { Version = 2 }] };
+        library.Preinstall(new InstalledRegionPack(Ffb, Path.Join("regions", "ffb"), LacksHeights: true));
+        var section = new MapPacksSection(library);
+        await section.LoadCatalogCommand.ExecuteAsync(null);
+
+        Assert.Equal("AKTUALISIEREN", Row(section, "ffb").ActionLabel);
+        Assert.Equal(2, Row(section, "ffb").ToInstall?.Version);
+        Assert.StartsWith("Neue Version 2", Row(section, "ffb").UpdateReason, StringComparison.Ordinal);
+    }
 }

@@ -7,7 +7,7 @@ namespace FwAssist.AppLogic.Tests;
 public class RouteCourseTests
 {
     // East 100 m, then north 50 m to the end of the ways, then 10 m on to the hydrant.
-    private static readonly RouteCourse Course = new(new Route([At(0, 0), At(100, 0), At(100, 50)], 150, 10, At(100, 60), [], []));
+    private static RouteCourse Course => new(new Route([At(0, 0), At(100, 0), At(100, 50)], 150, 10, At(100, 60), [], []));
 
     [Fact]
     public void The_course_runs_on_to_the_destination_beyond_the_ways() =>
@@ -49,4 +49,17 @@ public class RouteCourseTests
         Assert.Equal(100, course.Length, precision: 0);
         Assert.Equal(At(100, 0), course.At(100));
     }
+
+    [Fact]
+    public void A_route_without_ways_is_the_destination_alone()
+    {
+        var course = new RouteCourse(new Route([], 0, 0, At(100, 0), [], []));
+
+        Assert.Equal(0, course.Length, precision: 3);
+        Assert.Equal(At(100, 0), course.At(0));
+    }
+
+    [Fact]
+    public void A_course_needs_a_point() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => new RouteCourse(Array.Empty<GeoPoint>()));
 }

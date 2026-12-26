@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using FwAssist.AppLogic.Services.Map;
+using FwAssist.AppLogic.Services.Map.Elevation;
 using FwAssist.AppLogic.Services.Map.Routing;
 using FwAssist.Testing;
 
@@ -31,7 +32,7 @@ public sealed class RegionPackLibraryTests : IDisposable
     }
 
     [Fact]
-    public async Task An_installed_pack_keeps_only_the_files_a_phone_draws_from_and_is_listed_with_what_the_catalogue_said()
+    public async Task An_installed_pack_keeps_only_the_files_a_phone_uses_and_is_listed_with_what_the_catalogue_said()
     {
         var zip = PackZip("tiles-v1");
         _handler.Respond(_ => Ok(zip));
@@ -43,10 +44,28 @@ public sealed class RegionPackLibraryTests : IDisposable
         Assert.Equal("tiles-v1", await File.ReadAllTextAsync(installed.VectorTilesPath));
         Assert.Equal("water", await File.ReadAllTextAsync(installed.WaterPath));
         Assert.Equal(
-            ["ATTRIBUTION.md", "boundary.geojson", "installed.json", "map.pmtiles", "pack.json", "water.geojson"],
+            ["ATTRIBUTION.md", "boundary.geojson", "elevation.tif", "installed.json", "map.pmtiles", "pack.json", "water.geojson"],
             Directory.GetFiles(installed.FolderPath).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         var listed = Assert.Single(library.GetInstalled());
         Assert.Equal(Pack(zip), listed.Info);
+        Assert.False(listed.LacksHeights);
+    }
+
+    // A pack from before the app kept the heights still draws its map; it only has to say what it lacks (#14).
+    [Fact]
+    public async Task A_pack_folder_without_heights_is_listed_and_says_that_it_lacks_them()
+    {
+        var zip = PackZip();
+        _handler.Respond(_ => Ok(zip));
+        var library = Library();
+        var installed = await library.InstallAsync(Pack(zip));
+        File.Delete(installed.ElevationPath);
+
+        var listed = Assert.Single(library.GetInstalled());
+
+        Assert.True(listed.LacksHeights);
+        Assert.Empty(ElevationSet.Of([listed]).Grids);
+        Assert.Single(ElevationSet.Of([installed]).Grids);
     }
 
     // The files this app never unpacks are still part of the format: a pack.json that leaves one
@@ -733,6 +752,7 @@ public sealed class RegionPackLibraryTests : IDisposable
         var installed = await library.InstallRoadsAsync(pack, Roads(zip));
 
         Assert.True(installed.HasRoads);
+        Assert.False(installed.LacksHeights);
         Assert.Equal(Path.Join(pack.FolderPath, "roads.gpkg"), installed.RoadsPath);
         Assert.Equal("graph", await File.ReadAllTextAsync(installed.RoadsPath));
         Assert.True(Assert.Single(library.GetInstalled()).HasRoads);
