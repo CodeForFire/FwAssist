@@ -430,6 +430,76 @@ public sealed class WegpunktTests : IDisposable
     }
 
     [Fact]
+    public async Task Settings_changed_while_a_pack_restarts_the_routing_still_reset_the_pumps()
+    {
+        var planen = await Geplant((600, 200));
+        VersetzePumpe(planen);
+        var tor = new TaskCompletionSource();
+        _aufbau.Pakete.RoadsReadGate = tor;
+        AenderePakete();
+
+        planen.Einstellungen.Foerderstroeme[0].IsSelected = true;
+        AenderePakete();
+
+        Assert.True(planen.IsRechnet);
+        Assert.EndsWith("|", _aufbau.Speicher.Get("wasserfoerderung.plan"), StringComparison.Ordinal);
+        tor.SetResult();
+        await Fertig(planen);
+        Assert.Empty(planen.Strecke.Gesetzt);
+    }
+
+    [Fact]
+    public async Task Settings_changed_while_the_kept_plan_is_being_opened_reset_its_pumps()
+    {
+        var planen = await Geplant((600, 200));
+        VersetzePumpe(planen);
+        var tor = new TaskCompletionSource();
+        _aufbau.Pakete.RoadsReadGate = tor;
+        var neu = _aufbau.Oeffne().Planen;
+
+        neu.Einstellungen.Foerderstroeme[0].IsSelected = true;
+
+        Assert.EndsWith("|", _aufbau.Speicher.Get("wasserfoerderung.plan"), StringComparison.Ordinal);
+        tor.SetResult();
+        await Fertig(neu);
+        Assert.Empty(neu.Strecke.Gesetzt);
+    }
+
+    [Fact]
+    public async Task A_pump_moved_while_a_pack_restarts_the_routing_stays_where_it_was_put()
+    {
+        var planen = await Geplant((600, 200));
+        var tor = new TaskCompletionSource();
+        _aufbau.Pakete.RoadsReadGate = tor;
+        AenderePakete();
+
+        VersetzePumpe(planen);
+        var gesetzt = planen.Strecke.Gesetzt.ToList();
+
+        tor.SetResult();
+        await Fertig(planen);
+        Assert.Equal(gesetzt, planen.Strecke.Gesetzt);
+    }
+
+    [Fact]
+    public async Task A_pump_moved_on_the_old_route_is_not_kept_for_the_one_being_found()
+    {
+        var planen = await Geplant((600, 200));
+        var tor = new TaskCompletionSource();
+        _aufbau.Pakete.RoadsReadGate = tor;
+        planen.WegpunktAendernCommand.Execute(null);
+        planen.WegpunktLoeschenCommand.Execute(null);
+        var plan = _aufbau.Speicher.Get("wasserfoerderung.plan");
+
+        VersetzePumpe(planen);
+
+        Assert.Equal(plan, _aufbau.Speicher.Get("wasserfoerderung.plan"));
+        tor.SetResult();
+        await Fertig(planen);
+        Assert.Empty(planen.Strecke.Gesetzt);
+    }
+
+    [Fact]
     public async Task The_way_to_the_kartenpakete_stays_while_a_wegpunkt_is_chosen()
     {
         var planen = await Geplant();

@@ -59,8 +59,8 @@ public sealed partial class PlanenViewModel : ObservableObject
     private GeoPoint? _abgabe;
     private int _lauf;
 
-    // The pumps set by hand that the calculation under way will show; null while there is none.
-    private IReadOnlyList<int>? _ausstehend;
+    // The pumps set by hand for the route being found; null when it takes over those on screen.
+    private IReadOnlyList<int>? _vorgabe;
     private DateTimeOffset _suchtSeit;
 
     public PlanenViewModel(
@@ -99,7 +99,16 @@ public sealed partial class PlanenViewModel : ObservableObject
         bestand.Geaendert += (_, _) =>
         {
             StatusGeaendert();
-            Berechne(_ausstehend ?? Strecke.Gesetzt);
+            Berechne();
+        };
+        einstellungen.PropertyChanged += (_, e) =>
+        {
+            // The pumps on screen are reset by the Strecke; those of the route being found here.
+            if (e.PropertyName == nameof(EinstellungenViewModel.Auftrag) && _vorgabe is not null)
+            {
+                _vorgabe = [];
+                Merke();
+            }
         };
         Berechne(Rehydrate());
     }
@@ -436,8 +445,10 @@ public sealed partial class PlanenViewModel : ObservableObject
         return _wegpunkte.Count(w => verlauf.Project(w).Along < bei);
     }
 
-    private void Berechne(IReadOnlyList<int> gesetzt)
+    // Finds the route anew: with the pumps at vorgabe, or with those it would have had anyway.
+    private void Berechne(IReadOnlyList<int>? vorgabe = null)
     {
+        _vorgabe = vorgabe ?? _vorgabe;
         OnPropertyChanged(nameof(HasPunkte));
         OnPropertyChanged(nameof(HasWegpunkte));
         OnPropertyChanged(nameof(ZeigtWegpunktAendern));
@@ -445,18 +456,17 @@ public sealed partial class PlanenViewModel : ObservableObject
         OnPropertyChanged(nameof(WeiterLabel));
 
         // At once: the app may be killed while the route is being found.
-        Merke(gesetzt);
-        _ausstehend = gesetzt;
-        Berechnung = BerechneAsync(gesetzt, ++_lauf);
+        Merke();
+        Berechnung = BerechneAsync(++_lauf);
     }
 
-    private async Task BerechneAsync(IReadOnlyList<int> gesetzt, int lauf)
+    private async Task BerechneAsync(int lauf)
     {
         Fehler = null;
         if (_entnahme is not { } entnahme || _abgabe is not { } abgabe)
         {
             IsRechnet = false;
-            _ausstehend = null;
+            _vorgabe = null;
             Strecke.Zeige(null, [], WeitereMarken(null));
             StatusGeaendert();
             return;
@@ -479,7 +489,8 @@ public sealed partial class PlanenViewModel : ObservableObject
             return;
         }
 
-        _ausstehend = null;
+        var gesetzt = Gesetzt;
+        _vorgabe = null;
         Strecke.Zeige(strecke, gesetzt, WeitereMarken(strecke));
         Fehler = fehler;
         IsRechnet = false;
@@ -513,10 +524,10 @@ public sealed partial class PlanenViewModel : ObservableObject
 
     private static string Wegpunktname(int stelle) => $"Wegpunkt {Formatting.Number(stelle + 1)}";
 
-    private void Merke() => Merke(Strecke.Gesetzt);
+    private IReadOnlyList<int> Gesetzt => _vorgabe ?? Strecke.Gesetzt;
 
     // "Entnahme|Abgabe|Wegpunkt;Wegpunkt|350,600".
-    private void Merke(IReadOnlyList<int> gesetzt)
+    private void Merke()
     {
         if (_entnahme is not { } entnahme)
         {
@@ -529,7 +540,7 @@ public sealed partial class PlanenViewModel : ObservableObject
             Ablage.Punkt(entnahme),
             _abgabe is null ? string.Empty : Ablage.Punkt(_abgabe),
             string.Join(';', _wegpunkte.Select(Ablage.Punkt)),
-            Ablage.Meter(gesetzt));
+            Ablage.Meter(Gesetzt));
         _deviceOnly.Set(PlanKey, text);
     }
 
