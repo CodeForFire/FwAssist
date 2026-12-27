@@ -6,8 +6,8 @@
 # the app's own fonts (Oswald for the wordmark, Barlow for the tagline).
 #
 # The mark is the launcher icon below API 26 (Resources/drawable/ic_launcher.xml): a signal disc
-# with the white four-tile glyph. The glyph's path is read from icon_foreground.xml rather
-# than copied here, so a new launcher glyph changes the banner on the next run.
+# with the white four-tile glyph. The glyph's path and the colours are read from the copies of
+# CodeForFire/brand (see brand.json), so a new glyph or red changes the banner on the next run.
 #
 # Play crops this asset to several ratios, so the lockup stays in the middle with nothing near an
 # edge, and it rejects alpha outright, hence -alpha off and PNG24. -strip and the excluded
@@ -18,14 +18,26 @@ set -euo pipefail
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 fonts="$repo_root/src/FwAssist.Ui/Assets/Fonts"
+background="$repo_root/src/FwAssist.App.Android/Resources/drawable/icon_background.xml"
 foreground="$repo_root/src/FwAssist.App.Android/Resources/drawable/icon_foreground.xml"
+palette="$repo_root/src/FwAssist.Ui/Theme/Palette.Dark.axaml"
 out="$repo_root/docs/play/feature-graphic-1024x500.png"
 
-# Theme/Tokens.axaml: AppBgColor, SignalDeepColor (= @color/icon_signal), SignalColor, TextSecondaryColor.
-app_bg="#0B0E13"
-disc="#C71E12"
-accent="#FF3D2E"
-tagline_ink="#9AA7B8"
+# The value of a colour key of the dark palette, as #RRGGBB.
+colour() {
+    local value
+    value=$(sed -n "s/.*x:Key=\"$1\">\(#[0-9A-Fa-f]\{6\}\)<.*/\1/p" "$palette")
+    test -n "$value" || { echo "No $1 in $palette" >&2; return 1; }
+    echo "$value"
+}
+
+app_bg=$(colour AppBgColor)
+accent=$(colour SignalColor)
+tagline_ink=$(colour TextSecondaryColor)
+
+# The icon's own red, not the palette's: the brand keeps them apart.
+disc=$(sed -n 's/.*android:fillColor="\(#[0-9A-Fa-f]\{6\}\)".*/\1/p' "$background")
+test -n "$disc" || { echo "No fillColor in $background" >&2; exit 1; }
 
 glyph=$(sed -n 's/.*android:pathData="\([^"]*\)".*/\1/p' "$foreground")
 test -n "$glyph" || { echo "No pathData in $foreground" >&2; exit 1; }
