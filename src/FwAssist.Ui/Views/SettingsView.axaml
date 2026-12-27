@@ -263,7 +263,7 @@
                          Text="Die App prüft beim Öffnen, ob es neue Kartendaten gibt, und weist darauf hin. Geladen wird erst, wenn du es antippst." />
             </StackPanel>
             <TextBlock Classes="secondary" TextWrapping="Wrap"
-                       Text="Für die Hydrantenkarte. Ein Paket je Landkreis, etwa 100 MB – am besten im WLAN laden. Bisher nur Bayern. Das Straßennetz für Routen ist ein eigener Download." />
+                       Text="Für die Hydrantenkarte und die Wasserförderung. Ein Paket je Landkreis, etwa 100 MB – am besten im WLAN laden. Bisher nur Bayern. Das Straßennetz für Routen ist ein eigener Download." />
             <TextBlock x:Name="MapPacksSummary" Text="{Binding Summary}" />
             <Button x:Name="LoadCatalog" HorizontalAlignment="Stretch" Content="LISTE LADEN"
                     Command="{Binding LoadCatalogCommand}" />

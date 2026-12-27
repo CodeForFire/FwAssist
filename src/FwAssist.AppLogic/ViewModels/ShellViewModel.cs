@@ -24,6 +24,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly Dictionary<string, ObservableObject> _opened = new(StringComparer.Ordinal);
     private readonly HelperServices _services;
     private readonly SettingsViewModel _settings;
+    private readonly IExternalLinks _externalLinks;
     private readonly AboutViewModel _about;
     private readonly MapPacksSection? _maps;
     private bool _openedFromLauncher;
@@ -60,6 +61,7 @@ public sealed partial class ShellViewModel : ObservableObject
         Theme = new ThemeSection(settings);
         var icons = new LauncherIconsSection(modules, launcherIcons, settings);
         _settings = new SettingsViewModel(modules, launcherIcons, _maps, order, TextSize, services.ScreenReader, Theme, icons);
+        _externalLinks = externalLinks;
         _about = new AboutViewModel(externalLinks, appVersion);
 
         // Not in the settings Android backs up: on a restored phone the disclaimer is asked for again (#279).
@@ -115,6 +117,12 @@ public sealed partial class ShellViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     private bool _reduceMotion;
+
+    /// <summary>
+    /// Whether Android itself ends the window where the soft keyboard begins, as it does before
+    /// Android 15. The head sets it; the shell's view makes the room only where Android does not.
+    /// </summary>
+    public bool WindowShrinksForKeyboard { get; set; }
 
     public bool IsHome => ReferenceEquals(Current, Home);
 
@@ -343,7 +351,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         if (!_opened.TryGetValue(helperId, out var page))
         {
-            page = module.CreateViewModel(_services with { OpenMapPacks = () => OpenMapPacks(helperId) });
+            page = module.CreateViewModel(_services with { OpenMapPacks = () => OpenMapPacks(helperId), ExternalLinks = _externalLinks });
             _opened.Add(helperId, page);
         }
 

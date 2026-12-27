@@ -6,7 +6,11 @@ namespace FwAssist.AppLogic.Services.Map;
 /// <param name="HasRoads">
 /// The road graph of this very edition lies beside the pack, so routes can be computed on the device.
 /// </param>
-public sealed record InstalledRegionPack(RegionPackInfo Info, string FolderPath, bool HasRoads = false)
+/// <param name="LacksHeights">
+/// The pack was installed by a version of the app that did not keep its heights, so it has to be
+/// downloaded again to have them (#14).
+/// </param>
+public sealed record InstalledRegionPack(RegionPackInfo Info, string FolderPath, bool HasRoads = false, bool LacksHeights = false)
 {
     /// <summary>The map, as vector tiles.</summary>
     public const string VectorTilesFileName = "map.pmtiles";
@@ -15,6 +19,9 @@ public sealed record InstalledRegionPack(RegionPackInfo Info, string FolderPath,
 
     /// <summary>The pack's area, as its zip carries it.</summary>
     public const string BoundaryFileName = "boundary.geojson";
+
+    /// <summary>The heights, a GeoTIFF of the DGM5; see <see cref="LacksHeights"/>.</summary>
+    public const string ElevationFileName = "elevation.tif";
 
     /// <summary>The road graph, a GeoPackage; see <see cref="HasRoads"/>.</summary>
     public const string RoadsFileName = "roads.gpkg";
@@ -27,6 +34,8 @@ public sealed record InstalledRegionPack(RegionPackInfo Info, string FolderPath,
     public string WaterPath => Path.Join(FolderPath, WaterFileName);
 
     public string BoundaryPath => Path.Join(FolderPath, BoundaryFileName);
+
+    public string ElevationPath => Path.Join(FolderPath, ElevationFileName);
 
     public string RoadsPath => Path.Join(FolderPath, RoadsFileName);
 }

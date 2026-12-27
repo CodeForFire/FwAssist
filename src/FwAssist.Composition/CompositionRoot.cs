@@ -25,6 +25,8 @@ using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Sandsack.Ui;
 using FwAssist.Helpers.Schaummittel;
 using FwAssist.Helpers.Schaummittel.Ui;
+using FwAssist.Helpers.Schneelast;
+using FwAssist.Helpers.Schneelast.Ui;
 using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Seilwinde.Ui;
 using FwAssist.Helpers.Stoppuhr;
@@ -33,6 +35,8 @@ using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Strahlenschutz.Ui;
 using FwAssist.Helpers.Tuis;
 using FwAssist.Helpers.Tuis.Ui;
+using FwAssist.Helpers.Wasserfoerderung;
+using FwAssist.Helpers.Wasserfoerderung.Ui;
 using FwAssist.Helpers.Zmz;
 using FwAssist.Helpers.Zmz.Ui;
 using FwAssist.Ui;
@@ -55,8 +59,10 @@ public static class CompositionRoot
         new SchaummittelModule(),
         new BaustoffeModule(),
         new HydrantenModule(),
+        new WasserfoerderungModule(),
         new RthLandeplatzModule(),
         new SandsackModule(),
+        new SchneelastModule(),
         new SeilwindeModule(),
         new MotorsaegeModule(),
         new ElektroModule(),
@@ -88,9 +94,11 @@ public static class CompositionRoot
         TuisViews.Register(views);
         ErstmassnahmenViews.Register(views);
         SeilwindeViews.Register(views);
+        SchneelastViews.Register(views);
         MotorsaegeViews.Register(views);
         ElektroViews.Register(views);
         BaustoffeViews.Register(views);
+        WasserfoerderungViews.Register(views);
     }
 
     public static ShellViewModel CreateShell(

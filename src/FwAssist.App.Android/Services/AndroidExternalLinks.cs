@@ -18,7 +18,7 @@ internal sealed class AndroidExternalLinks : IExternalLinks
     [SuppressMessage(
         "Design",
         "CA1031",
-        Justification = "No browser, or one that refuses, is an exception here; it surfaces as AboutViewModel.Error through the false return.")]
+        Justification = "No browser, or one that refuses, is an exception here; it surfaces through the false return, as the error under the link that was tapped.")]
     public bool TryOpen(Uri uri)
     {
         ArgumentNullException.ThrowIfNull(uri);

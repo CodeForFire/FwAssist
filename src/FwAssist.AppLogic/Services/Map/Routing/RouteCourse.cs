@@ -16,14 +16,15 @@ public sealed class RouteCourse
     private readonly double[] _along;
 
     public RouteCourse(Route route)
+        : this(Course(route))
     {
-        ArgumentNullException.ThrowIfNull(route);
-        var points = new List<GeoPoint>(route.Points);
-        if (points.Count == 0 || !points[^1].Equals(route.Ziel))
-        {
-            points.Add(route.Ziel);
-        }
+    }
 
+    /// <param name="points">The course from its start to its end; at least one point.</param>
+    public RouteCourse(IReadOnlyList<GeoPoint> points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        ArgumentOutOfRangeException.ThrowIfZero(points.Count);
         _points = [.. points];
         _along = new double[_points.Length];
         for (var i = 1; i < _points.Length; i++)
@@ -86,6 +87,18 @@ public sealed class RouteCourse
         }
 
         return _points[^1];
+    }
+
+    private static List<GeoPoint> Course(Route route)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        var points = new List<GeoPoint>(route.Points);
+        if (points.Count == 0 || !points[^1].Equals(route.Ziel))
+        {
+            points.Add(route.Ziel);
+        }
+
+        return points;
     }
 
     private static (double X, double Y) Local(GeoPoint origin, GeoPoint p, double cosLat) =>

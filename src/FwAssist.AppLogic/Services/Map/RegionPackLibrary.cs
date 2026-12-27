@@ -19,8 +19,8 @@ namespace FwAssist.AppLogic.Services.Map;
 /// Called only when the user asks for the list, a pack or its road graph, and for the list also when
 /// the app is opened, if the user chose to keep the installed packs current (#284).
 /// Neither request carries anything about the user or an Einsatz. Of the files a pack carries, only
-/// the ones a phone draws from are kept: the map, the water points and the boundary. The DGM5 heights
-/// and the address index are checked against the pack's own list of files but never unpacked.
+/// the ones a phone uses are kept: the map, the water points, the boundary and the DGM5 heights. The
+/// address index is checked against the pack's own list of files but never unpacked.
 /// </remarks>
 public sealed class RegionPackLibrary : IRegionPackLibrary
 {
@@ -53,19 +53,17 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
     /// <summary>The catalogue published from <c>CodeForFire/lagebuch-geodata</c>.</summary>
     public static readonly Uri DefaultCatalogUrl = new("https://raw.githubusercontent.com/CodeForFire/lagebuch-geodata/main/packs.json");
 
-    // Lagebuch's terrain model and address index: part of every pack, but nothing here reads them.
-    private const string ElevationFileName = "elevation.tif";
-
+    // Lagebuch's address index: part of every pack, but nothing here reads it.
     private const string AddressesFileName = "addresses.sqlite";
 
     // The data files a pack is unpacked with, each checked against the size and SHA-256 its
     // pack.json declares.
     private static readonly string[] UnpackedFiles =
-        [InstalledRegionPack.VectorTilesFileName, InstalledRegionPack.WaterFileName, InstalledRegionPack.BoundaryFileName];
+        [InstalledRegionPack.VectorTilesFileName, InstalledRegionPack.WaterFileName, InstalledRegionPack.BoundaryFileName, InstalledRegionPack.ElevationFileName];
 
     // The data files pack.json has to list with size and SHA-256, as FORMAT.md says. A pack that
-    // lacks one is not a pack built to the format, even though two of them are never unpacked.
-    private static readonly string[] DataFiles = [.. UnpackedFiles, ElevationFileName, AddressesFileName];
+    // lacks one is not a pack built to the format, even though one of them is never unpacked.
+    private static readonly string[] DataFiles = [.. UnpackedFiles, AddressesFileName];
 
     // Everything a zip holds, at its root: FORMAT.md says exactly these, and a zip with any other
     // entry is refused. Each is written under this fixed name, so no entry name reaches a path.
@@ -140,7 +138,7 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
                 var pack = new InstalledRegionPack(info, folder, HoldsRoadsOf(folder, info));
                 if (File.Exists(pack.VectorTilesPath))
                 {
-                    packs.Add(pack);
+                    packs.Add(pack with { LacksHeights = !File.Exists(pack.ElevationPath) });
                 }
             }
 
@@ -270,7 +268,7 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
             ReplaceRoads(staging, folder);
             progress?.Report(1);
             InstalledChanged?.Invoke(this, EventArgs.Empty);
-            return new InstalledRegionPack(info, folder, HasRoads: true);
+            return new InstalledRegionPack(info, folder, HasRoads: true, LacksHeights: !File.Exists(Path.Join(folder, InstalledRegionPack.ElevationFileName)));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

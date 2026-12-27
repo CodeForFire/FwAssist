@@ -6,6 +6,7 @@ using FwAssist.Composition;
 using FwAssist.Helpers.Hydranten;
 using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
+using FwAssist.Helpers.Wasserfoerderung;
 using FwAssist.Ui.Views;
 
 namespace FwAssist.Acceptance.Tests;
@@ -23,7 +24,7 @@ public class ContentColumnTests
         get
         {
             var pages = new TheoryData<string> { "Übersicht", "Einstellungen", "Info" };
-            foreach (var module in CompositionRoot.Modules.Where(m => m.Id != HydrantenModule.HelperId))
+            foreach (var module in CompositionRoot.Modules.Where(m => m.Id is not (HydrantenModule.HelperId or WasserfoerderungModule.HelperId)))
             {
                 pages.Add(module.Id);
             }
@@ -88,15 +89,46 @@ public class ContentColumnTests
         Assert.Equal(0, bounds.X, precision: 0);
     }
 
-    [AvaloniaFact]
-    public void The_Hydrantenkarte_keeps_the_whole_screen()
+    [AvaloniaTheory]
+    [InlineData(HydrantenModule.HelperId)]
+    [InlineData(WasserfoerderungModule.HelperId)]
+    public void A_helper_with_a_map_keeps_the_whole_screen(string helperId)
     {
-        var phone = Open(HydrantenModule.HelperId, Tablet);
+        var phone = Open(helperId, Tablet);
 
         var bounds = PageBounds(phone);
 
         Assert.Equal(Tablet, bounds.Width, precision: 0);
         Assert.Equal(0, bounds.X, precision: 0);
+    }
+
+    [AvaloniaFact]
+    public void The_settings_of_the_wasserfoerderung_keep_to_the_column_although_its_map_does_not()
+    {
+        var phone = Open(WasserfoerderungModule.HelperId, Tablet);
+
+        var form = phone.Window.GetVisualDescendants().OfType<Grid>().First(g => g.Name == "Einstellungsseite" && g.IsEffectivelyVisible);
+        var at = form.TranslatePoint(default, phone.Window) ?? throw new InvalidOperationException("The settings are not in the window.");
+
+        Assert.Equal(Column, form.Bounds.Width, precision: 0);
+        Assert.Equal((Tablet - Column) / 2, at.X, precision: 0);
+    }
+
+    [AvaloniaFact]
+    public void The_map_of_the_wasserfoerderung_keeps_its_height_on_a_phone_held_sideways()
+    {
+        var phone = new PhoneRender();
+        phone.Window.Width = 915;
+        phone.Window.Height = 412;
+        phone.Shell.Open(WasserfoerderungModule.HelperId);
+        var page = Assert.IsType<WasserfoerderungViewModel>(phone.Shell.Current);
+        page.Planen.ZeigeKarteCommand.Execute(null);
+        PhoneRender.Settle();
+
+        var seite = phone.Window.GetVisualDescendants().OfType<Control>().First(c => c.Name == "Kartenseite" && c.IsEffectivelyVisible);
+        var karte = phone.Window.GetVisualDescendants().OfType<Control>().First(c => c.Name == "Karte" && c.IsEffectivelyVisible);
+
+        Assert.Equal(seite.Bounds.Height, karte.Bounds.Height, precision: 0);
     }
 
     [AvaloniaFact]

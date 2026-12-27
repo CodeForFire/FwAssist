@@ -33,6 +33,12 @@ namespace FwAssist.AppLogic.Helpers;
 /// <param name="DocumentViewer">Opens a synced file in whatever app handles it; null offers no way to open one.</param>
 /// <param name="QrScanner">Reads a QR code with the camera; null offers no scanning.</param>
 /// <param name="Dialer">Opens the phone's dialer with a fixed number; null offers no dialling.</param>
+/// <param name="ExternalLinks">
+/// Opens a web page in the phone's browser. The shell fills it in for every helper it creates; null
+/// offers no link.
+/// </param>
+/// <param name="Alarm">An alarm that sounds and vibrates until it is confirmed, on a silent phone too; null stays quiet.</param>
+/// <param name="Barometer">The air pressure, for height differences where no Kartenpaket has heights; null has none.</param>
 public sealed record HelperServices(
     TimeProvider Time,
     ITicker Ticker,
@@ -49,4 +55,7 @@ public sealed record HelperServices(
     IShareShelf? Documents = null,
     IDocumentViewer? DocumentViewer = null,
     IQrScanner? QrScanner = null,
-    IPhoneDialer? Dialer = null);
+    IPhoneDialer? Dialer = null,
+    IExternalLinks? ExternalLinks = null,
+    IAlarmSignal? Alarm = null,
+    IBarometer? Barometer = null);

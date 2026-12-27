@@ -69,6 +69,17 @@ public static class Router
         return routes;
     }
 
+    /// <summary>
+    /// How far <paramref name="point"/> is from the nearest way <paramref name="mode"/> may use, in
+    /// metres; null when none lies within <see cref="MaxSnapMetres"/>.
+    /// </summary>
+    public static double? MetresToWay(RoadNetwork network, GeoPoint point, Fortbewegung mode)
+    {
+        ArgumentNullException.ThrowIfNull(network);
+        ArgumentNullException.ThrowIfNull(point);
+        return Snap(network, point, mode, MaxSnapMetres)?.Distance;
+    }
+
     // The point of the usable way nearest to `point`, no further than `maxMetres`, as the edge and
     // the metres along it from its From node.
     private static Snapped? Snap(RoadNetwork network, GeoPoint point, Fortbewegung mode, double maxMetres)
