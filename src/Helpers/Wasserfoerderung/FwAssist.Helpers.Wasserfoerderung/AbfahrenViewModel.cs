@@ -85,7 +85,8 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         IBarometer? barometer = null,
         IAlarmSignal? alarm = null,
         IScreenAwake? awake = null,
-        ISystemSettings? android = null)
+        ISystemSettings? android = null,
+        IFileSaver? speicher = null)
     {
         ArgumentNullException.ThrowIfNull(einstellungen);
         ArgumentNullException.ThrowIfNull(bestand);
@@ -102,11 +103,12 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         _awake = awake;
         Karte = new KarteViewModel(bestand, p => Strecke?.Tippe(p), FolgeWieder);
         Strecke = new SchlauchstreckeViewModel(einstellungen, Karte, PumpenVersetzt);
+        Gpx = new GpxAusgabe(Strecke, speicher, "aufgezeichnet", () => _hoehen == Hoehenquelle.Kartenpaket);
         Zugang = new Standortzugang(quelle, android, StandortErklaerung, WeiterAsync);
         Zugang.PropertyChanged += (_, _) => Geaendert();
         Strecke.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(SchlauchstreckeViewModel.Versetzt) or nameof(SchlauchstreckeViewModel.Plan))
+            if (e.PropertyName is nameof(SchlauchstreckeViewModel.Versetzt) or nameof(SchlauchstreckeViewModel.Plan) or nameof(SchlauchstreckeViewModel.Abstandsfrage))
             {
                 Geaendert();
             }
@@ -127,6 +129,8 @@ public sealed partial class AbfahrenViewModel : ObservableObject
 
     public SchlauchstreckeViewModel Strecke { get; }
 
+    public GpxAusgabe Gpx { get; }
+
     public Standortzugang Zugang { get; }
 
     [ObservableProperty]
@@ -144,6 +148,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsFertig))]
     [NotifyPropertyChangedFor(nameof(ZeigtFahrt))]
+    [NotifyPropertyChangedFor(nameof(ZeigtFahrtknoepfe))]
     [NotifyPropertyChangedFor(nameof(ZeigtStrecke))]
     [NotifyPropertyChangedFor(nameof(Status))]
     private bool _laeuft;
@@ -167,6 +172,9 @@ public sealed partial class AbfahrenViewModel : ObservableObject
 
     public bool ZeigtFahrt => Laeuft && !IsAlarm;
 
+    /// <summary>The buttons under the drive; the question about a pump very close by takes their place.</summary>
+    public bool ZeigtFahrtknoepfe => ZeigtFahrt && !Strecke.HasAbstandsfrage;
+
     public bool ZeigtStrecke => IsFertig && !Strecke.IsVersetzen;
 
     /// <summary>The button under the settings.</summary>
@@ -178,7 +186,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     private string? Lage => this switch
     {
         { Sucht: true } => SuchtText,
-        { Strecke.IsVersetzen: true } => PlanenViewModel.VersetzenText,
+        { Strecke.ZeigtVersetzen: true } => PlanenViewModel.VersetzenText,
         { Laeuft: false } => null,
         { _zurueckGefragt: not null } => ZurueckText,
         { Karte.Fix.AccuracyMetres: > FahrtGenauigkeit } => UngenauText,
@@ -309,6 +317,10 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         {
             Ansicht = Ansicht.Karte;
         }
+        else if (Strecke.HasAbstandsfrage)
+        {
+            Strecke.SchliesseFrage();
+        }
         else if (Strecke.IsVersetzen)
         {
             Strecke.Versetzt = null;
@@ -386,20 +398,33 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         Geaendert();
     }
 
-    private bool KannPumpeSetzen => ZeigtFahrt && Strecke.Plan is { Pumpen: > 0 } p && p.Abschnitte[^1].Laenge > 0;
+    private bool KannPumpeSetzen => ZeigtFahrtknoepfe && Strecke.Plan is { Pumpen: > 0 } p && p.Abschnitte[^1].Laenge > 0;
 
     /// <summary>PUMPE HIER SETZEN: a pump where the vehicle is now, earlier than the pressure asks for one.</summary>
     [RelayCommand(CanExecute = nameof(KannPumpeSetzen))]
     private void PumpeSetzen()
     {
         NimmAufLetzten();
-        _pumpen = [.. _pumpen, Strecke.Strecke?.Profil.Laenge ?? 0];
+
+        // On these last metres the pressure ran out: the pump is marked already, and the alarm says so.
+        if (IsAlarm || Strecke.Plan is not { Pumpen: > 0 } plan)
+        {
+            return;
+        }
+
+        // The place is fixed now: the vehicle may drive on before the user answers.
+        Strecke.SetzeOderFrage(plan.Abschnitte[^1].Laenge, plan.Pumpen, () => SetzePumpe(plan.Laenge));
+    }
+
+    private void SetzePumpe(int meter)
+    {
+        _pumpen = [.. _pumpen, meter];
         _bestaetigt = _pumpen.Count;
         Rechne();
         Schreibe();
     }
 
-    /// <summary>AUFZEICHNUNG BEENDEN: the Wasserabgabe is where the vehicle is now.</summary>
+    /// <summary>WASSERABGABE SETZEN: the Wasserabgabe is where the vehicle is now.</summary>
     [RelayCommand]
     private void Beenden()
     {
@@ -437,7 +462,11 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     private void ZeigeKarte() => Ansicht = Ansicht.Karte;
 
     [RelayCommand]
-    private void ZeigeAbschnitte() => Ansicht = Ansicht.Abschnitte;
+    private void ZeigeAbschnitte()
+    {
+        Gpx.Verwerfe();
+        Ansicht = Ansicht.Abschnitte;
+    }
 
     [RelayCommand]
     private void Loeschen() => FragtLoeschen = true;
@@ -616,6 +645,9 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         if (Laeuft && Strecke.Plan is { ZuSteilAb: null } plan && plan.Verstaerkerpumpen > _pumpen.Count)
         {
             _pumpen = [.. plan.Standorte.Skip(1)];
+
+            // A pump the user is still asked about would stand before this one and move it.
+            Strecke.SchliesseFrage();
             Schreibe();
             Geaendert();
             LaeuteWennNoetig();
@@ -688,7 +720,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     {
         string[] namen =
         [
-            nameof(HasFahrt), nameof(IsFertig), nameof(IsAlarm), nameof(ZeigtFahrt), nameof(ZeigtStrecke), nameof(StartLabel),
+            nameof(HasFahrt), nameof(IsFertig), nameof(IsAlarm), nameof(ZeigtFahrt), nameof(ZeigtFahrtknoepfe), nameof(ZeigtStrecke), nameof(StartLabel),
             nameof(StatusAktion), nameof(Status), nameof(FahrtTitel), nameof(RestText), nameof(Verbraucht), nameof(VerbrauchtText),
             nameof(SeitPumpeText), nameof(GesamtText), nameof(AlarmText), nameof(AlarmAbschnitt), nameof(AlarmDruck), nameof(AlarmTitel),
         ];

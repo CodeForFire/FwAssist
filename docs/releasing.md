@@ -368,7 +368,9 @@ the app does.
   is such a change, because the page said the position is never stored. So is
   "Kartenpakete aktuell halten" (#284): the page said the list loads only when the user loads it,
   and now the app also fetches it when it is opened, for whoever chose that. And so is the
-  Wasserförderung's AUFZEICHNUNG (#14): a whole route is stored, not one position.
+  Wasserförderung's AUFZEICHNUNG (#14): a whole route is stored, not one position. And so is its
+  GPX SPEICHERN (#314): the page says the route stays on the phone until it is deleted, and now the
+  user can save a copy anywhere, which deleting the route does not delete.
 - **Data safety — no data collected, no data shared.** No account, no server of
   ours, no telemetry, no crash reporting, no ads or analytics SDKs; the vendor
   receives nothing. Four permissions exist, and none collects anything:
@@ -377,7 +379,9 @@ the app does.
   device only; the position is never sent, and stored only as the vehicle's
   position the user sets with it, outside the backup, until deleted. In the Wasserförderung it feeds
   Mein Standort, and AUFZEICHNUNG STARTEN records the way driven: only while the helper is open and in
-  the foreground, kept on the device, outside the backup, until deleted, and never sent; *Internet* downloads a Kartenpaket, or the
+  the foreground, kept on the device, outside the backup, until deleted, and never sent; GPX SPEICHERN saves a copy of
+  a planned or recorded route where the user picks in Android's save dialog, which is the user's own transfer and
+  not sharing by the app, even when the folder belongs to a cloud app; *Internet* downloads a Kartenpaket, or the
   documents of a Wehr's Nextcloud public share, when the user asks for them, and the list of
   Kartenpakete also when the app is opened, if the user chose to keep them current,
   over https, sending nothing but the request; *Vibrieren* signals the arrival
@@ -388,7 +392,7 @@ the app does.
   is ever sent, so neither is collected. A version before #228 kept the measurements in the backed-up store: the first start
   after the update moves them out, before any page opens, so only a backup Android makes between the update and that start
   can still carry them (#237). *Encrypted in transit: yes. Data deletion: everything is app-private
-  and removed on uninstall.* If Play ever queries the location or camera
+  and removed on uninstall, except a GPX file the user saved elsewhere.* If Play ever queries the location or camera
   permission, that is the answer.
 - **Content rating** (IARC): Utility; no violence, sexual content, language,
   substances, gambling or horror; no interaction between users; does not share

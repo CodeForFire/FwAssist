@@ -39,6 +39,7 @@ namespace FwAssist.AppLogic.Helpers;
 /// </param>
 /// <param name="Alarm">An alarm that sounds and vibrates until it is confirmed, on a silent phone too; null stays quiet.</param>
 /// <param name="Barometer">The air pressure, for height differences where no Kartenpaket has heights; null has none.</param>
+/// <param name="FileSaver">Saves a file where the user picks a place for it; null offers no saving.</param>
 /// <param name="OfflineStatus">Shows whether the web app is ready without a network; null where the app is installed whole.</param>
 public sealed record HelperServices(
     TimeProvider Time,
@@ -60,4 +61,5 @@ public sealed record HelperServices(
     IExternalLinks? ExternalLinks = null,
     IAlarmSignal? Alarm = null,
     IBarometer? Barometer = null,
+    IFileSaver? FileSaver = null,
     IOfflineStatus? OfflineStatus = null);

@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
+             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.GpxView"
+             x:DataType="vm:GpxAusgabe">
+  <!-- What the file holds stands before the button: the route leaves the app with it (#314). -->
+  <StackPanel x:Name="Gpx" Spacing="8">
+    <TextBlock Classes="overline" Text="ALS GPX-DATEI SPEICHERN" TextWrapping="Wrap" />
+    <TextBlock x:Name="GpxErklaerung" Classes="secondary" Text="{x:Static vm:GpxAusgabe.Erklaerung}" TextWrapping="Wrap" />
+    <TextBlock x:Name="GpxMeldung" Classes="line" Text="{Binding Meldung}" TextWrapping="Wrap"
+               IsVisible="{Binding Meldung, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <TextBlock x:Name="GpxFehler" Classes="field-error" Text="{Binding Fehler}"
+               IsVisible="{Binding Fehler, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <Button x:Name="GpxSpeichern" Classes="breit" Content="GPX SPEICHERN" Command="{Binding SpeichernCommand}" />
+  </StackPanel>
+</UserControl>

@@ -122,6 +122,7 @@ public sealed class VersetzenTests : IDisposable
         for (var i = 0; i < 60 && strecke.ZurueckVersetzenCommand.CanExecute(null); i++)
         {
             strecke.ZurueckVersetzenCommand.Execute(null);
+            strecke.TrotzdemSetzenCommand.Execute(null);
         }
 
         Assert.Equal(1, strecke.Geplant().Standorte[1]);

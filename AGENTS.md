@@ -285,15 +285,18 @@ screen, and the Mein Standort button, STANDORT ÜBERNEHMEN and the opening of th
 vehicle position (only once the permission is granted) until they have one fix; the position is
 personal data and is never sent. It is stored in two cases only: STANDORT ÜBERNEHMEN keeps the one fix as
 the vehicle's position, in `DeviceOnlySettings`, until the user deletes or moves it. The Wasserförderung adds a second:
-from AUFZEICHNUNG STARTEN to AUFZEICHNUNG BEENDEN it keeps the way driven, and PLANEN keeps the points the user sets, both in
-`DeviceOnlySettings` until the user deletes them; it records only while the helper is open and the app in the foreground, and there is no
+from AUFZEICHNUNG STARTEN to WASSERABGABE SETZEN it keeps the way driven, and PLANEN keeps the points the user sets, both in
+`DeviceOnlySettings` until the user deletes them, or outside the app once GPX SPEICHERN saves a copy; it records only while the helper is open and the app in the foreground, and there is no
 background location permission. The Richtungspfeil's way to the hydrant is computed on
-the phone from the pack's road graph, so the position does not leave it for that either. The camera feeds only the Dokumente helper's QR scanner
+the phone from the pack's road graph, so the position does not leave it for that either. The
+Wasserförderung's GPX SPEICHERN is the one way Einsatz data leaves the app (#314): on the user's tap only, after the page has said what the
+file holds, `IFileSaver` writes the route to the one place picked in Android's save dialog (`ACTION_CREATE_DOCUMENT`), which needs no permission and
+gives the app no other file. That place may belong to a cloud app, and the copy stays when the route is deleted. The camera feeds only the Dokumente helper's QR scanner
 (`ScanActivity`, not exported) while it is open: its frames stay in memory and are never written,
 logged or sent, and the decoded text is hostile input, capped at 2048 characters by
 `QrFrameDecoder` and parsed by `NextcloudShareLink` exactly like a typed link. Beyond that the app
-reads no file and receives no intent except its own launcher icons and the scanner's result. The
-one intent a helper sends besides the viewer's is `ACTION_DIAL`, from the ZMZ and from TUIS: a fixed
+reads no file and receives no intent except its own launcher icons, the scanner's result and the place picked in the save dialog. The
+one intent a helper sends besides the viewer's and the save dialog's is `ACTION_DIAL`, from the ZMZ and from TUIS: a fixed
 number from `Zmzinhalte` or `Tuisinhalte`, built by `TelUri` (digits, spaces and a leading `+` only,
 so no USSD code), through `IPhoneDialer`; the user still presses call, so it needs no permission. A helper that imports a file, shares data or
 talks to the network brings the rules below with it. Treat any such input as

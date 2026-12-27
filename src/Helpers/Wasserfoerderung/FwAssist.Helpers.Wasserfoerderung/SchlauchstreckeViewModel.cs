@@ -15,6 +15,12 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
     /// <summary>One tap moves a pump by the length of a B- or A-Schlauch.</summary>
     public const int SchrittMeter = 20;
 
+    /// <summary>
+    /// A pump closer than this to the one before it, in metres of hose, is asked about, because it is
+    /// more likely a stray tap (#315). Our own choice, not a figure from a Merkblatt.
+    /// </summary>
+    public const int NaheMeter = 100;
+
     // A fingertip, in dp: a tap this close to a pump or to the line means it.
     private const double Tippweite = 32;
 
@@ -26,6 +32,10 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
     private IReadOnlyList<string> _zusatz = [];
     private IReadOnlyList<int> _unerreichbar = [];
     private int _pruefung;
+
+    // What TROTZDEM SETZEN does, and whether it was already tapped for the pump being moved.
+    private Action? _trotzdem;
+    private bool _naheGewollt;
 
     /// <param name="einstellungen">What to calculate with; a change calculates anew.</param>
     /// <param name="karte">The map that shows the route.</param>
@@ -83,14 +93,26 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
     /// <summary>The number of the pump being moved; null while none is.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsVersetzen))]
+    [NotifyPropertyChangedFor(nameof(ZeigtVersetzen))]
     [NotifyPropertyChangedFor(nameof(VersetzenText))]
     [NotifyCanExecuteChangedFor(nameof(ZurueckVersetzenCommand))]
     [NotifyCanExecuteChangedFor(nameof(VorVersetzenCommand))]
     private int? _versetzt;
 
+    /// <summary>"Nur 12 m Schlauch bis Pumpe 2. Pumpe wirklich hier setzen?"; null while nothing is asked.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAbstandsfrage))]
+    [NotifyPropertyChangedFor(nameof(ZeigtVersetzen))]
+    private string? _abstandsfrage;
+
     public bool HasPlan => Plan is { Pumpen: > 0 };
 
     public bool IsVersetzen => Versetzt is not null;
+
+    public bool HasAbstandsfrage => Abstandsfrage is not null;
+
+    /// <summary>The buttons that move a pump; the question takes their place.</summary>
+    public bool ZeigtVersetzen => IsVersetzen && !HasAbstandsfrage;
 
     /// <summary>"1.350 m · +132 m".</summary>
     public string LaengeText => Plan is { } p ? $"{Anzeige.Meter(p.Laenge)} · {Anzeige.Hoehe(p.Profil.Unterschied(0, p.Laenge))}" : string.Empty;
@@ -184,7 +206,7 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
     public void Tippe(GeoPoint punkt)
     {
         ArgumentNullException.ThrowIfNull(punkt);
-        if (Versetzt is not { } nummer || Plan is not { } plan || Strecke is not { } strecke)
+        if (HasAbstandsfrage || Versetzt is not { } nummer || Plan is not { } plan || Strecke is not { } strecke)
         {
             return;
         }
@@ -225,6 +247,42 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(KannVor))]
     private void VorVersetzen() => Versetze(Versetzt ?? 0, Standort + SchrittMeter);
 
+    /// <summary>
+    /// Runs <paramref name="setze"/>, which puts a pump <paramref name="abstand"/> metres of hose
+    /// after pump <paramref name="vorige"/>: at once, or when that is very close, once the user said so.
+    /// </summary>
+    public void SetzeOderFrage(int abstand, int vorige, Action setze)
+    {
+        ArgumentNullException.ThrowIfNull(setze);
+        if (abstand >= NaheMeter)
+        {
+            setze();
+            return;
+        }
+
+        _trotzdem = setze;
+        Abstandsfrage = $"Nur {Anzeige.Meter(abstand)} Schlauch bis {(vorige == 1 ? "zur Pumpe an der Entnahme" : $"Pumpe {vorige}")}. Pumpe wirklich hier setzen?";
+    }
+
+    /// <summary>ABBRECHEN: the pumps stay as they are.</summary>
+    [RelayCommand]
+    private void NichtSetzen() => SchliesseFrage();
+
+    [RelayCommand]
+    private void TrotzdemSetzen()
+    {
+        var setze = _trotzdem;
+        SchliesseFrage();
+        setze?.Invoke();
+    }
+
+    /// <summary>Takes the question back without an answer; nothing is set.</summary>
+    public void SchliesseFrage()
+    {
+        _trotzdem = null;
+        Abstandsfrage = null;
+    }
+
     private bool HasVerstaerkerpumpe => Plan is { Verstaerkerpumpen: > 0 };
 
     private int Standort => Versetzt is { } n && Plan is { } p && n <= p.Pumpen ? p.Standorte[n - 1] : 0;
@@ -253,7 +311,26 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
             return;
         }
 
-        Plane([.. plan.Standorte.Skip(1).Take(nummer - 2), Math.Clamp(meter, von, bis)]);
+        // Asked once for a pump on its way back, not at every step, and not while it moves away again.
+        var ziel = Math.Clamp(meter, von, bis);
+        if (ziel < Standort && !_naheGewollt)
+        {
+            var vorige = nummer - 1;
+            var abstand = ziel - plan.Standorte[vorige - 1];
+            SetzeOderFrage(abstand, vorige, () =>
+            {
+                _naheGewollt = abstand < NaheMeter;
+                VersetzeNach(plan, nummer, ziel);
+            });
+            return;
+        }
+
+        VersetzeNach(plan, nummer, ziel);
+    }
+
+    private void VersetzeNach(Pumpenplan plan, int nummer, int meter)
+    {
+        Plane([.. plan.Standorte.Skip(1).Take(nummer - 2), meter]);
 
         // Moved on, a pump may take over from the one after it.
         if (Plan is not { } neu || nummer > neu.Pumpen)
@@ -273,7 +350,13 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
         Pruefung = PruefeZufahrt();
     }
 
-    partial void OnVersetztChanged(int? value) => ZeigeMarken();
+    partial void OnVersetztChanged(int? value)
+    {
+        // The question and its answer were about the pump moved until now.
+        SchliesseFrage();
+        _naheGewollt = false;
+        ZeigeMarken();
+    }
 
     private void ZeigeMarken()
     {

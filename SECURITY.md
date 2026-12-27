@@ -43,7 +43,10 @@ address the issue before any public disclosure.
   it is never sent. It is stored in two cases, on the phone alone, outside
   Android's backup, until the user deletes it: when the user sets it as the
   vehicle's position with STANDORT ÜBERNEHMEN, and as the way driven between
-  AUFZEICHNUNG STARTEN and AUFZEICHNUNG BEENDEN.
+  AUFZEICHNUNG STARTEN and WASSERABGABE SETZEN.
+  The Wasserförderung's GPX SPEICHERN saves a copy of a planned or recorded Schlauchstrecke, with
+  its pumps, outside the app: only when the user taps it, only to the place they pick in Android's
+  own save dialog, and without a permission. The app cannot delete that copy again.
   A way to make the app read or pass on the position otherwise is in scope.
 - **`INTERNET`** is used for two things, both only when the user asks. That
   includes a standing choice: with "Kartenpakete aktuell halten" on, which the app asks about

@@ -54,7 +54,7 @@ internal sealed class PhoneRender
         Signal = new FakeAttentionSignal { OnlyInFront = web };
         Maps = new RegionPackLibrary(mapUpdate ? HttpWithUpdate : Http, roads ? MapRoot.Value : MapRootWithoutRoads.Value);
         Shell = CompositionRoot.CreateShell(
-            new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader, SystemSettings: SystemSettings, Awake: Awake, Documents: Documents, DocumentViewer: DocumentViewer, QrScanner: QrScanner, Dialer: Dialer, Alarm: Alarm, OfflineStatus: web ? OfflineStatus : null),
+            new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader, SystemSettings: SystemSettings, Awake: Awake, Documents: Documents, DocumentViewer: DocumentViewer, QrScanner: QrScanner, Dialer: Dialer, Alarm: Alarm, FileSaver: web ? null : FileSaver, OfflineStatus: web ? OfflineStatus : null),
             web ? null : Icons,
             new FakeExternalLinks(),
             "0.1.0");
@@ -98,6 +98,8 @@ internal sealed class PhoneRender
     public FakeQrScanner QrScanner { get; } = new();
 
     public FakePhoneDialer Dialer { get; } = new();
+
+    public FakeFileSaver FileSaver { get; } = new();
 
     public ManualTicker Ticker { get; } = new();
 

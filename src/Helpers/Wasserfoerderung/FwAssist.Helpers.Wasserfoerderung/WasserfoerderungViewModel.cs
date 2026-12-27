@@ -25,8 +25,8 @@ public sealed partial class WasserfoerderungViewModel : ObservableObject, IHelpe
         Einstellungen = new EinstellungenViewModel(_settings);
         var bestand = new Kartenbestand(services.Maps);
         var quelle = new Standortquelle(services.Location);
-        Planen = new PlanenViewModel(Einstellungen, bestand, _settings, quelle, services.Time, services.SystemSettings, services.OpenMapPacks);
-        Abfahren = new AbfahrenViewModel(Einstellungen, bestand, _settings, quelle, services.Time, services.Barometer, services.Alarm, services.Awake, services.SystemSettings);
+        Planen = new PlanenViewModel(Einstellungen, bestand, _settings, quelle, services.Time, services.SystemSettings, services.OpenMapPacks, services.FileSaver);
+        Abfahren = new AbfahrenViewModel(Einstellungen, bestand, _settings, quelle, services.Time, services.Barometer, services.Alarm, services.Awake, services.SystemSettings, services.FileSaver);
         _seite = Enum.TryParse<WasserfoerderungSeite>(_settings.Get(SeiteKey), out var seite) && Enum.IsDefined(seite) ? seite : WasserfoerderungSeite.Planen;
 
         // Its button is on ABFAHREN, and it must not ring behind the other tab.
@@ -44,6 +44,16 @@ public sealed partial class WasserfoerderungViewModel : ObservableObject, IHelpe
         services.ScreenReader.AnnounceChanges(Abfahren, nameof(AbfahrenViewModel.Status), () => Abfahren.Sucht ? null : Abfahren.Status);
         services.ScreenReader.AnnounceChanges(Planen, nameof(PlanenViewModel.Status), () => Planen.IsKarte ? Planen.Status : null);
         services.ScreenReader.AnnounceChanges(Planen.Strecke, nameof(SchlauchstreckeViewModel.Ansage), () => Planen.Strecke.Ansage);
+        foreach (var strecke in new[] { Planen.Strecke, Abfahren.Strecke })
+        {
+            services.ScreenReader.AnnounceChanges(strecke, nameof(SchlauchstreckeViewModel.Abstandsfrage), () => strecke.Abstandsfrage, atOnce: true);
+        }
+
+        foreach (var gpx in new[] { Planen.Gpx, Abfahren.Gpx })
+        {
+            services.ScreenReader.AnnounceChanges(gpx, nameof(GpxAusgabe.Meldung), () => gpx.Meldung);
+            services.ScreenReader.AnnounceChanges(gpx, nameof(GpxAusgabe.Fehler), () => gpx.Fehler);
+        }
     }
 
     public EinstellungenViewModel Einstellungen { get; }
