@@ -143,9 +143,8 @@ public sealed class BehaelterTests : IDisposable
         for (var laenge = 40; laenge <= 4000; laenge += 40)
         {
             var profil = Hoehenprofil.Durch([.. Enumerable.Range(0, (laenge / 40) + 1).Select(i => (i * 40.0, (double?)(500 + (15 * Math.Sin((i * 0.7) + laenge)))))]);
-            foreach (var druck in new[] { 8m, 10m })
+            foreach (var auftrag in new[] { 8m, 10m }.Select(druck => Auftrag(ausgangsdruck: druck)))
             {
-                var auftrag = Auftrag(ausgangsdruck: druck);
                 Assert.Equal(Geschlossen(auftrag, profil), Pumpenplaner.Plane(auftrag, profil).Standorte);
             }
         }
@@ -394,6 +393,22 @@ public sealed class BehaelterTests : IDisposable
         _aufbau.PruefeSeite();
         Assert.False(_aufbau.Oeffne().Abfahren.HasWeglassfrage);
         Assert.Equal(string.Empty, _aufbau.Speicher.Get("wasserfoerderung.fahrt.frage"));
+    }
+
+    [Fact]
+    public void Weglassen_removes_the_pump_it_names_even_with_another_one_marked_at_the_very_end()
+    {
+        var fahrt = Gefahren(200);
+        fahrt.PumpeSetzenCommand.Execute(null);
+        _aufbau.Fahre(200, 400);
+        fahrt.PumpeSetzenCommand.Execute(null);
+        fahrt.BeendenCommand.Execute(null);
+        Assert.Equal(FrageAnDerEntnahme, fahrt.Weglassfrage);
+
+        fahrt.PumpeWeglassenCommand.Execute(null);
+
+        Assert.False(fahrt.HasWeglassfrage);
+        Assert.Equal([0], fahrt.Strecke.Geplant().Standorte);
     }
 
     [Fact]

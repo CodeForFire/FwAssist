@@ -466,12 +466,13 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     [RelayCommand]
     private void PumpeWeglassen()
     {
-        if (!HasWeglassfrage)
+        if (!HasWeglassfrage || Strecke.Plan is not { } plan)
         {
             return;
         }
 
-        _pumpen = [.. _pumpen.SkipLast(1)];
+        // A pump marked at the very end is not in the plan, so it is not the one in the question.
+        _pumpen = [.. _pumpen.Where(p => p < plan.Standorte[^1])];
         _bestaetigt = _pumpen.Count;
         Rechne();
         FrageWeglassen();
