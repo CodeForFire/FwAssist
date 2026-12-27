@@ -1,4 +1,6 @@
+using FwAssist.AppLogic.Services.Map;
 using FwAssist.AppLogic.Services.Map.Routing;
+using FwAssist.AppLogic.Tests;
 using FwAssist.Core.Map;
 using static FwAssist.Testing.RoadFixtures;
 
@@ -358,6 +360,73 @@ public sealed class WegpunktTests : IDisposable
 
         Assert.Equal(_aufbau.Speicher.Get("wasserfoerderung.plan"), plan);
         Assert.Empty(planen.Strecke.Gesetzt);
+    }
+
+    // Another pack is removed; the route does not need it.
+    private void AenderePakete() =>
+        _aufbau.Pakete.Remove(new InstalledRegionPack(FakeRegionPackLibrary.Pack("anderswo", "Anderswo"), "anderswo"));
+
+    private static void VersetzePumpe(PlanenViewModel planen)
+    {
+        planen.Strecke.VersetzenStartenCommand.Execute(null);
+        planen.Strecke.ZurueckVersetzenCommand.Execute(null);
+        planen.Strecke.VersetzenBeendenCommand.Execute(null);
+        Assert.NotEmpty(planen.Strecke.Gesetzt);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_pack_changed_while_the_route_is_being_found_does_not_bring_the_old_pumps_back(bool versetzen)
+    {
+        var planen = await Geplant((600, 200));
+        VersetzePumpe(planen);
+        await Tippe(planen, 600, 200);
+        var tor = new TaskCompletionSource();
+        _aufbau.Pakete.RoadsReadGate = tor;
+        if (versetzen)
+        {
+            planen.Karte.TippeCommand.Execute(At(1200, 200));
+        }
+        else
+        {
+            planen.WegpunktLoeschenCommand.Execute(null);
+        }
+
+        var plan = _aufbau.Speicher.Get("wasserfoerderung.plan");
+        AenderePakete();
+
+        Assert.True(planen.IsRechnet);
+        Assert.Equal(plan, _aufbau.Speicher.Get("wasserfoerderung.plan"));
+        tor.SetResult();
+        await Fertig(planen);
+        Assert.Empty(planen.Strecke.Gesetzt);
+
+        // A pump moved after that is the user's again, and a pack leaves it alone.
+        planen.WegpunktFertigCommand.Execute(null);
+        VersetzePumpe(planen);
+        var gesetzt = planen.Strecke.Gesetzt.ToList();
+        AenderePakete();
+        await Fertig(planen);
+        Assert.Equal(gesetzt, planen.Strecke.Gesetzt);
+    }
+
+    [Fact]
+    public async Task A_pack_changed_while_the_kept_plan_is_being_opened_leaves_its_pumps()
+    {
+        var planen = await Geplant((600, 200));
+        VersetzePumpe(planen);
+        var gesetzt = planen.Strecke.Gesetzt.ToList();
+        var tor = new TaskCompletionSource();
+        _aufbau.Pakete.RoadsReadGate = tor;
+        var neu = _aufbau.Oeffne().Planen;
+
+        AenderePakete();
+
+        tor.SetResult();
+        await planen.Berechnung;
+        await Fertig(neu);
+        Assert.Equal(gesetzt, neu.Strecke.Gesetzt);
     }
 
     [Fact]

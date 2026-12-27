@@ -58,6 +58,9 @@ public sealed partial class PlanenViewModel : ObservableObject
     private GeoPoint? _entnahme;
     private GeoPoint? _abgabe;
     private int _lauf;
+
+    // The pumps set by hand that the calculation under way will show; null while there is none.
+    private IReadOnlyList<int>? _ausstehend;
     private DateTimeOffset _suchtSeit;
 
     public PlanenViewModel(
@@ -96,7 +99,7 @@ public sealed partial class PlanenViewModel : ObservableObject
         bestand.Geaendert += (_, _) =>
         {
             StatusGeaendert();
-            Berechne(Strecke.Gesetzt);
+            Berechne(_ausstehend ?? Strecke.Gesetzt);
         };
         Berechne(Rehydrate());
     }
@@ -443,6 +446,7 @@ public sealed partial class PlanenViewModel : ObservableObject
 
         // At once: the app may be killed while the route is being found.
         Merke(gesetzt);
+        _ausstehend = gesetzt;
         Berechnung = BerechneAsync(gesetzt, ++_lauf);
     }
 
@@ -452,6 +456,7 @@ public sealed partial class PlanenViewModel : ObservableObject
         if (_entnahme is not { } entnahme || _abgabe is not { } abgabe)
         {
             IsRechnet = false;
+            _ausstehend = null;
             Strecke.Zeige(null, [], WeitereMarken(null));
             StatusGeaendert();
             return;
@@ -474,6 +479,7 @@ public sealed partial class PlanenViewModel : ObservableObject
             return;
         }
 
+        _ausstehend = null;
         Strecke.Zeige(strecke, gesetzt, WeitereMarken(strecke));
         Fehler = fehler;
         IsRechnet = false;
