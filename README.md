@@ -149,8 +149,8 @@ Was anders ist als auf Android:
 - Der Bildschirm bleibt erst ab iOS 18.4 von selbst an, etwa beim Richtungspfeil.
 - Die Höhen für die Wasserförderung sind auf ein Raster von 20 m gemittelt.
 - **Mit VoiceOver lässt sich die App nicht bedienen:** Sie zeichnet alles in ein
-  einziges Bild, VoiceOver findet darin keine Knöpfe. Nur einzelne Ergebnisse und
-  Meldungen werden vorgelesen.
+  einziges Bild, VoiceOver findet darin keine Knöpfe. Im Test auf dem iPhone sagte
+  es auf der Übersicht nur „Textfeld“ an, weiter ging es nicht.
 - Wird das Symbol gelöscht, sind auch Karten und Eingaben weg.
 
 Ausprobiert ist die Web-App bisher auf einem iPhone 15 Pro und einem iPhone 8 mit
@@ -318,8 +318,8 @@ GPX SPEICHERN in the Wasserförderung. Tones play
 only while the app is open and the iPhone unlocked, the Stoppuhr stays quiet on a silenced
 iPhone, and nothing vibrates. The screen stays on by itself only from iOS 18.4 on. The
 Wasserförderung's heights are averaged to a 20 m grid. **VoiceOver cannot operate the app:** it
-draws into a single canvas in which VoiceOver finds no buttons; only some results and messages
-are read out. Deleting the icon deletes the maps and everything entered. So far it has been
+draws into a single canvas in which VoiceOver finds no buttons. Tried on an iPhone, it said only
+„Textfeld“ on the overview, and there was no way on. Deleting the icon deletes the maps and everything entered. So far it has been
 tried on an iPhone 15 Pro and an iPhone 8 with iOS 16.7.
 
 ### Layout

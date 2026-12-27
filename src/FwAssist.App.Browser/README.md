@@ -64,7 +64,10 @@ these, the iPhone 8 still ended the page; now it loads the graph.
 ## Limits
 
 - **VoiceOver** cannot operate the app: Avalonia draws into one canvas, so there is no button for it to
-  find. What a view model announces through `IScreenReader` is handed to it as text, no more.
+  find. Tried on an iPhone: on the overview it says only „Textfeld“, Avalonia's hidden input element,
+  and there is no way on. What a view model announces through `IScreenReader` is handed to it as
+  text; whether that is read out was not reached. Avalonia has no screen reader support in the
+  browser yet (AvaloniaUI/Avalonia#15453).
 - **Tone.** Safari plays none while the iPhone is locked or the app is in the background. The
   Stoppuhr's signal follows the silent switch, as on Android. The Wasserförderung's alarm asks
   Safari to sound on a silent phone (`navigator.audioSession`); not checked on an iPhone yet.
