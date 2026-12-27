@@ -106,7 +106,7 @@
         <StackPanel x:Name="Knoepfe" Grid.Row="1" Spacing="8">
           <Button x:Name="Verstanden" Classes="breit signal" MinHeight="64" FontSize="{DynamicResource FontSizeLarge}" Content="VERSTANDEN"
                   Command="{Binding VerstandenCommand}" IsVisible="{Binding IsAlarm}" />
-          <StackPanel Spacing="8" IsVisible="{Binding ZeigtFahrt}">
+          <StackPanel Spacing="8" IsVisible="{Binding ZeigtFahrtknoepfe}">
             <Button x:Name="PumpeSetzen" Classes="breit signal" Content="PUMPE HIER SETZEN" Command="{Binding PumpeSetzenCommand}" />
             <Button x:Name="Beenden" Classes="breit" Content="AUFZEICHNUNG BEENDEN" Command="{Binding BeendenCommand}" />
           </StackPanel>
@@ -115,7 +115,10 @@
             <Button x:Name="ZuAbschnitten" Classes="breit signal" Content="PUMPEN UND ABSCHNITTE" Command="{Binding ZeigeAbschnitteCommand}" />
             <Button x:Name="PumpeVersetzen" Classes="breit" Content="PUMPE VERSETZEN" Command="{Binding Strecke.VersetzenStartenCommand}" />
           </StackPanel>
-          <Panel IsVisible="{Binding Strecke.IsVersetzen}">
+          <Panel IsVisible="{Binding Strecke.HasAbstandsfrage}">
+            <ui:AbstandsfrageView DataContext="{Binding Strecke}" />
+          </Panel>
+          <Panel IsVisible="{Binding Strecke.ZeigtVersetzen}">
             <ui:VersetzenView DataContext="{Binding Strecke}" />
           </Panel>
         </StackPanel>
