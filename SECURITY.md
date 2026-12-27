@@ -43,7 +43,7 @@ address the issue before any public disclosure.
   it is never sent. It is stored in two cases, on the phone alone, outside
   Android's backup, until the user deletes it: when the user sets it as the
   vehicle's position with STANDORT ÜBERNEHMEN, and as the way driven between
-  AUFZEICHNUNG STARTEN and AUFZEICHNUNG BEENDEN.
+  AUFZEICHNUNG STARTEN and WASSERABGABE SETZEN.
   A way to make the app read or pass on the position otherwise is in scope.
 - **`INTERNET`** is used for two things, both only when the user asks. That
   includes a standing choice: with "Kartenpakete aktuell halten" on, which the app asks about

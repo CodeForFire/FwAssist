@@ -420,7 +420,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         Schreibe();
     }
 
-    /// <summary>AUFZEICHNUNG BEENDEN: the Wasserabgabe is where the vehicle is now.</summary>
+    /// <summary>WASSERABGABE SETZEN: the Wasserabgabe is where the vehicle is now.</summary>
     [RelayCommand]
     private void Beenden()
     {

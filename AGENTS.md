@@ -282,7 +282,7 @@ screen, and the Mein Standort button, STANDORT ÜBERNEHMEN and the opening of th
 vehicle position (only once the permission is granted) until they have one fix; the position is
 personal data and is never sent. It is stored in two cases only: STANDORT ÜBERNEHMEN keeps the one fix as
 the vehicle's position, in `DeviceOnlySettings`, until the user deletes or moves it. The Wasserförderung adds a second:
-from AUFZEICHNUNG STARTEN to AUFZEICHNUNG BEENDEN it keeps the way driven, and PLANEN keeps the points the user sets, both in
+from AUFZEICHNUNG STARTEN to WASSERABGABE SETZEN it keeps the way driven, and PLANEN keeps the points the user sets, both in
 `DeviceOnlySettings` until the user deletes them; it records only while the helper is open and the app in the foreground, and there is no
 background location permission. The Richtungspfeil's way to the hydrant is computed on
 the phone from the pack's road graph, so the position does not leave it for that either. The camera feeds only the Dokumente helper's QR scanner

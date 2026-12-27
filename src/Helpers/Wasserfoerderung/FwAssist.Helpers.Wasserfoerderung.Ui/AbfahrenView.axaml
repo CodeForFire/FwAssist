@@ -108,7 +108,7 @@
                   Command="{Binding VerstandenCommand}" IsVisible="{Binding IsAlarm}" />
           <StackPanel Spacing="8" IsVisible="{Binding ZeigtFahrtknoepfe}">
             <Button x:Name="PumpeSetzen" Classes="breit signal" Content="PUMPE HIER SETZEN" Command="{Binding PumpeSetzenCommand}" />
-            <Button x:Name="Beenden" Classes="breit" Content="AUFZEICHNUNG BEENDEN" Command="{Binding BeendenCommand}" />
+            <Button x:Name="Beenden" Classes="breit" Content="WASSERABGABE SETZEN" Command="{Binding BeendenCommand}" />
           </StackPanel>
           <Button x:Name="Abbrechen" Classes="breit" Content="ABBRECHEN" Command="{Binding AbbrechenCommand}" IsVisible="{Binding Sucht}" />
           <StackPanel Spacing="8" IsVisible="{Binding ZeigtStrecke}">
