@@ -1,5 +1,5 @@
-// The browser side of the platform services: position, compass, signal, screen wake lock, dialler,
-// links, screen reader announcements and the QR scanner's camera. Imported by .NET as
+// The browser side of the platform services: position, compass, signal, alarm, screen wake lock,
+// dialler, links and screen reader announcements. Imported by .NET as
 // "fwassist-services" (BrowserServicesModule.cs). Nothing here makes a network request.
 
 // ---- Position: navigator.geolocation ----
@@ -235,6 +235,71 @@ export function playSignal() {
   context.resume().then(() => { if (performance.now() - asked < 1000) doubleBeep(context); }).catch(() => {});
 }
 
+// ---- Alarm: the two-tone alarm of the Android app, over and over until it is stopped ----
+
+const ALARM_HZ = [2600, 2000];
+const ALARM_TONE_SECONDS = 0.25;
+const ALARM_LOOP_SECONDS = 1;
+const alarm = { wanted: false, source: null, buffer: null, vibration: null };
+
+function alarmTones(context) {
+  if (alarm.buffer) return alarm.buffer;
+  const rate = context.sampleRate;
+  alarm.buffer = context.createBuffer(1, Math.round(rate * ALARM_LOOP_SECONDS), rate);
+  const samples = alarm.buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) {
+    const second = i / rate;
+    const hertz = ALARM_HZ[Math.floor(second / ALARM_TONE_SECONDS)];
+    if (hertz) samples[i] = 0.9 * Math.sin(2 * Math.PI * hertz * second);
+  }
+
+  return alarm.buffer;
+}
+
+// iOS mutes a page's audio on a silent phone, unless the page says that it plays something the user
+// asked for. Only the alarm does; the signal above goes on following the ringer switch. Safari has
+// this from iOS 16.4 on; before, the alarm is quiet on a silent phone.
+function soundOnSilent(on) {
+  if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto';
+}
+
+// In the background it is quiet, as on Android, and goes on when the app comes back.
+function tendAlarm() {
+  const sounds = alarm.wanted && !document.hidden;
+  if (sounds && !alarm.vibration) {
+    navigator.vibrate?.(500);
+    alarm.vibration = setInterval(() => navigator.vibrate?.(500), 1000);
+  } else if (!sounds && alarm.vibration) {
+    clearInterval(alarm.vibration);
+    alarm.vibration = null;
+    navigator.vibrate?.(0);
+  }
+
+  const context = sounds ? audioContext() : null;
+  if (context && !alarm.source) {
+    soundOnSilent(true);
+    alarm.source = context.createBufferSource();
+    alarm.source.buffer = alarmTones(context);
+    alarm.source.loop = true;
+    alarm.source.connect(context.destination);
+    alarm.source.start();
+    // Shut by the browser until the next tap: the source waits, and unlockAudio starts it then.
+    unlockAudio();
+  } else if (!sounds && alarm.source) {
+    alarm.source.stop();
+    alarm.source.disconnect();
+    alarm.source = null;
+    soundOnSilent(false);
+  }
+}
+
+export function setAlarm(wanted) {
+  alarm.wanted = wanted;
+  tendAlarm();
+}
+
+document.addEventListener('visibilitychange', tendAlarm);
+
 // ---- Screen awake: Screen Wake Lock API ----
 
 const wake = { wanted: false, lock: null, asking: false };
@@ -319,153 +384,6 @@ export function announce(text, atOnce) {
   waiting = setTimeout(() => say(text), PAUSE_MS);
 }
 
-// ---- QR scanner: getUserMedia, BarcodeDetector where there is one ----
-
-// The side of the square handed to .NET's decoder: the middle of the picture, scaled down to this.
-const FRAME_SIDE = 640;
-const MAX_TEXT = 2048;
-let scanner = null;
-
-async function barcodeDetector() {
-  try {
-    if (!('BarcodeDetector' in window)) return null;
-    const formats = await window.BarcodeDetector.getSupportedFormats();
-    return formats.includes('qr_code') ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
-  } catch {
-    return null;
-  }
-}
-
-function overlay() {
-  const root = document.createElement('div');
-  root.id = 'fwassist-scanner';
-  root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-modal', 'true');
-  root.setAttribute('aria-label', 'QR-Code scannen');
-  root.style.cssText = 'position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column;';
-
-  const video = document.createElement('video');
-  video.setAttribute('playsinline', '');
-  video.setAttribute('aria-hidden', 'true');
-  video.muted = true;
-  video.autoplay = true;
-  video.style.cssText = 'flex:1;min-height:0;width:100%;object-fit:cover;';
-
-  const bar = document.createElement('div');
-  bar.style.cssText = 'padding:12px calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 12px) calc(env(safe-area-inset-left,0px) + 16px);';
-  const hint = document.createElement('div');
-  hint.textContent = 'QR-Code der Wehr in die Bildmitte halten.';
-  hint.style.cssText = 'color:#fff;text-align:center;font:16px/1.4 -apple-system,system-ui,sans-serif;padding-bottom:12px;';
-  const cancel = document.createElement('button');
-  cancel.type = 'button';
-  cancel.textContent = 'ABBRECHEN';
-  cancel.style.cssText = 'display:block;width:100%;min-height:56px;border:1px solid #fff;border-radius:8px;background:#000;color:#fff;font:600 16px/1 -apple-system,system-ui,sans-serif;';
-  bar.append(hint, cancel);
-  root.append(video, bar);
-  return { root, video, cancel };
-}
-
-function finish(current, text) {
-  if (scanner !== current) return;
-  scanner = null;
-  for (const track of current.stream?.getTracks() ?? []) track.stop();
-  current.video.srcObject = null;
-  current.root.remove();
-  document.removeEventListener('visibilitychange', current.onVisibility);
-  current.done(text);
-}
-
-async function detect(current, detector) {
-  while (scanner === current) {
-    try {
-      if (current.video.readyState >= 2) {
-        const codes = await detector.detect(current.video);
-        const code = codes.find(c => c.rawValue && c.rawValue.length <= MAX_TEXT);
-        if (code) {
-          finish(current, code.rawValue);
-          return;
-        }
-      }
-    } catch {
-      // A frame the detector cannot read: the next one is tried.
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-}
-
-// Resolves with 'ok' (the camera runs), 'native' (and BarcodeDetector reads it), 'cancelled',
-// 'denied', 'nocamera', 'failed' or 'unsupported'.
-export async function openScanner() {
-  if (!navigator.mediaDevices?.getUserMedia) return 'unsupported';
-  if (scanner) return 'cancelled';
-
-  const current = { ...overlay(), stream: null, canvas: null, done: null, result: null };
-  current.result = new Promise(resolve => { current.done = resolve; });
-  current.cancel.addEventListener('click', () => finish(current, null));
-  current.onVisibility = () => { if (!document.hidden) current.video.play().catch(() => {}); };
-  document.addEventListener('visibilitychange', current.onVisibility);
-  scanner = current;
-  lastResult = current.result;
-  document.body.append(current.root);
-  current.cancel.focus();
-
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-    if (scanner !== current) {
-      // ABBRECHEN while the permission dialog was open.
-      for (const track of stream.getTracks()) track.stop();
-      return 'cancelled';
-    }
-
-    current.stream = stream;
-    current.video.srcObject = stream;
-    await current.video.play();
-    const detector = await barcodeDetector();
-    if (detector) {
-      detect(current, detector);
-      return 'native';
-    }
-
-    return 'ok';
-  } catch (error) {
-    if (scanner !== current) return 'cancelled';
-    finish(current, null);
-    if (error.name === 'NotAllowedError' || error.name === 'SecurityError') return 'denied';
-    return error.name === 'NotFoundError' || error.name === 'OverconstrainedError' ? 'nocamera' : 'failed';
-  }
-}
-
-let lastResult = Promise.resolve(null);
-
-// The text BarcodeDetector read, or null once the overlay closed without one.
-export function scannerResult() {
-  return lastResult;
-}
-
-// The middle square of the current frame as one byte of luminance per pixel; empty before there is one.
-export function grabFrame() {
-  const video = scanner?.video;
-  if (!video || video.readyState < 2 || !video.videoWidth) return new Uint8Array(0);
-  const crop = Math.min(video.videoWidth, video.videoHeight);
-  const side = Math.min(crop, FRAME_SIDE);
-  const canvas = scanner.canvas ??= document.createElement('canvas');
-  if (canvas.width !== side) canvas.width = canvas.height = side;
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  context.drawImage(video, (video.videoWidth - crop) / 2, (video.videoHeight - crop) / 2, crop, crop, 0, 0, side, side);
-  const rgba = context.getImageData(0, 0, side, side).data;
-  const luminance = new Uint8Array(side * side);
-  for (let i = 0, p = 0; i < luminance.length; i++, p += 4) {
-    luminance[i] = (rgba[p] * 77 + rgba[p + 1] * 150 + rgba[p + 2] * 29) >> 8;
-  }
-
-  return luminance;
-}
-
-export function closeScanner() {
-  if (scanner) finish(scanner, null);
-}
-
 // ---- Keyboard: which one the phone shows ----
 
 // Avalonia types through hidden input elements of this class and leaves their inputmode alone.
@@ -482,12 +400,9 @@ function applyInputMode() {
 // the element loses the focus and the phone takes the keyboard away; the focus Avalonia then asks
 // for comes too late for iOS, which opens a keyboard only from within a tap, so the keyboard stayed
 // away until the user left the fields and tapped one again. The element is therefore kept in the
-// page whatever Avalonia sets, and the focus is taken from it here, a moment after it was hidden
+// page whatever Avalonia sets (style.css), and the focus is taken from it here, a moment after it was hidden
 // and only if it was not shown again: that is leaving the fields, and the keyboard goes.
 const LEAVE_MS = 150;
-const keep = document.createElement('style');
-keep.textContent = '.avalonia-input-element { display: block !important; }';
-document.head.append(keep);
 const leaving = new WeakMap();
 
 function watchHiding(input) {
@@ -556,104 +471,10 @@ export function onFront(callback) {
 // ---- Settings that could not be read or written: STATUS names them ----
 
 export function settingsProblem(key, problem) {
-  globalThis.fwassistData?.settingsProblem(key, problem);
+  globalThis.fwassistPage?.settingsProblem(key, problem);
 }
 
-// ---- Document viewer: an overlay over the app ----
-
-let viewer = null;
-
-function closeViewer() {
-  if (!viewer) return;
-  const current = viewer;
-  viewer = null;
-  current.root.remove();
-  if (current.url) URL.revokeObjectURL(current.url);
-}
-
-// The stored copy in the site's private storage; main.js cuts the copy in memory to nothing once
-// it is stored. A document synced a moment ago may not be stored yet and is read from memory.
-async function documentBlob(path, mime) {
-  const waiting = globalThis.fwassistData?.read(path);
-  if (waiting && waiting.byteLength > 0) return new Blob([waiting], { type: mime });
-  let dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(globalThis.fwassistData?.store ?? 'fwassist-data');
-  const parts = (globalThis.fwassistData?.storedAt(path) ?? 'files/' + path).split('/');
-  const name = parts.pop();
-  for (const part of parts) dir = await dir.getDirectoryHandle(part);
-  const file = await (await dir.getFileHandle(name)).getFile();
-  // The stored file has a hashed name and no type; the type is the one the app allows for the name.
-  return file.slice(0, file.size, mime);
-}
-
-const viewerButton = 'flex:1 1 40%;min-height:48px;border:1px solid #fff;border-radius:8px;background:#000;color:#fff;font:600 14px/1.2 -apple-system,system-ui,sans-serif;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;padding:0 8px;';
-
-export function openDocument(path, displayName, mime) {
-  closeViewer();
-  const root = document.createElement('div');
-  root.id = 'fwassist-viewer';
-  root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-modal', 'true');
-  root.setAttribute('aria-label', displayName);
-  root.style.cssText = 'position:fixed;inset:0;z-index:90;background:#000;color:#fff;display:flex;flex-direction:column;font:16px/1.4 -apple-system,system-ui,sans-serif;';
-
-  const title = document.createElement('div');
-  title.textContent = displayName;
-  title.style.cssText = 'padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-
-  const stage = document.createElement('div');
-  stage.style.cssText = 'flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:auto;background:#222;';
-  stage.textContent = 'Wird geöffnet …';
-
-  const bar = document.createElement('div');
-  bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;padding:12px calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 12px) calc(env(safe-area-inset-left,0px) + 16px);';
-  const close = document.createElement('button');
-  close.type = 'button';
-  close.textContent = 'SCHLIESSEN';
-  close.style.cssText = viewerButton;
-  close.addEventListener('click', closeViewer);
-  bar.append(close);
-  root.append(title, stage, bar);
-  document.body.append(root);
-  close.focus();
-
-  const current = { root, url: null };
-  viewer = current;
-  documentBlob(path, mime).then(blob => {
-    if (viewer !== current) return;
-    current.url = URL.createObjectURL(blob);
-    let shown;
-    if (mime.startsWith('image/')) {
-      shown = document.createElement('img');
-      shown.alt = displayName;
-      shown.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;';
-    } else if (mime.startsWith('video/')) {
-      shown = document.createElement('video');
-      shown.controls = true;
-      shown.setAttribute('playsinline', '');
-      shown.style.cssText = 'max-width:100%;max-height:100%;';
-    } else {
-      shown = document.createElement('iframe');
-      shown.title = displayName;
-      shown.style.cssText = 'width:100%;height:100%;border:0;background:#fff;';
-    }
-
-    shown.addEventListener('error', () => { stage.textContent = 'Dieses Gerät kann die Datei nicht anzeigen.'; });
-    shown.src = current.url;
-    stage.textContent = '';
-    stage.append(shown);
-
-    // A real link, tapped by the user: the browser's own viewer shows every page of a PDF and can
-    // share or print it, where a frame on an iPhone may show the first page only.
-    const own = document.createElement('a');
-    own.href = current.url;
-    own.target = '_blank';
-    own.rel = 'noopener';
-    own.textContent = 'IM BROWSER ÖFFNEN';
-    own.style.cssText = viewerButton;
-    bar.prepend(own);
-  }).catch(() => {
-    if (viewer === current) stage.textContent = 'Die Datei ist auf diesem Gerät nicht mehr vorhanden. Mit Netz: Dokumente → AKTUALISIEREN.';
-  });
-
-  return true;
+/** Opens the STATUS page over the app. */
+export function showStatus() {
+  globalThis.fwassistPage?.showStatus();
 }

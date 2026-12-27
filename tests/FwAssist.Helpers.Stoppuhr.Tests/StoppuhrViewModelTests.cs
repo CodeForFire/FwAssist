@@ -837,4 +837,13 @@ public class StoppuhrViewModelTests
         Assert.True(vm.IsGeschaetzt);
         Assert.Equal(played, _signal.Played);
     }
+
+    // An iPhone's browser gives no tone while the phone is locked: whoever waits for it has to know.
+    [Fact]
+    public void The_page_says_when_the_tone_does_not_sound_only_where_that_is_so()
+    {
+        Assert.True(new StoppuhrViewModel(_time, _ticker, signal: new FakeAttentionSignal { OnlyInFront = true }).ZeigtTonNurVorne);
+        Assert.False(new StoppuhrViewModel(_time, _ticker, signal: _signal).ZeigtTonNurVorne);
+        Assert.False(Vm().ZeigtTonNurVorne);
+    }
 }

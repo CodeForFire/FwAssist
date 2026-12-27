@@ -38,7 +38,9 @@ async function remove(path) {
   }
 }
 
-self.onmessage = async ({ data }) => {
+self.onmessage = async ({ data, origin }) => {
+  // Only the page that started this worker can post to it, and such a message carries no origin.
+  if (origin !== '') return;
   try {
     let sha;
     if (data.op === 'write') sha = await write(data.path, data.buffer);

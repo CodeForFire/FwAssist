@@ -47,6 +47,8 @@
     <ScrollViewer Grid.Row="2" Margin="0,12">
       <StackPanel Spacing="8">
         <TextBlock Classes="overline" Text="ZEITMARKEN UND HÖCHSTZEIT" />
+        <TextBlock x:Name="TonNurVorne" Classes="secondary" TextWrapping="Wrap"
+                   Text="{x:Static vm:StoppuhrViewModel.TonNurVorneText}" IsVisible="{Binding ZeigtTonNurVorne}" />
         <!-- Locked unless the time shows 00:00, and says so: a mis-tap with gloves must not change
              the marks a run is held to (#179). The own times are read-only, never disabled. -->
         <TextBlock x:Name="VorgabeGesperrt" Classes="secondary" TextWrapping="Wrap"

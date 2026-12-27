@@ -101,29 +101,36 @@ public static class CompositionRoot
         WasserfoerderungViews.Register(views);
     }
 
+    /// <param name="services">The platform services.</param>
+    /// <param name="launcherIcons">The helpers' own icons; null where the platform has none, as in a browser.</param>
+    /// <param name="externalLinks">Opens a web page.</param>
+    /// <param name="appVersion">What INFO shows as the version.</param>
+    /// <param name="modules">The helpers of this head; null takes every one of <see cref="Modules"/>.</param>
     public static ShellViewModel CreateShell(
         HelperServices services,
-        ILauncherIcons launcherIcons,
+        ILauncherIcons? launcherIcons,
         IExternalLinks externalLinks,
-        string appVersion)
+        string appVersion,
+        IReadOnlyList<IHelperModule>? modules = null)
     {
         ArgumentNullException.ThrowIfNull(services);
+        modules ??= Modules;
 
         // Before any page opens: a measurement an older version left in the backed-up settings must
         // not wait there until its Rechner is opened (#237).
         if (services.Settings is { } backedUp && services.DeviceOnlySettings is { } deviceOnly)
         {
-            HelperSettingsMigration.MoveOutOfBackup(backedUp, deviceOnly, Modules.SelectMany(m => m.DeviceOnlyKeys));
+            HelperSettingsMigration.MoveOutOfBackup(backedUp, deviceOnly, modules.SelectMany(m => m.DeviceOnlyKeys));
         }
 
         // Before any page opens too: a helper an update brought gets its icon as the user chose
         // for new helpers, and with every icon turned off none is on the launcher.
-        if (services.Settings is { } settings)
+        if (launcherIcons is not null && services.Settings is { } settings)
         {
-            LauncherIconsSection.ApplyAtStart(Modules, launcherIcons, settings);
+            LauncherIconsSection.ApplyAtStart(modules, launcherIcons, settings);
         }
 
-        var shell = new ShellViewModel(Modules, services, launcherIcons, externalLinks, appVersion);
+        var shell = new ShellViewModel(modules, services, launcherIcons, externalLinks, appVersion);
 
         // A Stoppuhr that was running when Android killed the process runs on from the start, not
         // from the moment its page is opened: its Zeitmarken ring and it holds the screen (#129).

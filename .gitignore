@@ -31,3 +31,6 @@ docs/superpowers/
 # Scratch renders for a pull request's before/after pair (`make phone-screenshots`).
 # The committed screenshot sets live in docs/screenshots and docs/play/screenshots.
 out/
+
+# Playwright for the web app's offline tests (tests/web-offline).
+node_modules/

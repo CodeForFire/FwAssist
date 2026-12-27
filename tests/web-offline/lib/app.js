@@ -12,7 +12,7 @@ const layout = require('./layout');
 
 const BROWSER = process.env.BROWSER || 'chromium';
 const PORT = Number(process.env.PORT || 8743);
-const SITE = path.resolve(process.env.SITE_DIR || path.join(__dirname, '../../../out/web-spike/site'));
+const SITE = path.resolve(process.env.SITE_DIR || path.join(__dirname, '../../../out/web/site'));
 const ARTIFACTS = path.resolve(process.env.ARTIFACTS || path.join(__dirname, '../../../out/web-offline-shots'));
 const START_TIMEOUT = Number(process.env.START_TIMEOUT || 90000);
 
@@ -26,7 +26,7 @@ if (!['chromium', 'webkit'].includes(BROWSER)) throw new Error(`BROWSER must be 
 
 function requireSite() {
   if (!fs.existsSync(path.join(SITE, 'precache.json'))) {
-    throw new Error(`No built site at ${SITE}. Build it with scripts/web-spike/build.sh and set SITE_DIR to its 'site' folder.`);
+    throw new Error(`No built site at ${SITE}. Build it with scripts/web/build.sh and set SITE_DIR to its 'site' folder.`);
   }
 }
 
@@ -170,10 +170,10 @@ async function shellStored(page) {
   }), 120000, 500);
 }
 
-const HIDE_OVERLAYS = '#toast, #diag-open { visibility: hidden !important; }';
-
 async function screenshot(page) {
-  return png.decode(await page.screenshot({ style: HIDE_OVERLAYS }));
+  // Not Playwright's own `style` option: the page's Content-Security-Policy refuses its style sheet.
+  await page.evaluate(() => { document.getElementById('toast').style.visibility = 'hidden'; });
+  return png.decode(await page.screenshot());
 }
 
 /** A screenshot once three in a row show the same: the page has finished drawing. */
@@ -198,9 +198,9 @@ async function scroll(page, dy) {
   await page.mouse.wheel(0, dy);
 }
 
-/** The text of the TEST panel. */
+/** The diagnosis at the end of STATUS, opened as Einstellungen does it, from whatever page is open. */
 async function diagnostics(page) {
-  await page.click('#diag-open');
+  await page.evaluate(() => globalThis.fwassistPage.showStatus());
   const text = await until('the diagnostics report', () => page.evaluate(() => {
     const value = document.getElementById('diag-text').textContent;
     return value.includes('\n') ? value : null;

@@ -1,7 +1,6 @@
 'use strict';
 // What a user does, in taps.
 
-const assert = require('node:assert/strict');
 const layout = require('./layout');
 const png = require('./png');
 const { artifact, scroll, settled, tap, until } = require('./app');
@@ -92,6 +91,18 @@ async function loadMapPack(phone, page, { keepCurrent = false } = {}) {
   return storedFiles(page);
 }
 
+/** STATUS as a user opens it: from the home screen through Einstellungen. */
+async function openStatus(page) {
+  await settled(page);
+  await tap(page, layout.settings);
+  await settled(page);
+  await tap(page, layout.statusTab);
+  await settled(page);
+  await artifact(page, 'settings-status');
+  await tap(page, layout.showStatus);
+  await page.waitForSelector('#diag.open', { timeout: 10000 });
+}
+
 /** A page of the site's origin without the app running, to change what is stored. */
 async function withStorage(phone, action, argument) {
   await phone.close();
@@ -111,4 +122,4 @@ const ownRequests = (phone, mark) => phone.server.requestsSince(mark)
 
 const failedRequests = page => page.problems.requestFailed.filter(r => !/\/sw\.js(\?| )/.test(r));
 
-module.exports = { failedRequests, home, loadMapPack, openEveryHelper, ownRequests, storedFiles, withStorage };
+module.exports = { failedRequests, home, loadMapPack, openEveryHelper, openStatus, ownRequests, storedFiles, withStorage };

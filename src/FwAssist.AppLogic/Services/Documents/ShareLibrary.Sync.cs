@@ -278,7 +278,7 @@ public sealed partial class ShareLibrary
             }
 
             var index = new ShareIndex(link.Text, name, started, documents);
-            new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName)).Write(index);
+            new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName), JsonFileContext.Default.ShareIndex).Write(index);
             committed = true;
             _current = index;
             _loaded = true;
@@ -485,7 +485,7 @@ public sealed partial class ShareLibrary
     {
         try
         {
-            if (new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName)).TryRead(out var index) &&
+            if (new JsonFileStore<ShareIndex>(ResolveInRoot(IndexName), JsonFileContext.Default.ShareIndex).TryRead(out var index) &&
                 index.Documents is not null && index.Link is not null &&
                 index.Documents.All(d => d is not null && !string.IsNullOrEmpty(d.Path) && !string.IsNullOrEmpty(d.Name) && d.LocalFile is not null && LocalFilePattern().IsMatch(d.LocalFile)))
             {

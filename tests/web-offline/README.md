@@ -1,6 +1,6 @@
 # Offline tests for the browser head
 
-Black-box tests of the site `scripts/web-spike/build.sh` builds: does the installed web app start
+Black-box tests of the site `scripts/web/build.sh` builds: does the installed web app start
 and work with no network? They drive a real browser against a local HTTPS server that can cut,
 slow down and break the network. Nothing in them reaches into `sw.js` or `main.js`.
 
@@ -12,15 +12,16 @@ make web-offline-test WEB_BUILD=0 SITE_DIR=/path/to/site
 SITE_DIR=/path/to/site node --test --test-concurrency=1 tests/web-offline/1-*.test.js
 ```
 
-Needs Node 22, `openssl`, and a Playwright that `require('playwright')` finds (installed globally,
-with `NODE_PATH` set) with its browser. There is no `package.json` and no npm dependency. The
-build needs `dotnet`, the `wasm-tools` workload and, for the Kartenpaket, access to GitHub
+Needs Node 22, `openssl` and the Playwright pinned in `package.json`, once:
+`cd tests/web-offline && npm ci && npx playwright install chromium`. CI runs the suite as the
+`web-offline` job. The build needs `dotnet`, the `wasm-tools` workload, numpy
+(`.github/requirements-web.txt`) and, for the Kartenpaket, access to GitHub
 Releases; the tests themselves talk to `localhost` only. A run takes about six minutes. The files
 share port 8743 (`PORT=`), so they must run one at a time (`--test-concurrency=1`).
 
 | Variable | Default | |
 |---|---|---|
-| `SITE_DIR` | `out/web-spike/site` | the built site (`make` passes `out/web-offline-site/site`) |
+| `SITE_DIR` | `out/web/site` | the built site (`make` passes `out/web-offline-site/site`) |
 | `BROWSER` | `chromium` | or `webkit` |
 | `PORT` | `8743` | the server rewrites the addresses in `packs/packs.json` to it |
 | `ARTIFACTS` | `out/web-offline-shots` | screenshots of the last run |
@@ -32,12 +33,17 @@ Tests 2, 4 and 5 need a site built with a Kartenpaket (not `PACK=`).
 
 | File | Proves |
 |---|---|
-| `1-offline-helpers` | After one visit online, a cold start opens all 17 helpers and returns home, with no request to the server and no failed one. Once in flight mode, once with a dead network the browser believes in. |
+| `1-offline-helpers` | After one visit online, a cold start opens every helper and returns home, with no request to the server and no failed one. Once in flight mode, once with a dead network the browser believes in. |
 | `2-offline-map` | A Kartenpaket and Straßennetz loaded through the app are restored after a cold start offline and the map is drawn. |
 | `3-interrupted-update` | A new build whose download breaks off leaves the old one complete; once the network is whole the new one is active after a cold start. |
-| `4-damaged-storage` | A cut-off map file or an unreadable file list does not stop the start, and the TEST panel says so. |
+| `4-damaged-storage` | A cut-off map file or an unreadable file list does not stop the start, and STATUS says so. |
 | `5-evicted-data` | With the stored data deleted but the shell cached, the app starts and the map page opens. |
 | `6-bad-network-start` | On 3 kB/s with every second response broken off, also with a new build waiting, the start takes no more than 1.5 × the offline start + 1 s. |
+| `7-interrupted-save` | An app ended in the middle of saving a map has a whole map at the next start, a file that cannot be read once is kept, and a setting the browser refuses to store is named under STATUS. |
+| `8-updates` | After an app update STATUS asks for a restart; the reset leaves the other pages of the origin alone; maps told to stay current are looked up at the next start. |
+| `9-platform` | The Content-Security-Policy lets the app run and refuses inline scripts and other addresses; the Wasserförderung's alarm asks to sound on a silent phone. |
+
+The site is served under `/fwassist-app/`, as it will be, beside other pages of the same origin.
 
 A "cold start" closes the browser and opens it again with the same profile. The one request
 allowed without a network is the browser's own check for a newer `sw.js`.

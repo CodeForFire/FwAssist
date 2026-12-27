@@ -8,29 +8,22 @@
 // next start, so an interruption at any moment leaves the old files or the new ones, whole.
 import { dotnet } from './_framework/dotnet.js';
 
-// build.json is written by scripts/web-spike/build.sh; this file is named in the import map with
+// build.json is written by scripts/web/build.sh; this file is named in the import map with
 // its hash, so the build cannot be stamped into it.
 const BUILD = await fetch('build.json').then(r => r.json()).then(j => j.build).catch(() => 'unbekannt');
 const DATA = '/data';
 const STORE = 'fwassist-data';
-const started = performance.now();
 
 const state = {
   errors: [],
   restoredFiles: 0,
   restoredBytes: 0,
-  restoreMs: null,
   dropped: [],
   unreadable: [],
   storageFailed: false,
   settings: {},
-  keptBytes: 0,
   adopted: false,
-  migrated: false,
   listsDamaged: 0,
-  runtimeMs: null,
-  appMs: null,
-  persisted: null,
   savedAt: null,
   saving: false,
   hadShell: !!navigator.serviceWorker?.controller,
@@ -38,7 +31,6 @@ const state = {
 
 const $ = id => document.getElementById(id);
 const mb = bytes => (bytes / 1048576).toFixed(1).replace('.', ',') + ' MB';
-const sec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
 
 // Something went wrong that the app can go on without: kept for the report, not shown at the start.
 function note(what, error) {
@@ -51,6 +43,8 @@ function fail(what, error) {
   if ($('boot').style.display !== 'none') {
     $('boot-status').textContent = 'Start fehlgeschlagen. Bitte den Text unten melden.';
     $('boot-error').textContent = state.errors.join('\n\n');
+    // The app's own way to STATUS is in its Einstellungen, which are not there now.
+    $('boot-diag').style.display = 'block';
   }
 }
 
@@ -95,14 +89,9 @@ async function shellStatus() {
 //
 // Two lists of the stored files are kept and written in turn, each with a number that counts up.
 // A write cut off half-way damages one of them at most, and the other still names every file.
-// Each file is listed with its size and, where it is read back into memory, its SHA-256.
-//
-// A Wehr's documents are "cold": up to a gigabyte that must not fill the page's memory. Once a
-// document is stored, its copy under /data is cut to an empty file of the same name, which is all
-// the app needs to know that it has it; the viewer reads the stored copy (services.js).
+// Each file is listed with its size and its SHA-256.
 
 const LISTS = ['manifest-a.json', 'manifest-b.json'];
-const isCold = path => path.startsWith('documents/') && !path.endsWith('.json');
 // What the app is still writing: its downloads and staging folders, and files before their rename.
 const isUnfinished = name => name.startsWith('.') || name.endsWith('.tmp');
 
@@ -125,7 +114,7 @@ function store(message, transfer = []) {
 }
 
 let FS;
-// path under /data -> { size, sha, stamp, cold, at }, `at` being the name it is stored under: the
+// path under /data -> { size, sha, stamp, at }, `at` being the name it is stored under: the
 // path with the number of the list that brought it in. An entry with `unreadable` is on the device
 // but could not be read at this start, so /data does not have it.
 let saved = new Map();
@@ -164,7 +153,6 @@ async function listStored(dir, prefix, out) {
 async function readList(root) {
   let best = null;
   let damaged = 0;
-  let found = 0;
   for (const name of LISTS) {
     let text;
     try {
@@ -174,7 +162,6 @@ async function readList(root) {
       continue;
     }
 
-    found++;
     try {
       const list = JSON.parse(text);
       if (typeof list.number !== 'number' || typeof list.files !== 'object' || list.files === null) throw new Error('unvollständig');
@@ -185,7 +172,7 @@ async function readList(root) {
   }
 
   state.listsDamaged = damaged;
-  return { list: best, found };
+  return best;
 }
 
 // What is stored is proven to be no use: gone, or not what the list says. Only this removes a file;
@@ -206,7 +193,6 @@ async function readStored(root, at, entry) {
 }
 
 async function restore() {
-  const begun = performance.now();
   try { FS.mkdir(DATA); } catch { /* exists */ }
   let root;
   let files;
@@ -214,17 +200,10 @@ async function restore() {
   try {
     root = await (await navigator.storage.getDirectory()).getDirectoryHandle(STORE, { create: true });
     files = await root.getDirectoryHandle('files', { create: true });
-    const { list } = await readList(root);
+    const list = await readList(root);
     if (list) {
       listNumber = list.number;
       listed = list.files;
-    } else {
-      // The first builds kept one list, of sizes only; it is replaced by the two at the next write.
-      try {
-        const first = JSON.parse(await (await fileAt(root, 'manifest.json')).text()).files;
-        listed = Object.fromEntries(Object.entries(first).map(([path, size]) => [path, { size, sha: null }]));
-        state.migrated = true;
-      } catch { /* none, or not readable: handled below */ }
     }
   } catch (e) {
     state.storageFailed = true;
@@ -244,7 +223,7 @@ async function restore() {
 
   // Neither list can be read, yet files are there: they are taken as they are instead of thrown
   // away. Without a network they could not be fetched again, and each is checked again where it
-  // is used: a Kartenpaket against its own pack.json, a document against its Wehr's index.
+  // is used: a Kartenpaket against its own pack.json.
   if (!listed && onDevice.length > 0) {
     state.adopted = true;
     // Of a file stored twice, the one written last.
@@ -258,38 +237,29 @@ async function restore() {
   for (const [path, entry] of Object.entries(listed ?? {})) {
     const at = entry.at ?? path;
     const target = `${DATA}/${path}`;
-    const cold = isCold(path);
     let sha = entry.sha ?? null;
     try {
       const file = await readStored(root, at, entry.size === undefined ? null : entry);
       makeFolders(target);
-      if (cold) {
-        FS.writeFile(target, new Uint8Array(0));
-      } else {
-        const buffer = await file.arrayBuffer();
-        const found = await sha256(buffer);
-        if (sha && sha !== found) throw new Damaged('Prüfsumme stimmt nicht');
-        sha = found;
-        FS.writeFile(target, new Uint8Array(buffer));
-        state.restoredBytes += file.size;
-      }
-
-      saved.set(path, { size: file.size, sha, stamp: +FS.stat(target).mtime, cold, at });
+      const buffer = await file.arrayBuffer();
+      const found = await sha256(buffer);
+      if (sha && sha !== found) throw new Damaged('Prüfsumme stimmt nicht');
+      sha = found;
+      FS.writeFile(target, new Uint8Array(buffer));
+      saved.set(path, { size: file.size, sha, stamp: +FS.stat(target).mtime, at });
       state.restoredFiles++;
-      state.keptBytes += file.size;
+      state.restoredBytes += file.size;
     } catch (e) {
       try { FS.unlink(target); } catch { /* never written */ }
       if (e instanceof Damaged) {
         state.dropped.push(`${path} (${e.message})`);
       } else {
-        saved.set(path, { size: entry.size ?? 0, sha, stamp: null, cold, at, unreadable: true });
+        saved.set(path, { size: entry.size ?? 0, sha, stamp: null, at, unreadable: true });
         state.unreadable.push(path);
         note(`${path} lesen`, e);
       }
     }
   }
-
-  state.restoreMs = performance.now() - begun;
 
   // What a copy that was cut off left behind is not on the list; it only takes up room. A file that
   // failed its check goes too: kept, it would fail again at every start and never be loaded anew.
@@ -300,13 +270,12 @@ async function restore() {
 
   // Both lists are written anew wherever one was missing or unreadable, so the next damage
   // meets two good ones again.
-  if (state.dropped.length > 0 || state.adopted || state.migrated || state.listsDamaged > 0) {
+  if (state.dropped.length > 0 || state.adopted || state.listsDamaged > 0) {
     await writeLists(saved).catch(e => note('Sichern auf dem Gerät', e));
-    if (state.migrated) await store({ op: 'remove', path: 'manifest.json' }).catch(() => {});
   }
 
-  if (state.dropped.length > 0 || state.adopted) toast('Gespeicherte Daten waren beschädigt. Siehe STATUS.');
-  else if (state.unreadable.length > 0 || state.storageFailed) toast('Gespeicherte Daten sind gerade nicht lesbar. Siehe STATUS.');
+  if (state.dropped.length > 0 || state.adopted) toast('Gespeicherte Daten waren beschädigt. Siehe Einstellungen → STATUS.');
+  else if (state.unreadable.length > 0 || state.storageFailed) toast('Gespeicherte Daten sind gerade nicht lesbar. Siehe Einstellungen → STATUS.');
 }
 
 function walk(folder, prefix, out) {
@@ -345,9 +314,7 @@ function deletedSince(now) {
 
 const changedSince = now => [...now].filter(([path, f]) => {
   const old = saved.get(path);
-  // A cold file is known by its time alone: its copy here is empty, and the app writes a new
-  // version of a document under a new name.
-  return !old || old.stamp !== f.stamp || (!old.cold && old.size !== f.size);
+  return !old || old.stamp !== f.stamp || old.size !== f.size;
 });
 
 async function save() {
@@ -371,7 +338,7 @@ async function save() {
       const at = path + suffix;
       written.push(at);
       const { sha } = await store({ op: 'write', path: 'files/' + at, buffer }, [buffer]);
-      next.set(path, { size: f.size, sha, stamp: f.stamp, cold: isCold(path), at });
+      next.set(path, { size: f.size, sha, stamp: f.stamp, at });
     }
 
     for (const path of removed) next.delete(path);
@@ -388,19 +355,12 @@ async function save() {
     await writeLists(next);
     saved = next;
 
-    for (const [path] of changed) {
-      const f = saved.get(path);
-      if (!f.cold) continue;
-      FS.truncate(`${DATA}/${path}`, 0);
-      f.stamp = +FS.stat(`${DATA}/${path}`).mtime;
-    }
-
     for (const at of old) await store({ op: 'remove', path: 'files/' + at }).catch(e => note('Speicher aufräumen', e));
     state.savedAt = new Date();
     toast(changed.length > 0 ? `Auf dem Gerät gesichert (${mb(bytes)})` : 'Auf dem Gerät gelöscht');
   } catch (e) {
     note('Sichern auf dem Gerät', e);
-    toast('Sichern fehlgeschlagen. Siehe STATUS.');
+    toast('Sichern fehlgeschlagen. Siehe Einstellungen → STATUS.');
   } finally {
     // Half a set, or one the app has overtaken: no list names it.
     if (!listed) for (const at of written) await store({ op: 'remove', path: 'files/' + at }).catch(() => {});
@@ -408,23 +368,16 @@ async function save() {
   }
 }
 
-// For the document viewer in services.js: a file that is not stored yet is read from memory.
-globalThis.fwassistData = {
-  store: STORE,
-  // The name a file is stored under; it changes with every new version.
-  storedAt: path => 'files/' + (saved.get(path)?.at ?? path),
+// What services.js needs of this file.
+globalThis.fwassistPage = {
+  showStatus: () => showStatus(),
   settingsProblem(key, problem) {
     if (problem) {
       state.settings[key] = problem;
-      toast(problem + ' Siehe STATUS.');
+      toast(problem + ' Siehe Einstellungen → STATUS.');
     } else {
       delete state.settings[key];
     }
-  },
-  read(path) {
-    const entry = saved.get(path);
-    if (entry?.cold || !FS) return null;
-    try { return FS.readFile(`${DATA}/${path}`); } catch { return null; }
   },
 };
 
@@ -438,38 +391,6 @@ async function report() {
   add('Adresse', location.origin + location.pathname);
   add('Geöffnet als', standalone ? 'App vom Home-Bildschirm' : 'Seite im Browser');
   add('Netz', navigator.onLine ? 'verbunden' : 'getrennt');
-  add('Start', `Laufzeit nach ${state.runtimeMs === null ? '?' : sec(state.runtimeMs)}, App nach ${state.appMs === null ? '?' : sec(state.appMs)}`);
-  // Where a slow start went: until this script ran, until the last file of the runtime had
-  // arrived, and what is left of "Laufzeit" is the browser compiling and .NET starting.
-  const files = performance.getEntriesByType('resource').filter(r => r.name.includes('/_framework/') && r.responseEnd <= started + (state.runtimeMs ?? Infinity));
-  const loaded = files.reduce((latest, r) => Math.max(latest, r.responseEnd), started) - started;
-  add('Start im Einzelnen', `Seite bis Skript ${sec(started)}, ${files.length} Dateien der Laufzeit da nach ${sec(loaded)}, danach Übersetzen und Starten ${state.runtimeMs === null ? '?' : sec(Math.max(0, state.runtimeMs - loaded))}`);
-  // The five files that took longest, as the page saw them and as the service worker answered
-  // them: the two together say whether the time went into the cache, the worker or the page.
-  const short = name => name.split('/').pop().replace(/\.[a-z0-9]{10}\./, '.');
-  const slowest = [...files].sort((x, y) => y.duration - x.duration).slice(0, 5);
-  if (slowest.length > 0) {
-    add('Langsamste Dateien', slowest.map(r => `${short(r.name)} ab ${sec(r.startTime - started)} für ${sec(r.duration)}`).join('; '));
-  }
-  try {
-    const stats = await new Promise((resolve, reject) => {
-      const controller = navigator.serviceWorker?.controller;
-      if (!controller) return reject(new Error('keine'));
-      const channel = new MessageChannel();
-      channel.port1.onmessage = e => resolve(e.data);
-      setTimeout(() => reject(new Error('keine Antwort')), 2000);
-      controller.postMessage('stats', [channel.port2]);
-    });
-    const from = performance.timeOrigin + started;
-    const during = stats.answered.filter(a => a.at >= from - 2000 && a.at <= from + (state.runtimeMs ?? 0) + 2000);
-    const sum = key => during.reduce((total, a) => total + a[key], 0);
-    const worst = [...during].sort((x, y) => (y.open + y.match) - (x.open + x.match)).slice(0, 3);
-    const span = during.length > 0 ? during[during.length - 1].at - during[0].at : 0;
-    add('Hülle beim Start', `${during.length} Antworten über ${sec(span)}, Cache öffnen zusammen ${sec(sum('open'))}, Lesen zusammen ${sec(sum('match'))}, nicht im Cache ${stats.missed}`
-      + (worst.length > 0 ? `; längste: ${worst.map(a => `${short(a.path)} ${sec(a.open + a.match)}`).join(', ')}` : ''));
-  } catch (e) {
-    add('Hülle beim Start', 'unbekannt (' + e.message + ')');
-  }
   try { add('Offline-Hülle', await shellStatus()); } catch (e) { add('Offline-Hülle', 'Fehler: ' + e.message); }
   try {
     const persisted = await navigator.storage?.persisted?.();
@@ -479,7 +400,7 @@ async function report() {
   } catch (e) {
     add('Speicher', 'Fehler: ' + e.message);
   }
-  add('Beim Start zurückgeholt', `${state.restoredFiles} Dateien, ${mb(state.keptBytes)}, davon ${mb(state.restoredBytes)} geprüft in den Arbeitsspeicher, in ${state.restoreMs === null ? '?' : sec(state.restoreMs)}`);
+  add('Beim Start zurückgeholt', `${state.restoredFiles} Dateien, ${mb(state.restoredBytes)}, geprüft`);
   if (state.dropped.length > 0) add('Verworfen (beschädigt)', state.dropped.join(', '));
   if (state.unreadable.length > 0) add('Gerade nicht lesbar (behalten)', state.unreadable.join(', '));
   if (state.adopted) add('Dateiliste', 'beide Listen unlesbar, vorhandene Dateien übernommen');
@@ -491,12 +412,6 @@ async function report() {
   let settings = 0;
   try { settings = (localStorage.getItem('fwassist.settings') ?? '').length + (localStorage.getItem('fwassist.device-only') ?? '').length; } catch { /* blocked */ }
   add('Einstellungen', [`${settings} Zeichen`, ...Object.values(state.settings)].join(', '));
-  const { follow, frames } = state;
-  add('Scrollen', frames.count === 0 ? 'noch nicht gemessen (erst mit dem Finger scrollen)'
-    : `${Math.round(frames.count / frames.ms * 1000)} Bilder je Sekunde über ${sec(frames.ms)}, ${frames.late} von ${frames.count} verspätet, längste Pause ${Math.round(frames.worst)} ms`);
-  add('Finger folgen', (follow.on ? 'im selben Bild' : 'ein Bild später (aus)')
-    + (follow.moves > 0 ? `, ${follow.moves} Bewegungen, im Mittel ${(follow.ms / follow.moves).toFixed(1).replace('.', ',')} ms, längste ${Math.round(follow.worst)} ms` : '')
-    + (follow.error ? ', ' + follow.error : ''));
   add('Fehler', state.errors.length === 0 ? 'keine' : '\n' + state.errors.join('\n'));
   add('Gerät', navigator.userAgent);
   add('Bildschirm', `${innerWidth} × ${innerHeight}, Faktor ${devicePixelRatio}`);
@@ -550,7 +465,7 @@ async function readiness() {
 
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   if (standalone) add('ok', 'Vom Home-Bildschirm geöffnet', 'So behält das Telefon die Daten am zuverlässigsten.');
-  else add('hint', 'Im Browser geöffnet, nicht als App', 'Teilen → „Zum Home-Bildschirm“. Karten und Dokumente danach in der App laden: sie hat ihren eigenen Speicher.');
+  else add('hint', 'Im Browser geöffnet, nicht als App', 'Teilen → „Zum Home-Bildschirm“. Karten danach in der App laden: sie hat ihren eigenen Speicher.');
 
   let persisted = null;
   try { persisted = await navigator.storage?.persisted?.(); } catch { /* unknown */ }
@@ -558,9 +473,9 @@ async function readiness() {
   else add('hint', 'Dauerhafter Speicher nicht gewährt', 'Bei Platzmangel oder langer Pause darf das Telefon die Daten löschen. Vom Home-Bildschirm öffnen und regelmäßig benutzen.');
 
   if (state.dropped.length > 0) {
-    add('bad', 'Gespeicherte Dateien waren beschädigt', `Entfernt: ${state.dropped.join(', ')}. Mit Netz neu laden: Karten unter Einstellungen → KARTENPAKETE, Dokumente unter Dokumente → AKTUALISIEREN.`);
+    add('bad', 'Gespeicherte Dateien waren beschädigt', `Entfernt: ${state.dropped.join(', ')}. Karten mit Netz neu laden: Einstellungen → KARTEN.`);
   } else if (state.adopted) {
-    add('hint', 'Dateiliste war beschädigt', 'Die vorhandenen Dateien wurden übernommen. Bitte Karte und Dokumente einmal öffnen und prüfen.');
+    add('hint', 'Dateiliste war beschädigt', 'Die vorhandenen Dateien wurden übernommen. Bitte die Karte einmal öffnen und prüfen.');
   }
 
   if (state.unreadable.length > 0) {
@@ -576,26 +491,16 @@ async function readiness() {
   const readable = path => saved.has(path) && !saved.get(path).unreadable;
   const packs = folders('maps');
   if (packs.length === 0) {
-    add('hint', 'Kein Kartenpaket auf dem Gerät', 'Die Hydrantenkarte braucht eines: Einstellungen → KARTENPAKETE, mit Netz. Alle anderen Helfer arbeiten ohne.');
+    add('hint', 'Kein Kartenpaket auf dem Gerät', 'Die Hydrantenkarte braucht eines: Einstellungen → KARTEN, mit Netz. Alle anderen Helfer arbeiten ohne.');
   }
   for (const pack of packs) {
     const info = readJson(`maps/${pack}/installed.json`);
     const name = info?.Name ?? info?.name ?? pack;
     const whole = readable(`maps/${pack}/map.pmtiles`) && info !== null;
     const roads = readable(`maps/${pack}/roads.gpkg`);
-    if (!whole) add('bad', `Kartenpaket ${name} ist unvollständig`, 'Mit Netz neu laden: Einstellungen → KARTENPAKETE.');
+    if (!whole) add('bad', `Kartenpaket ${name} ist unvollständig`, 'Mit Netz neu laden: Einstellungen → KARTEN.');
     else if (roads) add('ok', `Kartenpaket ${name}`, `${mb(sizeUnder(`maps/${pack}/`))}, mit Straßennetz für den Schlauchweg. Geprüft beim Start.`);
-    else add('hint', `Kartenpaket ${name} ohne Straßennetz`, `${mb(sizeUnder(`maps/${pack}/`))}. Für den Schlauchweg über die Straße fehlt das Straßennetz: Einstellungen → KARTENPAKETE.`);
-  }
-
-  for (const wehr of folders('documents')) {
-    const index = readJson(`documents/${wehr}/index.json`);
-    if (!index) continue;
-    const documents = index.Documents ?? index.documents ?? [];
-    const missing = documents.filter(d => !saved.has(`documents/${wehr}/${d.LocalFile ?? d.localFile}`)).length;
-    const name = index.Name ?? index.name ?? 'Wehr';
-    if (missing > 0) add('bad', `Dokumente ${name}: ${missing} von ${documents.length} fehlen`, 'Mit Netz: Dokumente → AKTUALISIEREN.');
-    else add('ok', `Dokumente ${name}`, `${documents.length} Dateien, ${mb(sizeUnder(`documents/${wehr}/`))}.`);
+    else add('hint', `Kartenpaket ${name} ohne Straßennetz`, `${mb(sizeUnder(`maps/${pack}/`))}. Für den Schlauchweg über die Straße fehlt das Straßennetz: Einstellungen → KARTEN.`);
   }
 
   return lines;
@@ -638,7 +543,7 @@ async function showStatus() {
 // For the offline tests and for anyone looking from a console: the same facts, not as German text.
 globalThis.fwassistStatus = async () => ({ build: BUILD, lines: await readiness(), state: { ...state }, files: Object.fromEntries(saved) });
 
-$('diag-open').addEventListener('click', showStatus);
+$('boot-diag').addEventListener('click', showStatus);
 $('diag-close').addEventListener('click', () => $('diag').classList.remove('open'));
 $('diag-copy').addEventListener('click', async () => {
   try {
@@ -667,90 +572,14 @@ $('diag-reset').addEventListener('click', async () => {
   }
 });
 
-// ---- A list that keeps up with the finger ----
-
-// Avalonia reads a finger's move in a task of its own. The browser runs that task after it has
-// drawn the frame, so the list is one frame behind the finger. Here the move is read and laid out
-// at once, before the frame. Both calls go into Avalonia's and the app's .NET side; when
-// Avalonia renames its own, this does nothing and the list trails as before.
-state.follow = { on: false, moves: 0, ms: 0, worst: 0 };
-
-// What STATUS says about scrolling: the frames the browser gave while a finger was on the glass
-// and for a second and a half after, which covers the run-out.
-state.frames = { count: 0, ms: 0, late: 0, worst: 0 };
-{
-  let until = 0;
-  let last = null;
-  const frame = now => {
-    if (last !== null) {
-      const gap = now - last;
-      state.frames.count++;
-      state.frames.ms += gap;
-      if (gap > 25) state.frames.late++;
-      state.frames.worst = Math.max(state.frames.worst, gap);
-    }
-    last = now;
-    if (performance.now() < until) requestAnimationFrame(frame);
-    else last = null;
-  };
-  const watch = e => {
-    if (e.pointerType !== 'touch') return;
-    const running = performance.now() < until;
-    until = e.type === 'pointerdown' ? Infinity : performance.now() + 1500;
-    if (!running) requestAnimationFrame(frame);
-  };
-  for (const type of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(type, watch, true);
-}
-
-async function followFinger(runtime) {
-  try {
-    const avalonia = (await runtime.getAssemblyExports('Avalonia.Browser.dll')).Avalonia?.Browser?.Interop?.InputHelper;
-    const pump = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).FwAssist?.App?.Browser?.BrowserFramePump;
-    if (typeof avalonia?.FlushInputSync !== 'function' || typeof pump?.Run !== 'function') return;
-    state.follow.on = true;
-    let pumped = false;
-    let recent = 0;
-    // On the window, so Avalonia's own listener on its element has queued the move already.
-    addEventListener('pointermove', e => {
-      // Once a frame: on a phone that cannot keep up, the moves in between wait for Avalonia's own
-      // task and are laid out together, as before.
-      if (e.pointerType !== 'touch' || !state.follow.on || pumped) return;
-      pumped = true;
-      requestAnimationFrame(() => { pumped = false; });
-      const begun = performance.now();
-      try {
-        avalonia.FlushInputSync();
-        pump.Run();
-      } catch (error) {
-        state.follow.on = false;
-        state.follow.error = String(error);
-      }
-      const took = performance.now() - begun;
-      state.follow.moves++;
-      state.follow.ms += took;
-      state.follow.worst = Math.max(state.follow.worst, took);
-      // A phone that needs most of a frame for this loses frames instead of gaining one: back to
-      // Avalonia's own way for the rest of this start.
-      recent = recent * 0.9 + took * 0.1;
-      if (state.follow.moves >= 30 && recent > 8) {
-        state.follow.on = false;
-        state.follow.error = 'abgeschaltet, das Gerät braucht dafür zu lange';
-      }
-    });
-  } catch (error) {
-    state.follow.error = String(error);
-  }
-}
-
 // ---- Start ----
 
 let saveTimer;
 try {
-  try { state.persisted = await navigator.storage?.persist?.(); } catch { /* Safari decides by itself */ }
+  try { await navigator.storage?.persist?.(); } catch { /* Safari decides by itself */ }
 
   const runtime = await dotnet.withDiagnosticTracing(false).create();
   FS = runtime.Module.FS;
-  state.runtimeMs = performance.now() - started;
 
   $('boot-status').textContent = 'Gespeicherte Daten werden geholt …';
   await restore();
@@ -762,12 +591,9 @@ try {
   new MutationObserver((_, observer) => {
     if ($('out').querySelector('canvas')) {
       observer.disconnect();
-      state.appMs = performance.now() - started;
       setTimeout(() => { $('boot').style.display = 'none'; }, 300);
     }
   }).observe($('out'), { childList: true, subtree: true });
-
-  followFinger(runtime);
 
   $('boot-status').textContent = 'App startet …';
   await runtime.runMain(runtime.getConfig().mainAssemblyName, [location.origin + location.pathname]);

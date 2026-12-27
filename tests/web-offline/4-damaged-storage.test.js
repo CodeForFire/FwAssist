@@ -1,5 +1,5 @@
 'use strict';
-// Plan test 4: a damaged file or list on the device does not stop the app, and the TEST panel
+// Plan test 4: a damaged file or list on the device does not stop the app, and STATUS
 // says what was lost.
 
 const test = require('node:test');

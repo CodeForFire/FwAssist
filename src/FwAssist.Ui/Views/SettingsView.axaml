@@ -25,9 +25,13 @@
                      IsChecked="{Binding IsUebersicht}" IsVisible="{Binding HasUebersicht}"
                      IsCheckedChanged="OnPageChanged" />
         <RadioButton x:Name="SymboleTab" Classes="tab" GroupName="Seite" Content="SYMBOLE"
-                     IsChecked="{Binding IsSymbole}" IsCheckedChanged="OnPageChanged" />
+                     IsChecked="{Binding IsSymbole}" IsVisible="{Binding HasSymbole}"
+                     IsCheckedChanged="OnPageChanged" />
         <RadioButton x:Name="KartenTab" Classes="tab" GroupName="Seite" Content="KARTEN"
                      IsChecked="{Binding IsKarten}" IsVisible="{Binding HasKarten}"
+                     IsCheckedChanged="OnPageChanged" />
+        <RadioButton x:Name="StatusTab" Classes="tab" GroupName="Seite" Content="STATUS"
+                     IsChecked="{Binding IsStatus}" IsVisible="{Binding HasStatus}"
                      IsCheckedChanged="OnPageChanged" />
       </ctl:TabGrid>
     </Border>
@@ -223,6 +227,15 @@
                     Command="{Binding ResetCommand}" />
           </StackPanel>
         </Panel>
+
+        <!-- STATUS: the web app's own page over the app, for a browser may lose what is stored. -->
+        <StackPanel x:Name="Status" Spacing="12" IsVisible="{Binding IsStatus}">
+          <TextBlock Classes="overline" Text="OHNE NETZ EINSATZBEREIT?" TextWrapping="Wrap" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap"
+                     Text="Prüft, ob die App und die Karten vollständig auf diesem Telefon sind, und sagt, was zu tun ist, wenn etwas fehlt." />
+          <Button x:Name="ShowStatus" HorizontalAlignment="Stretch" Content="STATUS PRÜFEN"
+                  Command="{Binding ShowStatusCommand}" />
+        </StackPanel>
 
         <!-- KARTEN: the Kartenpakete on this device, and on offer: the list loads by itself
              if the user keeps the packs current, and otherwise at LISTE LADEN (#284). -->

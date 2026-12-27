@@ -1,0 +1,7 @@
+{
+  "name": "fwassist-web-offline-tests",
+  "private": true,
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

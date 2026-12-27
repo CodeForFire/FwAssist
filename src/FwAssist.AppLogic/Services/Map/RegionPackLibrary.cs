@@ -127,7 +127,7 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
             {
                 var slug = Path.GetFileName(folder);
                 if (!RegionPackCatalogJson.IsSafeSlug(slug)
-                    || !new JsonFileStore<RegionPackInfo>(Path.Join(folder, InfoFileName)).TryRead(out var info)
+                    || !new JsonFileStore<RegionPackInfo>(Path.Join(folder, InfoFileName), JsonFileContext.Default.RegionPackInfo).TryRead(out var info)
                     || !string.Equals(info.Slug, slug, StringComparison.Ordinal))
                 {
                     continue;
@@ -183,7 +183,7 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
             Unpack(zipPath, staging, pack);
             CheckBoundary(Path.Join(staging, InstalledRegionPack.BoundaryFileName));
 
-            new JsonFileStore<RegionPackInfo>(Path.Join(staging, InfoFileName)).Write(pack);
+            new JsonFileStore<RegionPackInfo>(Path.Join(staging, InfoFileName), JsonFileContext.Default.RegionPackInfo).Write(pack);
 
             // Swap the folders so that a failure here leaves the older copy rather than nothing.
             if (Directory.Exists(folder))
@@ -232,7 +232,7 @@ public sealed class RegionPackLibrary : IRegionPackLibrary
         RegionPackInfo? info;
         try
         {
-            _ = new JsonFileStore<RegionPackInfo>(Path.Join(folder, InfoFileName)).TryRead(out info);
+            _ = new JsonFileStore<RegionPackInfo>(Path.Join(folder, InfoFileName), JsonFileContext.Default.RegionPackInfo).TryRead(out info);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

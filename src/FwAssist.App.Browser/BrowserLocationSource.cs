@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices.JavaScript;
 using Avalonia.Threading;
 using FwAssist.AppLogic.Services.Location;
-using FwAssist.Core.Map;
 
 namespace FwAssist.App.Browser;
 
@@ -15,16 +14,9 @@ namespace FwAssist.App.Browser;
 /// </summary>
 internal sealed partial class BrowserLocationSource : ILocationSource
 {
-    // A less accurate fix does not replace a better one younger than this, as on Android.
-    private static readonly TimeSpan KeepBetterFor = TimeSpan.FromSeconds(5);
+    private readonly FixFilter _filter;
 
-    private readonly TimeProvider _time;
-
-    public BrowserLocationSource(TimeProvider time)
-    {
-        ArgumentNullException.ThrowIfNull(time);
-        _time = time;
-    }
+    public BrowserLocationSource(TimeProvider time) => _filter = new FixFilter(time);
 
     public event EventHandler<GeoFixEventArgs>? FixChanged;
 
@@ -33,9 +25,6 @@ internal sealed partial class BrowserLocationSource : ILocationSource
     public bool NeedsExplanation => false;
 
     public bool IsApproximate => false;
-
-    /// <summary>The last fix handed out; null before the first.</summary>
-    public GeoFix? Last { get; private set; }
 
     public async Task<LocationAccess> StartAsync(CancellationToken cancellationToken = default)
     {
@@ -73,21 +62,10 @@ internal sealed partial class BrowserLocationSource : ILocationSource
 
     private void Deliver(double latitude, double longitude, double accuracyMetres, TimeSpan age, bool isEarlier)
     {
-        if (GeoPoint.TryCreate(latitude, longitude) is not { } position)
+        if (_filter.Take(latitude, longitude, accuracyMetres, age, isEarlier) is { } fix)
         {
-            return;
+            FixChanged?.Invoke(this, new GeoFixEventArgs(fix));
         }
-
-        var accuracy = GeoFix.AccuracyAfter(accuracyMetres, age);
-        var now = _time.GetUtcNow();
-        if (Last is { } last && accuracy > last.AccuracyMetres && now - last.Time < KeepBetterFor)
-        {
-            return;
-        }
-
-        var fix = new GeoFix(position, accuracy, now, isEarlier);
-        Last = fix;
-        FixChanged?.Invoke(this, new GeoFixEventArgs(fix));
     }
 
     [JSImport("locationGranted", BrowserServicesModule.Name)]

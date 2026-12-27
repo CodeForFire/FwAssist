@@ -6,10 +6,12 @@ namespace FwAssist.App.Browser;
 /// <summary>
 /// A double beep through Web Audio and a short vibration through <c>navigator.vibrate</c>. Limits
 /// on iOS Safari: there is no vibration at all; audio works only after a first tap on the page; the
-/// ringer switch on silent is expected to mute it; nothing sounds while the app is in the background.
+/// ringer switch on silent mutes it, as Android's silent mode does there; nothing sounds while the app is in the background.
 /// </summary>
 internal sealed partial class BrowserAttentionSignal : IAttentionSignal
 {
+    public bool OnlyInFront => true;
+
     public void Play() => PlaySignal();
 
     [JSImport("playSignal", BrowserServicesModule.Name)]

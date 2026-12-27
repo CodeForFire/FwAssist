@@ -19,7 +19,7 @@ public class JsonFileStoreTests : IDisposable
     [Fact]
     public void Missing_file_reads_as_no_value()
     {
-        Assert.False(new JsonFileStore<string>(_path).TryRead(out _));
+        Assert.False(new JsonFileStore<string>(_path, JsonFileContext.Default.String).TryRead(out _));
     }
 
     [Fact]
@@ -27,7 +27,7 @@ public class JsonFileStoreTests : IDisposable
     {
         File.WriteAllText(_path, "{ not json");
 
-        Assert.False(new JsonFileStore<string>(_path).TryRead(out _));
+        Assert.False(new JsonFileStore<string>(_path, JsonFileContext.Default.String).TryRead(out _));
     }
 
     [Fact]
@@ -35,22 +35,22 @@ public class JsonFileStoreTests : IDisposable
     {
         File.WriteAllText(_path, "null");
 
-        Assert.False(new JsonFileStore<string>(_path).TryRead(out _));
+        Assert.False(new JsonFileStore<string>(_path, JsonFileContext.Default.String).TryRead(out _));
     }
 
     [Fact]
     public void A_written_value_reads_back()
     {
-        new JsonFileStore<string>(_path).Write("ffb");
+        new JsonFileStore<string>(_path, JsonFileContext.Default.String).Write("ffb");
 
-        Assert.True(new JsonFileStore<string>(_path).TryRead(out var value));
+        Assert.True(new JsonFileStore<string>(_path, JsonFileContext.Default.String).TryRead(out var value));
         Assert.Equal("ffb", value);
     }
 
     [Fact]
     public void Write_leaves_no_tmp_sibling_behind()
     {
-        new JsonFileStore<string>(_path).Write("kein-rest");
+        new JsonFileStore<string>(_path, JsonFileContext.Default.String).Write("kein-rest");
 
         Assert.False(File.Exists(_path + ".tmp"));
     }
@@ -62,17 +62,17 @@ public class JsonFileStoreTests : IDisposable
         // that never reached File.Move. The next write must clobber it, not fail or leave it behind.
         File.WriteAllText(_path + ".tmp", "garbage-from-a-crashed-write");
 
-        new JsonFileStore<string>(_path).Write("frisch");
+        new JsonFileStore<string>(_path, JsonFileContext.Default.String).Write("frisch");
 
         Assert.False(File.Exists(_path + ".tmp"));
-        Assert.True(new JsonFileStore<string>(_path).TryRead(out var value));
+        Assert.True(new JsonFileStore<string>(_path, JsonFileContext.Default.String).TryRead(out var value));
         Assert.Equal("frisch", value);
     }
 
     [Fact]
     public void A_failed_write_leaves_the_previous_file_intact()
     {
-        new JsonFileStore<string>(_path).Write("bewaehrt");
+        new JsonFileStore<string>(_path, JsonFileContext.Default.String).Write("bewaehrt");
 
         // A directory sitting where the temp file wants to go fails the write before File.Move runs.
         Directory.CreateDirectory(_path + ".tmp");
@@ -80,10 +80,10 @@ public class JsonFileStoreTests : IDisposable
         {
             // SystemException, not IOException: opening a path that is a directory surfaces as
             // UnauthorizedAccessException on Linux and IOException on Windows.
-            var store = new JsonFileStore<string>(_path);
+            var store = new JsonFileStore<string>(_path, JsonFileContext.Default.String);
             Assert.ThrowsAny<SystemException>(() => store.Write("verloren"));
 
-            Assert.True(new JsonFileStore<string>(_path).TryRead(out var value));
+            Assert.True(new JsonFileStore<string>(_path, JsonFileContext.Default.String).TryRead(out var value));
             Assert.Equal("bewaehrt", value);
         }
         finally

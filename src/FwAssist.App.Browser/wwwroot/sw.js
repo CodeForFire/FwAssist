@@ -62,15 +62,6 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
 let shell;
 const openShell = () => shell ??= caches.open(CACHE).catch(e => { shell = undefined; throw e; });
 
-// What answering took, for the TEST panel: a slow start has to be told apart from a slow phone.
-const answered = [];
-let missed = 0;
-
-self.addEventListener('message', event => {
-  if (event.data === 'build') event.source.postMessage({ build: BUILD });
-  if (event.data === 'stats') event.ports[0]?.postMessage({ answered, missed });
-});
-
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return;
@@ -78,13 +69,8 @@ self.addEventListener('fetch', event => {
   // Kartenpakete are data, not part of the shell: they go to the network and are stored by the app.
   if (path.startsWith('packs/')) return;
   event.respondWith((async () => {
-    const begun = performance.now();
     const cache = await openShell();
-    const opened = performance.now();
     const key = new URL(path === '' ? 'index.html' : path, SCOPE);
-    const hit = await cache.match(key);
-    if (answered.length < 400) answered.push({ path, at: Date.now(), open: opened - begun, match: performance.now() - opened });
-    if (!hit) missed++;
-    return hit ?? fetch(event.request);
+    return await cache.match(key) ?? fetch(event.request);
   })());
 });

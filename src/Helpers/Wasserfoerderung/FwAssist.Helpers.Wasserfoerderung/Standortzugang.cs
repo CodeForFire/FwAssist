@@ -11,13 +11,13 @@ namespace FwAssist.Helpers.Wasserfoerderung;
 /// </summary>
 public sealed partial class Standortzugang : ObservableObject
 {
-    public const string VerweigertText = "Ohne Standortfreigabe geht das nicht. Freigabe in den Android-Einstellungen erteilen.";
+    public const string VerweigertText = "Ohne Standortfreigabe geht das nicht. Freigabe in den Einstellungen des Telefons erteilen.";
 
-    public const string AusText = "Standort ist ausgeschaltet. In den Android-Einstellungen einschalten.";
+    public const string AusText = "Standort ist ausgeschaltet. In den Einstellungen des Telefons einschalten.";
 
-    public const string UngefaehrText = "Nur der ungefähre Standort ist freigegeben. Genauen Standort in den Android-Einstellungen erlauben.";
+    public const string UngefaehrText = "Nur der ungefähre Standort ist freigegeben. Genauen Standort in den Einstellungen des Telefons erlauben.";
 
-    public const string FehlerText = "Die Android-Einstellungen ließen sich nicht öffnen.";
+    public const string FehlerText = "Die Einstellungen des Telefons ließen sich nicht öffnen.";
 
     private readonly Standortquelle _quelle;
     private readonly ISystemSettings? _android;

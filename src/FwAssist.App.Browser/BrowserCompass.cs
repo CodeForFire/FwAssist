@@ -13,17 +13,14 @@ namespace FwAssist.App.Browser;
 /// </summary>
 internal sealed partial class BrowserCompass : ICompass
 {
-    // How much of each new reading goes into the heading, as on Android.
-    private const double Smoothing = 0.25;
-
-    private double? _smoothed;
+    private readonly HeadingSmoother _smoother = new();
     private bool _running;
 
     public event EventHandler<HeadingEventArgs>? HeadingChanged;
 
     public bool Start()
     {
-        _smoothed = null;
+        _smoother.Reset();
         _running = StartReadings(OnHeading);
         return _running;
     }
@@ -34,24 +31,12 @@ internal sealed partial class BrowserCompass : ICompass
         StopReadings();
     }
 
-    private static double Normalize(double degrees)
-    {
-        var turn = degrees % 360;
-        return turn < 0 ? turn + 360 : turn;
-    }
-
     private void OnHeading(double heading) => Dispatcher.UIThread.Post(() =>
     {
-        if (!_running || !double.IsFinite(heading))
+        if (_running && double.IsFinite(heading))
         {
-            return;
+            HeadingChanged?.Invoke(this, new HeadingEventArgs(_smoother.Add(heading)));
         }
-
-        // Smoothed the short way round, so 359° and 1° average to 0°, not 180°.
-        _smoothed = _smoothed is { } previous
-            ? Normalize(previous + (Smoothing * Math.IEEERemainder(heading - previous, 360)))
-            : Normalize(heading);
-        HeadingChanged?.Invoke(this, new HeadingEventArgs(_smoothed.Value));
     });
 
     [JSImport("startCompass", BrowserServicesModule.Name)]

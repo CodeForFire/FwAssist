@@ -27,14 +27,8 @@ public sealed partial class FontCoverageTests
                 && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
         foreach (var file in sources)
         {
-            foreach (var line in File.ReadLines(file))
+            foreach (var line in File.ReadLines(file).Where(l => !IsComment(l)))
             {
-                var trimmed = line.TrimStart();
-                if (trimmed.StartsWith("//", StringComparison.Ordinal) || trimmed.StartsWith("<!--", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
                 // What a line holds in quotes or between two tags is what can reach the screen.
                 foreach (var text in Shown().Matches(line).Select(m => m.Value))
                 {
@@ -50,6 +44,12 @@ public sealed partial class FontCoverageTests
         }
 
         Assert.True(missing.Count == 0, "No font of the app has: " + string.Join(", ", missing.Select(m => $"{m.Key} ({m.Value})")));
+    }
+
+    private static bool IsComment(string line)
+    {
+        var trimmed = line.TrimStart();
+        return trimmed.StartsWith("//", StringComparison.Ordinal) || trimmed.StartsWith("<!--", StringComparison.Ordinal);
     }
 
     // A soft hyphen or a joiner is never drawn, so no font needs it.

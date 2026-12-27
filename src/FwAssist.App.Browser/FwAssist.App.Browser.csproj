@@ -1,22 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
-  <!-- Spike: FwAssist in the browser, to find out whether the app, its storage and an offline
-       start hold on an iPhone. Not part of FwAssist.sln or FwAssist.Host.slnf, so the build, the
-       lock files and the analyzers of the Android app are untouched. See README.md beside this. -->
+  <!-- FwAssist as a web app, for iPhones: a thin host like FwAssist.App.Android. In FwAssist.sln, not
+       in FwAssist.Host.slnf, because it only builds with the wasm-tools workload. See README.md. -->
   <PropertyGroup>
     <TargetFramework>net10.0-browser</TargetFramework>
-    <!-- JsonFileStore in AppLogic reads through reflection; the trimmed build needs both lines
-         until it has generated JSON contexts. -->
-    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
     <!-- Skia, HarfBuzz and SQLite are linked into the runtime; that needs the wasm-tools workload,
          and without this line a build without it succeeds and fails at the first drawing. -->
     <WasmBuildNative>true</WasmBuildNative>
+    <!-- The code generated for JSImport uses pointers. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- No packages.lock.json for this head, as for the Android head: the WebAssembly SDK injects
+         Microsoft.NET.ILLink.Tasks and its own packages at the version of whichever SDK runs the
+         restore, so a lock file here would fail CI's locked restore on every SDK patch release.
+         Its explicit packages are still pinned centrally. -->
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <AnalysisMode>None</AnalysisMode>
-    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
@@ -25,8 +22,5 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FwAssist.Composition\FwAssist.Composition.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <TrimmerRootAssembly Include="FwAssist.AppLogic" />
   </ItemGroup>
 </Project>

@@ -24,12 +24,17 @@ function makeCertificate() {
   return pair;
 }
 
+// As on GitHub Pages: the app shares its address with other pages of the same owner.
+const BASE = '/fwassist-app/';
+
 class SiteServer {
   constructor(siteDir, port) {
     this.siteDir = siteDir;
     this.port = port;
     this.origin = `https://localhost:${port}`;
-    this.url = this.origin + '/';
+    this.url = this.origin + BASE;
+    /** Files of the pages beside the app, address to content. */
+    this.neighbours = {};
     this.log = [];
     this.reset();
   }
@@ -72,7 +77,6 @@ class SiteServer {
 
   handle(req, res) {
     const url = new URL(req.url, this.origin);
-    const name = decodeURIComponent(url.pathname).slice(1) || 'index.html';
     const entry = { method: req.method, path: url.pathname + url.search, offline: this.offline, outcome: 'pending' };
     this.log.push(entry);
     res.on('error', () => {});
@@ -83,14 +87,30 @@ class SiteServer {
       return;
     }
 
-    const file = path.resolve(this.siteDir, name);
-    if (!file.startsWith(path.resolve(this.siteDir) + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    if (url.pathname in this.neighbours) {
+      entry.outcome = 'sent';
+      res.writeHead(200, { 'Content-Type': TYPES[path.extname(url.pathname)], 'Cache-Control': 'no-store' }).end(this.neighbours[url.pathname]);
+      return;
+    }
+
+    const name = url.pathname.startsWith(BASE) ? decodeURIComponent(url.pathname.slice(BASE.length)) || 'index.html' : null;
+    const file = path.resolve(this.siteDir, name ?? '');
+    if (name === null || !file.startsWith(path.resolve(this.siteDir) + path.sep)) {
       entry.outcome = '404';
       res.writeHead(404, { 'Cache-Control': 'no-store' }).end();
       return;
     }
 
-    let body = fs.readFileSync(file);
+    let body;
+    try {
+      body = fs.readFileSync(file);
+    } catch (e) {
+      if (e.code !== 'ENOENT' && e.code !== 'EISDIR') throw e;
+      entry.outcome = '404';
+      res.writeHead(404, { 'Cache-Control': 'no-store' }).end();
+      return;
+    }
+
     // The pack catalogue names absolute addresses of the SITE_URL it was built for.
     if (name === 'packs/packs.json') {
       body = Buffer.from(body.toString('utf8').replace(/https:\/\/[^"]*?\/packs\//g, this.url + 'packs/'));

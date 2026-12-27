@@ -5,9 +5,9 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using FwAssist.App.Browser;
 using FwAssist.AppLogic.Helpers;
-using FwAssist.AppLogic.Services.Documents;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.Composition;
+using FwAssist.Helpers.Dokumente;
 using FwAssist.Ui.Services;
 
 [assembly: SupportedOSPlatform("browser")]
@@ -21,15 +21,12 @@ var catalog = new Uri(page, "packs/packs.json");
 await BrowserServicesModule.ImportAsync();
 BrowserKeyboard.Register();
 
-// A sync is held in the page's memory until it is whole, and only then stored file by file, so
-// the Dokumente get tighter caps here than on Android: a phone's browser ends a page that takes
-// too much. No redirect is followed, as on Android: fetch then hands back an answer without a
-// status, which the sync reports as a failure.
-const long MaxDocumentBytes = 50L * 1024 * 1024;
-const long MaxDocumentsBytes = 250L * 1024 * 1024;
-var documentsHttp = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+// The Dokumente are not in the web app yet: a Wehr's Nextcloud answers a page of another address
+// only when its administrator allows it, and a sync has to fit into the page's memory.
+var modules = CompositionRoot.Modules.Where(m => m is not DokumenteModule).ToList();
 
-// No SystemSettings below: a page cannot open the browser's or the system's settings.
+// No SystemSettings and no Barometer below: a page can neither open the system's settings nor
+// read the air pressure.
 // One of each for the page's life, like the shell that holds them.
 var location = new BrowserLocationSource(TimeProvider.System);
 
@@ -46,15 +43,14 @@ FwAssist.Ui.App.CreateShell = () =>
             Signal: new BrowserAttentionSignal(),
             DeviceOnlySettings: new LocalStorageSettings("fwassist.device-only"),
             ScreenReader: new BrowserScreenReader(),
-            SystemSettings: null,
             Awake: new BrowserScreenAwake(),
-            Documents: new ShareShelf(documentsHttp, "/data/documents", TimeProvider.System, MaxDocumentBytes, MaxDocumentsBytes),
-            DocumentViewer: new BrowserDocumentViewer("/data"),
-            QrScanner: new BrowserQrScanner(),
-            Dialer: new BrowserPhoneDialer()),
-        new NoLauncherIcons(),
+            Dialer: new BrowserPhoneDialer(),
+            Alarm: new BrowserAlarmSignal(),
+            OfflineStatus: new BrowserOfflineStatus()),
+        launcherIcons: null,
         new BrowserExternalLinks(),
-        BuildInfo.Version);
+        BuildInfo.Version,
+        modules);
     BrowserServicesModule.OnFront(() => Dispatcher.UIThread.Post(shell.CheckForMapUpdates));
     return shell;
 };

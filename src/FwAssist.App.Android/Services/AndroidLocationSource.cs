@@ -4,7 +4,6 @@ using Android.Content.PM;
 using Android.Locations;
 using Android.Runtime;
 using FwAssist.AppLogic.Services.Location;
-using FwAssist.Core.Map;
 using Location = Android.Locations.Location;
 
 namespace FwAssist.App.Android.Services;
@@ -25,13 +24,10 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
     // A platform fix older than this, in milliseconds, is no use as a first position.
     private const long FreshEnough = 30_000;
 
-    // A less accurate fix (the network's) does not replace a better one (the GPS's) younger than this.
-    private static readonly TimeSpan KeepBetterFor = TimeSpan.FromSeconds(5);
-
     private static readonly string[] Permissions = [Manifest.Permission.AccessFineLocation, Manifest.Permission.AccessCoarseLocation];
 
     private readonly Context _context;
-    private readonly TimeProvider _time;
+    private readonly FixFilter _filter;
     private TaskCompletionSource<bool>? _permission;
     private bool _running;
     private bool _paused;
@@ -39,9 +35,8 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
     public AndroidLocationSource(Context context, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(time);
         _context = context;
-        _time = time;
+        _filter = new FixFilter(time);
     }
 
     public event EventHandler<GeoFixEventArgs>? FixChanged;
@@ -62,7 +57,7 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
     public bool IsApproximate => HasPermission() && !HasFine();
 
     /// <summary>The last fix handed out, for the compass's declination; null before the first.</summary>
-    public GeoFix? Last { get; private set; }
+    public GeoFix? Last => _filter.Last;
 
     private LocationManager? Manager => _context.GetSystemService(Context.LocationService) as LocationManager;
 
@@ -172,21 +167,10 @@ internal sealed class AndroidLocationSource : Java.Lang.Object, ILocationSource,
     // Hands a fix on; one taken age ago counts as less accurate by the way walked since.
     private void Deliver(Location location, TimeSpan age, bool isEarlier)
     {
-        if (GeoPoint.TryCreate(location.Latitude, location.Longitude) is not { } position)
+        if (_filter.Take(location.Latitude, location.Longitude, location.HasAccuracy ? location.Accuracy : 50.0, age, isEarlier) is { } fix)
         {
-            return;
+            FixChanged?.Invoke(this, new GeoFixEventArgs(fix));
         }
-
-        var accuracy = GeoFix.AccuracyAfter(location.HasAccuracy ? location.Accuracy : 50.0, age);
-        var now = _time.GetUtcNow();
-        if (Last is { } last && accuracy > last.AccuracyMetres && now - last.Time < KeepBetterFor)
-        {
-            return;
-        }
-
-        var fix = new GeoFix(position, accuracy, now, isEarlier);
-        Last = fix;
-        FixChanged?.Invoke(this, new GeoFixEventArgs(fix));
     }
 
     // Before Android 12 the GPS provider throws for an app that holds only the approximate

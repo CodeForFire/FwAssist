@@ -296,14 +296,15 @@ feature-graphic: ## Regenerate docs/play/feature-graphic-1024x500.png (needs mag
 play-listing-check: ## Check the Play Store listing text against the Console's limits
 	scripts/check-play-listing.sh
 
-## Browser head (spike)
+## Web app
 
 # The site is built for the address the tests serve it at; BROWSER=webkit needs a Playwright that
-# has it. The tests tap the one Kartenpaket they know, so the site is built with that alone. SITE_DIR= (of an already built site) with WEB_BUILD=0 skips the build.
+# has it. The tests tap the one Kartenpaket they know, so the site is built with that alone.
+# WEB_BUILD=0 tests the site already in SITE_DIR.
 BROWSER   ?= chromium
 WEB_BUILD ?= 1
 SITE_DIR  ?= $(CURDIR)/out/web-offline-site/site
 
 web-offline-test: ## Build the browser head's site and run the offline tests (tests/web-offline)
-	$(if $(filter 1,$(WEB_BUILD)),PACK=aic SITE_URL=https://localhost:8743/ scripts/web-spike/build.sh $(patsubst %/site,%,$(SITE_DIR)))
+	$(if $(filter 1,$(WEB_BUILD)),PACK=aic SITE_URL=https://localhost:8743/fwassist-app/ scripts/web/build.sh $(patsubst %/site,%,$(SITE_DIR)))
 	SITE_DIR=$(SITE_DIR) BROWSER=$(BROWSER) node --test --test-concurrency=1 --test-reporter=spec tests/web-offline/*.test.js

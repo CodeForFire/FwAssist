@@ -4,11 +4,14 @@
     make_web_pack.py <slug>[,<slug>...]|all <out-dir> <base-url>
 
 The published zip cannot be used as it is: GitHub Releases send no CORS header, and most of the
-zip is a terrain model FwAssist never reads, more than a phone's browser should hold in memory.
-This writes the same zip with the two files FwAssist skips (elevation.tif, addresses.sqlite)
-emptied, the road graph zip unchanged, and a packs.json that lists the packs at <base-url>.
-FwAssist checks the files it unpacks against pack.json, which is kept as published, so the map,
-the water points and the boundary are still verified byte for byte.
+zip is a terrain model with a height every 5 m, more than a phone's browser should hold in memory.
+This writes the same zip with the heights on a 20 m grid (coarse_heights.py), the file FwAssist
+skips (addresses.sqlite) emptied, the road graph zip unchanged, and a packs.json that lists the packs
+at <base-url>. FwAssist checks the files it unpacks against pack.json. Only what that says of the
+heights is changed, so the map, the water points and the boundary are still verified byte for byte
+as published.
+
+Needs numpy, pinned in .github/requirements-web.txt.
 """
 import hashlib
 import json
@@ -17,9 +20,14 @@ import sys
 import urllib.request
 import zipfile
 
+import coarse_heights
+
 CATALOG = "https://raw.githubusercontent.com/CodeForFire/lagebuch-geodata/main/packs.json"
-EMPTIED = {"elevation.tif", "addresses.sqlite"}
-CACHE = pathlib.Path.home() / ".cache" / "fwassist-web-spike"
+EMPTIED = {"addresses.sqlite"}
+# What the licence of the heights wants said about a change, in place of what the pack says.
+UNCHANGED = "die Werte sind unverändert."
+AVERAGED = "für die Webversion von\nFwAssist auf ein Raster von 20 m gemittelt."
+CACHE = pathlib.Path.home() / ".cache" / "fwassist-web"
 
 
 def sha256(path):
@@ -43,14 +51,33 @@ def fetch(url, expected_sha256):
     return path
 
 
+def with_coarse_heights(original):
+    """The files of the zip that change with the heights, and their new content."""
+    heights = coarse_heights.coarse(original.read("elevation.tif"))
+    attribution = original.read("ATTRIBUTION.md").decode()
+    if attribution.count(UNCHANGED) != 1:
+        raise SystemExit("ATTRIBUTION.md no longer says where the heights' change belongs")
+    manifest = json.loads(original.read("pack.json"))
+    manifest["files"]["elevation.tif"] = {"bytes": len(heights), "sha256": hashlib.sha256(heights).hexdigest()}
+    manifest["elevation"]["cellSize"] *= coarse_heights.FACTOR
+    return {
+        "elevation.tif": heights,
+        "pack.json": json.dumps(manifest, ensure_ascii=False, indent=2).encode(),
+        "ATTRIBUTION.md": attribution.replace(UNCHANGED, AVERAGED).encode(),
+    }
+
+
 def make(pack, out, base_url):
     slug = pack["slug"]
     source = fetch(pack["downloadUrl"], pack["sha256"])
     web_zip = out / f"{slug}-v{pack['version']}-web.zip"
     with zipfile.ZipFile(source) as original, zipfile.ZipFile(web_zip, "w", zipfile.ZIP_DEFLATED) as small:
+        changed = with_coarse_heights(original)
         for entry in original.infolist():
             if entry.filename in EMPTIED:
                 small.writestr(entry.filename, b"")
+            elif entry.filename in changed:
+                small.writestr(entry.filename, changed[entry.filename])
             else:
                 with original.open(entry) as data, small.open(entry.filename, "w") as target:
                     while block := data.read(1 << 20):

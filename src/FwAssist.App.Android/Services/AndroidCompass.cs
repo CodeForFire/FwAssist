@@ -16,15 +16,12 @@ namespace FwAssist.App.Android.Services;
 /// </summary>
 internal sealed class AndroidCompass : Java.Lang.Object, ICompass, ISensorEventListener
 {
-    // How much of each new reading goes into the heading: steadies the arrow in a shaking hand.
-    private const double Smoothing = 0.25;
-
     private readonly Context _context;
     private readonly Func<GeoFix?> _lastFix;
+    private readonly HeadingSmoother _smoother = new();
     private CompassCheck _check = new();
     private bool _running;
     private bool _paused;
-    private double? _smoothed;
 
     public AndroidCompass(Context context, Func<GeoFix?> lastFix)
     {
@@ -49,7 +46,7 @@ internal sealed class AndroidCompass : Java.Lang.Object, ICompass, ISensorEventL
         }
 
         _running = true;
-        _smoothed = null;
+        _smoother.Reset();
         _check = new CompassCheck();
         if (!_paused)
         {
@@ -101,13 +98,8 @@ internal sealed class AndroidCompass : Java.Lang.Object, ICompass, ISensorEventL
 
         _check.Estimate(values.Count > 4 ? values[4] : null);
         _check.Heading(magnetic, TimeSpan.FromMilliseconds(e.Timestamp / 1e6));
-        var heading = Normalize(magnetic + Declination() + ScreenRotation());
-
-        // Smoothed the short way round, so 359° and 1° average to 0°, not 180°.
-        _smoothed = _smoothed is { } previous
-            ? Normalize(previous + (Smoothing * Math.IEEERemainder(heading - previous, 360)))
-            : heading;
-        HeadingChanged?.Invoke(this, new HeadingEventArgs(_smoothed.Value, _check.AccuracyDegrees, _check.Calibration));
+        var heading = _smoother.Add(magnetic + Declination() + ScreenRotation());
+        HeadingChanged?.Invoke(this, new HeadingEventArgs(heading, _check.AccuracyDegrees, _check.Calibration));
     }
 
     public void OnAccuracyChanged(Sensor? sensor, [GeneratedEnum] SensorStatus accuracy)
@@ -125,12 +117,6 @@ internal sealed class AndroidCompass : Java.Lang.Object, ICompass, ISensorEventL
         var orientation = new float[3];
         SensorManager.GetOrientation(rotation, orientation);
         return orientation[0] * 180.0 / Math.PI;
-    }
-
-    private static double Normalize(double degrees)
-    {
-        var turn = degrees % 360;
-        return turn < 0 ? turn + 360 : turn;
     }
 
     private void Register()
