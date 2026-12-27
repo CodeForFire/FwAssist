@@ -3774,6 +3774,22 @@ public class DemoFlowRenderTests
         phone.Capture("77-wasserfoerderung-aufzeichnung.png");
     }
 
+    [AvaloniaTheory]
+    [InlineData(TextSize.Mittel, 1.0)]
+    [InlineData(TextSize.Gross, 2.0)]
+    public void The_button_that_sets_the_wasserabgabe_shows_its_whole_label(TextSize size, double systemScale)
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.Selected = size;
+        phone.Shell.TextSize.SystemScale = systemScale;
+        DrivenWasserfoerderung(phone, 350);
+
+        var label = Named(phone, "Beenden").GetVisualDescendants().OfType<TextBlock>().Single();
+
+        Assert.Equal("WASSERABGABE SETZEN", label.Text);
+        Assert.True(label.TextLayout.WidthIncludingTrailingWhitespace <= label.Bounds.Width + 0.5, "The label is cut off.");
+    }
+
     [AvaloniaFact]
     public void The_wasserfoerderung_alarm_fills_the_page_until_verstanden_is_tapped()
     {

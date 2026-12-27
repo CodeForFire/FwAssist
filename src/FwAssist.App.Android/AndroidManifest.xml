@@ -21,7 +21,7 @@
          them is first used, used only while the arrow is open or a button waits for its fix and the
          app is in front, never sent, and stored only as the vehicle position the user sets with it.
          And the Wasserförderung: its Mein Standort button, and ABFAHREN, which records the way of
-         the hose from AUFZEICHNUNG STARTEN to AUFZEICHNUNG BEENDEN, only while the helper is open
+         the hose from AUFZEICHNUNG STARTEN to WASSERABGABE SETZEN, only while the helper is open
          and in front (no background location), and keeps it on the phone, outside the backup, until
          the user deletes it. Coarse is listed with fine
          because Android 12 lets the user grant only the approximate position. -->
