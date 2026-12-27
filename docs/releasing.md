@@ -3,7 +3,8 @@
 Pushing a version tag triggers the release workflow
 ([`.github/workflows/release.yml`](../.github/workflows/release.yml)), which
 builds `fwassist-<version>.apk` and publishes it as a GitHub release, with
-`SHA256SUMS.txt`, a CycloneDX SBOM and Sigstore attestations. It signs the
+the web app as `fwassist-web-<version>.zip`, `SHA256SUMS.txt`, CycloneDX SBOMs
+and Sigstore attestations. It signs the
 `.apk` and the `.aab` with the Google Play upload key and hands the bundle to
 Play as a draft, see [Google Play](#google-play).
 
@@ -74,11 +75,12 @@ assembled.
 
 ## After the tag: check the release
 
-- [ ] `SHA256SUMS.txt` is attached and lists the `.apk` and the SBOM under their
-      bare names. `sha256sum -c SHA256SUMS.txt` has to pass in a folder holding
+- [ ] `SHA256SUMS.txt` is attached and lists the `.apk`, the web app and their
+      SBOMs under their bare names. `sha256sum -c SHA256SUMS.txt` has to pass in a folder holding
       nothing but the downloads.
 - [ ] `gh attestation verify fwassist-<version>.apk --repo CodeForFire/FwAssist`
-      passes, and again with `--predicate-type https://cyclonedx.org/bom`.
+      passes, and again with `--predicate-type https://cyclonedx.org/bom`. Both
+      also pass for `fwassist-web-<version>.zip`.
 - [ ] The release is marked pre-release if and only if the tag carries a suffix.
 - [ ] The APK is signed with the upload key, not a debug key:
       `apksigner verify --print-certs fwassist-<version>.apk` names
@@ -118,6 +120,31 @@ build: a scheme nobody can order is worse than a rejected tag.
 
 The APK is **not code-signed** beyond Android's own APK signature, made with
 the Play upload key; the README explains the first install.
+
+## The web app
+
+iPhones get FwAssist from <https://codeforfire.github.io/fwassist-app/>. That
+address belongs to the repository CodeForFire/fwassist-app, which holds one
+workflow and no code. Every night, and on demand, it fetches
+`fwassist-web-<version>.zip` of the latest final release here, verifies its
+attestation, adds the current Kartenpakete with that release's
+`scripts/web/make_web_pack.py`, and publishes if either changed. It pulls, so
+neither repository holds a token for the other, and a prerelease never reaches an
+iPhone.
+
+After a final release:
+
+- [ ] *Actions → Publish → Run workflow* in CodeForFire/fwassist-app, or wait a
+      night. A schedule that GitHub switched off after 60 days without activity
+      is enabled again on the same page.
+- [ ] <https://codeforfire.github.io/fwassist-app/build.json> names the version.
+- [ ] An iPhone that had the previous version shows the new one after its second
+      start with a network, still starts in flight mode, and still has its maps.
+
+**Never change that address.** iOS ties an installed web app and its stored maps
+to it. A custom domain for the CodeForFire docs site would move
+`/fwassist-app/` too, as would renaming the repository: every iPhone would have
+to install the app and load its maps again.
 
 ## Google Play
 

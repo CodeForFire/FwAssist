@@ -213,6 +213,9 @@ Dependencies point one way, and nothing may invert them:
   down into `Core`, `AppLogic` or `Ui`.
 - `Composition` is the one project that knows every helper.
 - `App.Android` is a thin host.
+- `App.Browser` is a thin host like `App.Android`: the same helpers as a web app,
+  for iPhones, without the Dokumente. Browser APIs stay in it, behind the service
+  interfaces in `AppLogic`.
 
 A project reference that breaks this order needs a reason in the PR.
 
@@ -297,6 +300,12 @@ talks to the network brings the rules below with it. Treat any such input as
 hostile. Data a helper records about people at an Einsatz is personal data, so
 confidentiality is a requirement, not a nice-to-have.
 
+- **The web app** is served from `codeforfire.github.io`, an origin it shares with
+  every other CodeForFire page. Any script on that origin can read its
+  `localStorage` and OPFS, including the vehicle's position. So it touches only its
+  own keys, caches and service worker, loads no third-party script, and its
+  Content-Security-Policy allows its own origin only. The service worker stores a
+  build only when every file matches its SHA-256.
 - **Permissions.** Every `<uses-permission>` in the manifest needs a reason in
   the PR and a line in the Play listing's data-safety answers. What the listing
   says about the four permissions, Internet, Standort, Kamera and Vibrieren, is a
@@ -344,6 +353,9 @@ confidentiality is a requirement, not a nice-to-have.
   - xUnit with plain `Assert`, and handwritten test doubles. There is no
     mocking library and no FluentAssertions; do not add either.
   - Headless UI tests use `[AvaloniaFact]` in `FwAssist.Acceptance.Tests`.
+- **The web app:** `tests/web-offline` taps the canvas by position. A change to the
+  home screen's order, a tile's text or the settings tabs updates `lib/layout.js`
+  in the same pull request.
 - **Naming:** a test's name is a sentence in snake_case stating the behaviour,
   e.g. `Join_prompt_focuses_the_host_field_not_the_name_field`.
 - **Bug fixes:** write the failing test first.

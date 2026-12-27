@@ -23,10 +23,11 @@ The `Makefile` wraps `dotnet` and needs a POSIX shell. Where `make` is missing (
 | Android APK, in Docker | `make apk`; add `ABI=android-x64` for a smaller APK on an x86-64 emulator |
 | Run on the emulator | `make run-android`, then `make logcat`; `run-android` rebuilds the APK, so pass the same `ABI=` as above |
 | PR screenshots | `make phone-screenshots`, written to `out/phone-screenshots/` |
+| Offline tests of the web app | `make web-offline-test`; needs the `wasm-tools` workload, numpy and `npm ci` in `tests/web-offline` |
 | README and Play screenshots | `make screenshots`, `make play-screenshots` |
 
 - A bare `FILTER=Foo` matches method names only and silently runs nothing for a class name. Use `FullyQualifiedName~Foo`.
-- Build against `FwAssist.Host.slnf`, not `FwAssist.sln`. The full solution includes the Android head, which only builds in the Docker image (`Microsoft.Android.Sdk` rejects JDKs above 21, `XA0030`).
+- Build against `FwAssist.Host.slnf`, not `FwAssist.sln`. The full solution includes the Android head, which only builds in the Docker image (`Microsoft.Android.Sdk` rejects JDKs above 21, `XA0030`), and the browser head, which needs the `wasm-tools` workload.
 - `make ci` restores with `--locked-mode`, so a package change has to commit the rewritten `packages.lock.json` files.
 
 ## How a helper reaches the screen

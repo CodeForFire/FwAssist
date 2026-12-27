@@ -33,9 +33,19 @@ updates:
     cooldown:
       default-days: 7
 
-  # The pinned towncrier behind the changelog check in ci.yml.
+  # The pinned towncrier behind the changelog check in ci.yml, and the numpy that makes the web
+  # app's Kartenpakete.
   - package-ecosystem: pip
     directory: /.github
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+
+  # The Playwright that runs the web app's offline tests.
+  - package-ecosystem: npm
+    directory: /tests/web-offline
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

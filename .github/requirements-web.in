@@ -1,0 +1,4 @@
+# scripts/web/coarse_heights.py makes the Kartenpakete of the web app with it. This is the input;
+# requirements-web.txt is compiled from it with hashes (pip-compile --generate-hashes), so CI installs
+# with --require-hashes. Dependabot recompiles the .txt when it bumps a version.
+numpy==2.5.3
