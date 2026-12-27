@@ -466,37 +466,48 @@ public sealed class WegpunktTests : IDisposable
     }
 
     [Fact]
-    public async Task A_pump_moved_while_a_pack_restarts_the_routing_stays_where_it_was_put()
+    public async Task While_a_changed_route_is_being_found_the_old_one_is_not_offered()
     {
-        var planen = await Geplant((600, 200));
-        var tor = new TaskCompletionSource();
-        _aufbau.Pakete.RoadsReadGate = tor;
-        AenderePakete();
-
-        VersetzePumpe(planen);
-        var gesetzt = planen.Strecke.Gesetzt.ToList();
-
-        tor.SetResult();
-        await Fertig(planen);
-        Assert.Equal(gesetzt, planen.Strecke.Gesetzt);
-    }
-
-    [Fact]
-    public async Task A_pump_moved_on_the_old_route_is_not_kept_for_the_one_being_found()
-    {
-        var planen = await Geplant((600, 200));
+        var planen = await Geplant((600, 200), (1200, 200));
+        Assert.True(planen.ZeigtStrecke);
         var tor = new TaskCompletionSource();
         _aufbau.Pakete.RoadsReadGate = tor;
         planen.WegpunktAendernCommand.Execute(null);
+
         planen.WegpunktLoeschenCommand.Execute(null);
-        var plan = _aufbau.Speicher.Get("wasserfoerderung.plan");
 
-        VersetzePumpe(planen);
-
-        Assert.Equal(plan, _aufbau.Speicher.Get("wasserfoerderung.plan"));
+        _aufbau.PruefeSeite();
+        Assert.True(planen.Strecke.HasPlan);
+        Assert.False(planen.ZeigtStrecke);
+        Assert.False(planen.ZeigtSetzen);
+        Assert.False(planen.ZeigtWegpunktAendern);
+        Assert.Equal(PlanenViewModel.RechnetText, planen.Status);
         tor.SetResult();
         await Fertig(planen);
-        Assert.Empty(planen.Strecke.Gesetzt);
+        Assert.True(planen.ZeigtStrecke);
+        Assert.True(planen.ZeigtWegpunktAendern);
+        Assert.Null(planen.Status);
+    }
+
+    [Fact]
+    public async Task A_pack_changed_while_a_pump_is_moved_ends_the_moving_and_keeps_the_pump()
+    {
+        var planen = await Geplant((600, 200));
+        planen.Strecke.VersetzenStartenCommand.Execute(null);
+        planen.Strecke.ZurueckVersetzenCommand.Execute(null);
+        var gesetzt = planen.Strecke.Gesetzt.ToList();
+        Assert.NotEmpty(gesetzt);
+        var tor = new TaskCompletionSource();
+        _aufbau.Pakete.RoadsReadGate = tor;
+
+        AenderePakete();
+
+        _aufbau.PruefeSeite();
+        Assert.False(planen.Strecke.IsVersetzen);
+        Assert.Equal(PlanenViewModel.RechnetText, planen.Status);
+        tor.SetResult();
+        await Fertig(planen);
+        Assert.Equal(gesetzt, planen.Strecke.Gesetzt);
     }
 
     [Fact]

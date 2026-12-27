@@ -172,8 +172,8 @@ public sealed partial class PlanenViewModel : ObservableObject
     /// <summary>The button under the settings.</summary>
     public string WeiterLabel => HasPunkte ? "ZUR KARTE" : "WASSERENTNAHME AUF DER KARTE SETZEN";
 
-    /// <summary>The totals and the buttons under them: a route is there and nothing is being set on it.</summary>
-    public bool ZeigtStrecke => Strecke.HasPlan && !SetztWegpunkt && !IsWegpunktGewaehlt && !Strecke.IsVersetzen;
+    /// <summary>The totals and the buttons under them: a route is there, no other one is being found and nothing is being set on it.</summary>
+    public bool ZeigtStrecke => Strecke.HasPlan && !IsRechnet && !SetztWegpunkt && !IsWegpunktGewaehlt && !Strecke.IsVersetzen;
 
     /// <summary>The buttons while there is no route to show: back to the settings, or start over.</summary>
     public bool ZeigtSetzen => !Strecke.HasPlan && !SetztWegpunkt && !IsWegpunktGewaehlt;
@@ -449,6 +449,9 @@ public sealed partial class PlanenViewModel : ObservableObject
     private void Berechne(IReadOnlyList<int>? vorgabe = null)
     {
         _vorgabe = vorgabe ?? _vorgabe;
+
+        // A place on the old route may be another one on the new.
+        Strecke.Versetzt = null;
         OnPropertyChanged(nameof(HasPunkte));
         OnPropertyChanged(nameof(HasWegpunkte));
         OnPropertyChanged(nameof(ZeigtWegpunktAendern));
