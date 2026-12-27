@@ -43,7 +43,7 @@ iPhone 8 did so while loading München's road graph. So a file gets its full siz
 (`RegionPackLibrary`), no file is copied as a whole, and the browser computes the SHA-256 of what was
 downloaded: .NET's own in a browser first collects all of it in memory. In Chromium the most memory
 the page took while loading that graph fell from 1.26 GB to 0.56 GB. At 0.73 GB, before the last of
-these, the iPhone 8 still ended the page; it has not been tried again since.
+these, the iPhone 8 still ended the page; now it loads the graph.
 
 ## Offline rules
 
@@ -77,5 +77,6 @@ these, the iPhone 8 still ended the page; it has not been tried again since.
 In headless Chromium, by `tests/web-offline`. On one iPhone 15 Pro, by hand, installed to the home
 screen: a start in flight mode, also after a restart of the iPhone, the map and its zoom, the number
 keyboard, the position, the Richtungspfeil with the compass, STATUS saying „EINSATZBEREIT“ and the
-Stoppuhr's tone. Not checked on an iPhone yet: older models, the Wasserförderung's alarm, and whether iOS
+Stoppuhr's tone. On one iPhone 8 with iOS 16.7: the position, the Richtungspfeil with the compass and
+the road graph of München. Not checked on an iPhone yet: the Wasserförderung's alarm, and whether iOS
 keeps the stored data when the web app is not opened for weeks.
