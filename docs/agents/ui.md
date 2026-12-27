@@ -35,7 +35,8 @@ first and checked on a tablet second (`make emulator-tablet`).
 - **Daylight.** Use the token colours, and never carry meaning by colour alone.
 - **Light and dark.** DARSTELLUNG in Einstellungen is SYSTEM, HELL or DUNKEL (`ThemeSection`), and
   SYSTEM follows the phone. Every colour is a key of `Theme/Palette.Dark.axaml` and
-  `Theme/Palette.Light.axaml`, which hold the same keys, and a view takes it through
+  `Theme/Palette.Light.axaml`, which hold the same keys (copies from CodeForFire/brand, see
+  [AGENTS.md › Brand files](../../AGENTS.md#brand-files)), and a view takes it through
   `DynamicResource`, never `StaticResource` and never a hex value, or it keeps its colour while
   the page around it changes. What has a colour of its own keeps it in both: a hazard sign, a
   zone of the Dekon-Platz (`Zone…Brush`), the map. `LightThemeTests` and `ThemeContrastTests`
@@ -44,7 +45,8 @@ first and checked on a tablet second (`make emulator-tablet`).
   200 %). A `FontSize` takes a step of the type ramp through `DynamicResource`, a button or row
   gets a `MinHeight`, never a `Height`, and a label wraps. `RENDER_FONTSCALE=1.3` renders every
   page at that size (#129).
-  No step of the ramp is below 11, a label or section title not below 12, and `TypeScale` holds
+  The ramp is in `Theme/Scale.axaml`, a brand copy too. No step of it is below 11, a label or
+  section title not below 12, and `TypeScale` holds
   the 11 at KLEIN.
   A drawing is the exception: its labels stand at fixed places in a `Canvas` and keep a fixed
   size. It sits in a `DrawingScroller` (`FwAssist.Ui.Controls`), which shows the whole drawing
