@@ -28,6 +28,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly AboutViewModel _about;
     private readonly MapPacksSection? _maps;
     private bool _openedFromLauncher;
+    private double _keyboardHeight;
 
     // The helper that opened Einstellungen at the Kartenpakete, for system Back, and whether that
     // helper had been opened from its own launcher icon; null when Einstellungen came from the overview.
@@ -120,9 +121,19 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>
     /// Whether Android itself ends the window where the soft keyboard begins, as it does before
-    /// Android 15. The head sets it; the shell's view makes the room only where Android does not.
+    /// Android 15. The head sets it; the shell makes the room only where Android does not.
     /// </summary>
     public bool WindowShrinksForKeyboard { get; set; }
+
+    public bool IsKeyboardOpen => _keyboardHeight > 0;
+
+    /// <summary>
+    /// How much of the window's lower end the page leaves to the soft keyboard. From Android 15 on the
+    /// app is drawn edge to edge and <c>adjustResize</c> no longer shrinks the window; without this the
+    /// keyboard lies over the lower third (#129). Before that Android shrinks the window itself, and
+    /// room made here would take the keyboard off the page a second time.
+    /// </summary>
+    public double KeyboardRoom => WindowShrinksForKeyboard ? 0 : _keyboardHeight;
 
     public bool IsHome => ReferenceEquals(Current, Home);
 
@@ -150,6 +161,23 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             entered.Enter();
         }
+    }
+
+    /// <summary>
+    /// Takes the height the soft keyboard has now, zero without one. False when the shell knew it
+    /// already: Android tells of the same keyboard more than once.
+    /// </summary>
+    public bool SetKeyboardHeight(double height)
+    {
+        height = Math.Max(0, height);
+        if (Math.Abs(_keyboardHeight - height) < 0.5)
+        {
+            return false;
+        }
+
+        _keyboardHeight = height;
+        OnPropertyChanged(nameof(IsKeyboardOpen));
+        return true;
     }
 
     /// <summary>

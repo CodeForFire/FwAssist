@@ -41,6 +41,21 @@ public class KeyboardRoomTests
         Assert.Equal(whole, Bottom(Named(phone, "Page"), phone), precision: 0);
     }
 
+    // The shell outlives the Activity. The view of a recreated one is new and has no margin yet.
+    [AvaloniaFact]
+    public void A_new_view_of_the_same_shell_makes_room_for_a_keyboard_already_open()
+    {
+        var phone = new PhoneRender();
+        Assert.IsType<ShellView>(phone.Window.Content).MakeRoomForKeyboard(Keyboard);
+
+        var recreated = new ShellView { DataContext = phone.Shell };
+        phone.Window.Content = recreated;
+        recreated.MakeRoomForKeyboard(Keyboard);
+        PhoneRender.Settle();
+
+        Assert.Equal(phone.Window.Bounds.Height - Keyboard, Bottom(Named(phone, "Page"), phone), precision: 0);
+    }
+
     // Before Android 15 the window ends where the keyboard begins. Taking the keyboard off the page
     // as well left a tablet held sideways a form two pixels high.
     [AvaloniaFact]
@@ -76,6 +91,8 @@ public class KeyboardRoomTests
         shell.MakeRoomForKeyboard(Keyboard);
         PhoneRender.Settle();
 
+        var form = field.GetVisualAncestors().OfType<ScrollViewer>().First();
+        Assert.True(Top(field, phone) >= Top(form, phone) - 0.5, $"The field starts at {Top(field, phone)}, the form at {Top(form, phone)}.");
         Assert.True(Bottom(field, phone) <= phone.Window.Bounds.Height + 0.5, $"The field ends at {Bottom(field, phone)}, the window at {phone.Window.Bounds.Height}.");
     }
 
@@ -96,7 +113,11 @@ public class KeyboardRoomTests
     private static Control Named(PhoneRender phone, string name) =>
         phone.Window.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name);
 
-    private static double Bottom(Control control, PhoneRender phone) =>
-        control.TranslatePoint(new Point(0, control.Bounds.Height), phone.Window)?.Y
+    private static double Top(Control control, PhoneRender phone) => Y(control, 0, phone);
+
+    private static double Bottom(Control control, PhoneRender phone) => Y(control, control.Bounds.Height, phone);
+
+    private static double Y(Control control, double offset, PhoneRender phone) =>
+        control.TranslatePoint(new Point(0, offset), phone.Window)?.Y
         ?? throw new InvalidOperationException($"{control.Name} is not in the window.");
 }
