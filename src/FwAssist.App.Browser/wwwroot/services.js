@@ -545,6 +545,20 @@ export function setInputMode(mode) {
   applyInputMode();
 }
 
+// ---- The app comes to the front ----
+
+/** Calls back now and each time the page can be seen again, as Android's OnResume does. */
+export function onFront(callback) {
+  callback();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) callback(); });
+}
+
+// ---- Settings that could not be read or written: STATUS names them ----
+
+export function settingsProblem(key, problem) {
+  globalThis.fwassistData?.settingsProblem(key, problem);
+}
+
 // ---- Document viewer: an overlay over the app ----
 
 let viewer = null;
@@ -563,7 +577,7 @@ async function documentBlob(path, mime) {
   const waiting = globalThis.fwassistData?.read(path);
   if (waiting && waiting.byteLength > 0) return new Blob([waiting], { type: mime });
   let dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(globalThis.fwassistData?.store ?? 'fwassist-data');
-  const parts = ('files/' + path).split('/');
+  const parts = (globalThis.fwassistData?.storedAt(path) ?? 'files/' + path).split('/');
   const name = parts.pop();
   for (const part of parts) dir = await dir.getDirectoryHandle(part);
   const file = await (await dir.getFileHandle(name)).getFile();

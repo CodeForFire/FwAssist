@@ -121,13 +121,18 @@ class Phone {
   async install() {
     const page = await this.open();
     await shellStored(page);
-    // The disclaimer of the first start: tick the box, then WEITER. The answer stays on the device.
+    await this.firstStart(page);
+    return page;
+  }
+
+  /** The disclaimer of the first start: tick the box, then WEITER. The answer stays on the device. */
+  async firstStart(page) {
+    await appUp(page);
     await settled(page);
     await tap(page, layout.disclaimerBox);
     await settled(page);
     await tap(page, layout.disclaimerContinue);
     await settled(page);
-    return page;
   }
 }
 

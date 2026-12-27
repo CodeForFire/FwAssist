@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using Avalonia;
 using Avalonia.Browser;
 using Avalonia.Media;
+using Avalonia.Threading;
 using FwAssist.App.Browser;
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services.Documents;
@@ -32,26 +33,31 @@ var documentsHttp = new HttpClient(new HttpClientHandler { AllowAutoRedirect = f
 // One of each for the page's life, like the shell that holds them.
 var location = new BrowserLocationSource(TimeProvider.System);
 
-FwAssist.Ui.App.CreateShell = () => CompositionRoot.CreateShell(
-    new HelperServices(
-        TimeProvider.System,
-        new DispatcherTimerTicker(),
-        new LocalStorageSettings("fwassist.settings"),
-        new RegionPackLibrary(new HttpClient(), "/data/maps", catalog),
-        Location: location,
-        Compass: new BrowserCompass(),
-        Signal: new BrowserAttentionSignal(),
-        DeviceOnlySettings: new LocalStorageSettings("fwassist.device-only"),
-        ScreenReader: new BrowserScreenReader(),
-        SystemSettings: null,
-        Awake: new BrowserScreenAwake(),
-        Documents: new ShareShelf(documentsHttp, "/data/documents", TimeProvider.System, MaxDocumentBytes, MaxDocumentsBytes),
-        DocumentViewer: new BrowserDocumentViewer("/data"),
-        QrScanner: new BrowserQrScanner(),
-        Dialer: new BrowserPhoneDialer()),
-    new NoLauncherIcons(),
-    new BrowserExternalLinks(),
-    BuildInfo.Version);
+FwAssist.Ui.App.CreateShell = () =>
+{
+    var shell = CompositionRoot.CreateShell(
+        new HelperServices(
+            TimeProvider.System,
+            new DispatcherTimerTicker(),
+            new LocalStorageSettings("fwassist.settings"),
+            new RegionPackLibrary(new HttpClient(), "/data/maps", catalog),
+            Location: location,
+            Compass: new BrowserCompass(),
+            Signal: new BrowserAttentionSignal(),
+            DeviceOnlySettings: new LocalStorageSettings("fwassist.device-only"),
+            ScreenReader: new BrowserScreenReader(),
+            SystemSettings: null,
+            Awake: new BrowserScreenAwake(),
+            Documents: new ShareShelf(documentsHttp, "/data/documents", TimeProvider.System, MaxDocumentBytes, MaxDocumentsBytes),
+            DocumentViewer: new BrowserDocumentViewer("/data"),
+            QrScanner: new BrowserQrScanner(),
+            Dialer: new BrowserPhoneDialer()),
+        new NoLauncherIcons(),
+        new BrowserExternalLinks(),
+        BuildInfo.Version);
+    BrowserServicesModule.OnFront(() => Dispatcher.UIThread.Post(shell.CheckForMapUpdates));
+    return shell;
+};
 CompositionRoot.RegisterViews(FwAssist.Ui.App.Views);
 
 // A browser hands the app no system fonts, so a character the font of a text lacks would be drawn

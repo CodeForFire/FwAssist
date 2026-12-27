@@ -48,6 +48,7 @@ module.exports = {
   // After the first pack: "Sollen die Kartenpakete aktuell gehalten werden?" NEIN, so that a start
   // asks nothing of the network.
   keepCurrentNo: [280, 289],
+  keepCurrentYes: [109, 289],
   loadRoads: [195, 619],
   // [left, top, right, bottom] of the map that no banner or button covers.
   mapArea: [0, 140, 320, 500],

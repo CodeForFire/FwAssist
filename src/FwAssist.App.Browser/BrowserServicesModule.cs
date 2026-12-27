@@ -19,6 +19,10 @@ internal static partial class BrowserServicesModule
         await InitLocationAsync();
     }
 
+    /// <summary>Calls <paramref name="callback"/> now and each time the app comes to the front.</summary>
+    [JSImport("onFront", Name)]
+    public static partial void OnFront([JSMarshalAs<JSType.Function>] Action callback);
+
     [JSImport("initLocation", Name)]
     private static partial Task InitLocationAsync();
 }

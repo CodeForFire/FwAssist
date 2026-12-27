@@ -70,7 +70,7 @@ const stored = (page, ...suffixes) => until(`${suffixes.join(', ')} to be stored
 }, 180000, 500);
 
 /** Loads the Kartenpaket and its Straßennetz through the app, from the home screen at the top. */
-async function loadMapPack(phone, page) {
+async function loadMapPack(phone, page, { keepCurrent = false } = {}) {
   await settled(page);
   await tap(page, layout.hydrantenTile);
   await settled(page);
@@ -84,7 +84,7 @@ async function loadMapPack(phone, page) {
   await tap(page, layout.downloadPack);
   await stored(page, 'map.pmtiles', 'installed.json');
   await settled(page);
-  await tap(page, layout.keepCurrentNo);
+  await tap(page, keepCurrent ? layout.keepCurrentYes : layout.keepCurrentNo);
   await settled(page);
   await artifact(page, 'map-pack-installed');
   await tap(page, layout.loadRoads);
