@@ -541,8 +541,59 @@
     <Setter Property="AutomationProperties.Name" Value="Bildlaufposition" />
   </Style>
 
+  <!-- A Rechner's inputs and results: ScrollViewer.form > Grid.panes > ScrollViewer.inputs and
+       ScrollViewer.results, on a page with the class "two-pane". On a phone the results follow the
+       inputs and the whole form scrolls. On a window wide enough (the container is ShellView's) the
+       two stand side by side and each scrolls alone, so the result stays in view while typing. A tab
+       without inputs gives the panes the class "single" and is a column in the middle, as a reference
+       page beside the form is with the class "column". -->
+  <Style Selector="ScrollViewer.column">
+    <Setter Property="MaxWidth" Value="{StaticResource ContentMaxWidth}" />
+  </Style>
+  <Style Selector="ScrollViewer.form">
+    <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+  </Style>
+  <Style Selector="Grid.panes">
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+  <Style Selector="Grid.panes > ScrollViewer">
+    <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="Grid.ColumnSpan" Value="2" />
+  </Style>
+  <Style Selector="Grid.panes > ScrollViewer.results">
+    <Setter Property="Grid.Row" Value="1" />
+    <Setter Property="Margin" Value="0,12,0,0" />
+  </Style>
+  <Style Selector="Grid.panes.single > ScrollViewer.results">
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="MaxWidth" Value="{StaticResource ContentMaxWidth}" />
+  </Style>
+  <ContainerQuery Name="fenster" Query="min-width:840">
+    <Style Selector="ScrollViewer.form">
+      <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="Grid.panes">
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Grid.panes > ScrollViewer">
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+      <Setter Property="Grid.ColumnSpan" Value="1" />
+    </Style>
+    <Style Selector="Grid.panes > ScrollViewer.results">
+      <Setter Property="Grid.Row" Value="0" />
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Margin" Value="24,0,0,0" />
+    </Style>
+    <Style Selector="Grid.panes.single > ScrollViewer.results">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Margin" Value="0" />
+    </Style>
+  </ContainerQuery>
+
   <!-- What nobody needs while typing gives its height to the form: ShellView has the class
-       keyboard-open while the soft keyboard is there. -->
+       keyboard-open while the soft keyboard is there. A panel that binds IsVisible itself goes
+       inside one with the class: a bound value wins over a style. -->
   <Style Selector=":is(UserControl).keyboard-open :is(Panel).hide-while-typing">
     <Setter Property="IsVisible" Value="False" />
   </Style>

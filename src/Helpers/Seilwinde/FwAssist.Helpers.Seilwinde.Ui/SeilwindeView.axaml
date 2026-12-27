@@ -4,7 +4,8 @@
              xmlns:vm="clr-namespace:FwAssist.Helpers.Seilwinde;assembly=FwAssist.Helpers.Seilwinde"
              xmlns:ui="clr-namespace:FwAssist.Helpers.Seilwinde.Ui"
              x:Class="FwAssist.Helpers.Seilwinde.Ui.SeilwindeView"
-             x:DataType="vm:SeilwindeViewModel">
+             x:DataType="vm:SeilwindeViewModel"
+             Classes="two-pane">
   <UserControl.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -170,36 +171,61 @@
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <!-- Upright, the bar, RÜCKGÄNGIG and ZURÜCKSETZEN are stacked. Their places are styles, not
-         attributes, so that the query below can move them. -->
-    <Style Selector="Grid#Unten > Button#Ergebnisleiste">
+         attributes, so that the queries below can move them. -->
+    <Style Selector="Grid#Unten > Panel">
       <Setter Property="Grid.ColumnSpan" Value="2" />
     </Style>
-    <Style Selector="Grid#Unten > Button#UndoButton">
+    <Style Selector="Grid#Unten > Panel#Rueckgaengig">
       <Setter Property="Grid.Row" Value="1" />
-      <Setter Property="Grid.ColumnSpan" Value="2" />
-      <Setter Property="Margin" Value="0,8,0,0" />
     </Style>
-    <Style Selector="Grid#Unten > Button#ResetButton">
+    <Style Selector="Grid#Unten > Panel#Zuruecksetzen">
       <Setter Property="Grid.Row" Value="2" />
-      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="Button#UndoButton, Button#ResetButton">
       <Setter Property="Margin" Value="0,8,0,0" />
     </Style>
-    <!-- A phone held sideways leaves the page about 330 dp high, and the bar and ZURÜCKSETZEN stacked
-         would take half of it: there they share one row. The bar and RÜCKGÄNGIG never show together,
-         as ZURÜCKSETZEN empties the Gewicht, so they take turns on the left. A tablet held sideways is
-         taller than 500 dp and keeps them stacked. -->
+    <!-- A small phone held sideways leaves the page about 280 dp high, and the bar and ZURÜCKSETZEN
+         stacked would take half of it: there they share one row. The bar and RÜCKGÄNGIG never show
+         together, as ZURÜCKSETZEN empties the Gewicht, so they take turns on the left. A window wide
+         enough for two panes has no bar, and a tablet is taller than 500 dp: both keep them stacked. -->
     <ContainerQuery Name="seite" Query="max-height:500">
-      <Style Selector="Grid#Unten > Button#Ergebnisleiste, Grid#Unten > Button#UndoButton">
+      <Style Selector="Grid#Unten > Panel">
         <Setter Property="Grid.Row" Value="0" />
         <Setter Property="Grid.ColumnSpan" Value="1" />
-        <Setter Property="Margin" Value="0,0,8,0" />
       </Style>
-      <Style Selector="Grid#Unten > Button#ResetButton">
+      <Style Selector="Grid#Unten > Panel#Rueckgaengig">
+        <Setter Property="Grid.Row" Value="0" />
+      </Style>
+      <Style Selector="Grid#Unten > Panel#Zuruecksetzen">
         <Setter Property="Grid.Row" Value="0" />
         <Setter Property="Grid.Column" Value="1" />
-        <Setter Property="Grid.ColumnSpan" Value="1" />
+      </Style>
+      <Style Selector="Button#UndoButton">
         <Setter Property="Margin" Value="0" />
+      </Style>
+      <Style Selector="Button#ResetButton">
+        <Setter Property="Margin" Value="8,0,0,0" />
         <Setter Property="MinWidth" Value="160" />
+      </Style>
+    </ContainerQuery>
+    <!-- Beside the inputs the result is in sight without the bar, so the two buttons have the width to
+         themselves, at any height. -->
+    <ContainerQuery Name="fenster" Query="min-width:840">
+      <Style Selector="Grid#Unten > Panel#Leiste">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+      <Style Selector="Grid#Unten > Panel">
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+      </Style>
+      <Style Selector="Grid#Unten > Panel#Rueckgaengig">
+        <Setter Property="Grid.Row" Value="1" />
+      </Style>
+      <Style Selector="Grid#Unten > Panel#Zuruecksetzen">
+        <Setter Property="Grid.Row" Value="2" />
+        <Setter Property="Grid.Column" Value="0" />
+      </Style>
+      <Style Selector="Button#UndoButton, Button#ResetButton">
+        <Setter Property="Margin" Value="0,8,0,0" />
       </Style>
     </ContainerQuery>
   </UserControl.Styles>
@@ -218,7 +244,9 @@
     </Border>
 
     <!-- ZUGKRAFT. A form scrolls, so the soft keyboard leaves the field being typed into visible. -->
-    <ScrollViewer x:Name="Form" Grid.Row="1" IsVisible="{Binding IsZugkraft}">
+    <ScrollViewer x:Name="Form" Classes="form" Grid.Row="1" IsVisible="{Binding IsZugkraft}">
+      <Grid x:Name="Bereiche" Classes="panes" ColumnDefinitions="*,*" RowDefinitions="*,Auto">
+      <ScrollViewer x:Name="Eingaben" Classes="inputs">
       <StackPanel Spacing="12" Margin="0,0,8,0">
         <StackPanel Spacing="8">
           <ContentControl Content="{Binding Gewicht}" />
@@ -311,7 +339,11 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
+      </StackPanel>
+      </ScrollViewer>
 
+      <ScrollViewer x:Name="Ergebnisse" Classes="results">
+      <StackPanel Spacing="12" Margin="0,0,8,0">
         <!-- Read before the number: the values are a hint, nothing official. -->
         <Border x:Name="HinweisOben" Classes="card warnung">
           <StackPanel Spacing="4">
@@ -500,10 +532,12 @@
         <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:SeilwindeViewModel.Richtwerte}" />
         <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:SeilwindeViewModel.Quellen}" />
       </StackPanel>
+      </ScrollViewer>
+      </Grid>
     </ScrollViewer>
 
     <!-- UMLENKUNGEN: the common setups, each a drawing with its rule. -->
-    <ScrollViewer x:Name="Umlenkungen" Grid.Row="1" IsVisible="{Binding IsUmlenkungen}">
+    <ScrollViewer x:Name="Umlenkungen" Classes="column" Grid.Row="1" IsVisible="{Binding IsUmlenkungen}">
       <StackPanel Spacing="12" Margin="0,0,8,0">
         <Border Classes="card">
           <StackPanel Spacing="8">
@@ -655,27 +689,33 @@
     <Grid x:Name="Unten" Grid.Row="2" Margin="0,12,0,0" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto"
           IsVisible="{Binding IsZugkraft}">
       <!-- Tapping the bar scrolls to the whole result. -->
-      <Button x:Name="Ergebnisleiste" Classes="leiste" IsVisible="{Binding HasZugkraft}"
-              AutomationProperties.Name="{Binding LeisteName}" Click="ZumErgebnis">
-        <ctl:SilentContent>
-          <Grid ColumnDefinitions="*,Auto,Auto">
-            <TextBlock Grid.Column="0" Classes="secondary" VerticalAlignment="Center" TextWrapping="Wrap"
-                       Text="Benötigte Zugkraft" />
-            <!-- At this size the number is not large text, so yellow on white would fall short of
-                 4.5:1: the number keeps the text colour and the badge beside it carries the state. -->
-            <Border x:Name="LeisteMarke" Grid.Column="1" Classes="marke" Margin="8,0" VerticalAlignment="Center"
-                    Classes.gelb="{Binding IsGelb}" Classes.rot="{Binding IsRot}" IsVisible="{Binding HasUmlenkung}">
-              <TextBlock Classes="display" FontSize="{DynamicResource FontSizeLabel}" Text="{Binding Marke}" />
-            </Border>
-            <TextBlock x:Name="LeisteZugkraft" Grid.Column="2" Classes="display" VerticalAlignment="Center"
-                       FontSize="{DynamicResource FontSizeLarge}" Text="{Binding Zugkraft}" />
-          </Grid>
-        </ctl:SilentContent>
-      </Button>
-      <Button x:Name="UndoButton" HorizontalAlignment="Stretch"
-              Content="RÜCKGÄNGIG" Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
-      <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
-              Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
+      <Panel x:Name="Leiste">
+        <Button x:Name="Ergebnisleiste" Classes="leiste" IsVisible="{Binding HasZugkraft}"
+                AutomationProperties.Name="{Binding LeisteName}" Click="ZumErgebnis">
+          <ctl:SilentContent>
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBlock Grid.Column="0" Classes="secondary" VerticalAlignment="Center" TextWrapping="Wrap"
+                         Text="Benötigte Zugkraft" />
+              <!-- At this size the number is not large text, so yellow on white would fall short of
+                   4.5:1: the number keeps the text colour and the badge beside it carries the state. -->
+              <Border x:Name="LeisteMarke" Grid.Column="1" Classes="marke" Margin="8,0" VerticalAlignment="Center"
+                      Classes.gelb="{Binding IsGelb}" Classes.rot="{Binding IsRot}" IsVisible="{Binding HasUmlenkung}">
+                <TextBlock Classes="display" FontSize="{DynamicResource FontSizeLabel}" Text="{Binding Marke}" />
+              </Border>
+              <TextBlock x:Name="LeisteZugkraft" Grid.Column="2" Classes="display" VerticalAlignment="Center"
+                         FontSize="{DynamicResource FontSizeLarge}" Text="{Binding Zugkraft}" />
+            </Grid>
+          </ctl:SilentContent>
+        </Button>
+      </Panel>
+      <Panel x:Name="Rueckgaengig" Classes="hide-while-typing">
+        <Button x:Name="UndoButton" HorizontalAlignment="Stretch"
+                Content="RÜCKGÄNGIG" Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
+      </Panel>
+      <Panel x:Name="Zuruecksetzen" Classes="hide-while-typing">
+        <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
+                Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
+      </Panel>
     </Grid>
   </Grid>
 </UserControl>
