@@ -34,3 +34,6 @@ out/
 
 # Playwright for the web app's offline tests (tests/web-offline).
 node_modules/
+
+# Compiled by Python when scripts/web runs.
+__pycache__/
