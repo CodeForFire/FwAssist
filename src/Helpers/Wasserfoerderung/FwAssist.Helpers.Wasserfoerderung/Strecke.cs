@@ -13,6 +13,7 @@ public sealed class Strecke
     public const double Hoehenabstand = 10;
 
     private readonly RouteCourse _verlauf;
+    private readonly double[] _meter;
 
     public Strecke(IReadOnlyList<Streckenpunkt> punkte)
     {
@@ -40,6 +41,7 @@ public sealed class Strecke
             }
         }
 
+        _meter = meter;
         Luecken = luecken;
         Profil = Hoehenprofil.Durch([.. punkte.Select((p, i) => (meter[i], p.Hoehe))]);
     }
@@ -86,6 +88,20 @@ public sealed class Strecke
 
     /// <summary>The point <paramref name="meter"/> from the start.</summary>
     public GeoPoint Bei(double meter) => _verlauf.At(meter);
+
+    /// <summary>The height <paramref name="meter"/> from the start, on the slope between the points around it; null where one of them has none.</summary>
+    public double? HoeheBei(double meter)
+    {
+        var i = Array.FindIndex(_meter, m => m >= meter);
+        if (i <= 0)
+        {
+            return i == 0 ? Punkte[0].Hoehe : Punkte[^1].Hoehe;
+        }
+
+        return Punkte[i - 1].Hoehe is { } a && Punkte[i].Hoehe is { } b
+            ? a + ((b - a) * (meter - _meter[i - 1]) / (_meter[i] - _meter[i - 1]))
+            : null;
+    }
 
     /// <summary>Where on the route <paramref name="punkt"/> is nearest, in metres from the start, and how far off it.</summary>
     public (double Meter, double Abstand) Lage(GeoPoint punkt) => _verlauf.Project(punkt);

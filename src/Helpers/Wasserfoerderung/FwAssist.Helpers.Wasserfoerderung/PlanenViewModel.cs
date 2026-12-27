@@ -58,7 +58,8 @@ public sealed partial class PlanenViewModel : ObservableObject
         Standortquelle quelle,
         TimeProvider time,
         ISystemSettings? android = null,
-        Action? kartenpakete = null)
+        Action? kartenpakete = null,
+        IFileSaver? speicher = null)
     {
         ArgumentNullException.ThrowIfNull(einstellungen);
         ArgumentNullException.ThrowIfNull(bestand);
@@ -74,6 +75,7 @@ public sealed partial class PlanenViewModel : ObservableObject
         _planer = new Streckenplaner(bestand);
         Karte = new KarteViewModel(bestand, Tippe, quelle.IsVerfuegbar ? SucheStandort : null);
         Strecke = new SchlauchstreckeViewModel(einstellungen, Karte, Merke, _planer.IstErreichbarAsync);
+        Gpx = new GpxAusgabe(Strecke, speicher, "geplant", () => true);
         Zugang = new Standortzugang(quelle, android, StandortErklaerung, SucheStandort);
         quelle.Fix += OnFix;
         Zugang.PropertyChanged += (_, _) => StatusGeaendert();
@@ -97,6 +99,8 @@ public sealed partial class PlanenViewModel : ObservableObject
     public KarteViewModel Karte { get; }
 
     public SchlauchstreckeViewModel Strecke { get; }
+
+    public GpxAusgabe Gpx { get; }
 
     public Standortzugang Zugang { get; }
 
@@ -236,7 +240,11 @@ public sealed partial class PlanenViewModel : ObservableObject
     private void ZeigeKarte() => Ansicht = Ansicht.Karte;
 
     [RelayCommand]
-    private void ZeigeAbschnitte() => Ansicht = Ansicht.Abschnitte;
+    private void ZeigeAbschnitte()
+    {
+        Gpx.Verwerfe();
+        Ansicht = Ansicht.Abschnitte;
+    }
 
     [RelayCommand]
     private void WegpunktSetzen() => SetztWegpunkt = true;

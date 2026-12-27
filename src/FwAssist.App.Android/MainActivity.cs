@@ -48,6 +48,7 @@ public class MainActivity : AvaloniaMainActivity
     private static AndroidScreenReader? _screenReader;
     private static AndroidScreenAwake? _awake;
     private static AndroidQrScanner? _qrScanner;
+    private static AndroidFileSaver? _fileSaver;
     private static AndroidLauncherIcons? _launcherIcons;
 
     protected override void OnCreate(global::Android.OS.Bundle? savedInstanceState)
@@ -69,6 +70,8 @@ public class MainActivity : AvaloniaMainActivity
         _awake.Activity = this;
         _qrScanner ??= new AndroidQrScanner();
         _qrScanner.Activity = this;
+        _fileSaver ??= new AndroidFileSaver(context);
+        _fileSaver.Activity = this;
         _launcherIcons ??= new AndroidLauncherIcons(context);
         _launcherIcons.Activity = this;
         _location.Activity = this;
@@ -91,7 +94,8 @@ public class MainActivity : AvaloniaMainActivity
                 QrScanner: _qrScanner,
                 Dialer: new AndroidPhoneDialer(context),
                 Alarm: _alarm,
-                Barometer: _barometer),
+                Barometer: _barometer,
+                FileSaver: _fileSaver),
             _launcherIcons,
             new AndroidExternalLinks(context),
             AppVersionText.Of(typeof(MainActivity).Assembly));
@@ -163,12 +167,14 @@ public class MainActivity : AvaloniaMainActivity
         _qrScanner?.OnPermissionResult(requestCode, grantResults);
     }
 
-    // The QR scanner's answer. After the process was killed while it was open, the scanner here is a
-    // new one that waits for nothing, and the answer is dropped.
+    // The answer of the QR scanner or the save dialog. After the process was killed while one was
+    // open, the service here is a new one that waits for nothing: a scan is dropped, a file is not
+    // written and the user told so.
     protected override void OnActivityResult(int requestCode, [GeneratedEnum] Result resultCode, Intent? data)
     {
         base.OnActivityResult(requestCode, resultCode, data);
         _qrScanner?.OnActivityResult(requestCode, resultCode, data);
+        _fileSaver?.OnActivityResult(requestCode, resultCode, data);
     }
 
     // An icon tapped while the app is already running (singleTask). Returning from the recent-apps
