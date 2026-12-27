@@ -142,7 +142,8 @@ eingerichtet startet sie auch ohne Netz.
 
 Was anders ist als auf Android:
 
-- Der Helfer **Dokumente** fehlt, ebenso eigene Symbole für einzelne Helfer.
+- Der Helfer **Dokumente** fehlt, ebenso eigene Symbole für einzelne Helfer und
+  **GPX SPEICHERN** in der Wasserförderung.
 - **Ton** gibt es nur, solange die App offen und das iPhone entsperrt ist. Die
   Stoppuhr bleibt bei stummgeschaltetem iPhone still. Vibration gibt es nicht.
 - Der Bildschirm bleibt erst ab iOS 18.4 von selbst an, etwa beim Richtungspfeil.
@@ -312,7 +313,8 @@ set up, it starts without a network. Its UI is German.
 4. **Einstellungen** → **Status** → **STATUS PRÜFEN** says whether the iPhone is ready without a
    network. Check it before every shift.
 
-What differs from Android: there is no Dokumente helper and no icon per helper. Tones play
+What differs from Android: there is no Dokumente helper, no icon per helper and no
+GPX SPEICHERN in the Wasserförderung. Tones play
 only while the app is open and the iPhone unlocked, the Stoppuhr stays quiet on a silenced
 iPhone, and nothing vibrates. The screen stays on by itself only from iOS 18.4 on. The
 Wasserförderung's heights are averaged to a 20 m grid. **VoiceOver cannot operate the app:** it

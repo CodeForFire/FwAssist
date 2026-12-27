@@ -14,7 +14,7 @@ It is in `FwAssist.sln`, not in `FwAssist.Host.slnf`, because it needs the `wasm
 | `Browser*.cs`, `wwwroot/services.js` | Position, compass, signal, alarm, screen wake lock, dialler, links and screen reader over browser APIs. |
 | `LocalStorageSettings.cs` | `IHelperSettings` over `localStorage`, all values under one key so a write of several is all or nothing. |
 | `wwwroot/sw.js` | Fetches every file of the build at install and answers the app from that cache alone. A new build takes over only once it is stored whole. |
-| `wwwroot/main.js` | Copies the site's private storage (OPFS) into .NET's in-memory `/data` before the app starts and copies changes back while it runs; shows STATUS with what the browser granted. |
+| `wwwroot/main.js` | Copies the site's private storage (OPFS) into .NET's in-memory `/data` before the app starts and copies changes back while it runs, both in parts of 4 MB; shows STATUS with what the browser granted. |
 | `wwwroot/opfs-worker.js` | The writes to OPFS, through sync access handles. |
 
 ## Build
@@ -35,7 +35,13 @@ header. `scripts/web/make_web_pack.py` rebuilds each published zip with the heig
 instead of 5 m and the address index emptied, which FwAssist never reads: the Landkreis
 Aichach-Friedberg shrinks from 114 MB to 25 MB. At 12,191 points of that Landkreis the app reads
 heights that differ from the original by 0.06 m in the median, 0.5 m at most at 95 % of them, and
-3.6 m at worst, on steep ground.
+3.6 m at worst, on steep ground. The road graph goes without what the app never reads
+(`small_roads.py`): München's shrinks from 123 MB to 96 MB unpacked.
+
+Everything under `/data` is in the page's memory, and an iPhone ends a page that takes too much. An
+iPhone 8 did so while loading München's road graph. So a file gets its full size before it is filled
+(`RegionPackLibrary`), and no file is copied as a whole. In Chromium the most memory the page
+took while loading that graph fell from 1.26 GB to 0.73 GB; the iPhone 8 has not been tried again yet.
 
 ## Offline rules
 
@@ -57,6 +63,7 @@ heights that differ from the original by 0.06 m in the median, 0.5 m at most at 
 - **Tone.** Safari plays none while the iPhone is locked or the app is in the background. The
   Stoppuhr's signal follows the silent switch, as on Android. The Wasserförderung's alarm asks
   Safari to sound on a silent phone (`navigator.audioSession`); not checked on an iPhone yet.
+- **GPX SPEICHERN** is missing: the head has no `IFileSaver` yet, so the Wasserförderung hides it.
 - **Vibration** does not exist in Safari.
 - **The screen** stays on in an installed web app from iOS 18.4 on.
 
