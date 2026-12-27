@@ -100,6 +100,7 @@ public partial class ShellView : UserControl
         }
 
         _keyboardHeight = height;
+        Classes.Set("keyboard-open", height > 0);
         var windowShrinks = DataContext is ShellViewModel { WindowShrinksForKeyboard: true };
         Root.Margin = new Thickness(0, 0, 0, windowShrinks ? 0 : height);
         ShowFocusedField();
