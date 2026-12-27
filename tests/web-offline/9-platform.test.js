@@ -44,6 +44,33 @@ test('the browser can mark the texts of STATUS and of an input, not the app itse
   assert.deepEqual(styles, { app: 'none', input: 'text', status: 'text' });
 });
 
+// Safari reports "unavailable" while the GPS of a phone without a SIM card is still searching.
+test('a position that takes long to find is waited for, not taken for switched off', async t => {
+  const page = await started(t, p => p.addInitScript(() => {
+    globalThis.watches = new Map();
+    Object.defineProperty(navigator, 'geolocation', { value: {
+      watchPosition: (found, failed) => { watches.set(watches.size + 1, { found, failed }); return watches.size; },
+      clearWatch: id => watches.delete(id),
+      getCurrentPosition: () => {},
+    } });
+  }));
+
+  const seen = await page.evaluate(async () => {
+    const services = await import('./services.js');
+    const fixes = [];
+    const answer = services.startLocation(fix => fixes.push(fix.accuracy));
+    const watch = [...watches.values()].at(-1);
+    watch.failed({ code: 2, PERMISSION_DENIED: 1 });
+    const result = { answer: await answer };
+    await new Promise(resolve => setTimeout(resolve, 11000));
+    result.watching = watches.size;
+    watch.found({ timestamp: Date.now(), coords: { latitude: 48.1, longitude: 11.5, accuracy: 900 } });
+    services.stopLocation();
+    return { ...result, fixes, after: watches.size };
+  });
+  assert.deepEqual(seen, { answer: 'granted', watching: 1, fixes: [900], after: 0 });
+});
+
 // Safari alone has navigator.audioSession. Without 'playback' it mutes the page on a silent phone.
 test('the alarm asks to sound on a silent phone, and only while it runs', async t => {
   const page = await started(t, p => p.addInitScript(() => {
