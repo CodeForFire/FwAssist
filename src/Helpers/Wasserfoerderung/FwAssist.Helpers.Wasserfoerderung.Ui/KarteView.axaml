@@ -46,7 +46,7 @@
       <Setter Property="Stroke" Value="#1D1200" />
       <Setter Property="StrokeThickness" Value="2.5" />
     </Style>
-    <!-- The pump being moved is larger and has a second ring. -->
+    <!-- The pump or Wegpunkt being moved is larger and has a second ring. -->
     <Style Selector="Ellipse.gewaehlt">
       <Setter Property="Width" Value="44" />
       <Setter Property="Height" Value="44" />
@@ -145,11 +145,14 @@
               <Border IsVisible="{Binding IsAbgabe}" Width="30" Height="30" Background="#C71E12" BorderBrush="White" BorderThickness="2">
                 <Path Data="M7,4 H9 L21,9 L9,14 V22 H7 Z" Fill="White" />
               </Border>
-              <Rectangle IsVisible="{Binding IsWegpunkt}" Width="16" Height="16" Fill="White" Stroke="#6A1B9A" StrokeThickness="4">
-                <Rectangle.RenderTransform>
-                  <RotateTransform Angle="45" />
-                </Rectangle.RenderTransform>
-              </Rectangle>
+              <Panel IsVisible="{Binding IsWegpunkt}">
+                <Ellipse Classes="gewaehlt" IsVisible="{Binding IsGewaehlt}" />
+                <Rectangle Width="16" Height="16" Fill="White" Stroke="#6A1B9A" StrokeThickness="4">
+                  <Rectangle.RenderTransform>
+                    <RotateTransform Angle="45" />
+                  </Rectangle.RenderTransform>
+                </Rectangle>
+              </Panel>
             </Panel>
             <Border Grid.Column="2" Classes="schild" Classes.entnahme="{Binding IsEntnahme}" IsVisible="{Binding IsTextRechts}">
               <TextBlock Text="{Binding Text}" />

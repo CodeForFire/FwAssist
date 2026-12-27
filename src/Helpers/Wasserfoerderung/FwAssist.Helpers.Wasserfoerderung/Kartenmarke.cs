@@ -17,7 +17,7 @@ public enum Markenart
 /// <param name="Art">What it is.</param>
 /// <param name="Zeichen">The number in it, or empty.</param>
 /// <param name="Text">The label beside it, or empty.</param>
-/// <param name="IsGewaehlt">The pump being moved.</param>
+/// <param name="IsGewaehlt">The pump or the Wegpunkt being moved.</param>
 public sealed record Kartenmarke(GeoPoint Position, Markenart Art, string Zeichen, string Text, bool IsGewaehlt = false)
 {
     public bool IsEntnahme => Art == Markenart.Entnahme;
