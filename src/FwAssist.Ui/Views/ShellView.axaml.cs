@@ -16,7 +16,6 @@ public partial class ShellView : UserControl
     private IInsetsManager? _insets;
     private TextSizeSection? _textSize;
     private ThemeSection? _theme;
-    private double _keyboardHeight;
 
     public ShellView() => InitializeComponent();
 
@@ -86,24 +85,24 @@ public partial class ShellView : UserControl
 
     /// <summary>
     /// Ends the page where the soft keyboard, <paramref name="height"/> high, begins, and scrolls the
-    /// field being typed into back into view. From Android 15 on the app is drawn edge to edge and
-    /// <c>adjustResize</c> no longer shrinks the window, so the page gets a margin; without it the
-    /// keyboard lies over the lower third (#129). Before that Android shrinks the window itself, and a
-    /// margin would take the keyboard off the page a second time.
+    /// field being typed into back into view. <see cref="ShellViewModel.KeyboardRoom"/> says how much
+    /// room that takes.
     /// </summary>
     public void MakeRoomForKeyboard(double height)
     {
-        height = Math.Max(0, height);
-        if (Math.Abs(_keyboardHeight - height) < 0.5)
+        if (DataContext is not ShellViewModel shell)
         {
             return;
         }
 
-        _keyboardHeight = height;
-        Classes.Set("keyboard-open", height > 0);
-        var windowShrinks = DataContext is ShellViewModel { WindowShrinksForKeyboard: true };
-        Root.Margin = new Thickness(0, 0, 0, windowShrinks ? 0 : height);
-        ShowFocusedField();
+        // The margin is set even when the height is the one the shell knows: the shell outlives the
+        // Activity, and a recreated view starts without one.
+        var changed = shell.SetKeyboardHeight(height);
+        Root.Margin = new Thickness(0, 0, 0, shell.KeyboardRoom);
+        if (changed)
+        {
+            ShowFocusedField();
+        }
     }
 
     // Where Android shrinks the window, it may do so only after it has told of the keyboard.
@@ -115,7 +114,7 @@ public partial class ShellView : UserControl
 
     private void ShowFocusedField()
     {
-        if (_keyboardHeight > 0 && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Control focused)
+        if (DataContext is ShellViewModel { IsKeyboardOpen: true } && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Control focused)
         {
             // After the layout the change causes: before it the field still has its old place.
             Dispatcher.UIThread.Post(focused.BringIntoView, DispatcherPriority.Loaded);

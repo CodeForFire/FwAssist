@@ -25,6 +25,45 @@ public class ShellViewModelTests
         new FakeExternalLinks(),
         "1.2.3");
 
+    [Theory]
+    [InlineData(false, 336)]
+    [InlineData(true, 0)]
+    public void The_shell_leaves_room_for_the_keyboard_only_where_the_window_does_not_shrink(bool windowShrinks, double room)
+    {
+        var shell = Shell();
+        shell.WindowShrinksForKeyboard = windowShrinks;
+
+        Assert.True(shell.SetKeyboardHeight(336));
+
+        Assert.True(shell.IsKeyboardOpen);
+        Assert.Equal(room, shell.KeyboardRoom, precision: 1);
+    }
+
+    [Fact]
+    public void A_keyboard_that_closes_gives_its_room_back_and_says_so()
+    {
+        var shell = Shell();
+        shell.SetKeyboardHeight(336);
+        var told = new List<string?>();
+        shell.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+        Assert.True(shell.SetKeyboardHeight(-1));
+
+        Assert.False(shell.IsKeyboardOpen);
+        Assert.Equal(0, shell.KeyboardRoom, precision: 1);
+        Assert.Contains(nameof(ShellViewModel.IsKeyboardOpen), told);
+    }
+
+    [Fact]
+    public void A_keyboard_height_the_shell_already_knows_is_no_change()
+    {
+        var shell = Shell();
+        shell.SetKeyboardHeight(336);
+
+        Assert.False(shell.SetKeyboardHeight(336.3));
+        Assert.Equal(336, shell.KeyboardRoom, precision: 1);
+    }
+
     [Fact]
     public void The_first_start_shows_the_disclaimer_and_only_the_ticked_checkbox_leads_on()
     {

@@ -21,8 +21,8 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
     /// </summary>
     public const int NaheMeter = 100;
 
-    // A fingertip, in dp: a tap this close to a pump or to the line means it.
-    private const double Tippweite = 32;
+    /// <summary>A fingertip, in dp: a tap this close to a pump, a Wegpunkt or the line means it.</summary>
+    public const double Tippweite = 32;
 
     private readonly EinstellungenViewModel _einstellungen;
     private readonly KarteViewModel _karte;
@@ -197,6 +197,14 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
 
         _karte.Ausschnitt = offen || strecke is null ? [] : _karte.Linie;
         Plane(gesetzt);
+    }
+
+    /// <summary>Other marks beside the pumps; the route and the pumps stay.</summary>
+    public void ZeigeWeitere(IReadOnlyList<Kartenmarke> weitere)
+    {
+        ArgumentNullException.ThrowIfNull(weitere);
+        _weitere = weitere;
+        ZeigeMarken();
     }
 
     /// <summary>The route is still being driven: it has no Wasserabgabe yet.</summary>
@@ -377,7 +385,9 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
         marken.AddRange(plan.Standorte.Skip(1).Select((meter, i) =>
             new Kartenmarke(strecke.Bei(meter), Markenart.Pumpe, Formatting.Number(i + 2), Anzeige.Meter(meter), i + 2 == Versetzt)));
         marken.Add(new Kartenmarke(strecke.Linie[0], Markenart.Entnahme, "1", "Entnahme"));
-        _karte.Marken = marken;
+
+        // The chosen one lies on top: a pump often stands right at a Wegpunkt.
+        _karte.Marken = [.. marken.OrderBy(m => m.IsGewaehlt)];
     }
 
     // Asks for each pump whether a vehicle gets there. The plan stands meanwhile; the hint follows.

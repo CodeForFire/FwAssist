@@ -98,6 +98,9 @@ public sealed partial class KarteViewModel : ObservableObject
     /// <summary>Centres the map on <paramref name="punkt"/>, close enough to see the streets around it.</summary>
     public void GeheZu(GeoPoint punkt) => Bewege(punkt, Math.Max(Map.Zoom, NaheZoom));
 
+    /// <summary>Centres the map on <paramref name="punkt"/> at the zoom it has.</summary>
+    public void Zentriere(GeoPoint punkt) => Bewege(punkt, Map.Zoom);
+
     /// <summary>Centres the map on <paramref name="punkt"/> at the zoom it has, while it follows the phone.</summary>
     public void Folge(GeoPoint punkt)
     {

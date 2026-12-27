@@ -455,10 +455,21 @@ leading `- `. Never write a pull request link into it, and never edit
 `CHANGELOG.md` directly. **Before writing the entry, read
 [docs/agents/changelog-entries.md](docs/agents/changelog-entries.md).**
 
+## Brand files
+
+The files listed in `brand.json` are copies from
+[CodeForFire/brand](https://github.com/CodeForFire/brand), pinned to one release: the palettes,
+the type ramp, the fonts, the launcher symbol, the Play icon and the pictures in Über FwAssist.
+**Never edit a copy here**: the `brand files` job in CI fails on it. Change the look in the brand
+repository, so that every CodeForFire app gets it.
+
+To update, change `version` and `commit` in `brand.json` together, run
+`python3 scripts/brand-sync.py` and open a pull request with before/after screenshots.
+`Theme/Tokens.axaml` holds what only FwAssist needs.
+
 ## Lagebuch
 
 This repository started as a copy of [Lagebuch](https://github.com/CodeForFire/lagebuch)'s
 stack, theme, workflows and rules, and is allowed to drift from it. A change to
-the shared look (`Theme/Tokens.axaml`, `Theme/Styles.axaml`) or to a rule in
-this file or `docs/agents/` is worth proposing in both repositories, so the two apps keep reading
-as one family. A reference written `lagebuch #123` points at that repository.
+`Theme/Styles.axaml` or to a rule in this file or `docs/agents/` is worth proposing in both
+repositories, so the two apps keep reading as one family. A reference written `lagebuch #123` points at that repository.

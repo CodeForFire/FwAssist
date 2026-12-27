@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.Input;
 using FwAssist.AppLogic.Services;
 using FwAssist.AppLogic.Services.Location;
 using FwAssist.AppLogic.Services.Map;
+using FwAssist.AppLogic.Services.Map.Routing;
+using FwAssist.Core;
 using FwAssist.Core.Map;
 
 namespace FwAssist.Helpers.Wasserfoerderung;
@@ -37,7 +39,14 @@ public sealed partial class PlanenViewModel : ObservableObject
     // A fix this close, in metres, ends the search for the phone, or the time does.
     private const double GenauGenug = 15;
 
+    // A tap this close to the chosen Wegpunkt, in dp, is on its mark and not a new place for it.
+    private const double Markenradius = 22;
+
     private static readonly TimeSpan SuchdauerMax = TimeSpan.FromSeconds(20);
+
+    // What a Kartenpaket helps with; the Status may go on after it.
+    private static readonly string[] Paketmeldungen =
+        [OhneKarteText, OhneHoehenText, Streckenplaner.OhnePaketText, Streckenplaner.OhneStrassennetzText];
 
     private readonly Kartenbestand _bestand;
     private readonly IHelperSettings _deviceOnly;
@@ -49,6 +58,9 @@ public sealed partial class PlanenViewModel : ObservableObject
     private GeoPoint? _entnahme;
     private GeoPoint? _abgabe;
     private int _lauf;
+
+    // The pumps set by hand for the route being found; null when it takes over those on screen.
+    private IReadOnlyList<int>? _vorgabe;
     private DateTimeOffset _suchtSeit;
 
     public PlanenViewModel(
@@ -89,7 +101,16 @@ public sealed partial class PlanenViewModel : ObservableObject
         bestand.Geaendert += (_, _) =>
         {
             StatusGeaendert();
-            Berechne(Strecke.Gesetzt);
+            Berechne();
+        };
+        einstellungen.PropertyChanged += (_, e) =>
+        {
+            // The pumps on screen are reset by the Strecke; those of the route being found here.
+            if (e.PropertyName == nameof(EinstellungenViewModel.Auftrag) && _vorgabe is not null)
+            {
+                _vorgabe = [];
+                Merke();
+            }
         };
         Berechne(Rehydrate());
     }
@@ -117,6 +138,11 @@ public sealed partial class PlanenViewModel : ObservableObject
     [ObservableProperty]
     private bool _setztWegpunkt;
 
+    /// <summary>The place in the order of the Wegpunkt being moved or deleted (#317), from 0; null while none is.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsWegpunktGewaehlt))]
+    private int? _gewaehlterWegpunkt;
+
     /// <summary>The route is being found.</summary>
     [ObservableProperty]
     private bool _isRechnet;
@@ -142,14 +168,19 @@ public sealed partial class PlanenViewModel : ObservableObject
 
     public bool HasWegpunkte => _wegpunkte.Count > 0;
 
+    public bool IsWegpunktGewaehlt => GewaehlterWegpunkt is not null;
+
+    /// <summary>The way to a Wegpunkt without hitting its mark; also without a route, which a Wegpunkt may be the reason for.</summary>
+    public bool ZeigtWegpunktAendern => HasWegpunkte && (ZeigtStrecke || ZeigtSetzen);
+
     /// <summary>The button under the settings.</summary>
     public string WeiterLabel => HasPunkte ? "ZUR KARTE" : "WASSERENTNAHME AUF DER KARTE SETZEN";
 
-    /// <summary>The totals and the buttons under them: a route is there and nothing is being set on it.</summary>
-    public bool ZeigtStrecke => Strecke.HasPlan && !SetztWegpunkt && !Strecke.IsVersetzen;
+    /// <summary>The totals and the buttons under them: a route is there, no other one is being found and nothing is being set on it.</summary>
+    public bool ZeigtStrecke => Strecke.HasPlan && !IsRechnet && !SetztWegpunkt && !IsWegpunktGewaehlt && !Strecke.IsVersetzen;
 
     /// <summary>The buttons while there is no route to show: back to the settings, or start over.</summary>
-    public bool ZeigtSetzen => !Strecke.HasPlan && !SetztWegpunkt;
+    public bool ZeigtSetzen => !Strecke.HasPlan && !SetztWegpunkt && !IsWegpunktGewaehlt;
 
     /// <summary>What to do next, or what is missing, in German; null when all is said on the page.</summary>
     public string? Status =>
@@ -163,6 +194,7 @@ public sealed partial class PlanenViewModel : ObservableObject
         { _entnahme: null } => EntnahmeText,
         { _abgabe: null } => AbgabeText,
         { SetztWegpunkt: true } => WegpunktText,
+        { GewaehlterWegpunkt: { } stelle } => Fehler is null ? WegpunktVersetzenText(stelle) : $"{Fehler} {WegpunktVersetzenText(stelle)}",
         { Strecke.HasAbstandsfrage: true } => null,
         { Strecke.IsVersetzen: true } => VersetzenText,
         { IsRechnet: true } => RechnetText,
@@ -176,10 +208,13 @@ public sealed partial class PlanenViewModel : ObservableObject
     {
         { _bestand.Fehler: not null } => null,
         { Zugang.Meldung: not null } => Zugang.Aktion,
-        _ => _kartenpakete is not null && Status is (OhneKarteText or OhneHoehenText or Streckenplaner.OhnePaketText or Streckenplaner.OhneStrassennetzText)
+        _ => _kartenpakete is not null && Status is { } status && Paketmeldungen.Any(m => status.StartsWith(m, StringComparison.Ordinal))
             ? "ZU DEN KARTENPAKETEN"
             : null,
     };
+
+    /// <summary>What to do with the chosen Wegpunkt; its number makes a screen reader say each one.</summary>
+    public static string WegpunktVersetzenText(int stelle) => $"{Wegpunktname(stelle)} versetzen: tippe auf die Karte.";
 
     /// <summary>The tab was left, or the helper: what only runs on screen stops.</summary>
     public void Verlasse()
@@ -208,6 +243,10 @@ public sealed partial class PlanenViewModel : ObservableObject
         {
             SetztWegpunkt = false;
         }
+        else if (IsWegpunktGewaehlt)
+        {
+            GewaehlterWegpunkt = null;
+        }
         else if (Strecke.HasAbstandsfrage)
         {
             Strecke.SchliesseFrage();
@@ -232,6 +271,7 @@ public sealed partial class PlanenViewModel : ObservableObject
     private void ZeigeEinstellungen()
     {
         SetztWegpunkt = false;
+        GewaehlterWegpunkt = null;
         Strecke.Versetzt = null;
         Ansicht = Ansicht.Einstellungen;
     }
@@ -252,10 +292,34 @@ public sealed partial class PlanenViewModel : ObservableObject
     [RelayCommand]
     private void WegpunktAbbrechen() => SetztWegpunkt = false;
 
+    /// <summary>Chooses the first Wegpunkt along the hose.</summary>
+    [RelayCommand]
+    private void WegpunktAendern() => WaehleUndZeige(0);
+
+    /// <summary>The next Wegpunkt along the hose, after the last one the first again.</summary>
+    [RelayCommand(CanExecute = nameof(HasMehrereWegpunkte))]
+    private void NaechsterWegpunkt() => WaehleUndZeige(GewaehlterWegpunkt is { } stelle ? (stelle + 1) % _wegpunkte.Count : 0);
+
+    [RelayCommand]
+    private void WegpunktFertig() => GewaehlterWegpunkt = null;
+
+    /// <summary>The chosen Wegpunkt goes, the others stay.</summary>
+    [RelayCommand]
+    private void WegpunktLoeschen()
+    {
+        if (GewaehlterWegpunkt is { } stelle)
+        {
+            _wegpunkte.RemoveAt(stelle);
+            GewaehlterWegpunkt = null;
+            Berechne([]);
+        }
+    }
+
     /// <summary>All Wegpunkte go, and the route takes the shortest way again.</summary>
     [RelayCommand]
     private void WegpunkteLoeschen()
     {
+        GewaehlterWegpunkt = null;
         _wegpunkte.Clear();
         SetztWegpunkt = false;
         Berechne([]);
@@ -273,6 +337,7 @@ public sealed partial class PlanenViewModel : ObservableObject
     {
         FragtLoeschen = false;
         (_entnahme, _abgabe) = (null, null);
+        GewaehlterWegpunkt = null;
         _wegpunkte.Clear();
         SetztWegpunkt = false;
         Ansicht = Ansicht.Karte;
@@ -293,6 +358,12 @@ public sealed partial class PlanenViewModel : ObservableObject
     }
 
     partial void OnSetztWegpunktChanged(bool value) => StatusGeaendert();
+
+    partial void OnGewaehlterWegpunktChanged(int? value)
+    {
+        Strecke.ZeigeWeitere(WeitereMarken());
+        StatusGeaendert();
+    }
 
     partial void OnIsRechnetChanged(bool value) => StatusGeaendert();
 
@@ -316,49 +387,102 @@ public sealed partial class PlanenViewModel : ObservableObject
             _wegpunkte.Insert(Stelle(punkt), punkt);
             SetztWegpunkt = false;
         }
-        else
+        else if (Strecke.IsVersetzen)
         {
             Strecke.Tippe(punkt);
+            return;
+        }
+        else if (!VersetzeWegpunkt(punkt))
+        {
             return;
         }
 
         Berechne([]);
     }
 
-    // Where a new Wegpunkt goes among the others: by how far along the route it is, so the hose does
-    // not run back and forth. Without a route yet, after them.
-    private int Stelle(GeoPoint punkt)
+    // A tap on a Wegpunkt chooses it, one elsewhere moves the chosen one there. True when it moved.
+    private bool VersetzeWegpunkt(GeoPoint punkt)
     {
-        if (Strecke.Strecke is not { } strecke)
+        if (!HasWegpunkte)
         {
-            return _wegpunkte.Count;
+            return false;
         }
 
-        var bei = strecke.Lage(punkt).Meter;
-        return _wegpunkte.Count(w => strecke.Lage(w).Meter < bei);
+        var naechster = _wegpunkte.Select((w, i) => (Stelle: i, Abstand: GeoMath.Metres(w, punkt))).MinBy(w => w.Abstand);
+        var weite = naechster.Stelle == GewaehlterWegpunkt ? Markenradius : SchlauchstreckeViewModel.Tippweite;
+        if (naechster.Abstand <= Karte.Meter(weite, punkt))
+        {
+            GewaehlterWegpunkt = naechster.Stelle;
+            return false;
+        }
+
+        if (GewaehlterWegpunkt is not { } stelle)
+        {
+            return false;
+        }
+
+        // Elsewhere along the hose it may come before or after others.
+        _wegpunkte.RemoveAt(stelle);
+        var neu = Stelle(punkt);
+        _wegpunkte.Insert(neu, punkt);
+        GewaehlterWegpunkt = neu;
+
+        // The mark moves at once; the route follows when it is found.
+        Strecke.ZeigeWeitere(WeitereMarken());
+        return true;
     }
 
-    private void Berechne(IReadOnlyList<int> gesetzt)
+    private bool HasMehrereWegpunkte => _wegpunkte.Count > 1;
+
+    // Chosen by a button, the Wegpunkt may lie outside the part of the map on screen.
+    private void WaehleUndZeige(int stelle)
     {
+        if (stelle < _wegpunkte.Count)
+        {
+            GewaehlterWegpunkt = stelle;
+            Karte.Zentriere(_wegpunkte[stelle]);
+        }
+    }
+
+    // Where a new Wegpunkt goes among the others: by how far along the route it is, so the hose does
+    // not run back and forth. Without a route the straight line through all points stands in for it.
+    private int Stelle(GeoPoint punkt)
+    {
+        var verlauf = new RouteCourse(Strecke.Strecke?.Linie ?? [.. new[] { _entnahme }.Concat(_wegpunkte).Append(_abgabe).OfType<GeoPoint>()]);
+        var bei = verlauf.Project(punkt).Along;
+        return _wegpunkte.Count(w => verlauf.Project(w).Along < bei);
+    }
+
+    // Finds the route anew: with the pumps at vorgabe, or with those it would have had anyway.
+    private void Berechne(IReadOnlyList<int>? vorgabe = null)
+    {
+        _vorgabe = vorgabe ?? _vorgabe;
+
+        // A place on the old route may be another one on the new.
+        Strecke.Versetzt = null;
         OnPropertyChanged(nameof(HasPunkte));
         OnPropertyChanged(nameof(HasWegpunkte));
+        OnPropertyChanged(nameof(ZeigtWegpunktAendern));
+        NaechsterWegpunktCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(WeiterLabel));
-        Berechnung = BerechneAsync(gesetzt, ++_lauf);
+
+        // At once: the app may be killed while the route is being found.
+        Merke();
+        Berechnung = BerechneAsync(++_lauf);
     }
 
-    private async Task BerechneAsync(IReadOnlyList<int> gesetzt, int lauf)
+    private async Task BerechneAsync(int lauf)
     {
         Fehler = null;
         if (_entnahme is not { } entnahme || _abgabe is not { } abgabe)
         {
             IsRechnet = false;
-            Strecke.Zeige(null, [], _entnahme is { } e ? [Marke(e, Markenart.Entnahme, "1", "Entnahme")] : []);
-            Merke();
+            _vorgabe = null;
+            Strecke.Zeige(null, [], WeitereMarken(null));
             StatusGeaendert();
             return;
         }
 
-        List<Kartenmarke> wegpunkte = [.. _wegpunkte.Select(w => Marke(w, Markenart.Wegpunkt, string.Empty, string.Empty))];
         IsRechnet = true;
         Strecke? strecke = null;
         string? fehler = null;
@@ -376,25 +500,46 @@ public sealed partial class PlanenViewModel : ObservableObject
             return;
         }
 
-        // Without a route the two ends stay on the map, so the user sees what was asked for.
-        if (strecke is null)
-        {
-            wegpunkte.Add(Marke(abgabe, Markenart.Abgabe, string.Empty, "Abgabe"));
-            wegpunkte.Add(Marke(entnahme, Markenart.Entnahme, "1", "Entnahme"));
-        }
-
-        Strecke.Zeige(strecke, gesetzt, wegpunkte);
+        var gesetzt = Gesetzt;
+        _vorgabe = null;
+        Strecke.Zeige(strecke, gesetzt, WeitereMarken(strecke));
         Fehler = fehler;
         IsRechnet = false;
         Merke();
     }
 
-    private static Kartenmarke Marke(GeoPoint punkt, Markenart art, string zeichen, string text) => new(punkt, art, zeichen, text);
+    private List<Kartenmarke> WeitereMarken() => WeitereMarken(Strecke.Strecke);
+
+    // The Wegpunkte, the chosen one with its name. Without a route the two ends stay on the map too,
+    // so the user sees what was asked for.
+    private List<Kartenmarke> WeitereMarken(Strecke? strecke)
+    {
+        List<Kartenmarke> marken =
+        [
+            .. _wegpunkte.Select((w, i) => i == GewaehlterWegpunkt
+                ? new Kartenmarke(w, Markenart.Wegpunkt, string.Empty, Wegpunktname(i), IsGewaehlt: true)
+                : new Kartenmarke(w, Markenart.Wegpunkt, string.Empty, string.Empty)),
+        ];
+        if (strecke is null && _abgabe is { } abgabe)
+        {
+            marken.Add(new Kartenmarke(abgabe, Markenart.Abgabe, string.Empty, "Abgabe"));
+        }
+
+        if (strecke is null && _entnahme is { } entnahme)
+        {
+            marken.Add(new Kartenmarke(entnahme, Markenart.Entnahme, "1", "Entnahme"));
+        }
+
+        return marken;
+    }
+
+    private static string Wegpunktname(int stelle) => $"Wegpunkt {Formatting.Number(stelle + 1)}";
+
+    private IReadOnlyList<int> Gesetzt => _vorgabe ?? Strecke.Gesetzt;
 
     // "Entnahme|Abgabe|Wegpunkt;Wegpunkt|350,600".
     private void Merke()
     {
-        // While a route is being found, or none can be, the pumps kept are those of the last one.
         if (_entnahme is not { } entnahme)
         {
             _deviceOnly.Set(PlanKey, string.Empty);
@@ -406,7 +551,7 @@ public sealed partial class PlanenViewModel : ObservableObject
             Ablage.Punkt(entnahme),
             _abgabe is null ? string.Empty : Ablage.Punkt(_abgabe),
             string.Join(';', _wegpunkte.Select(Ablage.Punkt)),
-            Ablage.Meter(Strecke.Gesetzt));
+            Ablage.Meter(Gesetzt));
         _deviceOnly.Set(PlanKey, text);
     }
 
@@ -483,5 +628,6 @@ public sealed partial class PlanenViewModel : ObservableObject
         OnPropertyChanged(nameof(StatusAktion));
         OnPropertyChanged(nameof(ZeigtStrecke));
         OnPropertyChanged(nameof(ZeigtSetzen));
+        OnPropertyChanged(nameof(ZeigtWegpunktAendern));
     }
 }

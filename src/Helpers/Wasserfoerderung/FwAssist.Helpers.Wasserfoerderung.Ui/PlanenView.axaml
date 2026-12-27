@@ -7,9 +7,16 @@
              x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.PlanenView"
              x:DataType="vm:PlanenViewModel">
   <Panel>
-    <Grid x:Name="Einstellungsseite" RowDefinitions="*,Auto" Margin="16" MaxWidth="{StaticResource ContentMaxWidth}" IsVisible="{Binding IsEinstellungen}">
-      <ScrollViewer x:Name="Form">
-        <ui:EinstellungenView DataContext="{Binding Einstellungen}" Margin="0,0,8,0" />
+    <Grid x:Name="Einstellungsseite" Classes="einstellungen" RowDefinitions="*,Auto" Margin="16" IsVisible="{Binding IsEinstellungen}">
+      <ScrollViewer x:Name="Form" Classes="form">
+        <Grid Classes="panes" ColumnDefinitions="*,*" RowDefinitions="*,Auto">
+          <ScrollViewer x:Name="Eingaben" Classes="inputs">
+            <ui:EingabenView DataContext="{Binding Einstellungen}" Margin="0,0,8,0" />
+          </ScrollViewer>
+          <ScrollViewer x:Name="Ergebnisse" Classes="results">
+            <ui:ErgebnisView DataContext="{Binding Einstellungen}" Margin="0,0,8,0" />
+          </ScrollViewer>
+        </Grid>
       </ScrollViewer>
       <Button x:Name="Weiter" Grid.Row="1" Classes="breit signal" Margin="0,12,0,0" Content="{Binding WeiterLabel}" Command="{Binding ZeigeKarteCommand}" />
     </Grid>
@@ -39,6 +46,7 @@
               <Button x:Name="PumpeVersetzen" Classes="breit" Content="PUMPE VERSETZEN" Command="{Binding Strecke.VersetzenStartenCommand}" />
             </ctl:TabGrid>
           </StackPanel>
+          <Button x:Name="WegpunktAendern" Classes="breit" Content="WEGPUNKT ÄNDERN" Command="{Binding WegpunktAendernCommand}" IsVisible="{Binding ZeigtWegpunktAendern}" />
           <ctl:TabGrid Columns="2" ColumnSpacing="8" RowSpacing="8" IsVisible="{Binding ZeigtSetzen}">
             <Button x:Name="ZuEinstellungen" Classes="breit" Content="EINSTELLUNGEN" Command="{Binding ZeigeEinstellungenCommand}" />
             <Button x:Name="NeuBeginnen" Classes="breit" Content="NEU SETZEN" Command="{Binding WirklichLoeschenCommand}" IsVisible="{Binding HasPunkte}" />
@@ -46,6 +54,13 @@
           <StackPanel Spacing="8" IsVisible="{Binding SetztWegpunkt}">
             <Button x:Name="WegpunkteLoeschen" Classes="breit" Content="ALLE WEGPUNKTE LÖSCHEN" Command="{Binding WegpunkteLoeschenCommand}" IsVisible="{Binding HasWegpunkte}" />
             <Button x:Name="WegpunktAbbrechen" Classes="breit" Content="ABBRECHEN" Command="{Binding WegpunktAbbrechenCommand}" />
+          </StackPanel>
+          <StackPanel Spacing="8" IsVisible="{Binding IsWegpunktGewaehlt}">
+            <ctl:TabGrid Columns="2" ColumnSpacing="8" RowSpacing="8">
+              <Button x:Name="WegpunktLoeschen" Classes="breit" Content="WEGPUNKT LÖSCHEN" Command="{Binding WegpunktLoeschenCommand}" />
+              <Button x:Name="NaechsterWegpunkt" Classes="breit" Content="NÄCHSTER WEGPUNKT" Command="{Binding NaechsterWegpunktCommand}" />
+            </ctl:TabGrid>
+            <Button x:Name="WegpunktFertig" Classes="breit signal" Content="FERTIG" Command="{Binding WegpunktFertigCommand}" />
           </StackPanel>
           <Panel IsVisible="{Binding Strecke.HasAbstandsfrage}">
             <ui:AbstandsfrageView DataContext="{Binding Strecke}" />
