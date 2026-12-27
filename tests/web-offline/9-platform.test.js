@@ -1,5 +1,5 @@
 'use strict';
-// Plan test 9: what the page lets in, and the alarm on a silent iPhone.
+// Plan test 9: what the page lets in, what a long press can mark, and the alarm on a silent iPhone.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -31,6 +31,17 @@ test('the Content-Security-Policy lets the app run and refuses inline scripts an
     return { directives, injected: globalThis.injected === true };
   });
   assert.deepEqual(refused, { directives: ['script-src-elem', 'connect-src'], injected: false });
+});
+
+// The effect of a long press shows only on an iPhone; this holds the styles that decide it.
+test('the browser can mark the texts of STATUS and of an input, not the app itself', async t => {
+  const page = await started(t);
+  const styles = await page.evaluate(() => {
+    const input = document.querySelector('.avalonia-input-element') ?? document.querySelector('#out').appendChild(document.createElement('input'));
+    const of = element => getComputedStyle(element).userSelect;
+    return { app: of(document.querySelector('#out canvas')), input: of(input), status: of(document.querySelector('#diag .scroll')) };
+  });
+  assert.deepEqual(styles, { app: 'none', input: 'text', status: 'text' });
 });
 
 // Safari alone has navigator.audioSession. Without 'playback' it mutes the page on a silent phone.
