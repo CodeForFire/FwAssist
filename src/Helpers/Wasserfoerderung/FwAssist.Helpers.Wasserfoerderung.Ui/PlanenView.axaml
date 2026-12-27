@@ -67,13 +67,13 @@
           <StackPanel Spacing="8">
             <Button x:Name="Einstellungen" Classes="breit" Content="EINSTELLUNGEN" Command="{Binding ZeigeEinstellungenCommand}" />
             <Button x:Name="Loeschen" Classes="breit" Content="STRECKE LÖSCHEN" Command="{Binding LoeschenCommand}" IsVisible="{Binding !FragtLoeschen}" />
-            <Border Classes="card warnung" IsVisible="{Binding FragtLoeschen}">
+            <ui:Loeschfrage x:Name="Loeschfrage" Classes="card warnung" IsVisible="{Binding FragtLoeschen}">
               <StackPanel Spacing="8">
                 <TextBlock Classes="line" Text="Entnahme, Abgabe und Wegpunkte werden gelöscht." />
                 <Button x:Name="Behalten" Classes="breit" Content="BEHALTEN" Command="{Binding BehaltenCommand}" />
                 <Button x:Name="WirklichLoeschen" Classes="breit signal" Content="ENDGÜLTIG LÖSCHEN" Command="{Binding WirklichLoeschenCommand}" />
               </StackPanel>
-            </Border>
+            </ui:Loeschfrage>
           </StackPanel>
         </StackPanel>
       </ScrollViewer>
