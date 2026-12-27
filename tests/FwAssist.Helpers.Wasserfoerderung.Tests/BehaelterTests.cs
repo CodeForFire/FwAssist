@@ -371,6 +371,56 @@ public sealed class BehaelterTests : IDisposable
         Assert.Equal(pumpe, fahrt.Strecke.Geplant().Standorte[1]);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Recording_on_brings_back_every_pump_left_out_even_one_the_pressure_did_not_ask_for(bool neuGestartet)
+    {
+        var fahrt = Gefahren(200);
+        fahrt.PumpeSetzenCommand.Execute(null);
+        _aufbau.Fahre(200, 400);
+        fahrt.PumpeSetzenCommand.Execute(null);
+        _aufbau.Fahre(400, 600);
+        var pumpen = fahrt.Strecke.Geplant().Standorte;
+        fahrt.BeendenCommand.Execute(null);
+        fahrt.PumpeWeglassenCommand.Execute(null);
+        fahrt.PumpeWeglassenCommand.Execute(null);
+        Assert.Equal([0], fahrt.Strecke.Geplant().Standorte);
+        var seite = neuGestartet ? _aufbau.Oeffne().Abfahren : fahrt;
+        var starts = _aufbau.Alarm.Starts;
+
+        seite.FortsetzenCommand.Execute(null);
+        _aufbau.PruefeSeite();
+
+        Assert.Equal(pumpen, seite.Strecke.Geplant().Standorte);
+        Assert.Equal("VERSTÄRKERPUMPEN 2 BIS 3", seite.AlarmTitel);
+        Assert.Equal(starts + 1, _aufbau.Alarm.Starts);
+
+        // Once they are back, they are ordinary pumps: finishing and going on adds nothing.
+        seite.VerstandenCommand.Execute(null);
+        seite.BeendenCommand.Execute(null);
+        seite.PumpeBehaltenCommand.Execute(null);
+        seite.FortsetzenCommand.Execute(null);
+        Assert.False(seite.IsAlarm);
+        Assert.Equal(pumpen, seite.Strecke.Geplant().Standorte);
+    }
+
+    [Fact]
+    public void Other_settings_place_the_pumps_anew_and_a_pump_left_out_before_does_not_return()
+    {
+        var fahrt = Gefahren(200);
+        fahrt.PumpeSetzenCommand.Execute(null);
+        _aufbau.Fahre(200, 400);
+        fahrt.BeendenCommand.Execute(null);
+        fahrt.PumpeWeglassenCommand.Execute(null);
+
+        fahrt.Einstellungen.Abgaben[0].IsSelected = true;
+        fahrt.FortsetzenCommand.Execute(null);
+
+        Assert.False(fahrt.IsAlarm);
+        Assert.Equal([0], fahrt.Strecke.Geplant().Standorte);
+    }
+
     [Fact]
     public void Recording_on_other_settings_and_deleting_take_the_question_back()
     {

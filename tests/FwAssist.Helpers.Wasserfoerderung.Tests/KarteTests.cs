@@ -17,7 +17,7 @@ public sealed class KarteTests : IDisposable
     public void Dispose() => _aufbau.Dispose();
 
     [Fact]
-    public void Each_kind_of_mark_has_its_own_shape_and_only_the_abgabe_its_label_on_the_left()
+    public void Each_kind_of_mark_has_its_own_shape_and_only_what_stands_at_the_wasserabgabe_its_label_on_the_left()
     {
         static Kartenmarke Marke(Markenart art, string text = "x") => new(At(0, 0), art, string.Empty, text);
 

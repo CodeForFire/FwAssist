@@ -45,6 +45,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     private const string KopfKey = WasserfoerderungModule.HelperId + ".fahrt";
     private const string PunkteKey = WasserfoerderungModule.HelperId + ".fahrt.punkte";
     private const string FrageKey = WasserfoerderungModule.HelperId + ".fahrt.frage";
+    private const string WeggelassenKey = WasserfoerderungModule.HelperId + ".fahrt.weggelassen";
     private const string Laufend = "laeuft";
     private const string Beendet = "beendet";
     private const string Offen = "offen";
@@ -80,6 +81,9 @@ public sealed partial class AbfahrenViewModel : ObservableObject
 
     // WASSERABGABE SETZEN was tapped, and whether the last pump may go is not answered yet.
     private bool _fragtWeglassen;
+
+    // The pumps left out at the Behälter. WEITER AUFZEICHNEN needs them again.
+    private List<int> _weggelassen = [];
 
     public AbfahrenViewModel(
         EinstellungenViewModel einstellungen,
@@ -472,7 +476,9 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         }
 
         // A pump marked at the very end is not in the plan, so it is not the one in the question.
-        _pumpen = [.. _pumpen.Where(p => p < plan.Standorte[^1])];
+        var letzte = plan.Standorte[^1];
+        _weggelassen = [letzte, .. _weggelassen];
+        _pumpen = [.. _pumpen.Where(p => p < letzte)];
         _bestaetigt = _pumpen.Count;
         Rechne();
         FrageWeglassen();
@@ -500,11 +506,16 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     {
         _fragtWeglassen = false;
         _pumpen = [.. Strecke.Plan?.Standorte.Skip(1) ?? []];
+
+        // The crew has to hear of the pumps that are back: they may have been taken away.
         _bestaetigt = _pumpen.Count;
+        _pumpen = [.. _pumpen, .. _weggelassen];
+        _weggelassen = [];
         Strecke.Versetzt = null;
         Laeuft = true;
         Karte.Folgt = true;
         Ansicht = Ansicht.Karte;
+        LaeuteWennNoetig();
         Rechne();
         Schreibe();
         await WeiterAsync();
@@ -541,8 +552,9 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         _pumpen = [];
         _bestaetigt = 0;
         _fragtWeglassen = false;
+        _weggelassen = [];
         Strecke.Zeige(null, []);
-        _deviceOnly.Set([new(KopfKey, string.Empty), new(PunkteKey, string.Empty), new(FrageKey, string.Empty)]);
+        _deviceOnly.Set([new(KopfKey, string.Empty), new(PunkteKey, string.Empty), new(FrageKey, string.Empty), new(WeggelassenKey, string.Empty)]);
         Karte.Fix = null;
         Ansicht = Ansicht.Einstellungen;
         Geaendert();
@@ -745,6 +757,9 @@ public sealed partial class AbfahrenViewModel : ObservableObject
             _pumpen = [.. Strecke.Gesetzt];
             _bestaetigt = _pumpen.Count;
             _fragtWeglassen = false;
+
+            // They were left out of a plan that is no more. The pressure asks for new ones where needed.
+            _weggelassen = [];
             Schreibe();
         }
     }
@@ -757,6 +772,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
             new(KopfKey, string.Join('|', Laeuft ? Laufend : Beendet, _hoehen, Ablage.Meter(_pumpen), _bestaetigt.ToString(CultureInfo.InvariantCulture))),
             new(PunkteKey, Ablage.Punkte(_punkte)),
             new(FrageKey, _fragtWeglassen ? Offen : string.Empty),
+            new(WeggelassenKey, Ablage.Meter(_weggelassen)),
         ]);
     }
 
@@ -774,6 +790,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         _bestaetigt = int.TryParse(kopf[3], NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? Math.Min(n, _pumpen.Count) : _pumpen.Count;
         Laeuft = string.Equals(kopf[0], Laufend, StringComparison.Ordinal);
         _fragtWeglassen = string.Equals(_deviceOnly.Get(FrageKey), Offen, StringComparison.Ordinal);
+        _weggelassen = [.. Ablage.LiesMeter(_deviceOnly.Get(WeggelassenKey) ?? string.Empty)];
         Ansicht = Ansicht.Karte;
         Karte.GeheZu(punkte[^1].Position);
         Rechne();
