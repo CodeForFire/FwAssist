@@ -22,6 +22,10 @@ public sealed partial class MapViewport : ObservableObject
     /// </summary>
     public const int MaxZoom = 21;
 
+    // A whole level nearer than this is passed over by a zoom step: going there would change the
+    // map by a few percent, and the button would look dead.
+    private const double NearLevel = 0.2;
+
     // Closer to north than this, in degrees, the map counts as north up.
     private const double NorthTolerance = 0.5;
 
@@ -132,13 +136,22 @@ public sealed partial class MapViewport : ObservableObject
     [RelayCommand(CanExecute = nameof(IsRotated))]
     private void FaceNorth() => Rotation = 0;
 
+    /// <summary>
+    /// The whole level one step closer than <paramref name="zoom"/>, which a pinch can leave between
+    /// two levels; the one after it when the next is too near to make a visible step.
+    /// </summary>
+    public static double NextLevelIn(double zoom) => Math.Min(Math.Floor(zoom + NearLevel) + 1, MaxZoom);
+
+    /// <summary>The whole level one step further out than <paramref name="zoom"/>, as <see cref="NextLevelIn"/>.</summary>
+    public static double NextLevelOut(double zoom) => Math.Max(Math.Ceiling(zoom - NearLevel) - 1, MinZoom);
+
     private bool CanZoomIn => Zoom < MaxZoom;
 
     [RelayCommand(CanExecute = nameof(CanZoomIn))]
-    private void ZoomIn() => Zoom = Math.Min(Math.Floor(Zoom) + 1, MaxZoom);
+    private void ZoomIn() => Zoom = NextLevelIn(Zoom);
 
     private bool CanZoomOut => Zoom > MinZoom;
 
     [RelayCommand(CanExecute = nameof(CanZoomOut))]
-    private void ZoomOut() => Zoom = Math.Max(Math.Ceiling(Zoom) - 1, MinZoom);
+    private void ZoomOut() => Zoom = NextLevelOut(Zoom);
 }

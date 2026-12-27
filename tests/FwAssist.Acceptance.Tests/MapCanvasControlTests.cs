@@ -174,11 +174,13 @@ public class MapCanvasControlTests
         Assert.True(viewport.Center.Longitude > before.Longitude);
     }
 
-    // A pinch can stop a hair short of a level; the key still goes there instead of doing nothing.
+    // A pinch can stop a hair short of a level; the key then goes on to the one after it instead of
+    // seeming to do nothing.
     [AvaloniaTheory]
-    [InlineData(13.9995, PhysicalKey.NumPadAdd)]
-    [InlineData(14.0005, PhysicalKey.NumPadSubtract)]
-    public void A_zoom_key_reaches_the_next_whole_level_from_right_beside_it(double zoom, PhysicalKey key)
+    [InlineData(13.9995, PhysicalKey.NumPadAdd, 15)]
+    [InlineData(14.0005, PhysicalKey.NumPadSubtract, 13)]
+    [InlineData(13.5, PhysicalKey.NumPadAdd, 14)]
+    public void A_zoom_key_makes_a_visible_step_from_right_beside_a_whole_level(double zoom, PhysicalKey key, double expected)
     {
         var (window, control, viewport) = Show(new SolidTiles());
         viewport.ChangeViewCommand.Execute(new MapViewChange(viewport.Center, zoom));
@@ -186,7 +188,7 @@ public class MapCanvasControlTests
 
         window.KeyPressQwerty(key, RawInputModifiers.None);
 
-        Assert.Equal(14, viewport.Zoom, precision: 6);
+        Assert.Equal(expected, viewport.Zoom, precision: 6);
     }
 
     // The map's upright box is larger than a turned screen; the tiles in its corners would push

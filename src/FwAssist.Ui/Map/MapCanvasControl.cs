@@ -98,6 +98,7 @@ public sealed class MapCanvasControl : Control
     private static readonly Thickness RoutePointRoom = new(24, 52, 24, 12);
 
     private readonly MapTileCache _tiles = new();
+    private readonly MarkerTextCache _markerTexts = new();
 
     // Where a drag started, on screen and on the map; null while no drag is under way.
     private Point? _dragStart;
@@ -229,13 +230,14 @@ public sealed class MapCanvasControl : Control
 
         // Missing tiles are painted too, so the whole control stays hit-testable for a drag.
         _tiles.Use(TileSource);
-        MapDrawing.Draw(context, _tiles, center, Zoom, Bounds.Size, Rotation, WaterPoints, SelectedWaterPoint, WaterPointNumbers, Route);
+        MapDrawing.Draw(context, _tiles, _markerTexts, center, Zoom, Bounds.Size, Rotation, WaterPoints, SelectedWaterPoint, WaterPointNumbers, Route);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         _tiles.Clear();
+        _markerTexts.Clear();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -385,10 +387,10 @@ public sealed class MapCanvasControl : Control
                 TurnBy(RotationStep);
                 break;
             case Key.Add or Key.OemPlus:
-                ZoomAt(middle, Math.Floor(Zoom) + 1, deadBand: 0);
+                ZoomAt(middle, MapViewport.NextLevelIn(Zoom));
                 break;
             case Key.Subtract or Key.OemMinus:
-                ZoomAt(middle, Math.Ceiling(Zoom) - 1, deadBand: 0);
+                ZoomAt(middle, MapViewport.NextLevelOut(Zoom));
                 break;
             case Key.Left:
                 PanBy(-PanStep, 0);
@@ -434,7 +436,7 @@ public sealed class MapCanvasControl : Control
             if (SelectedWaterPoint is { } target)
             {
                 var at = MapDrawing.ToScreen(from, zoom, size, target.Position, Rotation);
-                box = box.Union(WaterPointMarkers.Marker.For(target, WaterPointLayer.SelectedLevelAt(zoom), at, isSelected: true, bare: true).ClearOf(course).Bounds);
+                box = box.Union(WaterPointMarkers.Marker.For(_markerTexts, target, WaterPointLayer.SelectedLevelAt(zoom), at, isSelected: true, bare: true).ClearOf(course).Bounds);
             }
 
             if (box.Width <= free.Width && box.Height <= free.Height)
@@ -512,13 +514,13 @@ public sealed class MapCanvasControl : Control
         pointer.Capture(null);
     }
 
-    // Zooms while keeping the spot under the pointer where it is on screen. A change within the dead
-    // band is a finger's tremble and dropped; a key asks for a level and gets it from however close.
-    private void ZoomAt(Point screen, double zoom, double deadBand = 0.001)
+    // Zooms while keeping the spot under the pointer where it is on screen. A change too
+    // small to see is a finger's tremble and dropped.
+    private void ZoomAt(Point screen, double zoom)
     {
         // Held to the limits here, so the spot under the fingers stays put at the closest and furthest zoom too.
         zoom = Math.Clamp(zoom, MapViewport.MinZoom, MapViewport.MaxZoom);
-        if (Center is not { } center || Math.Abs(zoom - Zoom) <= deadBand)
+        if (Center is not { } center || Math.Abs(zoom - Zoom) <= 0.001)
         {
             return;
         }

@@ -27,11 +27,13 @@ public static class MapDrawing
     /// carries its number on its flag. The sign of the <paramref name="selected"/> one keeps clear of
     /// the <paramref name="route"/> to it. A <paramref name="zoom"/> between two levels shows the tiles
     /// of the nearer level larger or smaller; names and water points keep their size.
+    /// The flags' <paramref name="texts"/> are kept by the caller, as the tiles are.
     /// </summary>
-    public static void Draw(DrawingContext context, MapTileCache tiles, GeoPoint center, double zoom, Size size, double rotation = 0, IReadOnlyList<WaterPoint>? waterPoints = null, WaterPoint? selected = null, IReadOnlyDictionary<WaterPoint, int>? numbers = null, IReadOnlyList<GeoPoint>? route = null)
+    public static void Draw(DrawingContext context, MapTileCache tiles, MarkerTextCache texts, GeoPoint center, double zoom, Size size, double rotation = 0, IReadOnlyList<WaterPoint>? waterPoints = null, WaterPoint? selected = null, IReadOnlyDictionary<WaterPoint, int>? numbers = null, IReadOnlyList<GeoPoint>? route = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(tiles);
+        ArgumentNullException.ThrowIfNull(texts);
         ArgumentNullException.ThrowIfNull(center);
         if (size.Width <= 0 || size.Height <= 0)
         {
@@ -40,7 +42,7 @@ public static class MapDrawing
 
         var style = tiles.Style;
         context.FillRectangle(style.Background, new Rect(size));
-        var marks = waterPoints is null ? [] : WaterPointMarkers.LayOut(waterPoints, center, zoom, size, selected, rotation, numbers, route);
+        var marks = waterPoints is null ? [] : WaterPointMarkers.LayOut(texts, waterPoints, center, zoom, size, selected, rotation, numbers, route);
         var labels = new List<(MapLabel Label, Point At)>();
         if (tiles.Source is { } source)
         {

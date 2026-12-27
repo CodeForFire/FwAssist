@@ -51,6 +51,8 @@ public sealed class MapRouteLine : Control
         PenLineCap.Flat,
         PenLineJoin.Round);
 
+    private readonly MarkerTextCache _markerTexts = new();
+
     static MapRouteLine()
     {
         AffectsRender<MapRouteLine>(PointsProperty, CenterProperty, ZoomProperty, RotationProperty, EndClearanceProperty, TargetProperty);
@@ -187,6 +189,12 @@ public sealed class MapRouteLine : Control
         }
     }
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _markerTexts.Clear();
+    }
+
     // The map is one control beneath this one and draws the marker, so the line leaves its place free.
     private Geometry Uncovered(GeoPoint center, Size size, IReadOnlyList<Point> course)
     {
@@ -197,7 +205,7 @@ public sealed class MapRouteLine : Control
         }
 
         var at = MapDrawing.ToScreen(center, Zoom, size, target.Position, Rotation);
-        var marker = WaterPointMarkers.Marker.For(target, WaterPointLayer.SelectedLevelAt(Zoom), at, isSelected: true, bare: true).ClearOf(course);
+        var marker = WaterPointMarkers.Marker.For(_markerTexts, target, WaterPointLayer.SelectedLevelAt(Zoom), at, isSelected: true, bare: true).ClearOf(course);
         var covered = new GeometryGroup { FillRule = FillRule.NonZero };
         covered.Children.Add(new RectangleGeometry(marker.Sign.Inflate(2)));
         covered.Children.Add(marker.Shaft);

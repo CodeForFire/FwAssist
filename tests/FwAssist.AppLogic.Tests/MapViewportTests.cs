@@ -121,6 +121,12 @@ public class MapViewportTests
     [InlineData(13.4, 14, 13)]
     [InlineData(13.0, 14, 12)]
     [InlineData(20.6, 21, 20)]
+    [InlineData(16.0284, 17, 15)] // As good as on a level: that level would be no visible step.
+    [InlineData(15.9716, 17, 15)]
+    [InlineData(13.75, 14, 13)]
+    [InlineData(13.25, 14, 13)]
+    [InlineData(20.9, 21, 20)] // The limits still hold.
+    [InlineData(8.1, 9, 8)]
     public void From_between_two_levels_a_zoom_button_goes_to_the_next_whole_level(double from, double closer, double further)
     {
         var viewport = new MapViewport();
