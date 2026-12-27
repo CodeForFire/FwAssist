@@ -153,8 +153,8 @@ Was anders ist als auf Android:
   Meldungen werden vorgelesen.
 - Wird das Symbol gelöscht, sind auch Karten und Eingaben weg.
 
-Ausprobiert ist die Web-App bisher nur auf einem iPhone 15 Pro. Rückmeldungen von
-anderen Modellen gerne unter
+Ausprobiert ist die Web-App bisher auf einem iPhone 15 Pro und einem iPhone 8 mit
+iOS 16.7. Rückmeldungen von anderen Modellen gerne unter
 [Discussions](https://github.com/CodeForFire/FwAssist/discussions).
 
 ### Downloads prüfen
@@ -320,7 +320,7 @@ iPhone, and nothing vibrates. The screen stays on by itself only from iOS 18.4 o
 Wasserförderung's heights are averaged to a 20 m grid. **VoiceOver cannot operate the app:** it
 draws into a single canvas in which VoiceOver finds no buttons; only some results and messages
 are read out. Deleting the icon deletes the maps and everything entered. So far it has been
-tried on one model only, an iPhone 15 Pro.
+tried on an iPhone 15 Pro and an iPhone 8 with iOS 16.7.
 
 ### Layout
 
