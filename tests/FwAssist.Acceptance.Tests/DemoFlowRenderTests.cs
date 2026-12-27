@@ -34,10 +34,12 @@ using FwAssist.Helpers.Motorsaege;
 using FwAssist.Helpers.RthLandeplatz;
 using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
+using FwAssist.Helpers.Schneelast;
 using FwAssist.Helpers.Seilwinde;
 using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Strahlenschutz;
 using FwAssist.Helpers.Tuis;
+using FwAssist.Helpers.Wasserfoerderung;
 using FwAssist.Helpers.Zmz;
 using FwAssist.Ui.Controls;
 using FwAssist.Ui.Map;
@@ -1321,7 +1323,7 @@ public class DemoFlowRenderTests
     }
 
     // A label in a drawing cannot follow the text size, so at least it is never below the smallest
-    // step of the type ramp on a 412 dp phone (AGENTS.md, "Font size"). The terms at the Deich are
+    // step of the type ramp on a 412 dp phone (docs/agents/ui.md, "Font size"). The terms at the Deich are
     // drawn wider than the page for that, and scroll sideways.
     [AvaloniaFact]
     public void Every_label_in_a_deichverteidigung_drawing_reads_at_11_dp_or_more()
@@ -2100,8 +2102,8 @@ public class DemoFlowRenderTests
         var upright = (Bar: TopLeft(phone, bar), Reset: TopLeft(phone, reset));
         Assert.True(upright.Reset.Y >= upright.Bar.Y + bar.Bounds.Height, "upright, ZURÜCKSETZEN is under the bar");
 
-        phone.Window.Width = 915;
-        phone.Window.Height = 412;
+        phone.Window.Width = 800;
+        phone.Window.Height = 360;
         PhoneRender.Settle();
 
         var sideways = (Bar: TopLeft(phone, bar), Reset: TopLeft(phone, reset));
@@ -2129,6 +2131,83 @@ public class DemoFlowRenderTests
         {
             Assert.True(control.Bounds.Height >= 48, $"{control.GetType().Name} is {control.Bounds.Height} high");
         }
+    }
+
+    // The samples of the issue's mock-up on WIEGEN, their explanation, and the EINSATZ tab (#18).
+    [AvaloniaFact]
+    public void The_schneelast_works_out_the_load_from_three_samples_and_shows_the_einsatz_tab()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(SchneelastModule.HelperId);
+        PhoneRender.Settle();
+        var page = Assert.IsType<SchneelastViewModel>(phone.Shell.Current);
+        Assert.Contains(SchneelastViewModel.Richtwert, VisibleTexts(phone.Window));
+        page.Probe1.Text = "0,62";
+        page.Probe2.Text = "0,70";
+        page.Probe3.Text = "0,81";
+        page.Durchmesser.Text = "10";
+        page.Eis.Text = "1";
+        page.Neigung.Text = "20";
+        page.Grundflaeche.Text = "240";
+        page.Statik.Text = "1,5";
+        PhoneRender.Settle();
+
+        Assert.Equal(
+            ["Mittel aus 3 Proben", "107 kg/m²\n1,07 kN/m²", "Schwerste Probe", "121 kg/m²\n1,21 kN/m²", "Ganzes Dach", "25,7 t", "Mittel, Anteil an der Statik", "72 %", "Schwerste, Anteil an der Statik", "81 %"],
+            ResultTexts(phone.Window));
+        Assert.True(Named(phone, "ResetButton").IsEffectivelyVisible);
+        phone.Capture("69-schneelast-wiegen.png");
+
+        Named(phone, "RechenwegPanel").BringIntoView();
+        PhoneRender.Settle();
+        var texts = VisibleTexts(phone.Window);
+        Assert.All(page.Rechenweg, line => Assert.Contains(line, texts));
+        Assert.Contains(SchneelastRechenweg.Quelle, texts);
+        phone.Capture("70-schneelast-rechenweg.png");
+
+        ((RadioButton)Named(phone, "ZoneTab")).IsChecked = true;
+        PhoneRender.Settle();
+        texts = VisibleTexts(phone.Window);
+        Assert.Contains(SchneelastViewModel.ZoneRichtwert, texts);
+        Assert.False(Named(phone, "NormPanel").IsEffectivelyVisible);
+        Assert.True(Named(phone, "ZonenlisteLink").IsEffectivelyVisible);
+        page.Hoehe.Text = "450";
+        phone.Window.GetVisualDescendants().OfType<RadioButton>().Single(r => r.DataContext is ZoneWahl { Zone.Name: "2" }).IsChecked = true;
+        PhoneRender.Settle();
+        texts = VisibleTexts(phone.Window);
+        Assert.Contains("112 kg/m²\n1,12 kN/m²", texts);
+        Assert.All(page.NormRechenweg, line => Assert.Contains(line, texts));
+        Assert.All(Schneelastinhalte.Zone, a => Assert.Contains(a.Titel, texts));
+        phone.Capture("73-schneelast-zone.png");
+
+        ((RadioButton)Named(phone, "WiegenTab")).IsChecked = true;
+        PhoneRender.Settle();
+        Assert.Contains("Norm heute, geschätzt", ResultTexts(phone.Window));
+        Assert.Contains(SchneelastViewModel.NormHinweis, VisibleTexts(phone.Window));
+        Named(phone, "RechenwegPanel").BringIntoView();
+        PhoneRender.Settle();
+        phone.Capture("74-schneelast-norm.png");
+
+        ((RadioButton)Named(phone, "EinsatzTab")).IsChecked = true;
+        PhoneRender.Settle();
+        texts = VisibleTexts(phone.Window);
+        Assert.False(Named(phone, "WiegenSeite").IsEffectivelyVisible);
+        Assert.False(Named(phone, "ZoneSeite").IsEffectivelyVisible);
+        Assert.False(Named(phone, "ResetButton").IsEffectivelyVisible);
+        Assert.All(Schneelastinhalte.Einsatz, a =>
+        {
+            Assert.Contains(a.Titel, texts);
+            Assert.All(a.Zeilen, z => Assert.Contains(z.Text, texts));
+        });
+        Assert.All(Schneelastinhalte.Quellen, q => Assert.Contains(q, texts));
+        phone.Capture("71-schneelast-einsatz.png");
+
+        var zeichnung = phone.Window.GetVisualDescendants().OfType<ZeichnungControl>().Single(z => z.IsEffectivelyVisible);
+        Assert.Equal(Schneelastinhalte.RohrZeichnung, zeichnung.Key);
+        Assert.NotEmpty(zeichnung.GetVisualDescendants().OfType<Canvas>());
+        zeichnung.BringIntoView();
+        PhoneRender.Settle();
+        phone.Capture("72-schneelast-messen.png");
     }
 
     private static BaustoffeViewModel OpenBaustoffe(PhoneRender phone)
@@ -3597,5 +3676,117 @@ public class DemoFlowRenderTests
         {
             Assert.True(button.Bounds.Height >= 48, $"A Dokumente row is {button.Bounds.Height} high");
         }
+    }
+
+    // From the Musterbach at the south end of the Hauptstraße over the Marktplatz to the end of the
+    // Bahnhofstraße: 1.1 km, uphill all the way.
+    private static readonly GeoPoint Wasserentnahme = new(48.1735, 11.2555);
+    private static readonly GeoPoint Wasserabgabe = new(48.1815, 11.2495);
+
+    private static WasserfoerderungViewModel OpenWasserfoerderung(PhoneRender phone)
+    {
+        phone.Shell.Open(WasserfoerderungModule.HelperId);
+        PhoneRender.Settle();
+        return Assert.IsType<WasserfoerderungViewModel>(phone.Shell.Current);
+    }
+
+    private static WasserfoerderungViewModel PlannedWasserfoerderung(PhoneRender phone)
+    {
+        var page = OpenWasserfoerderung(phone);
+        page.Planen.ZeigeKarteCommand.Execute(null);
+        PhoneRender.Settle();
+        page.Planen.Karte.TippeCommand.Execute(Wasserentnahme);
+        page.Planen.Karte.TippeCommand.Execute(Wasserabgabe);
+        PhoneRender.SettleUntil(() => page.Planen.ZeigtStrecke);
+        PhoneRender.Settle();
+        return page;
+    }
+
+    // One fix a second along the Hauptstraße, 10 m apart, until the metre asked for or the alarm.
+    private static WasserfoerderungViewModel DrivenWasserfoerderung(PhoneRender phone, int metres)
+    {
+        var page = OpenWasserfoerderung(phone);
+        page.IsAbfahren = true;
+        page.Abfahren.StartenCommand.Execute(null);
+        for (var m = 0; m <= metres && !page.Abfahren.IsAlarm; m += 10)
+        {
+            phone.Location.Move(new GeoPoint(Wasserentnahme.Latitude + (m / 111_195.0), Wasserentnahme.Longitude), phone.Time.GetUtcNow(), accuracy: 4);
+            phone.Time.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        PhoneRender.Settle();
+        return page;
+    }
+
+    [AvaloniaFact]
+    public void The_wasserfoerderung_starts_with_the_settings_and_the_spacing_on_the_flat()
+    {
+        var phone = new PhoneRender();
+        OpenWasserfoerderung(phone);
+
+        var texts = VisibleTexts(phone.Window).ToList();
+        Assert.Contains("700\u00A0m", texts);
+        Assert.Contains("SO WIRD GERECHNET", texts);
+        phone.Capture("74-wasserfoerderung-einstellungen.png");
+    }
+
+    [AvaloniaFact]
+    public void The_wasserfoerderung_routes_the_schlauchstrecke_and_lists_its_pumps()
+    {
+        var phone = new PhoneRender();
+        var page = PlannedWasserfoerderung(phone);
+
+        var plan = Assert.IsType<Pumpenplan>(page.Planen.Strecke.Plan);
+        Assert.InRange(plan.Laenge, 1080, 1140);
+        Assert.InRange(plan.Standorte[1], 495, 505);
+        Assert.Contains("Entnahme", VisibleTexts(phone.Window));
+        phone.Capture("75-wasserfoerderung-karte.png");
+
+        page.Planen.ZeigeAbschnitteCommand.Execute(null);
+        PhoneRender.Settle();
+        Assert.Contains("PUMPEN UND ABSCHNITTE", VisibleTexts(phone.Window));
+        phone.Capture("76-wasserfoerderung-abschnitte.png");
+    }
+
+    [AvaloniaFact]
+    public void The_wasserfoerderung_offers_glove_sized_buttons_to_move_a_pump()
+    {
+        var phone = new PhoneRender();
+        var page = PlannedWasserfoerderung(phone);
+
+        page.Planen.Strecke.VersetzenStartenCommand.Execute(null);
+        PhoneRender.Settle();
+
+        var buttons = phone.Window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
+        Assert.Contains(buttons, b => Equals(b.Content, "20 M ZURÜCK"));
+        Assert.All(buttons, b => Assert.True(b.Bounds.Height >= 47.5, $"{b.Name} is {b.Bounds.Height} high."));
+        phone.Capture("wasserfoerderung-versetzen.png");
+    }
+
+    [AvaloniaFact]
+    public void The_wasserfoerderung_shows_the_pressure_left_while_the_way_is_driven()
+    {
+        var phone = new PhoneRender();
+        var page = DrivenWasserfoerderung(phone, 350);
+
+        Assert.True(page.Abfahren.Laeuft);
+        Assert.Contains("Noch verfügbarer Druck", VisibleTexts(phone.Window));
+        phone.Capture("77-wasserfoerderung-aufzeichnung.png");
+    }
+
+    [AvaloniaFact]
+    public void The_wasserfoerderung_alarm_fills_the_page_until_verstanden_is_tapped()
+    {
+        var phone = new PhoneRender();
+        var page = DrivenWasserfoerderung(phone, 1000);
+
+        Assert.True(phone.Alarm.IsOn);
+        Assert.Contains("VERSTÄRKERPUMPE 2", VisibleTexts(phone.Window));
+        phone.Capture("78-wasserfoerderung-alarm.png");
+
+        ((Button)Named(phone, "Verstanden")).Command?.Execute(null);
+        PhoneRender.Settle();
+        Assert.False(phone.Alarm.IsOn);
+        Assert.False(page.Abfahren.IsAlarm);
     }
 }

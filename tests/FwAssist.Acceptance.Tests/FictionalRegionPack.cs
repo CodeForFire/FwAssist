@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FwAssist.AppLogic.Services.Map;
+using FwAssist.AppLogic.Services.Map.Elevation;
 using FwAssist.AppLogic.Services.Map.Routing;
 using FwAssist.AppLogic.Services.Map.Tiles;
 using FwAssist.Core.Map;
@@ -29,6 +30,7 @@ internal static class FictionalRegionPack
 
         File.WriteAllText(Path.Join(folder, InstalledRegionPack.WaterFileName), WaterPoints);
         File.WriteAllBytes(Path.Join(folder, InstalledRegionPack.VectorTilesFileName), VectorMap());
+        WriteHeights(Path.Join(folder, InstalledRegionPack.ElevationFileName));
 
         // The road graph of the same made-up streets, so the Hydrantenkarte measures the Schlauchweg.
         if (!roads)
@@ -38,6 +40,15 @@ internal static class FictionalRegionPack
 
         RoadFixtures.WriteGraph(Path.Join(folder, InstalledRegionPack.RoadsFileName), Roads());
         File.WriteAllText(Path.Join(folder, InstalledRegionPack.RoadsManifestFileName), """{"formatVersion": 2, "slug": "ffb", "version": 1}""");
+    }
+
+    // Made-up ground that rises evenly northward from the end of the Hauptstraße, 5 m on 100 m, so a
+    // Schlauchstrecke through the town needs a Verstärkerpumpe every 500 m.
+    private static void WriteHeights(string path)
+    {
+        var (east, north) = Utm32.FromGeo(Musterstrasse1);
+        var (_, south) = Utm32.FromGeo(new GeoPoint(48.1735, 11.2555));
+        GeoTiffFixtures.Write(path, new GeoTiffFixtures.Grid(east - 1500, north + 1500, 5, 600, 600), (_, n) => (float)(520 + (0.05 * (n - south))));
     }
 
     // The streets drawn in VectorTile, split where they meet: the Musterstraße, the Hauptstraße and

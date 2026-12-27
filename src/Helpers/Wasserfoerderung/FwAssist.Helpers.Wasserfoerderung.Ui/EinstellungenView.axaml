@@ -1,0 +1,158 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
+             xmlns:map="clr-namespace:FwAssist.Ui.Map;assembly=FwAssist.Ui"
+             xmlns:ui="clr-namespace:FwAssist.Helpers.Wasserfoerderung.Ui"
+             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.EinstellungenView"
+             x:DataType="vm:EinstellungenViewModel">
+  <UserControl.Resources>
+    <!-- No GroupName: PLANEN and ABFAHREN both show these choices, and one group over the two pages
+         would uncheck the button of the one in the other. The view model keeps one selected. -->
+    <DataTemplate x:Key="Knopf" x:DataType="vm:Wahl">
+      <RadioButton Classes="chip" AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsSelected}">
+        <ctl:SilentContent>
+          <StackPanel>
+            <TextBlock Text="{Binding Label}" />
+            <TextBlock Classes="secondary" Text="{Binding Untertitel}" IsVisible="{Binding HasUntertitel}" />
+          </StackPanel>
+        </ctl:SilentContent>
+      </RadioButton>
+    </DataTemplate>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <!-- As the Seilwinde's chips: a choice shows a check mark and a heavier edge, so it does not
+         depend on colour. -->
+    <Style Selector="RadioButton.chip">
+      <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="4" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+            <Grid ColumnDefinitions="Auto,*" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <PathIcon Name="Haken" Width="14" Height="14" Margin="0,0,4,0" IsVisible="False"
+                        Foreground="{TemplateBinding Foreground}"
+                        Data="M9,16.2 L4.8,12 L3.4,13.4 L9,19 L21,7 L19.6,5.6 Z" />
+              <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.chip:checked">
+      <Setter Property="Background" Value="{DynamicResource SurfaceTopBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="RadioButton.chip:checked /template/ PathIcon#Haken">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="RadioButton.chip:pressed">
+      <Setter Property="Background" Value="{DynamicResource PressedBrush}" />
+    </Style>
+    <Style Selector="RadioButton.chip:focus-visible">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+    </Style>
+    <Style Selector="RadioButton.chip TextBlock">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="16">
+    <Border x:Name="Gesperrt" Classes="card warnung" IsVisible="{Binding IsGesperrt}">
+      <TextBlock Classes="line" Text="Während der Aufzeichnung lassen sich die Einstellungen nicht ändern." />
+    </Border>
+    <StackPanel Spacing="16" IsEnabled="{Binding IsFrei}">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="overline label" Text="Schlauch" TextWrapping="Wrap" />
+        <ItemsControl x:Name="Schlaeuche" ItemsSource="{Binding Schlaeuche}" ItemTemplate="{StaticResource Knopf}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <ctl:TabGrid Columns="3" ColumnSpacing="8" RowSpacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="overline label" Text="Parallele Schlauchstrecken" TextWrapping="Wrap" />
+        <ItemsControl x:Name="Leitungszahlen" ItemsSource="{Binding Leitungszahlen}" ItemTemplate="{StaticResource Knopf}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <ctl:TabGrid Columns="4" ColumnSpacing="8" RowSpacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="overline label" Text="Förderstrom gesamt in l/min" TextWrapping="Wrap" />
+        <ItemsControl x:Name="Foerderstroeme" ItemsSource="{Binding Foerderstroeme}" ItemTemplate="{StaticResource Knopf}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <ctl:TabGrid Columns="4" ColumnSpacing="8" RowSpacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="overline label" Text="Pumpenausgangsdruck" TextWrapping="Wrap" />
+        <ItemsControl x:Name="Druecke" ItemsSource="{Binding Druecke}" ItemTemplate="{StaticResource Knopf}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <ctl:TabGrid Columns="2" ColumnSpacing="8" RowSpacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+
+      <ContentControl Content="{Binding Eingangsdruck}" />
+    </StackPanel>
+
+    <Border Classes="card">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="secondary" Text="Pumpenabstand in der Ebene" TextWrapping="Wrap" />
+        <TextBlock x:Name="Abstand" Classes="metric" Text="{Binding AbstandText}" TextWrapping="Wrap" />
+        <TextBlock Classes="secondary" Text="{Binding AbstandErklaerung}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
+    <Border x:Name="Hinweise" Classes="card warnung" IsVisible="{Binding HasHinweise}">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="overline" Text="ACHTUNG" />
+        <ItemsControl ItemsSource="{Binding Hinweise}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Classes="line" Text="{Binding}" Margin="0,0,0,4" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <TextBlock Classes="secondary" Text="{x:Static vm:EinstellungenViewModel.Richtwerte}" TextWrapping="Wrap" />
+
+    <StackPanel x:Name="Rechenweg" Spacing="6">
+      <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
+      <ItemsControl ItemsSource="{Binding Rechenweg}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" Margin="0,0,0,6" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

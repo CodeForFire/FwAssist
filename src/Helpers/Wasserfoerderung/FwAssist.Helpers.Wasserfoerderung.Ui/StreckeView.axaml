@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
+             xmlns:map="clr-namespace:FwAssist.Ui.Map;assembly=FwAssist.Ui"
+             xmlns:ui="clr-namespace:FwAssist.Helpers.Wasserfoerderung.Ui"
+             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.StreckeView"
+             x:DataType="vm:SchlauchstreckeViewModel">
+  <!-- The totals of a Schlauchstrecke, under the map of both tabs. -->
+  <Border Classes="map-banner" Margin="0">
+    <StackPanel Spacing="4">
+      <TextBlock Classes="overline" Text="SCHLAUCHSTRECKE" />
+      <TextBlock x:Name="Laenge" Classes="metric" Text="{Binding LaengeText}" TextWrapping="Wrap" />
+      <TextBlock x:Name="Pumpen" Classes="line" FontWeight="SemiBold" Text="{Binding PumpenText}" />
+      <TextBlock Classes="secondary" Text="{Binding ReserveText}" TextWrapping="Wrap" />
+      <TextBlock x:Name="Fuellen" Classes="line" FontWeight="SemiBold" Text="{Binding FuellenText}" />
+      <TextBlock Classes="secondary" IsVisible="{Binding HasHinweise}" TextWrapping="Wrap"
+                 Text="Hinweise beachten: unter PUMPEN UND ABSCHNITTE." />
+    </StackPanel>
+  </Border>
+</UserControl>

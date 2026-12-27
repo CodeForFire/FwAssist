@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
+             xmlns:map="clr-namespace:FwAssist.Ui.Map;assembly=FwAssist.Ui"
+             xmlns:ui="clr-namespace:FwAssist.Helpers.Wasserfoerderung.Ui"
+             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.WasserfoerderungView"
+             x:DataType="vm:WasserfoerderungViewModel"
+             Classes="wide">
+  <!-- "wide": a map is worth every dp, so this page is not held to the shell's column (#129). The
+       pages without a map keep to it themselves. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.line">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLine}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
+    <!-- A card with an edge keeps its title, so it reads without the colour. -->
+    <Style Selector="Border.warnung">
+      <Setter Property="BorderBrush" Value="{DynamicResource AmberBrush}" />
+      <Setter Property="BorderThickness" Value="4,0,0,0" />
+    </Style>
+    <!-- What lies on the light map, in the app's own colours. -->
+    <Style Selector="Border.map-banner">
+      <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Margin" Value="8" />
+    </Style>
+    <Style Selector="Button.breit">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*">
+    <Border x:Name="Tabs" Grid.Row="0" Classes="tabs" Margin="0">
+      <ctl:TabGrid Columns="2">
+        <RadioButton x:Name="PlanenTab" Classes="tab" GroupName="Seite" Content="PLANEN" IsChecked="{Binding IsPlanen}" />
+        <RadioButton x:Name="AbfahrenTab" Classes="tab" GroupName="Seite" Content="ABFAHREN" IsChecked="{Binding IsAbfahren}" />
+      </ctl:TabGrid>
+    </Border>
+    <Panel Grid.Row="1" IsVisible="{Binding IsPlanen}">
+      <ui:PlanenView x:Name="Planen" DataContext="{Binding Planen}" />
+    </Panel>
+    <Panel Grid.Row="1" IsVisible="{Binding IsAbfahren}">
+      <ui:AbfahrenView x:Name="Abfahren" DataContext="{Binding Abfahren}" />
+    </Panel>
+  </Grid>
+</UserControl>

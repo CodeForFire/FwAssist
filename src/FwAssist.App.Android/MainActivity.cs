@@ -43,6 +43,8 @@ public class MainActivity : AvaloniaMainActivity
     private static AndroidLocationSource? _location;
     private static AndroidCompass? _compass;
     private static AndroidAttentionSignal? _signal;
+    private static AndroidAlarmSignal? _alarm;
+    private static AndroidBarometer? _barometer;
     private static AndroidScreenReader? _screenReader;
     private static AndroidScreenAwake? _awake;
     private static AndroidQrScanner? _qrScanner;
@@ -59,6 +61,8 @@ public class MainActivity : AvaloniaMainActivity
         var location = _location;
         _compass ??= new AndroidCompass(context, () => location.Last);
         _signal ??= new AndroidAttentionSignal(context);
+        _alarm ??= new AndroidAlarmSignal(context);
+        _barometer ??= new AndroidBarometer(context);
         _screenReader ??= new AndroidScreenReader(context);
         _screenReader.Activity = this;
         _awake ??= new AndroidScreenAwake();
@@ -85,7 +89,9 @@ public class MainActivity : AvaloniaMainActivity
                 Documents: new ShareShelf(DocumentsHttp, Path.Join(files, "documents"), time),
                 DocumentViewer: new AndroidDocumentViewer(context),
                 QrScanner: _qrScanner,
-                Dialer: new AndroidPhoneDialer(context)),
+                Dialer: new AndroidPhoneDialer(context),
+                Alarm: _alarm,
+                Barometer: _barometer),
             _launcherIcons,
             new AndroidExternalLinks(context),
             AppVersionText.Of(typeof(MainActivity).Assembly));
@@ -94,6 +100,10 @@ public class MainActivity : AvaloniaMainActivity
         // Avalonia lays out in dp and knows nothing of Android's font size, so the shell is told.
         // Android recreates the Activity when the user changes it, which is why here is enough.
         shell.TextSize.SystemScale = Resources?.Configuration?.FontScale ?? 1.0;
+
+        // From Android 15 on the app is drawn edge to edge (its targetSdk is above 34) and
+        // adjustResize no longer shrinks the window. Avalonia goes by the same version.
+        shell.WindowShrinksForKeyboard = !OperatingSystem.IsAndroidVersionAtLeast(35);
         FwAssist.Ui.App.CreateShell = () => shell;
         CompositionRoot.RegisterViews(FwAssist.Ui.App.Views);
 
@@ -108,11 +118,14 @@ public class MainActivity : AvaloniaMainActivity
         base.OnCreate(savedInstanceState);
     }
 
-    // The GPS and the compass run only while the app is in front, whatever the Richtungspfeil says.
+    // The GPS and the sensors run only while the app is in front, whatever the Richtungspfeil or a
+    // recording says, and an alarm sounds only there, where it can be confirmed.
     protected override void OnPause()
     {
         _location?.Pause();
         _compass?.Pause();
+        _barometer?.Pause();
+        _alarm?.Pause();
         base.OnPause();
     }
 
@@ -121,6 +134,8 @@ public class MainActivity : AvaloniaMainActivity
         base.OnResume();
         _location?.Resume();
         _compass?.Resume();
+        _barometer?.Resume();
+        _alarm?.Resume();
 
         // Unlike the font size, this setting does not recreate the Activity: it is read each time
         // the app comes to the front, which is also the first time.

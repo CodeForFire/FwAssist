@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
+             xmlns:map="clr-namespace:FwAssist.Ui.Map;assembly=FwAssist.Ui"
+             xmlns:ui="clr-namespace:FwAssist.Helpers.Wasserfoerderung.Ui"
+             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.VersetzenView"
+             x:DataType="vm:SchlauchstreckeViewModel">
+  <!-- PUMPE VERSETZEN: by a tap on the route, or by one Schlauch at a time. -->
+  <StackPanel Spacing="8">
+    <Border Classes="map-banner" Margin="0">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="overline" Text="PUMPE VERSETZEN" />
+        <TextBlock x:Name="Pumpe" Classes="line" FontWeight="SemiBold" Text="{Binding VersetzenText}" />
+        <TextBlock Classes="secondary" Text="Die Pumpen dahinter werden neu berechnet." TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+    <ctl:TabGrid Columns="2" ColumnSpacing="8" RowSpacing="8">
+      <Button x:Name="Zurueck" Classes="breit" Content="20 M ZURÜCK" Command="{Binding ZurueckVersetzenCommand}" />
+      <Button x:Name="Vor" Classes="breit" Content="20 M VOR" Command="{Binding VorVersetzenCommand}" />
+      <Button x:Name="Naechste" Classes="breit" Content="NÄCHSTE PUMPE" Command="{Binding NaechstePumpeCommand}" />
+      <Button x:Name="Fertig" Classes="breit signal" Content="FERTIG" Command="{Binding VersetzenBeendenCommand}" />
+    </ctl:TabGrid>
+  </StackPanel>
+</UserControl>

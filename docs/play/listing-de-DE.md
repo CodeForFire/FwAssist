@@ -34,16 +34,16 @@ Jeder Helfer kann ein eigenes Symbol auf dem Startbildschirm bekommen und öffne
 
 DIE HELFER
 
-Die Helfer sind nach Bereichen sortiert, die sich zuklappen lassen.
-
 BRAND
 • Schaummittel — Schaum aus dem Vorrat und Bedarf für einen Raum berechnen
 • Baustoffe im Brand — Holzabbrand; Stahl, Beton, Mauerwerk
 • Hydrantenkarte — Offline-Karte, die nächsten Hydranten mit Schlauchweg und B-Schläuchen bis zum Fahrzeug, und ein Richtungspfeil zum Hydranten
+• Wasserförderung — Schlauchstrecke planen oder abfahren, mit den Standorten der Pumpen
 
 THL
-• RTH-Landeplatz — Vorgaben und Ablauf für den Landeplatz, bei Tag und bei Nacht
+• RTH-Landeplatz — Vorgaben und Ablauf, bei Tag und bei Nacht
 • Sandsack — Richtwerte für einen Sandsackdamm, dazu Quellkade, Deichfuß und Material
+• Schneelast — Last aus Schneeproben
 • Seilwinde — Zugkraft als Richtwert, lose Rolle, Kräfte an Anschlagmitteln
 • Motorsäge — Fälltechniken Modul A bis D
 • Elektro — Abstände, PV, Speicher, E-Fahrzeuge
@@ -61,13 +61,11 @@ ALLGEMEIN
 • Dokumente — die Unterlagen einer oder mehrerer deiner Wehren, einmal geladen und dann ohne Netz lesbar
 • ZMZ — Zivil-Militärische Zusammenarbeit: Taschenkarten für Einsätze mit der Bundeswehr, Flugunfall, Feldjäger und Warnsignale
 
-Ideen sammeln wir offen auf GitHub.
-
 DATENSCHUTZ
 
-Kein Konto, keine Anmeldung, kein eigener Server der App. Keine Telemetrie, keine Absturzberichte, keine Werbe- oder Analysebibliotheken. Vier Berechtigungen: Der Internetzugriff dient nur dazu, auf Wunsch Kartenpakete für die Hydrantenkarte und die Dokumente der Nextcloud-Freigaben deiner Wehren zu laden, deren Links du eintippst oder scannst; auf Wunsch prüft sie beim Öffnen auf neue Karten; dabei wird nichts über dich oder einen Einsatz gesendet, die Karte funktioniert danach offline, und die Dokumente liegen nur auf deinem Handy, nicht in der Datensicherung. Den Standort fragt die App erst, wenn du in der Hydrantenkarte den Richtungspfeil, "Mein Standort" oder "STANDORT ÜBERNEHMEN" zum ersten Mal benutzt, und nutzt ihn nur, solange der Pfeil offen ist oder die Karte dich sucht, ist er freigegeben auch beim Öffnen ohne gesetztes Fahrzeug. Er wird nie gesendet und nur gespeichert, wenn du ihn als Fahrzeugposition setzt: nur auf dem Handy, nicht in der Datensicherung. Vibrieren darf die App nur, um die Ankunft am Hydranten zu melden, mit einem kurzen Ton; beides folgt der Lautlos-Einstellung. Die Kamera fragt die App erst, wenn du in den Dokumenten zum ersten Mal "QR-CODE SCANNEN" tippst, und nutzt sie nur, solange der Scanner offen ist; die Bilder werden weder gespeichert noch gesendet. Deine Angaben für den TUIS-Anruf und die Messwerte der Rechner bleiben nur auf deinem Handy, nicht in der Datensicherung.
+Kein Konto, kein eigener Server der App. Keine Telemetrie, keine Absturzberichte, keine Werbe- oder Analysebibliotheken. Vier Berechtigungen: Der Internetzugriff dient nur dazu, auf Wunsch Kartenpakete und die Dokumente der Nextcloud-Freigaben deiner Wehren zu laden, deren Links du eintippst oder scannst; auf Wunsch prüft sie beim Öffnen auf neue Karten; dabei wird nichts über dich oder einen Einsatz gesendet, die Karte funktioniert danach offline, und die Dokumente liegen nur auf deinem Handy, nicht in der Datensicherung. Den Standort fragt die App erst, wenn du den Richtungspfeil, "Mein Standort", "STANDORT ÜBERNEHMEN" oder "AUFZEICHNUNG STARTEN" zum ersten Mal benutzt, und nutzt ihn nur, solange der Pfeil offen ist, die Karte dich sucht oder die Aufzeichnung läuft, ist er freigegeben auch beim Öffnen ohne gesetztes Fahrzeug. Er wird nie gesendet und nur gespeichert, wenn du ihn als Fahrzeugposition setzt oder in der Wasserförderung eine Strecke aufzeichnest: nur auf dem Handy, nicht in der Datensicherung. Vibrieren und Töne melden die Ankunft am Hydranten, je nach Lautlos-Einstellung, und eine nötige Pumpe beim Abfahren, auch bei lautlos. Die Kamera fragt die App erst, wenn du in den Dokumenten zum ersten Mal "QR-CODE SCANNEN" tippst, und nutzt sie nur, solange der Scanner offen ist; die Bilder werden weder gespeichert noch gesendet. Deine Angaben für den TUIS-Anruf und die Messwerte der Rechner bleiben nur auf deinem Handy, nicht in der Datensicherung.
 
-CodeForFire erhält keinerlei Daten und betreibt keinen Dienst, an den etwas fließen könnte.
+CodeForFire erhält keinerlei Daten.
 
 HINWEIS
 
@@ -92,7 +90,7 @@ Quelltext (MIT): https://github.com/CodeForFire/FwAssist
 ```
 Die App benötigt kein Konto und keine Anmeldung. Sie startet auf einer Übersicht der Helfer; jeder lässt sich mit einem Tipp öffnen und sofort benutzen.
 
-Ins Internet geht die App nur, wenn unter "Einstellungen" → "Karten" die Liste geladen oder ein Kartenpaket heruntergeladen wird (von github.com, ohne Anmeldung; mit "Kartenpakete aktuell halten", das die App beim ersten Paket erfragt, prüft sie die Liste auch beim Öffnen) und wenn der Helfer "Dokumente" auf Wunsch die Dokumente der Nextcloud-Freigaben deiner Wehren lädt, deren Links du eintippst oder per QR-Code einliest; dabei wird nichts über dich oder einen Einsatz gesendet, und die Dokumente bleiben auf dem Handy und aus der Datensicherung. Mit geladenen Kartenpaketen zeigt der Helfer "Hydrantenkarte" die Karte offline; ein Tipp auf die Karte oder "STANDORT ÜBERNEHMEN" setzt das Fahrzeug, das das Wasser bekommt, "NÄCHSTE HYDRANTEN" listet die nächsten Hydranten. Nach Auswahl eines Hydranten öffnet "PFEIL ZUM HYDRANTEN" den Richtungspfeil; der Knopf mit dem Fadenkreuz über +/− zeigt den eigenen Standort auf der Karte. Erst bei "STANDORT ÜBERNEHMEN", dem Pfeil oder diesem Knopf fragt die App nach dem Standort; danach zeigt die Karte ihn auch beim Öffnen, solange kein Fahrzeug gesetzt ist.
+Ins Internet geht die App nur, wenn unter "Einstellungen" → "Karten" die Liste geladen oder ein Kartenpaket heruntergeladen wird (von github.com, ohne Anmeldung; mit "Kartenpakete aktuell halten", das die App beim ersten Paket erfragt, prüft sie die Liste auch beim Öffnen) und wenn der Helfer "Dokumente" auf Wunsch die Dokumente der Nextcloud-Freigaben deiner Wehren lädt, deren Links du eintippst oder per QR-Code einliest; dabei wird nichts über dich oder einen Einsatz gesendet, und die Dokumente bleiben auf dem Handy und aus der Datensicherung. Mit geladenen Kartenpaketen zeigt der Helfer "Hydrantenkarte" die Karte offline; ein Tipp auf die Karte oder "STANDORT ÜBERNEHMEN" setzt das Fahrzeug, das das Wasser bekommt, "NÄCHSTE HYDRANTEN" listet die nächsten Hydranten. Nach Auswahl eines Hydranten öffnet "PFEIL ZUM HYDRANTEN" den Richtungspfeil; der Knopf mit dem Fadenkreuz über +/− zeigt den eigenen Standort auf der Karte. Erst bei "STANDORT ÜBERNEHMEN", dem Pfeil oder diesem Knopf fragt die App nach dem Standort; danach zeigt die Karte ihn auch beim Öffnen, solange kein Fahrzeug gesetzt ist. Der Helfer "Wasserförderung" legt eine Schlauchstrecke: Unter "PLANEN" setzen zwei Tipps auf die Karte Wasserentnahme und Wasserabgabe; unter "ABFAHREN" zeichnet "AUFZEICHNUNG STARTEN" den gefahrenen Weg mit dem Standort auf, nur solange die App im Vordergrund ist, und meldet mit Ton und Vibration, wo eine Pumpe nötig wird. Die Strecke bleibt auf dem Handy, bis man sie löscht.
 
 Die Kamera fragt die App nur unter "Dokumente" → "QUELLE" → "QR-CODE SCANNEN", um den QR-Code einer Wehr zu lesen; der Link lässt sich auch von Hand eintippen.
 

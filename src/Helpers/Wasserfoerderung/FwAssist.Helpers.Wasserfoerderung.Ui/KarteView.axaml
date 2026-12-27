@@ -1,0 +1,239 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
+             xmlns:map="clr-namespace:FwAssist.Ui.Map;assembly=FwAssist.Ui"
+             xmlns:ui="clr-namespace:FwAssist.Helpers.Wasserfoerderung.Ui"
+             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.KarteView"
+             x:DataType="vm:KarteViewModel">
+  <UserControl.Styles>
+    <!-- What lies on the light day map keeps the map's colours, not the app's. -->
+    <Style Selector="Border.schild">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="#1D1200" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="5,1" />
+      <Setter Property="Margin" Value="4,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.schild > TextBlock">
+      <Setter Property="Foreground" Value="#141414" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeLabel}" />
+    </Style>
+    <Style Selector="Border.schild.entnahme">
+      <Setter Property="BorderBrush" Value="#0B57A4" />
+    </Style>
+    <Style Selector="Border.schild.abgabe">
+      <Setter Property="BorderBrush" Value="#C71E12" />
+    </Style>
+    <!-- The number fits its sign at every SCHRIFTGRÖSSE. -->
+    <Style Selector="Viewbox.zeichen">
+      <Setter Property="Height" Value="18" />
+      <Setter Property="MaxWidth" Value="22" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.zeichen">
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Ellipse.pumpe">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="Fill" Value="#FFB23E" />
+      <Setter Property="Stroke" Value="#1D1200" />
+      <Setter Property="StrokeThickness" Value="2.5" />
+    </Style>
+    <!-- The pump being moved is larger and has a second ring. -->
+    <Style Selector="Ellipse.gewaehlt">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="Fill" Value="White" />
+      <Setter Property="Stroke" Value="#1D1200" />
+      <Setter Property="StrokeThickness" Value="3" />
+    </Style>
+    <Style Selector="Button.zoom">
+      <Setter Property="Width" Value="{StaticResource ControlHeight}" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeDisplay}" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Button.zoom PathIcon">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+    </Style>
+    <Style Selector="Button#Kompass:disabled">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button#Kompass:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SurfaceTopBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+    </Style>
+    <Style Selector="Panel.nadel">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    </Style>
+    <Style Selector="Panel.nadel > Path">
+      <Setter Property="StrokeThickness" Value="1.5" />
+      <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+    <Style Selector="Button.close, Button.quellen">
+      <Setter Property="Width" Value="{StaticResource ControlHeight}" />
+      <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
+    </Style>
+    <Style Selector="Button.quellen">
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="#FF333333" />
+    </Style>
+    <Style Selector="Button.quellen /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#CCFFFFFF" />
+    </Style>
+    <Style Selector="Border#Attribution">
+      <Setter Property="Background" Value="#CCFFFFFF" />
+    </Style>
+    <Style Selector="Border#Attribution TextBlock">
+      <Setter Property="Foreground" Value="#FF333333" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeTiny}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ClipToBounds="True">
+    <map:MapCanvasControl x:Name="Map" AutomationProperties.Name="Karte der Schlauchstrecke"
+                          TileSource="{Binding Map.TileSource}"
+                          Route="{Binding Ausschnitt}"
+                          Center="{Binding Map.Center}" Zoom="{Binding Map.Zoom}" Rotation="{Binding Map.Rotation}"
+                          ViewChangedCommand="{Binding Map.ChangeViewCommand}"
+                          TappedCommand="{Binding TippeCommand}" />
+    <map:MapRouteLine x:Name="Linie" Points="{Binding Linie}"
+                      Center="{Binding Map.Center}" Zoom="{Binding Map.Zoom}" Rotation="{Binding Map.Rotation}" />
+
+    <ItemsControl x:Name="Marken" ItemsSource="{Binding Marken}" IsHitTestVisible="False">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate x:DataType="vm:KarteViewModel">
+          <map:MapMarkerPanel Center="{Binding Map.Center}" Zoom="{Binding Map.Zoom}" Rotation="{Binding Map.Rotation}" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.Styles>
+        <Style Selector="ItemsControl#Marken > ContentPresenter" x:DataType="vm:Kartenmarke">
+          <Setter Property="map:MapMarkerPanel.Position" Value="{Binding Position}" />
+        </Style>
+      </ItemsControl.Styles>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:Kartenmarke">
+          <!-- As wide on the left as on the right, so the sign stands on its spot whatever its label says. -->
+          <Grid Width="360" ColumnDefinitions="*,Auto,*">
+            <Panel Grid.Column="1">
+              <Panel IsVisible="{Binding IsPumpe}">
+                <Ellipse Classes="gewaehlt" IsVisible="{Binding IsGewaehlt}" />
+                <Ellipse Classes="pumpe" />
+                <Viewbox Classes="zeichen">
+                  <TextBlock Classes="zeichen" Foreground="#1D1200" Text="{Binding Zeichen}" />
+                </Viewbox>
+              </Panel>
+              <!-- A drop for the water taken, a square with a flag for where it goes. -->
+              <Panel IsVisible="{Binding IsEntnahme}" Width="30" Height="40">
+                <Path Data="M15,2 C19,10 28,17 28,25 A13,13 0 1 1 2,25 C2,17 11,10 15,2 Z" Fill="#0B57A4" Stroke="White" StrokeThickness="2" />
+                <Viewbox Classes="zeichen" Margin="0,9,0,0">
+                  <TextBlock Classes="zeichen" Foreground="White" Text="{Binding Zeichen}" />
+                </Viewbox>
+              </Panel>
+              <Border IsVisible="{Binding IsAbgabe}" Width="30" Height="30" Background="#C71E12" BorderBrush="White" BorderThickness="2">
+                <Path Data="M7,4 H9 L21,9 L9,14 V22 H7 Z" Fill="White" />
+              </Border>
+              <Rectangle IsVisible="{Binding IsWegpunkt}" Width="16" Height="16" Fill="White" Stroke="#6A1B9A" StrokeThickness="4">
+                <Rectangle.RenderTransform>
+                  <RotateTransform Angle="45" />
+                </Rectangle.RenderTransform>
+              </Rectangle>
+            </Panel>
+            <Border Grid.Column="2" Classes="schild" Classes.entnahme="{Binding IsEntnahme}" IsVisible="{Binding IsTextRechts}">
+              <TextBlock Text="{Binding Text}" />
+            </Border>
+            <!-- On the other side: the last pump often stands close to the Wasserabgabe. -->
+            <Border Grid.Column="0" Classes="schild abgabe" HorizontalAlignment="Right" IsVisible="{Binding IsAbgabe}">
+              <TextBlock Text="{Binding Text}" />
+            </Border>
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <ItemsControl x:Name="Standort" ItemsSource="{Binding Standort}" IsHitTestVisible="False">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate x:DataType="vm:KarteViewModel">
+          <map:MapMarkerPanel Center="{Binding Map.Center}" Zoom="{Binding Map.Zoom}" Rotation="{Binding Map.Rotation}" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.Styles>
+        <Style Selector="ItemsControl#Standort > ContentPresenter" x:DataType="vm:Standortkreis">
+          <Setter Property="map:MapMarkerPanel.Position" Value="{Binding Position}" />
+        </Style>
+      </ItemsControl.Styles>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:Standortkreis">
+          <Panel>
+            <Ellipse Width="{Binding Durchmesser}" Height="{Binding Durchmesser}" Opacity="0.2" Fill="{DynamicResource IncomingBrush}" />
+            <Ellipse Width="18" Height="18" Fill="{DynamicResource IncomingBrush}" Stroke="White" StrokeThickness="3" />
+          </Panel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="8,8,8,28" Spacing="8">
+      <Button x:Name="Kompass" Classes="zoom" Command="{Binding Map.FaceNorthCommand}" IsVisible="{Binding Map.IsRotated}"
+              AutomationProperties.Name="Karte nach Norden ausrichten">
+        <Panel Classes="nadel">
+          <Panel.RenderTransform>
+            <RotateTransform Angle="{Binding Map.Rotation}" />
+          </Panel.RenderTransform>
+          <Path Data="M15,1 L21,15 L9,15 Z" Fill="{DynamicResource SignalBrush}" Stroke="{DynamicResource SignalBrush}" />
+          <Path Data="M9,15 L21,15 L15,29 Z" Stroke="{DynamicResource TextPrimaryBrush}" />
+        </Panel>
+      </Button>
+      <Button x:Name="MeinStandort" Classes="zoom" Command="{Binding ZeigeStandortCommand}" IsVisible="{Binding HasStandort}"
+              AutomationProperties.Name="Mein Standort">
+        <PathIcon Data="F0 M12,5 A7,7 0 1 0 12,19 A7,7 0 1 0 12,5 Z M12,7 A5,5 0 1 1 12,17 A5,5 0 1 1 12,7 Z M11,1 H13 V5 H11 Z M11,19 H13 V23 H11 Z M1,11 H5 V13 H1 Z M19,11 H23 V13 H19 Z M12,10 A2,2 0 1 0 12,14 A2,2 0 1 0 12,10 Z" />
+      </Button>
+      <Button x:Name="ZoomIn" Classes="zoom" Command="{Binding Map.ZoomInCommand}" AutomationProperties.Name="Vergrößern">
+        <ctl:SilentContent>
+          <TextBlock Text="+" />
+        </ctl:SilentContent>
+      </Button>
+      <Button x:Name="ZoomOut" Classes="zoom" Command="{Binding Map.ZoomOutCommand}" AutomationProperties.Name="Verkleinern">
+        <ctl:SilentContent>
+          <TextBlock Text="−" />
+        </ctl:SilentContent>
+      </Button>
+    </StackPanel>
+
+    <!-- The licence line, as on the Hydrantenkarte: one line, and the (i) opens it whole (#261). -->
+    <Grid VerticalAlignment="Bottom" HorizontalAlignment="Left" ColumnDefinitions="Auto,*" Margin="0,0,72,0"
+          IsVisible="{Binding Map.Attribution, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Button x:Name="QuellenZeigen" Classes="ghost quellen" Command="{Binding QuellenZeigenCommand}"
+              AutomationProperties.Name="Quellen der Karte">
+        <ctl:SilentContent>
+          <TextBlock Text="i" />
+        </ctl:SilentContent>
+      </Button>
+      <Border x:Name="Attribution" Grid.Column="1" VerticalAlignment="Bottom" Padding="4,1">
+        <TextBlock Text="{Binding Map.Attribution}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxLines="1" />
+      </Border>
+    </Grid>
+    <Border Classes="map-banner" VerticalAlignment="Bottom" IsVisible="{Binding ZeigtQuellen}">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+        <TextBlock Classes="overline" Text="QUELLEN DER KARTE" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="ghost close" Command="{Binding QuellenZeigenCommand}" AutomationProperties.Name="Schließen">
+          <ctl:SilentContent>
+            <TextBlock Text="✕" />
+          </ctl:SilentContent>
+        </Button>
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Map.Attribution}" TextWrapping="Wrap" />
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

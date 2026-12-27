@@ -8,6 +8,7 @@ using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
 using FwAssist.Helpers.Hydranten.Tests;
 using FwAssist.Helpers.Stoppuhr.Tests;
+using FwAssist.Helpers.Wasserfoerderung.Tests;
 using FwAssist.Testing;
 using FwAssist.Ui.Views;
 
@@ -51,7 +52,7 @@ internal sealed class PhoneRender
     {
         Maps = new RegionPackLibrary(mapUpdate ? HttpWithUpdate : Http, roads ? MapRoot.Value : MapRootWithoutRoads.Value);
         Shell = CompositionRoot.CreateShell(
-            new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader, SystemSettings: SystemSettings, Awake: Awake, Documents: Documents, DocumentViewer: DocumentViewer, QrScanner: QrScanner, Dialer: Dialer),
+            new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader, SystemSettings: SystemSettings, Awake: Awake, Documents: Documents, DocumentViewer: DocumentViewer, QrScanner: QrScanner, Dialer: Dialer, Alarm: Alarm),
             Icons,
             new FakeExternalLinks(),
             "0.1.0");
@@ -111,6 +112,8 @@ internal sealed class PhoneRender
     public FakeScreenAwake Awake { get; } = new();
 
     public FakeAttentionSignal Signal { get; } = new();
+
+    public FakeAlarmSignal Alarm { get; } = new();
 
     public FakeScreenReader ScreenReader { get; } = new();
 

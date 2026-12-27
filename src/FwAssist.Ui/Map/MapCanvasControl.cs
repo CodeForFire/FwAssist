@@ -103,6 +103,7 @@ public sealed class MapCanvasControl : Control
     private Point? _dragStart;
     private GeoPoint? _dragStartCenter;
     private bool _dragMoved;
+    private bool _routeWaits;
 
     // A pinch reports its scale relative to where it began, so the zoom is derived from the start;
     // its angle is absolute, so the turn is measured from the angle it began with.
@@ -259,6 +260,15 @@ public sealed class MapCanvasControl : Control
         }
     }
 
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (_routeWaits)
+        {
+            Dispatcher.UIThread.Post(ShowRoute, DispatcherPriority.Loaded);
+        }
+    }
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
@@ -407,8 +417,12 @@ public sealed class MapCanvasControl : Control
         var free = new Rect(size).Deflate(RouteInset);
         if (Route is not { Count: > 1 } route || free.Width <= 0 || free.Height <= 0)
         {
+            // On a page that is hidden the map has no size yet: the route is shown once it has one.
+            _routeWaits = Route is { Count: > 1 };
             return;
         }
+
+        _routeWaits = false;
 
         var from = route[0];
         for (var zoom = RouteMaxZoom; zoom >= MapViewport.MinZoom; zoom--)

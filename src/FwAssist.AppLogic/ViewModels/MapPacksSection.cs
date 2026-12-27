@@ -263,7 +263,7 @@ public sealed partial class MapPacksSection : ObservableObject
     [RelayCommand(CanExecute = nameof(CanInstall))]
     private Task Install(MapPackRow? row)
     {
-        if (row?.Offered is not { } offered)
+        if (row?.ToInstall is not { } offered)
         {
             return Task.CompletedTask;
         }
@@ -470,6 +470,9 @@ public enum MapPackState
 /// <summary>One Kartenpaket: on this device, in the catalogue, or both.</summary>
 public sealed partial class MapPackRow : ObservableObject
 {
+    /// <summary>Why the pack is offered for download again although it is current.</summary>
+    public const string HeightsText = "Dem Paket fehlen die Höhen für die Wasserförderung. Dafür wird es noch einmal ganz geladen.";
+
     private readonly RegionPackInfo _shown;
 
     /// <param name="offered">The catalogue's edition, or null when the catalogue is not loaded or lacks the pack.</param>
@@ -484,6 +487,12 @@ public sealed partial class MapPackRow : ObservableObject
     public RegionPackInfo? Offered { get; }
 
     public InstalledRegionPack? Installed { get; }
+
+    /// <summary>What the download button fetches: the edition on offer, or this very one again for its heights.</summary>
+    public RegionPackInfo? ToInstall => Offered ?? (LacksHeights ? Installed?.Info : null);
+
+    /// <summary>The pack was installed before the app kept the heights, which the Wasserförderung calculates with (#14).</summary>
+    public bool LacksHeights => Installed is { LacksHeights: true };
 
     public string Slug => _shown.Slug;
 
@@ -507,6 +516,7 @@ public sealed partial class MapPackRow : ObservableObject
     {
         MapPackState.NotInstalled => "HERUNTERLADEN",
         MapPackState.UpdateAvailable => "AKTUALISIEREN",
+        _ when LacksHeights => "HÖHEN LADEN",
         _ => null,
     };
 
@@ -542,6 +552,7 @@ public sealed partial class MapPackRow : ObservableObject
 
     /// <summary>Why AKTUALISIEREN is offered, so an update with the same version number is not a riddle; null otherwise.</summary>
     public string? UpdateReason =>
+        IsCurrent && LacksHeights ? HeightsText :
         State != MapPackState.UpdateAvailable || Installed?.Info is not { } installed || Offered is not { } offered ? null :
         installed.Version != offered.Version ? $"Neue Version {Formatting.Number(offered.Version)} – installiert ist Version {Formatting.Number(installed.Version)}." :
         $"Neu gebaut am {MapPacksSection.BuiltDay(offered)} – installiert ist der Stand vom {MapPacksSection.BuiltDay(installed)}.";

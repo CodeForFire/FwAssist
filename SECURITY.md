@@ -32,14 +32,18 @@ address the issue before any public disclosure.
 ## Scope notes
 
 - **The app declares four Android permissions**: location, `INTERNET`, `CAMERA`
-  and `VIBRATE`, which only signals the arrival at a hydrant and reads nothing.
+  and `VIBRATE`, which signals the arrival at a hydrant, a Zeitmarke of the Stoppuhr and a needed
+  Verstärkerpumpe, and reads nothing.
   `ACCESS_FINE_LOCATION` (with
   `ACCESS_COARSE_LOCATION`) is asked for only when the Hydrantenkarte's
-  Richtungspfeil, its Mein Standort button or STANDORT ÜBERNEHMEN is first used. The position is
-  used only while the arrow is on screen or the map waits for one fix, and only
-  while the app is in the foreground; it is never sent. It is stored only when
-  the user sets it as the vehicle's position with STANDORT ÜBERNEHMEN: on the
-  phone alone, outside Android's backup, until the user deletes it.
+  Richtungspfeil, its Mein Standort button or STANDORT ÜBERNEHMEN, or the Wasserförderung's Mein
+  Standort or AUFZEICHNUNG STARTEN, is first used. The position is
+  used only while the arrow is on screen, the map waits for one fix or a
+  Schlauchstrecke is being recorded, and only while the app is in the foreground;
+  it is never sent. It is stored in two cases, on the phone alone, outside
+  Android's backup, until the user deletes it: when the user sets it as the
+  vehicle's position with STANDORT ÜBERNEHMEN, and as the way driven between
+  AUFZEICHNUNG STARTEN and AUFZEICHNUNG BEENDEN.
   A way to make the app read or pass on the position otherwise is in scope.
 - **`INTERNET`** is used for two things, both only when the user asks. That
   includes a standing choice: with "Kartenpakete aktuell halten" on, which the app asks about

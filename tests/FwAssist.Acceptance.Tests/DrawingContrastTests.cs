@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using FwAssist.Helpers.Elektro;
 using FwAssist.Helpers.Erstmassnahmen;
 using FwAssist.Helpers.Motorsaege;
+using FwAssist.Helpers.Schneelast;
 using FwAssist.Ui.Controls;
 
 namespace FwAssist.Acceptance.Tests;
@@ -87,6 +88,20 @@ public class DrawingContrastTests
         var labels = zeichnung.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
         Assert.All(["ROT", "GELB", "GRÜN", "50 m", "100 m", "500 m", "1000 m"], l => Assert.Contains(l, labels));
 
+        var problems = Check(phone.Window, zeichnung, zeichnung.Key);
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [AvaloniaFact]
+    public void Every_label_of_the_schneelast_drawing_can_be_read_on_what_it_stands_on()
+    {
+        var phone = new PhoneRender();
+        phone.Shell.Open(SchneelastModule.HelperId);
+        PhoneRender.Settle();
+        Assert.IsType<SchneelastViewModel>(phone.Shell.Current).Seite = SchneelastSeite.Einsatz;
+        PhoneRender.Settle();
+
+        var zeichnung = Assert.Single(phone.Window.GetVisualDescendants().OfType<ZeichnungControl>(), z => z.IsEffectivelyVisible);
         var problems = Check(phone.Window, zeichnung, zeichnung.Key);
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
     }
