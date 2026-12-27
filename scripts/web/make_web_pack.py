@@ -72,8 +72,8 @@ def with_coarse_heights(original):
 ROADS_CHANGED = """
 ## Änderung für die Webversion von FwAssist
 
-Weggelassen sind die Lage der Knoten, die Art der Straßen und die Nummern in
-OpenStreetMap. Die Datei steht weiter unter der ODbL 1.0.
+Weggelassen sind die Lage der Knoten, die Rahmen um die Straßen, die Art der
+Straßen und die Nummern in OpenStreetMap. Die Datei steht weiter unter der ODbL 1.0.
 """
 
 

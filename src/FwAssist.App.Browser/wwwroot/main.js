@@ -421,6 +421,11 @@ async function save() {
 
 // What services.js needs of this file.
 globalThis.fwassistPage = {
+  // Straight from the file system's own array: reading the file first would copy it once more.
+  sha256OfFile(path) {
+    const { contents, usedBytes } = FS.lookupPath(path, { follow: true }).node;
+    return sha256(contents.subarray(0, usedBytes));
+  },
   showStatus: () => showStatus(),
   settingsProblem(key, problem) {
     if (problem) {

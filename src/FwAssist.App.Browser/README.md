@@ -36,12 +36,14 @@ instead of 5 m and the address index emptied, which FwAssist never reads: the La
 Aichach-Friedberg shrinks from 114 MB to 25 MB. At 12,191 points of that Landkreis the app reads
 heights that differ from the original by 0.06 m in the median, 0.5 m at most at 95 % of them, and
 3.6 m at worst, on steep ground. The road graph goes without what the app never reads
-(`small_roads.py`): München's shrinks from 123 MB to 96 MB unpacked.
+(`small_roads.py`): München's shrinks from 123 MB to 80 MB unpacked.
 
 Everything under `/data` is in the page's memory, and an iPhone ends a page that takes too much. An
 iPhone 8 did so while loading München's road graph. So a file gets its full size before it is filled
-(`RegionPackLibrary`), and no file is copied as a whole. In Chromium the most memory the page
-took while loading that graph fell from 1.26 GB to 0.73 GB; the iPhone 8 has not been tried again yet.
+(`RegionPackLibrary`), no file is copied as a whole, and the browser computes the SHA-256 of what was
+downloaded: .NET's own in a browser first collects all of it in memory. In Chromium the most memory
+the page took while loading that graph fell from 1.26 GB to 0.56 GB. At 0.73 GB, before the last of
+these, the iPhone 8 still ended the page; it has not been tried again since.
 
 ## Offline rules
 
