@@ -1,8 +1,12 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-  <!-- Design tokens, copied from Lagebuch so both CodeForFire apps look like one family:
-       condensed display type, tactical monospace for time & call-signs. -->
+  <!-- Colours, type sizes, corners and shadows come from CodeForFire/brand, pinned in brand.json:
+       Palette.Dark.axaml, Palette.Light.axaml and Scale.axaml are copies, never edited here. This
+       file adds what only FwAssist needs. -->
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceInclude Source="avares://FwAssist.Ui/Theme/Scale.axaml" />
+  </ResourceDictionary.MergedDictionaries>
 
   <!-- Typography -->
 
@@ -10,24 +14,11 @@
   <FontFamily x:Key="BodyFont">avares://FwAssist.Ui/Assets/Fonts#Barlow</FontFamily>
   <FontFamily x:Key="MonoFont">avares://FwAssist.Ui/Assets/Fonts#JetBrains Mono</FontFamily>
 
-  <!-- The type ramp, at SCHRIFTGRÖSSE MITTEL. Einstellungen scales every step: ShellView writes the
-       scaled sizes into its own resources (TypeScale), so a FontSize takes one of these through
-       DynamicResource, never a number, or it stays put while the rest of the page grows. The
-       drawings and the map's water point flags are the exception: their text sits in fixed geometry. -->
-  <!-- Nothing is set below 11, and a label or a section title not below 12: it is read outdoors,
-       at arm's length. TypeScale holds the 11 at SCHRIFTGRÖSSE KLEIN too (#129). -->
-  <x:Double x:Key="FontSizeTiny">11</x:Double>
-  <x:Double x:Key="FontSizeSmall">12</x:Double>
-  <x:Double x:Key="FontSizeLabel">13</x:Double>
-  <x:Double x:Key="FontSizeBody">14</x:Double>
-  <x:Double x:Key="FontSizeLine">15</x:Double>
-  <x:Double x:Key="FontSizeSubtitle">16</x:Double>
-  <x:Double x:Key="FontSizeHeading">18</x:Double>
-  <x:Double x:Key="FontSizeLarge">20</x:Double>
-  <x:Double x:Key="FontSizeDisplay">22</x:Double>
-  <x:Double x:Key="FontSizeMetric">28</x:Double>
-  <x:Double x:Key="FontSizeHero">32</x:Double>
-  <x:Double x:Key="FontSizeGiant">44</x:Double>
+  <!-- The type ramp is in Scale.axaml, at SCHRIFTGRÖSSE MITTEL. Einstellungen scales every step:
+       ShellView writes the scaled sizes into its own resources (TypeScale), so a FontSize takes one
+       of these through DynamicResource, never a number, or it stays put while the rest of the page
+       grows. The drawings and the map's water point flags are the exception: their text sits in
+       fixed geometry. TypeScale holds the smallest step, 11, at SCHRIFTGRÖSSE KLEIN too (#129). -->
 
   <!-- Colours and brushes: one palette per theme, with the same keys. A view takes them through
        DynamicResource, never StaticResource, or it keeps the colours it was built with when
@@ -53,9 +44,6 @@
 
   <!-- Metrics -->
 
-  <CornerRadius x:Key="RadiusSm">5</CornerRadius>
-  <CornerRadius x:Key="RadiusMd">8</CornerRadius>
-  <CornerRadius x:Key="RadiusLg">12</CornerRadius>
   <!-- A gloved thumb is not a mouse pointer. Lagebuch uses 36 on the desktop and 48 only in its
        narrow layout; this app has no desktop, so every control is at Android's 48dp touch-target
        minimum. See docs/agents/ui.md, "Mobile". -->
@@ -68,8 +56,5 @@
   <!-- How much larger than the page a drawing is shown. ShellView sets it from SCHRIFTGRÖSSE and
        Android's font size (TypeScale.Apply); it is never below 1 (#129). -->
   <x:Double x:Key="DrawingZoom">1</x:Double>
-
-  <BoxShadows x:Key="PanelShadow">0 8 28 -8 #99000000</BoxShadows>
-  <BoxShadows x:Key="OverlayShadow">0 24 60 -12 #CC000000</BoxShadows>
 
 </ResourceDictionary>
