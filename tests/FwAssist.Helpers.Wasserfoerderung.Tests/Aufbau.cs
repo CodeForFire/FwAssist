@@ -34,6 +34,11 @@ internal sealed class Aufbau : IDisposable
 
     public FakeSystemSettings Android { get; } = new();
 
+    public FakeFileSaver Ablageort { get; } = new();
+
+    /// <summary>A device that cannot save a file.</summary>
+    public bool OhneAblageort { get; init; }
+
     /// <summary>A device without a position source.</summary>
     public bool OhneGps { get; init; }
 
@@ -76,7 +81,8 @@ internal sealed class Aufbau : IDisposable
             OpenMapPacks: () => KartenpaketeGeoeffnet++,
             Awake: Bildschirm,
             Alarm: Alarm,
-            Barometer: Barometer)));
+            Barometer: Barometer,
+            FileSaver: OhneAblageort ? null : Ablageort)));
         _spiegel =
         [
             new(seite),
@@ -85,10 +91,12 @@ internal sealed class Aufbau : IDisposable
             new(seite.Planen.Karte, nameof(KarteViewModel.Folgt)),
             new(seite.Planen.Strecke, nameof(SchlauchstreckeViewModel.Strecke), nameof(SchlauchstreckeViewModel.Gesetzt), nameof(SchlauchstreckeViewModel.IsOffen)),
             new(seite.Planen.Zugang),
+            new(seite.Planen.Gpx),
             new(seite.Abfahren),
             new(seite.Abfahren.Karte, nameof(KarteViewModel.Folgt)),
             new(seite.Abfahren.Strecke, nameof(SchlauchstreckeViewModel.Strecke), nameof(SchlauchstreckeViewModel.Gesetzt), nameof(SchlauchstreckeViewModel.IsOffen)),
             new(seite.Abfahren.Zugang),
+            new(seite.Abfahren.Gpx),
         ];
         seite.Enter();
         PruefeSeite();

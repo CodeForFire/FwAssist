@@ -37,7 +37,7 @@
       <StackPanel Spacing="4">
         <TextBlock Classes="overline" Text="DATENSCHUTZ" />
         <TextBlock Classes="secondary" TextWrapping="Wrap"
-                   Text="Kein Konto, keine Werbung, keine Telemetrie. Den Standort speichert und sendet die App nie." />
+                   Text="Kein Konto, keine Werbung, keine Telemetrie. Den Standort sendet die App nie. Sie speichert ihn nur, wenn du ein Fahrzeug setzt oder eine Schlauchstrecke aufzeichnest." />
         <Button x:Name="PrivacyPolicyLink" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Left"
                 MinHeight="{StaticResource ControlHeight}"

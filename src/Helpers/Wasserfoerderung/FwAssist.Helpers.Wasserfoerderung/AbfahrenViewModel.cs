@@ -85,7 +85,8 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         IBarometer? barometer = null,
         IAlarmSignal? alarm = null,
         IScreenAwake? awake = null,
-        ISystemSettings? android = null)
+        ISystemSettings? android = null,
+        IFileSaver? speicher = null)
     {
         ArgumentNullException.ThrowIfNull(einstellungen);
         ArgumentNullException.ThrowIfNull(bestand);
@@ -102,6 +103,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         _awake = awake;
         Karte = new KarteViewModel(bestand, p => Strecke?.Tippe(p), FolgeWieder);
         Strecke = new SchlauchstreckeViewModel(einstellungen, Karte, PumpenVersetzt);
+        Gpx = new GpxAusgabe(Strecke, speicher, "aufgezeichnet", () => _hoehen == Hoehenquelle.Kartenpaket);
         Zugang = new Standortzugang(quelle, android, StandortErklaerung, WeiterAsync);
         Zugang.PropertyChanged += (_, _) => Geaendert();
         Strecke.PropertyChanged += (_, e) =>
@@ -126,6 +128,8 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     public KarteViewModel Karte { get; }
 
     public SchlauchstreckeViewModel Strecke { get; }
+
+    public GpxAusgabe Gpx { get; }
 
     public Standortzugang Zugang { get; }
 
@@ -458,7 +462,11 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     private void ZeigeKarte() => Ansicht = Ansicht.Karte;
 
     [RelayCommand]
-    private void ZeigeAbschnitte() => Ansicht = Ansicht.Abschnitte;
+    private void ZeigeAbschnitte()
+    {
+        Gpx.Verwerfe();
+        Ansicht = Ansicht.Abschnitte;
+    }
 
     [RelayCommand]
     private void Loeschen() => FragtLoeschen = true;

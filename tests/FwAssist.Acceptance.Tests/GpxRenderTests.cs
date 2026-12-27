@@ -1,0 +1,106 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using FwAssist.AppLogic.Services;
+using FwAssist.Core.Map;
+using FwAssist.Helpers.Wasserfoerderung;
+
+namespace FwAssist.Acceptance.Tests;
+
+// GPX SPEICHERN on the page PUMPEN UND ABSCHNITTE of both tabs (#314).
+public class GpxRenderTests
+{
+    private static readonly GeoPoint Wasserentnahme = new(48.1735, 11.2555);
+    private static readonly GeoPoint Wasserabgabe = new(48.1815, 11.2495);
+
+    [AvaloniaTheory]
+    [InlineData(true, 1)]
+    [InlineData(false, 1)]
+    [InlineData(false, 2)]
+    public void A_tap_saves_the_route_and_the_page_says_so_beside_the_button(bool abfahren, double fontScale)
+    {
+        var phone = OpenAbschnitte(abfahren, fontScale);
+        ScrollTo(phone, "GpxSpeichern");
+        phone.Capture($"gpx-{(abfahren ? "abfahren" : "planen")}-{fontScale}-0.png");
+        Assert.Equal(GpxAusgabe.ErklaerungText, Assert.IsType<TextBlock>(Visible(phone, "GpxErklaerung")).Text);
+        Assert.True(Visible(phone, "GpxSpeichern").Bounds.Height >= 47.5);
+
+        Tap(phone, "GpxSpeichern");
+        ScrollTo(phone, "GpxSpeichern");
+        phone.Capture($"gpx-{(abfahren ? "abfahren" : "planen")}-{fontScale}-1.png");
+
+        Assert.Single(phone.FileSaver.Saved);
+        Assert.Equal(GpxAusgabe.GespeichertText, Assert.IsType<TextBlock>(Visible(phone, "GpxMeldung")).Text);
+    }
+
+    [AvaloniaFact]
+    public void A_failure_is_shown_beside_the_button()
+    {
+        var phone = OpenAbschnitte(abfahren: false, fontScale: 1);
+        phone.FileSaver.Failure = new FileSaveException("Datei nicht gespeichert. Anderen Ordner wählen und noch einmal speichern.");
+        ScrollTo(phone, "GpxSpeichern");
+
+        Tap(phone, "GpxSpeichern");
+        ScrollTo(phone, "GpxSpeichern");
+        phone.Capture("gpx-fehler.png");
+
+        Assert.Equal(phone.FileSaver.Failure.Message, Assert.IsType<TextBlock>(Visible(phone, "GpxFehler")).Text);
+    }
+
+    private static PhoneRender OpenAbschnitte(bool abfahren, double fontScale)
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.SystemScale = fontScale;
+        phone.Shell.Open(WasserfoerderungModule.HelperId);
+        PhoneRender.Settle();
+        var page = Assert.IsType<WasserfoerderungViewModel>(phone.Shell.Current);
+        if (abfahren)
+        {
+            page.IsAbfahren = true;
+            page.Abfahren.StartenCommand.Execute(null);
+            for (var m = 0; m <= 350; m += 10)
+            {
+                phone.Location.Move(new GeoPoint(Wasserentnahme.Latitude + (m / 111_195.0), Wasserentnahme.Longitude), phone.Time.GetUtcNow(), accuracy: 4);
+                phone.Time.Advance(TimeSpan.FromSeconds(1));
+            }
+
+            page.Abfahren.BeendenCommand.Execute(null);
+            page.Abfahren.ZeigeAbschnitteCommand.Execute(null);
+        }
+        else
+        {
+            page.Planen.ZeigeKarteCommand.Execute(null);
+            PhoneRender.Settle();
+            page.Planen.Karte.TippeCommand.Execute(Wasserentnahme);
+            page.Planen.Karte.TippeCommand.Execute(Wasserabgabe);
+            PhoneRender.SettleUntil(() => page.Planen.ZeigtStrecke);
+            page.Planen.ZeigeAbschnitteCommand.Execute(null);
+        }
+
+        PhoneRender.Settle();
+        return phone;
+    }
+
+    // PLANEN and ABFAHREN have the same names, and only one of them is on screen.
+    private static Control Visible(PhoneRender phone, string name) =>
+        phone.Window.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name && c.IsEffectivelyVisible);
+
+    private static void ScrollTo(PhoneRender phone, string name)
+    {
+        Visible(phone, name).BringIntoView();
+        PhoneRender.Settle();
+    }
+
+    private static void Tap(PhoneRender phone, string name)
+    {
+        var control = Visible(phone, name);
+        var middle = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), phone.Window)
+            ?? throw new InvalidOperationException($"{name} is not in the window.");
+        phone.Window.MouseDown(middle, MouseButton.Left);
+        phone.Window.MouseUp(middle, MouseButton.Left);
+        PhoneRender.Settle();
+    }
+}

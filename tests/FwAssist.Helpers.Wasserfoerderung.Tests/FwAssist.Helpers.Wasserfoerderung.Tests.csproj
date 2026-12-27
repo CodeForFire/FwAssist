@@ -25,7 +25,7 @@
     <Compile Include="..\FwAssist.AppLogic.Tests\FakeRegionPackLibrary.cs" Link="Shared\FakeRegionPackLibrary.cs" />
     <Compile Include="..\FwAssist.Helpers.Hydranten.Tests\FakeLocationSource.cs;..\FwAssist.Helpers.Hydranten.Tests\FakeSystemSettings.cs" LinkBase="Shared" />
     <Compile Include="..\FwAssist.Helpers.Stoppuhr.Tests\FakeScreenAwake.cs" Link="Shared\FakeScreenAwake.cs" />
-    <Compile Include="..\Shared\FakeScreenReader.cs;..\Shared\FakeTimeProvider.cs;..\Shared\GeoTiffFixtures.cs;..\Shared\ManualTicker.cs;..\Shared\RoadFixtures.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\FakeFileSaver.cs;..\Shared\FakeScreenReader.cs;..\Shared\FakeTimeProvider.cs;..\Shared\GeoTiffFixtures.cs;..\Shared\ManualTicker.cs;..\Shared\RoadFixtures.cs" LinkBase="Shared" />
   </ItemGroup>
 
 </Project>
