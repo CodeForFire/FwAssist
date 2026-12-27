@@ -6,7 +6,7 @@
 # the app's own fonts (Oswald for the wordmark, Barlow for the tagline).
 #
 # The mark is the launcher icon below API 26 (Resources/drawable/ic_launcher.xml): a signal disc
-# with the white four-tile glyph. The glyph's path is read from ic_launcher_foreground.xml rather
+# with the white four-tile glyph. The glyph's path is read from icon_foreground.xml rather
 # than copied here, so a new launcher glyph changes the banner on the next run.
 #
 # Play crops this asset to several ratios, so the lockup stays in the middle with nothing near an
@@ -18,7 +18,7 @@ set -euo pipefail
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 fonts="$repo_root/src/FwAssist.Ui/Assets/Fonts"
-foreground="$repo_root/src/FwAssist.App.Android/Resources/drawable/ic_launcher_foreground.xml"
+foreground="$repo_root/src/FwAssist.App.Android/Resources/drawable/icon_foreground.xml"
 out="$repo_root/docs/play/feature-graphic-1024x500.png"
 
 # Theme/Tokens.axaml: AppBgColor, SignalDeepColor (= @color/icon_signal), SignalColor, TextSecondaryColor.
