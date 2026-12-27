@@ -138,8 +138,9 @@ After a final release:
       night. A schedule that GitHub switched off after 60 days without activity
       is enabled again on the same page.
 - [ ] <https://codeforfire.github.io/fwassist-app/build.json> names the version.
-- [ ] An iPhone that had the previous version shows the new one after its second
-      start with a network, still starts in flight mode, and still has its maps.
+- [ ] An iPhone that had the previous version finds the new one with *Einstellungen →
+      STATUS → AUF NEUE VERSION PRÜFEN*, runs it after NEU STARTEN, still starts in
+      flight mode, and still has its maps.
 
 **Never change that address.** iOS ties an installed web app and its stored maps
 to it. A custom domain for the CodeForFire docs site would move

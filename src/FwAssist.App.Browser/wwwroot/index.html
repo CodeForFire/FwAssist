@@ -23,10 +23,20 @@
 <div id="out"></div>
 <div id="boot"><h1>FwAssist</h1><div id="boot-status">Wird geladen …</div><div id="boot-error"></div><button id="boot-diag" type="button">STATUS</button></div>
 <div id="toast" role="status"></div>
+<div id="update-bar" role="status">
+  <span>Neue Version geladen.</span>
+  <button id="update-bar-later" type="button">SPÄTER</button>
+  <button id="update-bar-restart" type="button">NEU STARTEN</button>
+</div>
 <div id="diag" role="dialog" aria-label="Status">
   <h2>Ohne Netz einsatzbereit?</h2>
   <div class="scroll">
     <p id="status-verdict" role="status"></p>
+    <div id="update">
+      <p id="update-text" role="status"></p>
+      <progress id="update-progress" max="1" aria-label="Neue Version wird geladen"></progress>
+      <button id="update-button" type="button"></button>
+    </div>
     <ul id="status-list"></ul>
     <details>
       <summary>Diagnose für Rückmeldungen</summary>

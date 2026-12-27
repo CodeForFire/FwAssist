@@ -232,7 +232,7 @@
         <StackPanel x:Name="Status" Spacing="12" IsVisible="{Binding IsStatus}">
           <TextBlock Classes="overline" Text="OHNE NETZ EINSATZBEREIT?" TextWrapping="Wrap" />
           <TextBlock Classes="secondary" TextWrapping="Wrap"
-                     Text="Prüft, ob die App und die Karten vollständig auf diesem Telefon sind, und sagt, was zu tun ist, wenn etwas fehlt." />
+                     Text="Prüft, ob die App und die Karten vollständig auf diesem Telefon sind, und sagt, was zu tun ist, wenn etwas fehlt. Dort lässt sich auch eine neue Version laden." />
           <Button x:Name="ShowStatus" HorizontalAlignment="Stretch" Content="STATUS PRÜFEN"
                   Command="{Binding ShowStatusCommand}" />
         </StackPanel>
