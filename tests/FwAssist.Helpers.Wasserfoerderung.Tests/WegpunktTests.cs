@@ -330,6 +330,51 @@ public sealed class WegpunktTests : IDisposable
         Assert.False(neu.IsWegpunktGewaehlt);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_app_killed_while_the_route_is_being_found_keeps_the_change_without_the_old_pumps(bool versetzen)
+    {
+        var planen = await Geplant((600, 200));
+        planen.Strecke.VersetzenStartenCommand.Execute(null);
+        planen.Strecke.ZurueckVersetzenCommand.Execute(null);
+        planen.Strecke.VersetzenBeendenCommand.Execute(null);
+        await Tippe(planen, 600, 200);
+        var tor = new TaskCompletionSource();
+        _aufbau.Pakete.RoadsReadGate = tor;
+        if (versetzen)
+        {
+            planen.Karte.TippeCommand.Execute(At(1200, 200));
+        }
+        else
+        {
+            planen.WegpunktLoeschenCommand.Execute(null);
+        }
+
+        Assert.True(planen.IsRechnet);
+        var plan = _aufbau.Speicher.Get("wasserfoerderung.plan");
+        tor.SetResult();
+        await Fertig(planen);
+
+        Assert.Equal(_aufbau.Speicher.Get("wasserfoerderung.plan"), plan);
+        Assert.Empty(planen.Strecke.Gesetzt);
+    }
+
+    [Fact]
+    public async Task The_way_to_the_kartenpakete_stays_while_a_wegpunkt_is_chosen()
+    {
+        var planen = await Geplant();
+        planen.WegpunktSetzenCommand.Execute(null);
+        planen.Karte.TippeCommand.Execute(new GeoPoint(49.5, 11.25));
+        await Fertig(planen);
+        Assert.Equal(Streckenplaner.OhnePaketText, planen.Status);
+
+        planen.WegpunktAendernCommand.Execute(null);
+
+        _aufbau.PruefeSeite();
+        Assert.Equal("ZU DEN KARTENPAKETEN", planen.StatusAktion);
+    }
+
     [Fact]
     public async Task While_a_pump_is_moved_a_tap_on_a_wegpunkt_means_the_route()
     {

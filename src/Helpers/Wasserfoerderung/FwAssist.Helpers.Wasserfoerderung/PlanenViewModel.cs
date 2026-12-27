@@ -44,6 +44,10 @@ public sealed partial class PlanenViewModel : ObservableObject
 
     private static readonly TimeSpan SuchdauerMax = TimeSpan.FromSeconds(20);
 
+    // What a Kartenpaket helps with; the Status may go on after it.
+    private static readonly string[] Paketmeldungen =
+        [OhneKarteText, OhneHoehenText, Streckenplaner.OhnePaketText, Streckenplaner.OhneStrassennetzText];
+
     private readonly Kartenbestand _bestand;
     private readonly IHelperSettings _deviceOnly;
     private readonly Standortquelle _quelle;
@@ -188,7 +192,7 @@ public sealed partial class PlanenViewModel : ObservableObject
     {
         { _bestand.Fehler: not null } => null,
         { Zugang.Meldung: not null } => Zugang.Aktion,
-        _ => _kartenpakete is not null && Status is (OhneKarteText or OhneHoehenText or Streckenplaner.OhnePaketText or Streckenplaner.OhneStrassennetzText)
+        _ => _kartenpakete is not null && Status is { } status && Paketmeldungen.Any(m => status.StartsWith(m, StringComparison.Ordinal))
             ? "ZU DEN KARTENPAKETEN"
             : null,
     };
@@ -436,6 +440,9 @@ public sealed partial class PlanenViewModel : ObservableObject
         OnPropertyChanged(nameof(ZeigtWegpunktAendern));
         NaechsterWegpunktCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(WeiterLabel));
+
+        // At once: the app may be killed while the route is being found.
+        Merke(gesetzt);
         Berechnung = BerechneAsync(gesetzt, ++_lauf);
     }
 
@@ -446,7 +453,6 @@ public sealed partial class PlanenViewModel : ObservableObject
         {
             IsRechnet = false;
             Strecke.Zeige(null, [], WeitereMarken(null));
-            Merke();
             StatusGeaendert();
             return;
         }
@@ -501,10 +507,11 @@ public sealed partial class PlanenViewModel : ObservableObject
 
     private static string Wegpunktname(int stelle) => $"Wegpunkt {Formatting.Number(stelle + 1)}";
 
+    private void Merke() => Merke(Strecke.Gesetzt);
+
     // "Entnahme|Abgabe|Wegpunkt;Wegpunkt|350,600".
-    private void Merke()
+    private void Merke(IReadOnlyList<int> gesetzt)
     {
-        // While a route is being found, or none can be, the pumps kept are those of the last one.
         if (_entnahme is not { } entnahme)
         {
             _deviceOnly.Set(PlanKey, string.Empty);
@@ -516,7 +523,7 @@ public sealed partial class PlanenViewModel : ObservableObject
             Ablage.Punkt(entnahme),
             _abgabe is null ? string.Empty : Ablage.Punkt(_abgabe),
             string.Join(';', _wegpunkte.Select(Ablage.Punkt)),
-            Ablage.Meter(Strecke.Gesetzt));
+            Ablage.Meter(gesetzt));
         _deviceOnly.Set(PlanKey, text);
     }
 
