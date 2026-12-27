@@ -79,7 +79,7 @@ public sealed partial class PlanenViewModel : ObservableObject
         Zugang.PropertyChanged += (_, _) => StatusGeaendert();
         Strecke.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(SchlauchstreckeViewModel.Versetzt) or nameof(SchlauchstreckeViewModel.Plan))
+            if (e.PropertyName is nameof(SchlauchstreckeViewModel.Versetzt) or nameof(SchlauchstreckeViewModel.Plan) or nameof(SchlauchstreckeViewModel.Abstandsfrage))
             {
                 StatusGeaendert();
             }
@@ -159,6 +159,7 @@ public sealed partial class PlanenViewModel : ObservableObject
         { _entnahme: null } => EntnahmeText,
         { _abgabe: null } => AbgabeText,
         { SetztWegpunkt: true } => WegpunktText,
+        { Strecke.HasAbstandsfrage: true } => null,
         { Strecke.IsVersetzen: true } => VersetzenText,
         { IsRechnet: true } => RechnetText,
         { Fehler: { } fehler } => fehler,
@@ -202,6 +203,10 @@ public sealed partial class PlanenViewModel : ObservableObject
         else if (SetztWegpunkt)
         {
             SetztWegpunkt = false;
+        }
+        else if (Strecke.HasAbstandsfrage)
+        {
+            Strecke.SchliesseFrage();
         }
         else if (Strecke.IsVersetzen)
         {

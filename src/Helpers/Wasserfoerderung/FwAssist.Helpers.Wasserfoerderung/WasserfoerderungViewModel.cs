@@ -44,6 +44,10 @@ public sealed partial class WasserfoerderungViewModel : ObservableObject, IHelpe
         services.ScreenReader.AnnounceChanges(Abfahren, nameof(AbfahrenViewModel.Status), () => Abfahren.Sucht ? null : Abfahren.Status);
         services.ScreenReader.AnnounceChanges(Planen, nameof(PlanenViewModel.Status), () => Planen.IsKarte ? Planen.Status : null);
         services.ScreenReader.AnnounceChanges(Planen.Strecke, nameof(SchlauchstreckeViewModel.Ansage), () => Planen.Strecke.Ansage);
+        foreach (var strecke in new[] { Planen.Strecke, Abfahren.Strecke })
+        {
+            services.ScreenReader.AnnounceChanges(strecke, nameof(SchlauchstreckeViewModel.Abstandsfrage), () => strecke.Abstandsfrage, atOnce: true);
+        }
     }
 
     public EinstellungenViewModel Einstellungen { get; }

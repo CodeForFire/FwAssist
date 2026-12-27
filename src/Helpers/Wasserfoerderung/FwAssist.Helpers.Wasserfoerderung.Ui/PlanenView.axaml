@@ -47,7 +47,10 @@
             <Button x:Name="WegpunkteLoeschen" Classes="breit" Content="ALLE WEGPUNKTE LÖSCHEN" Command="{Binding WegpunkteLoeschenCommand}" IsVisible="{Binding HasWegpunkte}" />
             <Button x:Name="WegpunktAbbrechen" Classes="breit" Content="ABBRECHEN" Command="{Binding WegpunktAbbrechenCommand}" />
           </StackPanel>
-          <Panel IsVisible="{Binding Strecke.IsVersetzen}">
+          <Panel IsVisible="{Binding Strecke.HasAbstandsfrage}">
+            <ui:AbstandsfrageView DataContext="{Binding Strecke}" />
+          </Panel>
+          <Panel IsVisible="{Binding Strecke.ZeigtVersetzen}">
             <ui:VersetzenView DataContext="{Binding Strecke}" />
           </Panel>
         </StackPanel>
