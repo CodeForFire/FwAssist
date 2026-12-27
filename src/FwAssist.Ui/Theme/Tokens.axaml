@@ -24,8 +24,19 @@
        DynamicResource, never StaticResource, or it keeps the colours it was built with when
        DARSTELLUNG changes (#167). -->
   <ResourceDictionary.ThemeDictionaries>
-    <ResourceInclude x:Key="Dark" Source="avares://FwAssist.Ui/Theme/Palette.Dark.axaml" />
-    <ResourceInclude x:Key="Light" Source="avares://FwAssist.Ui/Theme/Palette.Light.axaml" />
+    <ResourceDictionary x:Key="Dark">
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://FwAssist.Ui/Theme/Palette.Dark.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <!-- The logo of CodeForFire, as the brand draws it for this ground. -->
+      <Bitmap x:Key="CodeForFireHelmet">avares://FwAssist.Ui/Assets/codeforfire-helmet.png</Bitmap>
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Light">
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://FwAssist.Ui/Theme/Palette.Light.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Bitmap x:Key="CodeForFireHelmet">avares://FwAssist.Ui/Assets/codeforfire-helmet-on-light.png</Bitmap>
+    </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
   <!-- The zones of a drawing, as at the Dekon-Platz: a zone has the colour it is called by, in the

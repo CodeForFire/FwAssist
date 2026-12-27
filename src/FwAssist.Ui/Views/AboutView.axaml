@@ -5,11 +5,27 @@
              x:DataType="vm:AboutViewModel">
   <ScrollViewer>
     <StackPanel Margin="16" Spacing="16">
-      <StackPanel Spacing="2">
-        <TextBlock Classes="overline" Text="VERSION" />
-        <TextBlock x:Name="Version" Classes="mono" Text="{Binding VersionText}" />
-      </StackPanel>
-      <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Ein Projekt von CodeForFire" />
+      <!-- Whose app this is, as CodeForFire/brand asks: the app's own icon, and the helmet, which is
+           the logo of CodeForFire and never the app's. TalkBack skips both; the words say the same. -->
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+        <Border Width="56" Height="56" CornerRadius="{StaticResource RadiusLg}" ClipToBounds="True"
+                VerticalAlignment="Center">
+          <Image x:Name="AppIcon" Source="avares://FwAssist.Ui/Assets/fwassist-icon.png"
+                 RenderOptions.BitmapInterpolationMode="HighQuality"
+                 AutomationProperties.AccessibilityView="Raw" />
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+          <TextBlock Classes="overline" Text="VERSION" />
+          <TextBlock x:Name="Version" Classes="mono" Text="{Binding VersionText}" />
+        </StackPanel>
+      </Grid>
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+        <Image x:Name="CodeForFireHelmet" Source="{DynamicResource CodeForFireHelmet}" Width="32" Height="32"
+               RenderOptions.BitmapInterpolationMode="HighQuality"
+               AutomationProperties.AccessibilityView="Raw" />
+        <TextBlock Grid.Column="1" Classes="secondary" TextWrapping="Wrap" VerticalAlignment="Center"
+                   Text="Ein Projekt von CodeForFire" />
+      </Grid>
       <Button x:Name="RepositoryLink" HorizontalAlignment="Stretch"
               HorizontalContentAlignment="Left"
               MinHeight="{StaticResource ControlHeight}"

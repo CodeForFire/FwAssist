@@ -15,6 +15,9 @@
     { "from": "dist/fonts/Oswald-SemiBold.ttf", "to": "src/FwAssist.Ui/Assets/Fonts/Oswald-SemiBold.ttf" },
     { "from": "dist/fonts/OFL.txt", "to": "src/FwAssist.Ui/Assets/Fonts/OFL.txt" },
     { "from": "dist/icons/fwassist/android/icon_foreground.xml", "to": "src/FwAssist.App.Android/Resources/drawable/ic_launcher_foreground.xml" },
-    { "from": "dist/icons/fwassist/tile-512.png", "to": "docs/play/icon-512.png" }
+    { "from": "dist/icons/fwassist/tile-512.png", "to": "docs/play/icon-512.png" },
+    { "from": "dist/icons/fwassist/tile-512.png", "to": "src/FwAssist.Ui/Assets/fwassist-icon.png" },
+    { "from": "dist/logo/on-dark-256.png", "to": "src/FwAssist.Ui/Assets/codeforfire-helmet.png" },
+    { "from": "dist/logo/on-light-256.png", "to": "src/FwAssist.Ui/Assets/codeforfire-helmet-on-light.png" }
   ]
 }

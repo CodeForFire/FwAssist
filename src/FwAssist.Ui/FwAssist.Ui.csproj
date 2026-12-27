@@ -16,7 +16,8 @@
     <AvaloniaResource Include="Assets\Fonts\*.ttf" />
     <!-- OFL condition 2: the licence travels with the fonts, so it is embedded beside them. -->
     <AvaloniaResource Include="Assets\Fonts\OFL.txt" />
-    <AvaloniaResource Include="Assets\codeforfire.png" />
+    <!-- Copies from CodeForFire/brand; see brand.json. -->
+    <AvaloniaResource Include="Assets\*.png" />
   </ItemGroup>
 
   <ItemGroup>
