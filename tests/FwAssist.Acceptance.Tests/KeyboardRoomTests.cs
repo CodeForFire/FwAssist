@@ -41,6 +41,44 @@ public class KeyboardRoomTests
         Assert.Equal(whole, Bottom(Named(phone, "Page"), phone), precision: 0);
     }
 
+    // Before Android 15 the window ends where the keyboard begins. Taking the keyboard off the page
+    // as well left a tablet held sideways a form two pixels high.
+    [AvaloniaFact]
+    public void A_window_that_shrinks_for_the_keyboard_is_not_shortened_a_second_time()
+    {
+        var (phone, shell, _) = StoppuhrWithZeitmarkenFocused();
+        phone.Shell.WindowShrinksForKeyboard = true;
+
+        shell.MakeRoomForKeyboard(Keyboard);
+        phone.Window.Height -= Keyboard;
+        PhoneRender.Settle();
+
+        Assert.Equal(phone.Window.Bounds.Height, Bottom(Named(phone, "Page"), phone), precision: 0);
+    }
+
+    // Android tells of the keyboard before or after it shrinks the window, depending on its version.
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_field_stays_visible_in_a_window_that_shrinks_for_the_keyboard(bool toldFirst)
+    {
+        var (phone, shell, field) = StoppuhrWithZeitmarkenFocused();
+        phone.Shell.WindowShrinksForKeyboard = true;
+
+        if (toldFirst)
+        {
+            shell.MakeRoomForKeyboard(Keyboard);
+            PhoneRender.Settle();
+        }
+
+        phone.Window.Height -= Keyboard;
+        PhoneRender.Settle();
+        shell.MakeRoomForKeyboard(Keyboard);
+        PhoneRender.Settle();
+
+        Assert.True(Bottom(field, phone) <= phone.Window.Bounds.Height + 0.5, $"The field ends at {Bottom(field, phone)}, the window at {phone.Window.Bounds.Height}.");
+    }
+
     private static (PhoneRender Phone, ShellView Shell, Control Field) StoppuhrWithZeitmarkenFocused()
     {
         var phone = new PhoneRender();

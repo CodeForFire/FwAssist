@@ -541,6 +541,12 @@
     <Setter Property="AutomationProperties.Name" Value="Bildlaufposition" />
   </Style>
 
+  <!-- What nobody needs while typing gives its height to the form: ShellView has the class
+       keyboard-open while the soft keyboard is there. -->
+  <Style Selector=":is(UserControl).keyboard-open :is(Panel).hide-while-typing">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
   <!-- Android's "Animationen entfernen": ShellView has the class while it is on, and a change of
        state then just happens. These come last, so they win over the fades above, and they name
        the parts of Fluent's templates that fade or slide on their own. ReducedMotionTests walks

@@ -26,6 +26,8 @@ first and checked on a tablet second (`make emulator-tablet`).
 - **Width.** A page is at most `ContentMaxWidth` wide (640 dp, `Theme/Tokens.axaml`) and sits in
   the middle of a tablet or a phone held sideways; `ShellView` sees to that, a view does not. A
   page that needs the screen, as the Hydrantenkarte does, has the class `wide`.
+  A page that can show its inputs and its results side by side, as Schaummittel does, has the class
+  `two-pane`: from 840 dp on it may be `TwoPaneMaxWidth` wide, below it is a column like the others.
   `ContentColumnTests` walks every page (#129).
 - **Daylight.** Use the token colours, and never carry meaning by colour alone.
 - **Light and dark.** DARSTELLUNG in Einstellungen is SYSTEM, HELL or DUNKEL (`ThemeSection`), and
@@ -50,9 +52,11 @@ first and checked on a tablet second (`make emulator-tablet`).
   `Theme/Styles.axaml`; `ReducedMotionTests` walks every page and fails otherwise (#129).
 - **No hover, no right click, no keyboard shortcuts.** Nothing may depend on
   them. A long press is not discoverable either; use a visible button.
-- **The soft keyboard** lies over the window: Android draws the app edge to edge and
-  `adjustResize` no longer shrinks it. `ShellView.MakeRoomForKeyboard` ends the page where the
-  keyboard begins. A form scrolls, so the field being typed into stays visible (#129).
+- **The soft keyboard** lies over the window from Android 15 on: the app is drawn edge to edge and
+  `adjustResize` no longer shrinks it, so `ShellView.MakeRoomForKeyboard` ends the page where the
+  keyboard begins. Before Android 15 the window shrinks by itself, and the shell must not take the
+  keyboard off again (`ShellViewModel.WindowShrinksForKeyboard`). A panel with the
+  class `hide-while-typing` is gone while the keyboard is open. A form scrolls, so the field being typed into stays visible (#129).
 
 ## Material Design
 
