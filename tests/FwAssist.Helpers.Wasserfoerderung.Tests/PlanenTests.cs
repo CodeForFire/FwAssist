@@ -24,7 +24,9 @@ public sealed class PlanenTests : IDisposable
     private async Task Tippe(PlanenViewModel planen, double x, double y)
     {
         planen.Karte.TippeCommand.Execute(At(x, y));
-        _aufbau.PruefeSeite();
+
+        // Compared only once nothing is calculated any more: without a UI thread the result would
+        // arrive in the middle of it.
         await planen.Berechnung;
         await planen.Strecke.Pruefung;
         _aufbau.PruefeSeite();
