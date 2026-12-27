@@ -6,6 +6,7 @@
              x:Class="FwAssist.Ui.Views.ShellView"
              x:DataType="vm:ShellViewModel"
              Classes.reduce-motion="{Binding ReduceMotion}"
+             Classes.keyboard-open="{Binding IsKeyboardOpen}"
              Background="{DynamicResource AppBackgroundBrush}">
   <UserControl.Styles>
     <!-- A page keeps to one column, in the middle of a tablet or a phone held sideways. Stretch
