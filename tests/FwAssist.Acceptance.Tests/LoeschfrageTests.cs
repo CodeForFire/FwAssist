@@ -74,6 +74,49 @@ public class LoeschfrageTests
         Assert.NotNull(abfahren ? page.Abfahren.Strecke.Plan : page.Planen.Strecke.Plan);
     }
 
+    // The page behind the other tab is only hidden, the one behind the overview is built anew.
+    [AvaloniaTheory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void An_open_question_is_shown_again_on_the_way_back_to_it(bool abfahren, bool overTheOtherTab)
+    {
+        var phone = OpenAbschnitte(abfahren, fontScale: 1);
+        Tap(phone, "Loeschen");
+        if (overTheOtherTab)
+        {
+            var page = Assert.IsType<WasserfoerderungViewModel>(phone.Shell.Current);
+            Scroller(Visible(phone, "Loeschfrage")).ScrollToHome();
+            SwitchTo(page, abfahren: !abfahren);
+            SwitchTo(page, abfahren);
+        }
+        else
+        {
+            phone.Shell.GoHome();
+            PhoneRender.Settle();
+            phone.Shell.Open(WasserfoerderungModule.HelperId);
+            PhoneRender.Settle();
+        }
+
+        AssertInView(phone, "Loeschfrage");
+        Assert.True(Visible(phone, "Behalten").IsFocused);
+    }
+
+    private static void SwitchTo(WasserfoerderungViewModel page, bool abfahren)
+    {
+        if (abfahren)
+        {
+            page.IsAbfahren = true;
+        }
+        else
+        {
+            page.IsPlanen = true;
+        }
+
+        PhoneRender.Settle();
+    }
+
     private static PhoneRender OpenAbschnitte(bool abfahren, double fontScale, double? height = null)
     {
         var phone = new PhoneRender();
