@@ -4,8 +4,9 @@
              xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
              xmlns:map="clr-namespace:FwAssist.Ui.Map;assembly=FwAssist.Ui"
              xmlns:ui="clr-namespace:FwAssist.Helpers.Wasserfoerderung.Ui"
-             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.EinstellungenView"
-             x:DataType="vm:EinstellungenViewModel">
+             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.EingabenView"
+             x:DataType="vm:EinstellungenViewModel"
+             ClipToBounds="False">
   <UserControl.Resources>
     <!-- No GroupName: PLANEN and ABFAHREN both show these choices, and one group over the two pages
          would uncheck the button of the one in the other. The view model keeps one selected. -->
@@ -21,6 +22,11 @@
     </DataTemplate>
   </UserControl.Resources>
   <UserControl.Styles>
+    <!-- A third of the width is seldom a whole pixel: the last choice of a row may end one beyond
+         the list, and would lose its edge there. -->
+    <Style Selector="ItemsControl">
+      <Setter Property="ClipToBounds" Value="False" />
+    </Style>
     <!-- As the Seilwinde's chips: a choice shows a check mark and a heavier edge, so it does not
          depend on colour. -->
     <Style Selector="RadioButton.chip">
@@ -119,40 +125,6 @@
       </StackPanel>
 
       <ContentControl Content="{Binding Eingangsdruck}" />
-    </StackPanel>
-
-    <Border Classes="card">
-      <StackPanel Spacing="4">
-        <TextBlock Classes="secondary" Text="Pumpenabstand in der Ebene" TextWrapping="Wrap" />
-        <TextBlock x:Name="Abstand" Classes="metric" Text="{Binding AbstandText}" TextWrapping="Wrap" />
-        <TextBlock Classes="secondary" Text="{Binding AbstandErklaerung}" TextWrapping="Wrap" />
-      </StackPanel>
-    </Border>
-
-    <Border x:Name="Hinweise" Classes="card warnung" IsVisible="{Binding HasHinweise}">
-      <StackPanel Spacing="8">
-        <TextBlock Classes="overline" Text="ACHTUNG" />
-        <ItemsControl ItemsSource="{Binding Hinweise}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="x:String">
-              <TextBlock Classes="line" Text="{Binding}" Margin="0,0,0,4" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </StackPanel>
-    </Border>
-
-    <TextBlock Classes="secondary" Text="{x:Static vm:EinstellungenViewModel.Richtwerte}" TextWrapping="Wrap" />
-
-    <StackPanel x:Name="Rechenweg" Spacing="6">
-      <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
-      <ItemsControl ItemsSource="{Binding Rechenweg}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="x:String">
-            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" Margin="0,0,0,6" />
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
     </StackPanel>
   </StackPanel>
 </UserControl>

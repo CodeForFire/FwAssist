@@ -3,7 +3,8 @@
              xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
              xmlns:vm="clr-namespace:FwAssist.Helpers.Schneelast;assembly=FwAssist.Helpers.Schneelast"
              x:Class="FwAssist.Helpers.Schneelast.Ui.SchneelastView"
-             x:DataType="vm:SchneelastViewModel">
+             x:DataType="vm:SchneelastViewModel"
+             Classes="two-pane">
   <UserControl.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -78,145 +79,158 @@
 
     <!-- The page is written before the buttons under it, so a screen reader meets it first (#129). -->
     <Grid RowDefinitions="*,Auto">
-      <ScrollViewer x:Name="Scroller" Grid.Row="0">
-        <!-- Inset on the right so the overlay scroll bar never sits on the right-aligned values. -->
-        <StackPanel Margin="0,0,8,0">
+      <ScrollViewer x:Name="Scroller" Classes="form" Grid.Row="0">
+        <!-- Each side is inset on the right so the overlay scroll bar never sits on the right-aligned values. -->
+        <Grid x:Name="Bereiche" Classes="panes" Classes.single="{Binding !IsRechner}" ColumnDefinitions="*,*" RowDefinitions="*,Auto">
+          <ScrollViewer x:Name="Eingaben" Classes="inputs">
+            <StackPanel Margin="0,0,8,0">
+              <StackPanel x:Name="WiegenSeite" Spacing="12" IsVisible="{Binding IsWiegen}">
+                <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:SchneelastViewModel.Anleitung}" />
+                <Grid ColumnDefinitions="*,8,*,8,*">
+                  <ContentControl Grid.Column="0" Content="{Binding Probe1}" />
+                  <ContentControl Grid.Column="2" Content="{Binding Probe2}" />
+                  <ContentControl Grid.Column="4" Content="{Binding Probe3}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,8,*">
+                  <ContentControl Grid.Column="0" Content="{Binding Durchmesser}" />
+                  <ContentControl Grid.Column="2" Content="{Binding Eis}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,8,*">
+                  <ContentControl Grid.Column="0" Content="{Binding Neigung}" />
+                  <ContentControl Grid.Column="2" Content="{Binding Grundflaeche}" />
+                </Grid>
+                <ContentControl Content="{Binding Statik}" />
+              </StackPanel>
 
-          <StackPanel x:Name="WiegenSeite" Spacing="12" IsVisible="{Binding IsWiegen}">
-            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:SchneelastViewModel.Anleitung}" />
-            <Grid ColumnDefinitions="*,8,*,8,*">
-              <ContentControl Grid.Column="0" Content="{Binding Probe1}" />
-              <ContentControl Grid.Column="2" Content="{Binding Probe2}" />
-              <ContentControl Grid.Column="4" Content="{Binding Probe3}" />
-            </Grid>
-            <Grid ColumnDefinitions="*,8,*">
-              <ContentControl Grid.Column="0" Content="{Binding Durchmesser}" />
-              <ContentControl Grid.Column="2" Content="{Binding Eis}" />
-            </Grid>
-            <Grid ColumnDefinitions="*,8,*">
-              <ContentControl Grid.Column="0" Content="{Binding Neigung}" />
-              <ContentControl Grid.Column="2" Content="{Binding Grundflaeche}" />
-            </Grid>
-            <ContentControl Content="{Binding Statik}" />
-
-            <StackPanel x:Name="ResultPanel" Spacing="8" IsVisible="{Binding HasResults}">
-              <TextBlock x:Name="ResultHeading" Classes="overline" Text="VORHANDENE SCHNEELAST" />
-              <ItemsControl x:Name="Results" ItemsSource="{Binding Results}" ItemTemplate="{StaticResource Ergebniszeile}" />
-              <TextBlock x:Name="ResultNote" Classes="line" Text="{Binding ResultNote}" IsVisible="{Binding HasResultNote}" />
-              <TextBlock x:Name="NormHinweis" Classes="line" Text="{x:Static vm:SchneelastViewModel.NormHinweis}" IsVisible="{Binding HasNormHinweis}" />
+              <StackPanel x:Name="ZoneSeite" Spacing="12" IsVisible="{Binding IsZone}">
+                <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:SchneelastViewModel.ZoneAnleitung}" />
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="overline label" Text="Schneelastzone" />
+                  <ItemsControl x:Name="Zonen" ItemsSource="{Binding Zonen}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <ctl:TabGrid Columns="5" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ZoneWahl">
+                        <RadioButton Classes="segment" GroupName="Zone" AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsChosen}">
+                          <ctl:SilentContent>
+                            <TextBlock Text="{Binding Zone.Name}" />
+                          </ctl:SilentContent>
+                        </RadioButton>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:SchneelastViewModel.ZoneFinden}" />
+                  <!-- The only thing on the page that needs a network, and it says so. -->
+                  <Button x:Name="ZonenlisteLink" HorizontalAlignment="Stretch" Margin="0,4,0,0"
+                          MinHeight="{StaticResource ControlHeight}"
+                          Command="{Binding OpenZonenlisteCommand}" IsVisible="{Binding HasLink}"
+                          AutomationProperties.Name="Zonenliste beim DIBt im Browser öffnen, braucht Internet">
+                    <ctl:SilentContent>
+                      <TextBlock TextAlignment="Center" TextWrapping="Wrap" Text="ZONENLISTE BEIM DIBt ÖFFNEN (INTERNET)" />
+                    </ctl:SilentContent>
+                  </Button>
+                  <TextBlock x:Name="LinkError" Classes="field-error" Text="{Binding LinkError}"
+                             IsVisible="{Binding LinkError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+                <ContentControl Content="{Binding Hoehe}" />
+                <!-- The same field as on WIEGEN: the roof has one pitch. -->
+                <ContentControl Content="{Binding Neigung}" />
+              </StackPanel>
             </StackPanel>
-            <!-- A warning, not decoration: it keeps its border, so it reads without the colour. -->
-            <Border x:Name="Richtwert" Classes="card" BorderBrush="{DynamicResource AmberBrush}" BorderThickness="4,0,0,0" Padding="12,4">
-              <TextBlock Classes="line" FontWeight="SemiBold" Text="{x:Static vm:SchneelastViewModel.Richtwert}" />
-            </Border>
+          </ScrollViewer>
 
-            <StackPanel x:Name="RechenwegPanel" Spacing="6" Margin="0,8,0,0">
-              <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
-              <ItemsControl x:Name="Rechenweg" ItemsSource="{Binding Rechenweg}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <StackPanel Spacing="6" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="x:String">
-                    <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-              <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{x:Static vm:SchneelastRechenweg.Quelle}" />
-            </StackPanel>
-          </StackPanel>
+          <ScrollViewer x:Name="Ergebnisse" Classes="results">
+            <StackPanel Margin="0,0,8,0">
+              <StackPanel x:Name="WiegenErgebnis" Spacing="12" IsVisible="{Binding IsWiegen}">
+                <StackPanel x:Name="ResultPanel" Spacing="8" IsVisible="{Binding HasResults}">
+                  <TextBlock x:Name="ResultHeading" Classes="overline" Text="VORHANDENE SCHNEELAST" />
+                  <ItemsControl x:Name="Results" ItemsSource="{Binding Results}" ItemTemplate="{StaticResource Ergebniszeile}" />
+                  <TextBlock x:Name="ResultNote" Classes="line" Text="{Binding ResultNote}" IsVisible="{Binding HasResultNote}" />
+                  <TextBlock x:Name="NormHinweis" Classes="line" Text="{x:Static vm:SchneelastViewModel.NormHinweis}" IsVisible="{Binding HasNormHinweis}" />
+                </StackPanel>
+                <!-- A warning, not decoration: it keeps its border, so it reads without the colour. -->
+                <Border x:Name="Richtwert" Classes="card" BorderBrush="{DynamicResource AmberBrush}" BorderThickness="4,0,0,0" Padding="12,4">
+                  <TextBlock Classes="line" FontWeight="SemiBold" Text="{x:Static vm:SchneelastViewModel.Richtwert}" />
+                </Border>
 
-          <StackPanel x:Name="ZoneSeite" Spacing="12" IsVisible="{Binding IsZone}">
-            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:SchneelastViewModel.ZoneAnleitung}" />
-            <StackPanel Spacing="4">
-              <TextBlock Classes="overline label" Text="Schneelastzone" />
-              <ItemsControl x:Name="Zonen" ItemsSource="{Binding Zonen}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <ctl:TabGrid Columns="5" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:ZoneWahl">
-                    <RadioButton Classes="segment" GroupName="Zone" AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsChosen}">
-                      <ctl:SilentContent>
-                        <TextBlock Text="{Binding Zone.Name}" />
-                      </ctl:SilentContent>
-                    </RadioButton>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-              <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:SchneelastViewModel.ZoneFinden}" />
-              <!-- The only thing on the page that needs a network, and it says so. -->
-              <Button x:Name="ZonenlisteLink" HorizontalAlignment="Stretch" Margin="0,4,0,0"
-                      MinHeight="{StaticResource ControlHeight}"
-                      Command="{Binding OpenZonenlisteCommand}" IsVisible="{Binding HasLink}"
-                      AutomationProperties.Name="Zonenliste beim DIBt im Browser öffnen, braucht Internet">
-                <ctl:SilentContent>
-                  <TextBlock TextAlignment="Center" TextWrapping="Wrap" Text="ZONENLISTE BEIM DIBt ÖFFNEN (INTERNET)" />
-                </ctl:SilentContent>
-              </Button>
-              <TextBlock x:Name="LinkError" Classes="field-error" Text="{Binding LinkError}"
-                         IsVisible="{Binding LinkError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            </StackPanel>
-            <ContentControl Content="{Binding Hoehe}" />
-            <!-- The same field as on WIEGEN: the roof has one pitch. -->
-            <ContentControl Content="{Binding Neigung}" />
+                <StackPanel x:Name="RechenwegPanel" Spacing="6" Margin="0,8,0,0">
+                  <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
+                  <ItemsControl x:Name="Rechenweg" ItemsSource="{Binding Rechenweg}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Spacing="6" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{x:Static vm:SchneelastRechenweg.Quelle}" />
+                </StackPanel>
+              </StackPanel>
 
-            <StackPanel x:Name="NormPanel" Spacing="8" IsVisible="{Binding HasNormResults}">
-              <TextBlock Classes="overline" Text="ERFORDERLICHE SCHNEELAST" />
-              <ItemsControl x:Name="NormResults" ItemsSource="{Binding NormResults}" ItemTemplate="{StaticResource Ergebniszeile}" />
-            </StackPanel>
-            <TextBlock x:Name="ZuSteil" Classes="line" Text="{x:Static vm:SchneelastViewModel.ZuSteil}" IsVisible="{Binding IsZuSteil}" />
-            <Border x:Name="ZoneRichtwert" Classes="card" BorderBrush="{DynamicResource AmberBrush}" BorderThickness="4,0,0,0" Padding="12,4">
-              <TextBlock Classes="line" FontWeight="SemiBold" Text="{x:Static vm:SchneelastViewModel.ZoneRichtwert}" />
-            </Border>
+              <StackPanel x:Name="ZoneErgebnis" Spacing="12" IsVisible="{Binding IsZone}">
+                <StackPanel x:Name="NormPanel" Spacing="8" IsVisible="{Binding HasNormResults}">
+                  <TextBlock Classes="overline" Text="ERFORDERLICHE SCHNEELAST" />
+                  <ItemsControl x:Name="NormResults" ItemsSource="{Binding NormResults}" ItemTemplate="{StaticResource Ergebniszeile}" />
+                </StackPanel>
+                <TextBlock x:Name="ZuSteil" Classes="line" Text="{x:Static vm:SchneelastViewModel.ZuSteil}" IsVisible="{Binding IsZuSteil}" />
+                <Border x:Name="ZoneRichtwert" Classes="card" BorderBrush="{DynamicResource AmberBrush}" BorderThickness="4,0,0,0" Padding="12,4">
+                  <TextBlock Classes="line" FontWeight="SemiBold" Text="{x:Static vm:SchneelastViewModel.ZoneRichtwert}" />
+                </Border>
 
-            <StackPanel x:Name="NormRechenwegPanel" Spacing="6" Margin="0,8,0,0">
-              <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
-              <ItemsControl x:Name="NormRechenweg" ItemsSource="{Binding NormRechenweg}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <StackPanel Spacing="6" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="x:String">
-                    <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-              <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{x:Static vm:NormlastRechenweg.Quelle}" />
-            </StackPanel>
-            <ctl:Referenzabschnitte x:Name="ZoneAbschnitte" Margin="0,8,0,0" ItemsSource="{x:Static vm:Schneelastinhalte.Zone}" />
-          </StackPanel>
+                <StackPanel x:Name="NormRechenwegPanel" Spacing="6" Margin="0,8,0,0">
+                  <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
+                  <ItemsControl x:Name="NormRechenweg" ItemsSource="{Binding NormRechenweg}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Spacing="6" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{x:Static vm:NormlastRechenweg.Quelle}" />
+                </StackPanel>
+                <ctl:Referenzabschnitte x:Name="ZoneAbschnitte" Margin="0,8,0,0" ItemsSource="{x:Static vm:Schneelastinhalte.Zone}" />
+              </StackPanel>
 
-          <StackPanel x:Name="EinsatzSeite" Spacing="20" IsVisible="{Binding IsEinsatz}">
-            <ctl:Referenzabschnitte x:Name="Abschnitte" ItemsSource="{x:Static vm:Schneelastinhalte.Einsatz}" />
-            <StackPanel x:Name="SourceList" Spacing="4">
-              <TextBlock Classes="overline" Text="QUELLEN" />
-              <ItemsControl ItemsSource="{x:Static vm:Schneelastinhalte.Quellen}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="x:String">
-                    <TextBlock Classes="secondary" TextWrapping="Wrap" Margin="0,2" Text="{Binding}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-              <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:Schneelastinhalte.SourceNote}" />
+              <StackPanel x:Name="EinsatzSeite" Spacing="20" IsVisible="{Binding IsEinsatz}">
+                <ctl:Referenzabschnitte x:Name="Abschnitte" ItemsSource="{x:Static vm:Schneelastinhalte.Einsatz}" />
+                <StackPanel x:Name="SourceList" Spacing="4">
+                  <TextBlock Classes="overline" Text="QUELLEN" />
+                  <ItemsControl ItemsSource="{x:Static vm:Schneelastinhalte.Quellen}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Classes="secondary" TextWrapping="Wrap" Margin="0,2" Text="{Binding}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{x:Static vm:Schneelastinhalte.SourceNote}" />
+                </StackPanel>
+              </StackPanel>
             </StackPanel>
-          </StackPanel>
-        </StackPanel>
+          </ScrollViewer>
+        </Grid>
       </ScrollViewer>
 
       <!-- RÜCKGÄNGIG stands above ZURÜCKSETZEN, not in its place: a second tap must not take the reset back (#129). -->
-      <StackPanel Grid.Row="1" Margin="0,12,0,0" Spacing="8" IsVisible="{Binding IsRechner}">
-        <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
-                Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
-        <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
-                Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
-      </StackPanel>
+      <Panel Grid.Row="1" Classes="hide-while-typing">
+        <StackPanel Margin="0,12,0,0" Spacing="8" IsVisible="{Binding IsRechner}">
+          <Button x:Name="UndoButton" HorizontalAlignment="Stretch" Content="RÜCKGÄNGIG"
+                  Command="{Binding Undo.UndoCommand}" IsVisible="{Binding Undo.CanUndo}" />
+          <Button x:Name="ResetButton" HorizontalAlignment="Stretch"
+                  Content="ZURÜCKSETZEN" Command="{Binding ResetCommand}" />
+        </StackPanel>
+      </Panel>
     </Grid>
   </DockPanel>
 </UserControl>

@@ -30,6 +30,7 @@ first and checked on a tablet second (`make emulator-tablet`).
   `two-pane` and may then be `TwoPaneMaxWidth` wide, and its form is laid out with the classes
   `form`, `panes`, `inputs` and `results` from `Theme/Styles.axaml`. Below 840 dp it is a column like the
   others, and so is a tab without inputs (`single`, `column`). `RechnerTwoPaneTests` lists every Rechner.
+  A Rechner whose page is `wide` for its map, as the Wasserförderung's, sets the same two widths on its settings itself.
   `ContentColumnTests` walks every page (#129).
 - **Daylight.** Use the token colours, and never carry meaning by colour alone.
 - **Light and dark.** DARSTELLUNG in Einstellungen is SYSTEM, HELL or DUNKEL (`ThemeSection`), and

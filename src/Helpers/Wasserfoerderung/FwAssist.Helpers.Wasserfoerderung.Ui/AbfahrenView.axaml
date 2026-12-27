@@ -25,18 +25,25 @@
     </Style>
   </UserControl.Styles>
   <Panel>
-    <Grid x:Name="Einstellungsseite" RowDefinitions="*,Auto" Margin="16" MaxWidth="{StaticResource ContentMaxWidth}" IsVisible="{Binding IsEinstellungen}">
-      <ScrollViewer x:Name="Form">
-        <StackPanel Spacing="16" Margin="0,0,8,0">
-          <Border Classes="card">
-            <StackPanel Spacing="4">
-              <TextBlock Classes="overline" Text="SO GEHT ES" />
-              <TextBlock Classes="line" Text="An der Wasserentnahme starten und den Weg der Schlauchstrecke abfahren. Bei jeder nötigen Verstärkerpumpe kommen Alarmton und Vibration." />
-              <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Die App muss dabei offen bleiben. Der Beifahrer bedient das Handy. Die Strecke bleibt auf diesem Handy, bis du sie löschst." />
+    <Grid x:Name="Einstellungsseite" Classes="einstellungen" RowDefinitions="*,Auto" Margin="16" IsVisible="{Binding IsEinstellungen}">
+      <ScrollViewer x:Name="Form" Classes="form">
+        <Grid Classes="panes" ColumnDefinitions="*,*" RowDefinitions="*,Auto">
+          <ScrollViewer x:Name="Eingaben" Classes="inputs">
+            <StackPanel Spacing="16" Margin="0,0,8,0">
+              <Border Classes="card">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="overline" Text="SO GEHT ES" />
+                  <TextBlock Classes="line" Text="An der Wasserentnahme starten und den Weg der Schlauchstrecke abfahren. Bei jeder nötigen Verstärkerpumpe kommen Alarmton und Vibration." />
+                  <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Die App muss dabei offen bleiben. Der Beifahrer bedient das Handy. Die Strecke bleibt auf diesem Handy, bis du sie löschst." />
+                </StackPanel>
+              </Border>
+              <ui:EingabenView DataContext="{Binding Einstellungen}" />
             </StackPanel>
-          </Border>
-          <ui:EinstellungenView DataContext="{Binding Einstellungen}" />
-        </StackPanel>
+          </ScrollViewer>
+          <ScrollViewer x:Name="Ergebnisse" Classes="results">
+            <ui:ErgebnisView DataContext="{Binding Einstellungen}" Margin="0,0,8,0" />
+          </ScrollViewer>
+        </Grid>
       </ScrollViewer>
       <StackPanel Grid.Row="1" Spacing="8" Margin="0,12,0,0">
         <Border x:Name="StartStatus" Classes="card" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}">

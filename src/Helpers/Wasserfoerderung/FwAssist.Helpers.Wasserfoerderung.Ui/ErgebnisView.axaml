@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FwAssist.Ui.Controls;assembly=FwAssist.Ui"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
+             xmlns:map="clr-namespace:FwAssist.Ui.Map;assembly=FwAssist.Ui"
+             xmlns:ui="clr-namespace:FwAssist.Helpers.Wasserfoerderung.Ui"
+             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.ErgebnisView"
+             x:DataType="vm:EinstellungenViewModel">
+  <StackPanel Spacing="16">
+    <Border Classes="card">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="secondary" Text="Pumpenabstand in der Ebene" TextWrapping="Wrap" />
+        <TextBlock x:Name="Abstand" Classes="metric" Text="{Binding AbstandText}" TextWrapping="Wrap" />
+        <TextBlock Classes="secondary" Text="{Binding AbstandErklaerung}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
+    <Border x:Name="Hinweise" Classes="card warnung" IsVisible="{Binding HasHinweise}">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="overline" Text="ACHTUNG" />
+        <ItemsControl ItemsSource="{Binding Hinweise}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Classes="line" Text="{Binding}" Margin="0,0,0,4" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <TextBlock Classes="secondary" Text="{x:Static vm:EinstellungenViewModel.Richtwerte}" TextWrapping="Wrap" />
+
+    <StackPanel x:Name="Rechenweg" Spacing="6">
+      <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
+      <ItemsControl ItemsSource="{Binding Rechenweg}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" Margin="0,0,0,6" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

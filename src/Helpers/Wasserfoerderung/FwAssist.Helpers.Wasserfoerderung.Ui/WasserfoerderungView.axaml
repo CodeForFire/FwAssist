@@ -36,6 +36,16 @@
     <Style Selector="Button.breit">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
+    <!-- The settings have no map: they keep to the shell's column, and get its room for two panes
+         on a window wide enough, as a page with the class "two-pane" does. -->
+    <Style Selector="Grid.einstellungen">
+      <Setter Property="MaxWidth" Value="{StaticResource ContentMaxWidth}" />
+    </Style>
+    <ContainerQuery Name="fenster" Query="min-width:840">
+      <Style Selector="Grid.einstellungen">
+        <Setter Property="MaxWidth" Value="{StaticResource TwoPaneMaxWidth}" />
+      </Style>
+    </ContainerQuery>
   </UserControl.Styles>
 
   <Grid RowDefinitions="Auto,*">

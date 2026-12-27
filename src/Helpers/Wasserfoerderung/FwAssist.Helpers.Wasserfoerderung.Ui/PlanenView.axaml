@@ -7,9 +7,16 @@
              x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.PlanenView"
              x:DataType="vm:PlanenViewModel">
   <Panel>
-    <Grid x:Name="Einstellungsseite" RowDefinitions="*,Auto" Margin="16" MaxWidth="{StaticResource ContentMaxWidth}" IsVisible="{Binding IsEinstellungen}">
-      <ScrollViewer x:Name="Form">
-        <ui:EinstellungenView DataContext="{Binding Einstellungen}" Margin="0,0,8,0" />
+    <Grid x:Name="Einstellungsseite" Classes="einstellungen" RowDefinitions="*,Auto" Margin="16" IsVisible="{Binding IsEinstellungen}">
+      <ScrollViewer x:Name="Form" Classes="form">
+        <Grid Classes="panes" ColumnDefinitions="*,*" RowDefinitions="*,Auto">
+          <ScrollViewer x:Name="Eingaben" Classes="inputs">
+            <ui:EingabenView DataContext="{Binding Einstellungen}" Margin="0,0,8,0" />
+          </ScrollViewer>
+          <ScrollViewer x:Name="Ergebnisse" Classes="results">
+            <ui:ErgebnisView DataContext="{Binding Einstellungen}" Margin="0,0,8,0" />
+          </ScrollViewer>
+        </Grid>
       </ScrollViewer>
       <Button x:Name="Weiter" Grid.Row="1" Classes="breit signal" Margin="0,12,0,0" Content="{Binding WeiterLabel}" Command="{Binding ZeigeKarteCommand}" />
     </Grid>
