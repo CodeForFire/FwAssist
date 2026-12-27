@@ -44,8 +44,10 @@ public sealed partial class AbfahrenViewModel : ObservableObject
 
     private const string KopfKey = WasserfoerderungModule.HelperId + ".fahrt";
     private const string PunkteKey = WasserfoerderungModule.HelperId + ".fahrt.punkte";
+    private const string FrageKey = WasserfoerderungModule.HelperId + ".fahrt.frage";
     private const string Laufend = "laeuft";
     private const string Beendet = "beendet";
+    private const string Offen = "offen";
 
     /// <summary>Fixes further apart than this mean the position was gone for a while.</summary>
     private static readonly TimeSpan Lueckendauer = TimeSpan.FromSeconds(10);
@@ -75,6 +77,9 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     private DateTimeOffset _geschrieben;
     private DateTimeOffset? _zurueckGefragt;
     private bool _isDa;
+
+    // WASSERABGABE SETZEN was tapped, and whether the last pump may go is not answered yet.
+    private bool _fragtWeglassen;
 
     public AbfahrenViewModel(
         EinstellungenViewModel einstellungen,
@@ -175,7 +180,18 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     /// <summary>The buttons under the drive; the question about a pump very close by takes their place.</summary>
     public bool ZeigtFahrtknoepfe => ZeigtFahrt && !Strecke.HasAbstandsfrage;
 
-    public bool ZeigtStrecke => IsFertig && !Strecke.IsVersetzen;
+    public bool ZeigtStrecke => IsFertig && !Strecke.IsVersetzen && !HasWeglassfrage;
+
+    /// <summary>
+    /// "Pumpe 3 reicht bis zum Behälter. Pumpe 4 weglassen?" (#304). Only at the end is it known which
+    /// pump is the last one, so the alarm asked for one that a Behälter may not need. The crew was
+    /// told to put it there: it only goes when the user says so. Null while nothing is asked.
+    /// </summary>
+    public string? Weglassfrage => _fragtWeglassen && Entbehrlich is { } n
+        ? $"{(n == 2 ? "Die Pumpe an der Entnahme" : $"Pumpe {Formatting.Number(n - 1)}")} reicht bis zum Behälter. Pumpe {Formatting.Number(n)} weglassen?"
+        : null;
+
+    public bool HasWeglassfrage => Weglassfrage is not null;
 
     /// <summary>The button under the settings.</summary>
     public string StartLabel => HasFahrt ? "ZUR AUFZEICHNUNG" : "AUFZEICHNUNG STARTEN";
@@ -256,6 +272,12 @@ public sealed partial class AbfahrenViewModel : ObservableObject
 
     public string AlarmDruck => AlarmZeile is { } z ? $"{z.DruckLabel} {z.Druck}" : string.Empty;
 
+    // The number of the last pump, when the one before it already reaches the Behälter.
+    private int? Entbehrlich =>
+        IsFertig && Strecke.Plan is { ZuSteilAb: null, Verstaerkerpumpen: > 0, Auftrag.IsBehaelter: true } p && Pumpenplaner.ReichtZurAbgabe(p.Auftrag, p.Profil, p.Standorte[^2])
+            ? p.Pumpen
+            : null;
+
     private AbschnittZeile? AlarmZeile => IsAlarm && Strecke.Abschnitte.Count > _pumpen.Count - 1 ? Strecke.Abschnitte[_pumpen.Count - 1] : null;
 
     private string SuchtText => Karte.Fix is { } fix
@@ -316,6 +338,10 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         else if (IsAbschnitte)
         {
             Ansicht = Ansicht.Karte;
+        }
+        else if (HasWeglassfrage)
+        {
+            PumpeBehalten();
         }
         else if (Strecke.HasAbstandsfrage)
         {
@@ -433,13 +459,45 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         Laeuft = false;
         HalteAn();
         Rechne();
+        FrageWeglassen();
+    }
+
+    /// <summary>WEGLASSEN: the last pump goes. If the one before is not needed either, it asks again.</summary>
+    [RelayCommand]
+    private void PumpeWeglassen()
+    {
+        if (!HasWeglassfrage)
+        {
+            return;
+        }
+
+        _pumpen = [.. _pumpen.SkipLast(1)];
+        _bestaetigt = _pumpen.Count;
+        Rechne();
+        FrageWeglassen();
+    }
+
+    /// <summary>BEHALTEN: the last pump stays where it was marked.</summary>
+    [RelayCommand]
+    private void PumpeBehalten()
+    {
+        _fragtWeglassen = false;
         Schreibe();
+        Geaendert();
+    }
+
+    private void FrageWeglassen()
+    {
+        _fragtWeglassen = Entbehrlich is not null;
+        Schreibe();
+        Geaendert();
     }
 
     /// <summary>WEITER AUFZEICHNEN: BEENDEN was tapped too early. The way from there to here is a gap.</summary>
     [RelayCommand]
     private async Task Fortsetzen()
     {
+        _fragtWeglassen = false;
         _pumpen = [.. Strecke.Plan?.Standorte.Skip(1) ?? []];
         _bestaetigt = _pumpen.Count;
         Strecke.Versetzt = null;
@@ -481,8 +539,9 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         _punkte.Clear();
         _pumpen = [];
         _bestaetigt = 0;
+        _fragtWeglassen = false;
         Strecke.Zeige(null, []);
-        _deviceOnly.Set([new(KopfKey, string.Empty), new(PunkteKey, string.Empty)]);
+        _deviceOnly.Set([new(KopfKey, string.Empty), new(PunkteKey, string.Empty), new(FrageKey, string.Empty)]);
         Karte.Fix = null;
         Ansicht = Ansicht.Einstellungen;
         Geaendert();
@@ -684,6 +743,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         {
             _pumpen = [.. Strecke.Gesetzt];
             _bestaetigt = _pumpen.Count;
+            _fragtWeglassen = false;
             Schreibe();
         }
     }
@@ -695,6 +755,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         [
             new(KopfKey, string.Join('|', Laeuft ? Laufend : Beendet, _hoehen, Ablage.Meter(_pumpen), _bestaetigt.ToString(CultureInfo.InvariantCulture))),
             new(PunkteKey, Ablage.Punkte(_punkte)),
+            new(FrageKey, _fragtWeglassen ? Offen : string.Empty),
         ]);
     }
 
@@ -711,6 +772,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         _pumpen = [.. Ablage.LiesMeter(kopf[2])];
         _bestaetigt = int.TryParse(kopf[3], NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? Math.Min(n, _pumpen.Count) : _pumpen.Count;
         Laeuft = string.Equals(kopf[0], Laufend, StringComparison.Ordinal);
+        _fragtWeglassen = string.Equals(_deviceOnly.Get(FrageKey), Offen, StringComparison.Ordinal);
         Ansicht = Ansicht.Karte;
         Karte.GeheZu(punkte[^1].Position);
         Rechne();
@@ -720,7 +782,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     {
         string[] namen =
         [
-            nameof(HasFahrt), nameof(IsFertig), nameof(IsAlarm), nameof(ZeigtFahrt), nameof(ZeigtFahrtknoepfe), nameof(ZeigtStrecke), nameof(StartLabel),
+            nameof(HasFahrt), nameof(IsFertig), nameof(IsAlarm), nameof(ZeigtFahrt), nameof(ZeigtFahrtknoepfe), nameof(Weglassfrage), nameof(HasWeglassfrage), nameof(ZeigtStrecke), nameof(StartLabel),
             nameof(StatusAktion), nameof(Status), nameof(FahrtTitel), nameof(RestText), nameof(Verbraucht), nameof(VerbrauchtText),
             nameof(SeitPumpeText), nameof(GesamtText), nameof(AlarmText), nameof(AlarmAbschnitt), nameof(AlarmDruck), nameof(AlarmTitel),
         ];

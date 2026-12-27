@@ -23,11 +23,12 @@ public sealed class KarteTests : IDisposable
 
         var arten = Enum.GetValues<Markenart>().Select(a => Marke(a)).ToList();
 
-        Assert.Equal([true, false, false, false, false], arten.Select(m => m.IsEntnahme));
-        Assert.Equal([false, true, false, false, false], arten.Select(m => m.IsPumpe));
-        Assert.Equal([false, false, true, false, false], arten.Select(m => m.IsAbgabe));
-        Assert.Equal([false, false, false, true, false], arten.Select(m => m.IsWegpunkt));
-        Assert.Equal([true, true, false, true, true], arten.Select(m => m.IsTextRechts));
+        Assert.Equal([true, false, false, false, false, false], arten.Select(m => m.IsEntnahme));
+        Assert.Equal([false, true, false, false, false, false], arten.Select(m => m.IsPumpe));
+        Assert.Equal([false, false, true, false, false, false], arten.Select(m => m.IsAbgabe));
+        Assert.Equal([false, false, false, true, false, false], arten.Select(m => m.IsBehaelter));
+        Assert.Equal([false, false, false, false, true, false], arten.Select(m => m.IsWegpunkt));
+        Assert.Equal([true, true, false, false, true, true], arten.Select(m => m.IsTextRechts));
         Assert.False(Marke(Markenart.Wegpunkt, string.Empty).IsTextRechts);
         Assert.All(arten, m => Assert.False(m.IsGewaehlt));
     }

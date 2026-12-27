@@ -122,6 +122,14 @@
             <Button x:Name="ZuAbschnitten" Classes="breit signal" Content="PUMPEN UND ABSCHNITTE" Command="{Binding ZeigeAbschnitteCommand}" />
             <Button x:Name="PumpeVersetzen" Classes="breit" Content="PUMPE VERSETZEN" Command="{Binding Strecke.VersetzenStartenCommand}" />
           </StackPanel>
+          <!-- BEHALTEN is where WASSERABGABE SETZEN was: a second stray tap lands there and changes nothing. -->
+          <Border x:Name="Weglassfrage" Classes="card warnung" IsVisible="{Binding HasWeglassfrage}">
+            <StackPanel Spacing="8">
+              <TextBlock x:Name="WeglassText" Classes="line" Text="{Binding Weglassfrage}" TextWrapping="Wrap" />
+              <Button x:Name="PumpeWeglassen" Classes="breit" Content="WEGLASSEN" Command="{Binding PumpeWeglassenCommand}" />
+              <Button x:Name="PumpeBehalten" Classes="breit signal" Content="BEHALTEN" Command="{Binding PumpeBehaltenCommand}" />
+            </StackPanel>
+          </Border>
           <Panel IsVisible="{Binding Strecke.HasAbstandsfrage}">
             <ui:AbstandsfrageView DataContext="{Binding Strecke}" />
           </Panel>

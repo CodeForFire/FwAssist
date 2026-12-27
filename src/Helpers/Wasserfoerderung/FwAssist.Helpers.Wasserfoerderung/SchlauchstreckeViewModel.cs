@@ -379,7 +379,7 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
             new Kartenmarke(strecke.Bei((l.Von + l.Bis) / 2), Markenart.Luecke, string.Empty, $"Lücke {Anzeige.Meter((int)Math.Ceiling(l.Bis - l.Von))}")));
         if (!IsOffen)
         {
-            marken.Add(new Kartenmarke(strecke.Linie[^1], Markenart.Abgabe, string.Empty, "Abgabe"));
+            marken.Add(Kartenmarke.Wasserabgabe(strecke.Linie[^1], _einstellungen.Auftrag));
         }
 
         marken.AddRange(plan.Standorte.Skip(1).Select((meter, i) =>

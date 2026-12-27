@@ -26,6 +26,12 @@ public static class Foerdervorgaben
     /// <summary>What has to arrive at the next pump, at least ([1], section 2.2).</summary>
     public const decimal Eingangsdruck = 1.5m;
 
+    /// <summary>
+    /// What has to arrive at an open Behälter: [1], section 3.6, asks for no Eingangsdruck there. Our
+    /// own choice (#304): it lifts the water over a rim 1.5 m high, at <see cref="MeterJeBar"/>.
+    /// </summary>
+    public const decimal Restdruck = 0.15m;
+
     /// <summary>10 m up cost 1 bar, 10 m down gain 1 bar ([1], section 2.4).</summary>
     public const decimal MeterJeBar = 10m;
 
@@ -48,6 +54,13 @@ public static class Foerdervorgaben
 
     public const string Schaltreihe =
         "Gerechnet wird die geschlossene Schaltreihe: jede Pumpe speist die nächste direkt, ohne Behälter dazwischen.";
+
+    public const string SchaltreiheOffen =
+        "Gerechnet wird die offene Schaltreihe mit einem Behälter an der Wasserabgabe: Bis zur letzten Pumpe speist jede die nächste direkt, die letzte füllt den Behälter.";
+
+    /// <summary>[1], section 3.6.</summary>
+    public const string VorDemBehaelter =
+        "Vor dem Behälter Druckbegrenzungsventil und Verteiler einbauen. Zulauf am Verteiler regeln, freien Auslauf vermeiden.";
 
     private const string Fachinformation = "Fachinformation 03-014, Tabelle 3";
 

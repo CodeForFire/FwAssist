@@ -16,7 +16,7 @@ public static class Foerderhinweise
         }
 
         hinweise.AddRange(plan.Abschnitte
-            .Where(a => a.NiedrigsterDruck < auftrag.Eingangsdruck && a.Von != plan.ZuSteilAb)
+            .Where(a => a.NiedrigsterDruck < auftrag.Eingangsdruck && a.Von != plan.ZuSteilAb && !plan.EndetImBehaelter(a))
             .Select(a => $"Hinter Pumpe {a.Nummer} fällt der Druck auf {Anzeige.Bar(a.NiedrigsterDruck)}, weniger als der Eingangsdruck. Die nächste Pumpe früher setzen."));
 
         // The Schlauch has to stand it when the water stops, too.
@@ -27,7 +27,7 @@ public static class Foerderhinweise
 
         // No source gives what a pump stands at its inlet, so that is left to the crew.
         hinweise.AddRange(plan.Abschnitte
-            .Where(a => a.HoechsterDruck > auftrag.Ausgangsdruck && a.Ruhedruck <= grenze)
+            .Where(a => a.HoechsterDruck > auftrag.Ausgangsdruck && a.Ruhedruck <= grenze && !plan.EndetImBehaelter(a))
             .Select(a => $"Bergab steigt der Druck hinter Pumpe {a.Nummer} auf bis zu {Aufgerundet(a.HoechsterDruck)} bar. Prüfen, was die nächste Pumpe verträgt."));
         hinweise.AddRange(ZumAuftrag(auftrag));
         if (plan.Profil.MeterOhneHoehe > 0)
@@ -63,6 +63,11 @@ public static class Foerderhinweise
         if (auftrag.Schlauch.PruefdruckAlt is { } alt && auftrag.Ausgangsdruck > alt)
         {
             hinweise.Add($"Ältere {auftrag.Schlauch.Art}-Schläuche (DIN 14811-1:1990) werden nur mit {Anzeige.Zahl(alt)} bar geprüft. Bei {Anzeige.Zahl(auftrag.Ausgangsdruck)} bar Ausgangsdruck nur Schläuche nach DIN 14811:2008 nehmen.");
+        }
+
+        if (auftrag.IsBehaelter)
+        {
+            hinweise.Add(Foerdervorgaben.VorDemBehaelter);
         }
 
         if (auftrag.Schlauch.IsLaengeAngenommen)
