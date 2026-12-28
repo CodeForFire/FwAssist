@@ -119,7 +119,7 @@
           </StackPanel>
           <Button x:Name="Abbrechen" Classes="breit" Content="ABBRECHEN" Command="{Binding AbbrechenCommand}" IsVisible="{Binding Sucht}" />
           <StackPanel Spacing="8" IsVisible="{Binding ZeigtStrecke}">
-            <Button x:Name="ZuAbschnitten" Classes="breit signal" Content="PUMPEN UND ABSCHNITTE" Command="{Binding ZeigeAbschnitteCommand}" />
+            <Button x:Name="ZuAbschnitten" Classes="breit signal" Content="PUMPEN, GPX UND EINSTELLUNGEN" Command="{Binding ZeigeAbschnitteCommand}" />
             <Button x:Name="PumpeVersetzen" Classes="breit" Content="PUMPE VERSETZEN" Command="{Binding Strecke.VersetzenStartenCommand}" />
           </StackPanel>
           <!-- BEHALTEN is where WASSERABGABE SETZEN was: a second stray tap lands there and changes nothing. -->

@@ -40,7 +40,7 @@
         </ScrollViewer>
         <StackPanel x:Name="Knoepfe" Grid.Row="1" Spacing="8">
           <StackPanel Spacing="8" IsVisible="{Binding ZeigtStrecke}">
-            <Button x:Name="ZuAbschnitten" Classes="breit signal" Content="PUMPEN UND ABSCHNITTE" Command="{Binding ZeigeAbschnitteCommand}" />
+            <Button x:Name="ZuAbschnitten" Classes="breit signal" Content="PUMPEN, GPX UND EINSTELLUNGEN" Command="{Binding ZeigeAbschnitteCommand}" />
             <ctl:TabGrid Columns="2" ColumnSpacing="8" RowSpacing="8">
               <Button x:Name="WegpunktSetzen" Classes="breit" Content="WEGPUNKT SETZEN" Command="{Binding WegpunktSetzenCommand}" />
               <Button x:Name="PumpeVersetzen" Classes="breit" Content="PUMPE VERSETZEN" Command="{Binding Strecke.VersetzenStartenCommand}" />
