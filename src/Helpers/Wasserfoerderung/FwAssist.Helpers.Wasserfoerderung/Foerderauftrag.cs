@@ -6,8 +6,15 @@ namespace FwAssist.Helpers.Wasserfoerderung;
 /// <param name="Foerderstrom">All lines together, in l/min.</param>
 /// <param name="Ausgangsdruck">What every pump gives, in bar.</param>
 /// <param name="Eingangsdruck">What has to arrive at the next one, in bar.</param>
-public sealed record Foerderauftrag(Schlauch Schlauch, int Leitungen, int Foerderstrom, decimal Ausgangsdruck, decimal Eingangsdruck)
+/// <param name="Restdruck">
+/// What has to arrive at an open Behälter at the Wasserabgabe, in bar (#304); null when a pump
+/// stands there, which needs the <paramref name="Eingangsdruck"/>.
+/// </param>
+public sealed record Foerderauftrag(Schlauch Schlauch, int Leitungen, int Foerderstrom, decimal Ausgangsdruck, decimal Eingangsdruck, decimal? Restdruck = null)
 {
+    /// <summary>The hose ends in an open Behälter: the offene Schaltreihe.</summary>
+    public bool IsBehaelter => Restdruck is not null;
+
     /// <summary>What a section may use up, in bar.</summary>
     public decimal Verfuegbar => Ausgangsdruck - Eingangsdruck;
 
@@ -21,7 +28,10 @@ public sealed record Foerderauftrag(Schlauch Schlauch, int Leitungen, int Foerde
     /// The distance of two pumps on the flat, rounded down to 10 m. [1], table 4, rounds 928 m up to
     /// 930 for 600 l/min at 8 bar; here a spacing never exceeds what the pressure allows.
     /// </summary>
-    public int AbstandInDerEbene => (int)Math.Floor(Verfuegbar * 100m / Reibung.BarJe100Meter / 10m) * 10;
+    public int AbstandInDerEbene => InDerEbene(Verfuegbar);
+
+    /// <summary>How far the last pump reaches on the flat, to the Behälter if there is one, rounded down to 10 m.</summary>
+    public int LetzterAbstandInDerEbene => InDerEbene(Ausgangsdruck - (Restdruck ?? Eingangsdruck));
 
     /// <summary>
     /// The smallest pump that delivers the whole Förderstrom, which every position has to; null when
@@ -32,4 +42,6 @@ public sealed record Foerderauftrag(Schlauch Schlauch, int Leitungen, int Foerde
 
     /// <summary>The pressure lost to friction over <paramref name="meter"/>, in bar.</summary>
     public decimal ReibungAuf(int meter) => meter * Reibung.BarJe100Meter / 100m;
+
+    private int InDerEbene(decimal bar) => (int)Math.Floor(bar * 100m / Reibung.BarJe100Meter / 10m) * 10;
 }

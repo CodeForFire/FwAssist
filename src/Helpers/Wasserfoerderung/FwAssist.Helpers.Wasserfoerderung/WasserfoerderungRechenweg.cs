@@ -21,11 +21,16 @@ public static class WasserfoerderungRechenweg
             $"Verfügbar je Abschnitt: {Zahl(auftrag.Ausgangsdruck)} bar Ausgangsdruck − {Zahl(auftrag.Eingangsdruck)} bar Eingangsdruck = {Zahl(auftrag.Verfuegbar)} bar.",
             Reibung(auftrag),
         ];
+        if (auftrag.Restdruck is { } rest)
+        {
+            zeilen.Insert(1, ZumBehaelter(auftrag, rest));
+        }
+
         if (plan is null || plan.Pumpen == 0)
         {
             zeilen.AddRange(
             [
-                $"Abstand in der Ebene: {Zahl(auftrag.Verfuegbar)} bar ÷ {Zahl(r.BarJe100Meter)} bar × 100 m, abgerundet {Anzeige.Meter(auftrag.AbstandInDerEbene)}.",
+                $"Abstand in der Ebene: {Zahl(auftrag.Verfuegbar)} bar ÷ {Zahl(r.BarJe100Meter)} bar × 100 m, abgerundet {Anzeige.Meter(auftrag.AbstandInDerEbene)}.{BisZumBehaelter(auftrag)}",
                 "Höhe: 10 m bergauf kosten 1 bar, 10 m bergab bringen 1 bar.",
                 "Die nächste Pumpe steht, wo Reibung und Höhe den verfügbaren Druck aufgebraucht haben. Das wird für jeden Meter geprüft, auch für eine Kuppe dazwischen.",
                 $"Füllen: Länge × {Formatting.Number(auftrag.Schlauch.LiterJeMeter, 2)} l/m × Zahl der Leitungen ÷ Förderstrom, aufgerundet auf volle Minuten.",
@@ -34,7 +39,7 @@ public static class WasserfoerderungRechenweg
         }
         else
         {
-            zeilen.AddRange(plan.Abschnitte.Select(a => Abschnitt(auftrag, a, a.Nummer == plan.Pumpen)));
+            zeilen.AddRange(plan.Abschnitte.Select(a => Abschnitt(plan, a)));
             zeilen.Add($"Schläuche: je Abschnitt Länge ÷ {auftrag.Schlauch.LaengeMeter} m{(auftrag.Schlauch.IsLaengeAngenommen ? " (angenommen)" : string.Empty)}, aufgerundet{Mal(auftrag.Leitungen, "Leitungen")}, zusammen {Formatting.Number(plan.Schlaeuche)}.");
             zeilen.Add($"Reserveschläuche: {plan.Pumpen} {(plan.Pumpen == 1 ? "Pumpe" : "Pumpen")} × {Foerdervorgaben.ReserveschlaeucheJePumpe}{Mal(auftrag.Leitungen, "Leitungen")} = {Formatting.Number(plan.Reserveschlaeuche)}.");
             zeilen.Add($"Reservepumpen: {plan.Pumpen} ÷ {Foerdervorgaben.PumpenJeReservepumpe}, aufgerundet {plan.Reservepumpen}.");
@@ -42,7 +47,7 @@ public static class WasserfoerderungRechenweg
             zeilen.Add($"Füllen: {Formatting.Number(plan.Fuellmenge)} l ÷ {Formatting.Number(auftrag.Foerderstrom)} l/min, aufgerundet {Formatting.Number(plan.Fuellminuten)} min. {Mindestens}");
         }
 
-        zeilen.Add(Foerdervorgaben.Schaltreihe);
+        zeilen.Add(auftrag.IsBehaelter ? Foerdervorgaben.SchaltreiheOffen : Foerdervorgaben.Schaltreihe);
         return zeilen;
     }
 
@@ -56,14 +61,33 @@ public static class WasserfoerderungRechenweg
         return $"{text}{Zahl(r.BarJe100Meter)} bar je 100 m bei {Formatting.Number(r.LiterJeMinute)} l/min im {auftrag.Schlauch.Art}-Schlauch{gerechnet} ({auftrag.Schlauch.ReibungQuelle}).";
     }
 
-    private static string Abschnitt(Foerderauftrag auftrag, Abschnitt a, bool istLetzter)
+    private static string ZumBehaelter(Foerderauftrag auftrag, decimal rest)
     {
+        var text = $"Letzter Abschnitt zum Behälter: {Zahl(auftrag.Ausgangsdruck)} bar Ausgangsdruck − {Zahl(rest)} bar Restdruck = {Zahl(auftrag.Ausgangsdruck - rest)} bar.";
+        if (rest > 0m)
+        {
+            text += $" Der Restdruck hebt das Wasser {Zahl(rest * Foerdervorgaben.MeterJeBar)} m hoch, über den Rand des Behälters.";
+        }
+
+        return $"{text} Unterwegs müssen {Zahl(auftrag.Eingangsdruck)} bar bleiben, außer der Druck ist nirgends niedriger als am Behälter.";
+    }
+
+    private static string BisZumBehaelter(Foerderauftrag auftrag) => auftrag.Restdruck is { } rest
+        ? $" Bis zum Behälter: {Zahl(auftrag.Ausgangsdruck - rest)} bar ÷ {Zahl(auftrag.Reibung.BarJe100Meter)} bar × 100 m, abgerundet {Anzeige.Meter(auftrag.LetzterAbstandInDerEbene)}."
+        : string.Empty;
+
+    private static string Abschnitt(Pumpenplan plan, Abschnitt a)
+    {
+        var auftrag = plan.Auftrag;
         var hoehe = a.Hoehe / Foerdervorgaben.MeterJeBar;
-        var ziel = istLetzter ? "Abgabe" : $"{a.Nummer + 1}";
+        var imBehaelter = plan.EndetImBehaelter(a);
+        var abgabe = imBehaelter ? "Behälter" : "Abgabe";
+        var ziel = a.Nummer == plan.Pumpen ? abgabe : $"{a.Nummer + 1}";
         var text = $"Pumpe {a.Nummer} bis {ziel}: Reibung {Anzeige.Meter(a.Laenge)} × {Zahl(auftrag.Reibung.BarJe100Meter)} ÷ 100 = {Zahl(a.Reibung)} bar, "
             + $"Höhe {Anzeige.Hoehe(a.Hoehe)} ÷ 10 = {Zahl(hoehe)} bar. "
             + $"{Zahl(auftrag.Ausgangsdruck)} − {Zahl(a.Reibung)} {(hoehe < 0 ? "+" : "−")} {Zahl(Math.Abs(hoehe))} = {Zahl(a.Enddruck)} bar";
-        text += a.Enddruck == Math.Round(a.Enddruck, 1) ? "." : $", abgerundet {Anzeige.BarZahl(a.Enddruck)}.";
+        var gezeigt = imBehaelter ? Anzeige.BarZahlGenau(a.Enddruck) : Anzeige.BarZahl(a.Enddruck);
+        text += a.Enddruck == Math.Round(a.Enddruck, imBehaelter ? 2 : 1) ? "." : $", abgerundet {gezeigt}.";
 
         // A hilltop decides, not the end: without this line the reader wonders why the pump stands so early.
         if (a.NiedrigsterBei < a.Bis && a.NiedrigsterDruck < a.Enddruck)

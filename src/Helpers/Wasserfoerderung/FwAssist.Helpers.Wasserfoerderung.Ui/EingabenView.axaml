@@ -125,6 +125,23 @@
       </StackPanel>
 
       <ContentControl Content="{Binding Eingangsdruck}" />
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="overline label" Text="Wasserabgabe" TextWrapping="Wrap" />
+        <ItemsControl x:Name="Abgaben" ItemsSource="{Binding Abgaben}" ItemTemplate="{StaticResource Knopf}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <ctl:TabGrid Columns="2" ColumnSpacing="8" RowSpacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <TextBlock Classes="secondary" Text="{x:Static vm:EinstellungenViewModel.BehaelterErklaerung}" TextWrapping="Wrap" IsVisible="{Binding IsBehaelter}" />
+      </StackPanel>
+
+      <StackPanel x:Name="Restdruck" Spacing="4" IsVisible="{Binding IsBehaelter}">
+        <ContentControl Content="{Binding Restdruck}" />
+        <TextBlock Classes="secondary" Text="{x:Static vm:EinstellungenViewModel.RestdruckErklaerung}" TextWrapping="Wrap" />
+      </StackPanel>
     </StackPanel>
   </StackPanel>
 </UserControl>

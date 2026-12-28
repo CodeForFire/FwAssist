@@ -105,11 +105,22 @@ public sealed partial class PlanenViewModel : ObservableObject
         };
         einstellungen.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName != nameof(EinstellungenViewModel.Auftrag))
+            {
+                return;
+            }
+
             // The pumps on screen are reset by the Strecke; those of the route being found here.
-            if (e.PropertyName == nameof(EinstellungenViewModel.Auftrag) && _vorgabe is not null)
+            if (_vorgabe is not null)
             {
                 _vorgabe = [];
                 Merke();
+            }
+
+            // Without a route the mark of the Wasserabgabe is drawn here, and it shows what stands there.
+            if (Strecke.Strecke is null)
+            {
+                Strecke.ZeigeWeitere(WeitereMarken());
             }
         };
         Berechne(Rehydrate());
@@ -522,7 +533,7 @@ public sealed partial class PlanenViewModel : ObservableObject
         ];
         if (strecke is null && _abgabe is { } abgabe)
         {
-            marken.Add(new Kartenmarke(abgabe, Markenart.Abgabe, string.Empty, "Abgabe"));
+            marken.Add(Kartenmarke.Wasserabgabe(abgabe, Einstellungen.Auftrag));
         }
 
         if (strecke is null && _entnahme is { } entnahme)

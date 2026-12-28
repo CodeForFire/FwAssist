@@ -41,6 +41,7 @@ public sealed partial class WasserfoerderungViewModel : ObservableObject, IHelpe
 
         // The alarm is said at once, over anything still waiting: the pump is behind the vehicle already.
         services.ScreenReader.AnnounceChanges(Abfahren, nameof(AbfahrenViewModel.AlarmTitel), () => Abfahren.IsAlarm ? $"{Abfahren.AlarmTitel}, {Abfahren.AlarmText}" : null, atOnce: true);
+        services.ScreenReader.AnnounceChanges(Abfahren, nameof(AbfahrenViewModel.Weglassfrage), () => Abfahren.Weglassfrage, atOnce: true);
         services.ScreenReader.AnnounceChanges(Abfahren, nameof(AbfahrenViewModel.Status), () => Abfahren.Sucht ? null : Abfahren.Status);
         services.ScreenReader.AnnounceChanges(Planen, nameof(PlanenViewModel.Status), () => Planen.IsKarte ? Planen.Status : null);
         services.ScreenReader.AnnounceChanges(Planen.Strecke, nameof(SchlauchstreckeViewModel.Ansage), () => Planen.Strecke.Ansage);

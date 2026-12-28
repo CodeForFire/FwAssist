@@ -17,6 +17,12 @@ public static class Anzeige
     /// <summary>The number of <see cref="Bar"/> alone.</summary>
     public static string BarZahl(decimal bar) => Vorzeichen(Math.Floor(bar * 10m) / 10m, 1);
 
+    /// <summary>"0,15 bar", rounded down to 0.01, for the little that has to arrive at a Behälter.</summary>
+    public static string BarGenau(decimal bar) => $"{BarZahlGenau(bar)}\u00A0bar";
+
+    /// <summary>The number of <see cref="BarGenau"/> alone.</summary>
+    public static string BarZahlGenau(decimal bar) => Vorzeichen(Math.Floor(bar * 100m) / 100m, 2);
+
     /// <summary>A number with the decimals it has and no more, "1,2", "350", "−2,35".</summary>
     public static string Zahl(decimal zahl)
     {

@@ -145,6 +145,12 @@
               <Border IsVisible="{Binding IsAbgabe}" Width="30" Height="30" Background="#C71E12" BorderBrush="White" BorderThickness="2">
                 <Path Data="M7,4 H9 L21,9 L9,14 V22 H7 Z" Fill="White" />
               </Border>
+              <!-- An open basin with water in it. -->
+              <Panel IsVisible="{Binding IsBehaelter}" Width="38" Height="30">
+                <Path Data="M2,2 H36 L31,28 H7 Z" Fill="White" Stroke="White" StrokeThickness="4" />
+                <Path Data="M5,12 Q9,8 13,12 T21,12 T29,12 T33.5,12 L30,27 H8 Z" Fill="#0B57A4" />
+                <Path Data="M3,3 L8,27 H30 L35,3" Stroke="#C71E12" StrokeThickness="4" StrokeJoin="Round" StrokeLineCap="Round" />
+              </Panel>
               <Panel IsVisible="{Binding IsWegpunkt}">
                 <Ellipse Classes="gewaehlt" IsVisible="{Binding IsGewaehlt}" />
                 <Rectangle Width="16" Height="16" Fill="White" Stroke="#6A1B9A" StrokeThickness="4">
@@ -158,7 +164,7 @@
               <TextBlock Text="{Binding Text}" />
             </Border>
             <!-- On the other side: the last pump often stands close to the Wasserabgabe. -->
-            <Border Grid.Column="0" Classes="schild abgabe" HorizontalAlignment="Right" IsVisible="{Binding IsAbgabe}">
+            <Border Grid.Column="0" Classes="schild abgabe" HorizontalAlignment="Right" IsVisible="{Binding IsTextLinks}">
               <TextBlock Text="{Binding Text}" />
             </Border>
           </Grid>

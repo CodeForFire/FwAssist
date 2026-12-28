@@ -17,6 +17,16 @@ public sealed record AbschnittZeile(string Nummer, bool IsEntnahme, string Titel
         a.Nummer == 1,
         $"{(a.Nummer == 1 ? "Wasserentnahme" : "Verstärkerpumpe")} bei {Anzeige.Meter(a.Von)}",
         $"{Anzeige.Meter(a.Laenge)} · {Anzeige.Hoehe(a.Hoehe)} · {Anzeige.Schlaeuche(a.Schlaeuche, plan.Auftrag)}",
-        a.Nummer == plan.Pumpen ? "Druck an der Wasserabgabe:" : $"Eingangsdruck an Pumpe {a.Nummer + 1}:",
-        Anzeige.Bar(a.Enddruck));
+        DruckLabelVon(a, plan),
+        plan.EndetImBehaelter(a) ? Anzeige.BarGenau(a.Enddruck) : Anzeige.Bar(a.Enddruck));
+
+    private static string DruckLabelVon(Abschnitt a, Pumpenplan plan)
+    {
+        if (a.Nummer != plan.Pumpen)
+        {
+            return $"Eingangsdruck an Pumpe {a.Nummer + 1}:";
+        }
+
+        return plan.EndetImBehaelter(a) ? "Druck am Behälter:" : "Druck an der Wasserabgabe:";
+    }
 }

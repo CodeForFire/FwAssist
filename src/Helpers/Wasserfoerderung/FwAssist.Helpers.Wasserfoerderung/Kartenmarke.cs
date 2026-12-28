@@ -8,6 +8,7 @@ public enum Markenart
     Entnahme,
     Pumpe,
     Abgabe,
+    Behaelter,
     Wegpunkt,
     Luecke,
 }
@@ -26,8 +27,18 @@ public sealed record Kartenmarke(GeoPoint Position, Markenart Art, string Zeiche
 
     public bool IsAbgabe => Art == Markenart.Abgabe;
 
+    /// <summary>The Wasserabgabe into an open Behälter.</summary>
+    public bool IsBehaelter => Art == Markenart.Behaelter;
+
     public bool IsWegpunkt => Art == Markenart.Wegpunkt;
 
     /// <summary>The label stands on the right; only the Wasserabgabe has it on the left.</summary>
-    public bool IsTextRechts => Text.Length > 0 && !IsAbgabe;
+    public bool IsTextRechts => Text.Length > 0 && !IsTextLinks;
+
+    public bool IsTextLinks => IsAbgabe || IsBehaelter;
+
+    /// <summary>The mark of the Wasserabgabe, by what stands there.</summary>
+    internal static Kartenmarke Wasserabgabe(GeoPoint position, Foerderauftrag auftrag) => auftrag.IsBehaelter
+        ? new(position, Markenart.Behaelter, string.Empty, "Behälter")
+        : new(position, Markenart.Abgabe, string.Empty, "Abgabe");
 }

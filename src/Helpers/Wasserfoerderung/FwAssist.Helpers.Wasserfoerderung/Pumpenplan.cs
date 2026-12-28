@@ -15,6 +15,13 @@ public sealed record Pumpenplan(Foerderauftrag Auftrag, Hoehenprofil Profil, IRe
     /// <summary>Every pump, the one at the Wasserentnahme included.</summary>
     public int Pumpen => Abschnitte.Count;
 
+    /// <summary>Whether the hose of <paramref name="abschnitt"/> ends in an open Behälter and not at a pump.</summary>
+    public bool EndetImBehaelter(Abschnitt abschnitt)
+    {
+        ArgumentNullException.ThrowIfNull(abschnitt);
+        return Auftrag.IsBehaelter && abschnitt.Nummer == Pumpen;
+    }
+
     public int Verstaerkerpumpen => Math.Max(Pumpen - 1, 0);
 
     /// <summary>Where the pumps stand, the one at the Wasserentnahme at 0 first.</summary>

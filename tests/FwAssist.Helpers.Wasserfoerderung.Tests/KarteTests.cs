@@ -17,17 +17,18 @@ public sealed class KarteTests : IDisposable
     public void Dispose() => _aufbau.Dispose();
 
     [Fact]
-    public void Each_kind_of_mark_has_its_own_shape_and_only_the_abgabe_its_label_on_the_left()
+    public void Each_kind_of_mark_has_its_own_shape_and_only_what_stands_at_the_wasserabgabe_its_label_on_the_left()
     {
         static Kartenmarke Marke(Markenart art, string text = "x") => new(At(0, 0), art, string.Empty, text);
 
         var arten = Enum.GetValues<Markenart>().Select(a => Marke(a)).ToList();
 
-        Assert.Equal([true, false, false, false, false], arten.Select(m => m.IsEntnahme));
-        Assert.Equal([false, true, false, false, false], arten.Select(m => m.IsPumpe));
-        Assert.Equal([false, false, true, false, false], arten.Select(m => m.IsAbgabe));
-        Assert.Equal([false, false, false, true, false], arten.Select(m => m.IsWegpunkt));
-        Assert.Equal([true, true, false, true, true], arten.Select(m => m.IsTextRechts));
+        Assert.Equal([true, false, false, false, false, false], arten.Select(m => m.IsEntnahme));
+        Assert.Equal([false, true, false, false, false, false], arten.Select(m => m.IsPumpe));
+        Assert.Equal([false, false, true, false, false, false], arten.Select(m => m.IsAbgabe));
+        Assert.Equal([false, false, false, true, false, false], arten.Select(m => m.IsBehaelter));
+        Assert.Equal([false, false, false, false, true, false], arten.Select(m => m.IsWegpunkt));
+        Assert.Equal([true, true, false, false, true, true], arten.Select(m => m.IsTextRechts));
         Assert.False(Marke(Markenart.Wegpunkt, string.Empty).IsTextRechts);
         Assert.All(arten, m => Assert.False(m.IsGewaehlt));
     }

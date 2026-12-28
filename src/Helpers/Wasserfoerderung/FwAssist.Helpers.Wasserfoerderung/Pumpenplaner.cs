@@ -1,10 +1,11 @@
 namespace FwAssist.Helpers.Wasserfoerderung;
 
 /// <summary>
-/// Places the pumps of a geschlossene Schaltreihe ([1] of <see cref="Foerdervorgaben"/>, sections
+/// Places the pumps of a Schaltreihe that is closed up to the last one ([1] of <see cref="Foerdervorgaben"/>, sections
 /// 2.2 to 2.4): the next one stands at the last whole metre up to which friction and height have
 /// nowhere used up more than the available pressure. Looking at every metre is what finds a hilltop
-/// in the middle of a section, where the pressure is lower than at its end.
+/// in the middle of a section, where the pressure is lower than at its end. The last hose may end in
+/// an open Behälter, which needs less pressure than a pump (#304).
 /// </summary>
 public static class Pumpenplaner
 {
@@ -33,7 +34,8 @@ public static class Pumpenplaner
 
         while (von < profil.Laenge)
         {
-            var bis = ReichtBis(auftrag, profil, von);
+            // While it is still being driven, nobody knows yet which pump is the last one.
+            var bis = !offen && ReichtZurAbgabe(auftrag, profil, von) ? profil.Laenge : ReichtBis(auftrag, profil, von);
             if (bis == von)
             {
                 // What is left is shown as one section, so the list still adds up to the whole route.
@@ -65,6 +67,21 @@ public static class Pumpenplaner
         }
 
         return profil.Laenge;
+    }
+
+    /// <summary>
+    /// Whether a pump at <paramref name="von"/> is the last one: its hose reaches the Wasserabgabe.
+    /// Into an open Behälter the Restdruck is enough at the end. On the way the pressure may only
+    /// fall below the Eingangsdruck if it is nowhere lower than at the end: a hilltop needs all of it.
+    /// </summary>
+    public static bool ReichtZurAbgabe(Foerderauftrag auftrag, Hoehenprofil profil, int von)
+    {
+        ArgumentNullException.ThrowIfNull(auftrag);
+        ArgumentNullException.ThrowIfNull(profil);
+        var ende = DruckBei(auftrag, profil, von, profil.Laenge);
+        var unterwegs = Math.Min(auftrag.Eingangsdruck, ende);
+        return ende >= (auftrag.Restdruck ?? auftrag.Eingangsdruck)
+            && Enumerable.Range(von, profil.Laenge - von).All(m => DruckBei(auftrag, profil, von, m) >= unterwegs);
     }
 
     /// <summary>The pressure at <paramref name="bei"/> in the hose from a pump at <paramref name="von"/>, in bar.</summary>
