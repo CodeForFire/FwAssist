@@ -116,6 +116,19 @@ public partial class LightThemeTests
         Assert.Contains($"<color name=\"app_background\">#{page.R:X2}{page.G:X2}{page.B:X2}</color>", colours, StringComparison.Ordinal);
     }
 
+    // The helpers' launcher icons and the QR scanner's bars have the dark page's colour on every
+    // phone. Android cannot read the palette, so colors.xml repeats it.
+    [AvaloniaTheory]
+    [InlineData("icon_dark", "")]
+    [InlineData("scan_bar", "E6")]
+    public void The_dark_colours_android_draws_itself_are_the_dark_pages(string name, string alpha)
+    {
+        var colours = File.ReadAllText(Path.Join(RepositoryRoot(), "src", "FwAssist.App.Android", "Resources", "values", "colors.xml"));
+        var page = Assert.IsType<Color>(Palette("Dark")["AppBgColor"]);
+
+        Assert.Contains($"<color name=\"{name}\">#{alpha}{page.R:X2}{page.G:X2}{page.B:X2}</color>", colours, StringComparison.Ordinal);
+    }
+
     private static readonly Lazy<HashSet<string>> PaletteKeys = new(() =>
         KeyDeclaration().Matches(File.ReadAllText(Path.Join(RepositoryRoot(), "src", "FwAssist.Ui", "Theme", "Palette.Dark.axaml")))
             .Select(match => match.Groups[1].Value)

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Launcher icon below API 26: a round signal disc with the glyph. API 26+ uses the adaptive icon
-     in drawable-anydpi-v26 with the same glyph. -->
+     in drawable-anydpi-v26, from CodeForFire/brand. The brand has no round icon, so this one is ours:
+     LauncherIconTests fails when its glyph or its red is no longer the brand's. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
         android:width="48dp" android:height="48dp"
         android:viewportWidth="24" android:viewportHeight="24">

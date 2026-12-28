@@ -447,13 +447,18 @@ leading `- `. Never write a pull request link into it, and never edit
 
 The files listed in `brand.json` are copies from
 [CodeForFire/brand](https://github.com/CodeForFire/brand), pinned to one release: the palettes,
-the type ramp, the fonts, the launcher symbol, the Play icon and the pictures in Über FwAssist.
+the type ramp, the fonts, the launcher icon's layers, the Play icon and the pictures in Über FwAssist.
 **Never edit a copy here**: the `brand files` job in CI fails on it. Change the look in the brand
 repository, so that every CodeForFire app gets it.
 
 To update, change `version` and `commit` in `brand.json` together, run
 `python3 scripts/brand-sync.py` and open a pull request with before/after screenshots.
 `Theme/Tokens.axaml` holds what only FwAssist needs.
+
+Two things follow the brand by hand, and a test fails when they no longer match it: the round
+launcher icon below API 26 (`LauncherIconTests`) and the colours in `values/colors.xml`
+(`LauncherIconTests`, `LightThemeTests`). No check notices an outdated Play banner, so run
+`make feature-graphic` after an update.
 
 ## Lagebuch
 
