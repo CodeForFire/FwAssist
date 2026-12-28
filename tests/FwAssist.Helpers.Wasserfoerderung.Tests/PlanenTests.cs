@@ -256,6 +256,8 @@ public sealed class PlanenTests : IDisposable
         planen.LoeschenCommand.Execute(null);
         _aufbau.PruefeSeite();
         Assert.True(planen.Strecke.HasPlan);
+        Assert.Equal(PlanenViewModel.LoeschText, _aufbau.Vorleser.Said[^1]);
+        Assert.DoesNotContain(PlanenViewModel.LoeschText, _aufbau.Vorleser.SaidAtOnce);
 
         planen.WirklichLoeschenCommand.Execute(null);
         _aufbau.PruefeSeite();

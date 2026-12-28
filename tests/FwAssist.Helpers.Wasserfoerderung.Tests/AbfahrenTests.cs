@@ -394,6 +394,8 @@ public sealed class AbfahrenTests : IDisposable
         fahrt.LoeschenCommand.Execute(null);
         _aufbau.PruefeSeite();
         Assert.True(fahrt.HasFahrt);
+        Assert.Equal(AbfahrenViewModel.LoeschText, _aufbau.Vorleser.Said[^1]);
+        Assert.DoesNotContain(AbfahrenViewModel.LoeschText, _aufbau.Vorleser.SaidAtOnce);
         fahrt.WirklichLoeschenCommand.Execute(null);
         _aufbau.PruefeSeite();
 

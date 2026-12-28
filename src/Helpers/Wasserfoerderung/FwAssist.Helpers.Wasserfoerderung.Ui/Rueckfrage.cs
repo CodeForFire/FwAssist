@@ -7,16 +7,27 @@ using Avalonia.VisualTree;
 namespace FwAssist.Helpers.Wasserfoerderung.Ui;
 
 /// <summary>
-/// The question that takes the place of a delete button far down a page. It is taller than the
-/// button, so it scrolls itself into view when it opens, and again when the user comes back to it
-/// from another tab or the overview (#312). Its first button, the one that deletes nothing, gets the
-/// focus.
+/// A question that takes the place of the button that asked it. It may be taller than the button and
+/// far down a page, so it scrolls itself into view when it opens, and again when the user comes back
+/// to it from another tab or the overview (#312). The answer that changes nothing gets the focus:
+/// the button that had it is gone, and TalkBack would start again at the title bar (#328).
 /// </summary>
-public sealed class Loeschfrage : Border
+public sealed class Rueckfrage : Border
 {
+    public static readonly StyledProperty<Button?> SichereAntwortProperty =
+        AvaloniaProperty.Register<Rueckfrage, Button?>(nameof(SichereAntwort));
+
     // Its own IsVisible does not change when the page around it is hidden and shown again, and
     // Avalonia keeps the event for the effective visibility to itself.
     private List<Visual> _beobachtet = [];
+
+    /// <summary>The answer that changes nothing.</summary>
+    [ResolveByName]
+    public Button? SichereAntwort
+    {
+        get => GetValue(SichereAntwortProperty);
+        set => SetValue(SichereAntwortProperty, value);
+    }
 
     protected override Type StyleKeyOverride => typeof(Border);
 
@@ -61,11 +72,10 @@ public sealed class Loeschfrage : Border
             return;
         }
 
-        var antworten = this.GetVisualDescendants().OfType<Button>().ToList();
-        antworten.FirstOrDefault()?.Focus(NavigationMethod.Unspecified);
+        SichereAntwort?.Focus(NavigationMethod.Unspecified);
         this.BringIntoView();
 
         // A question taller than the page shows its beginning; the answers at its end matter more.
-        antworten.LastOrDefault()?.BringIntoView();
+        this.GetVisualDescendants().OfType<Button>().LastOrDefault()?.BringIntoView();
     }
 }

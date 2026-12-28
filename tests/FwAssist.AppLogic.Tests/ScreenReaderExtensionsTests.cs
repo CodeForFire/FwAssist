@@ -37,6 +37,21 @@ public partial class ScreenReaderExtensionsTests
         Assert.Equal(["Download abgebrochen.", "Download abgebrochen."], _reader.Said);
     }
 
+    // Said after its question was answered, a warning would tell what no longer happens (#328).
+    [Fact]
+    public void A_text_that_goes_away_is_withdrawn_in_case_it_is_still_waiting()
+    {
+        var page = new Page();
+        _reader.AnnounceChanges(page, nameof(Page.Status), () => page.Status);
+
+        page.Status = "Wird gelöscht.";
+        Assert.Empty(_reader.Withdrawn);
+        page.Status = null;
+        page.Status = string.Empty;
+
+        Assert.Equal(["Wird gelöscht."], _reader.Withdrawn);
+    }
+
     [Fact]
     public void Another_property_changing_says_nothing_and_neither_does_the_same_text_again()
     {

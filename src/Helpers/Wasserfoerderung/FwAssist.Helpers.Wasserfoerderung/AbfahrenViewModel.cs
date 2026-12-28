@@ -42,6 +42,8 @@ public sealed partial class AbfahrenViewModel : ObservableObject
 
     public const string ZurueckText = "Verlässt du die Seite, pausiert die Aufzeichnung. Noch einmal Zurück verlässt sie.";
 
+    public const string LoeschText = "Die aufgezeichnete Strecke mit allen Pumpen wird gelöscht.";
+
     private const string StandortErklaerung = "Die Aufzeichnung braucht den Standort des Handys. Die Strecke bleibt auf diesem Handy, bis du sie löschst, und wird nicht gesendet.";
 
     private const string KopfKey = WasserfoerderungModule.HelperId + ".fahrt";

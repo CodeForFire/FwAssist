@@ -10,6 +10,11 @@ internal sealed class FakeScreenReader : IScreenReader
     /// <summary>The texts of <see cref="Said"/> that were not to wait.</summary>
     public List<string> SaidAtOnce { get; } = [];
 
+    /// <summary>What was not to be said any more, if it was still waiting.</summary>
+    public List<string> Withdrawn { get; } = [];
+
+    public void Withdraw(string text) => Withdrawn.Add(text);
+
     public void Announce(string text, bool atOnce = false)
     {
         Said.Add(text);

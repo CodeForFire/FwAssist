@@ -51,6 +51,16 @@ internal sealed class AndroidScreenReader : IScreenReader, IDisposable
         _handler.PostDelayed(SpeakWaiting, PauseMilliseconds);
     }
 
+    public void Withdraw(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (string.Equals(_waiting, text, StringComparison.Ordinal))
+        {
+            _waiting = null;
+            _handler.RemoveCallbacksAndMessages(null);
+        }
+    }
+
     public void Dispose() => _handler.Dispose();
 
     private void SpeakWaiting()

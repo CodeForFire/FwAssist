@@ -287,6 +287,7 @@ public sealed class BehaelterTests : IDisposable
         Assert.Equal(2, fahrt.Strecke.Geplant().Pumpen);
         Assert.Equal(FrageAnDerEntnahme, fahrt.Weglassfrage);
         Assert.Equal(FrageAnDerEntnahme, _aufbau.Vorleser.Said[^1]);
+        Assert.DoesNotContain(FrageAnDerEntnahme, _aufbau.Vorleser.SaidAtOnce);
         Assert.False(fahrt.ZeigtStrecke);
 
         fahrt.PumpeWeglassenCommand.Execute(null);

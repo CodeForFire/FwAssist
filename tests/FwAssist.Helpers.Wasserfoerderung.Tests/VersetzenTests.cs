@@ -257,6 +257,7 @@ public sealed class VersetzenTests : IDisposable
         planen.LoeschenCommand.Execute(null);
         planen.BehaltenCommand.Execute(null);
         Assert.False(planen.FragtLoeschen);
+        Assert.Equal(PlanenViewModel.LoeschText, _aufbau.Vorleser.Withdrawn[^1]);
         planen.LoeschenCommand.Execute(null);
         Assert.True(planen.GeheZurueck());
         Assert.False(planen.FragtLoeschen);
