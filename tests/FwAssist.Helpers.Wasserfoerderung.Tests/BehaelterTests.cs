@@ -459,7 +459,7 @@ public sealed class BehaelterTests : IDisposable
         Assert.False(fahrt.HasWeglassfrage);
         Assert.Equal([0], fahrt.Strecke.Geplant().Standorte);
 
-        // Both were taken away, so both come back, after a restart too.
+        // The one at the very end was never left out, but it stands behind the one that is back.
         var neu = _aufbau.Oeffne().Abfahren;
         neu.FortsetzenCommand.Execute(null);
         Assert.Equal("VERSTÄRKERPUMPEN 2 BIS 3", neu.AlarmTitel);
@@ -477,10 +477,35 @@ public sealed class BehaelterTests : IDisposable
         Assert.Equal("Die Pumpe an der Entnahme reicht bis zum Behälter. Pumpen 2 bis 3 weglassen?", fahrt.Weglassfrage);
 
         fahrt.PumpeWeglassenCommand.Execute(null);
+        fahrt.PumpeWeglassenCommand.Execute(null);
         _aufbau.PruefeSeite();
 
         Assert.False(fahrt.HasWeglassfrage);
         Assert.Equal([0], fahrt.Strecke.Geplant().Standorte);
+        fahrt.FortsetzenCommand.Execute(null);
+        Assert.Equal("VERSTÄRKERPUMPEN 2 BIS 3", fahrt.AlarmTitel);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void A_pump_marked_at_the_very_end_is_still_there_when_the_recording_goes_on(bool behaelter, bool neuGestartet)
+    {
+        var fahrt = Gefahren(400, behaelter);
+        fahrt.PumpeSetzenCommand.Execute(null);
+        fahrt.BeendenCommand.Execute(null);
+        Assert.False(fahrt.HasWeglassfrage);
+        var seite = neuGestartet ? _aufbau.Oeffne().Abfahren : fahrt;
+
+        seite.FortsetzenCommand.Execute(null);
+        _aufbau.Fahre(400, 600);
+
+        // The crew never took it away, so there is nothing to tell.
+        Assert.False(seite.IsAlarm);
+        Assert.Equal(2, seite.Strecke.Geplant().Pumpen);
+        Assert.InRange(seite.Strecke.Geplant().Standorte[1], 390, 400);
     }
 
     [Theory]
@@ -498,7 +523,10 @@ public sealed class BehaelterTests : IDisposable
         if (andereFahrt)
         {
             var punkte = _aufbau.Speicher.Get("wasserfoerderung.fahrt.punkte") ?? string.Empty;
-            _aufbau.Speicher.Set("wasserfoerderung.fahrt.punkte", punkte[..punkte.LastIndexOf(';')]);
+
+            // As many points, but the last one is another.
+            var vorletzter = punkte[..punkte.LastIndexOf(';')];
+            _aufbau.Speicher.Set("wasserfoerderung.fahrt.punkte", vorletzter + vorletzter[vorletzter.LastIndexOf(';')..]);
         }
         else
         {

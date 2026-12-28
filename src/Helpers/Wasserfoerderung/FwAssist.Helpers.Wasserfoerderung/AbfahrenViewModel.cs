@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FwAssist.AppLogic.Services;
@@ -299,7 +301,8 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         get
         {
             var a = Einstellungen.Auftrag;
-            return string.Create(CultureInfo.InvariantCulture, $"{_punkte.Count};{Ablage.Meter(_pumpen)};{a.Schlauch.Art};{a.Leitungen};{a.Foerderstrom};{a.Ausgangsdruck};{a.Eingangsdruck};{a.Restdruck}");
+            var punkte = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Ablage.Punkte(_punkte))));
+            return string.Create(CultureInfo.InvariantCulture, $"{punkte};{Ablage.Meter(_pumpen)};{a.Schlauch.Art};{a.Leitungen};{a.Foerderstrom};{a.Ausgangsdruck};{a.Eingangsdruck};{a.Restdruck}");
         }
     }
 
@@ -498,10 +501,9 @@ public sealed partial class AbfahrenViewModel : ObservableObject
             return;
         }
 
-        // A pump marked at the very end is not in the plan, but it goes with the others.
-        var erste = plan.Standorte[n];
-        _weggelassen = [.. plan.Standorte.Skip(n).Union(_pumpen.Where(p => p > erste)).Order()];
-        _pumpen = [.. _pumpen.Where(p => p < erste)];
+        // A pump marked at the very end is not in the plan and not in the question: it stays.
+        _weggelassen = [.. plan.Standorte.Skip(n)];
+        _pumpen = [.. _pumpen.Except(_weggelassen)];
         _bestaetigt = _pumpen.Count;
         _fragtWeglassen = false;
         Rechne();
@@ -522,11 +524,12 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     private async Task Fortsetzen()
     {
         _fragtWeglassen = false;
-        _pumpen = [.. Strecke.Plan?.Standorte.Skip(1) ?? []];
+
+        // The plan has no pump at its very end, but one may have been marked there.
+        _pumpen = [.. (Strecke.Plan?.Standorte.Skip(1) ?? []).Union(_pumpen).Union(_weggelassen).Order()];
 
         // The crew has to hear of the pumps that are back: they may have been taken away.
-        _bestaetigt = _pumpen.Count;
-        _pumpen = [.. _pumpen, .. _weggelassen];
+        _bestaetigt = _weggelassen.Count > 0 ? _pumpen.IndexOf(_weggelassen[0]) : _pumpen.Count;
         _weggelassen = [];
         Strecke.Versetzt = null;
         Laeuft = true;
