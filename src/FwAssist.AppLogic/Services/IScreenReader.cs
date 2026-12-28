@@ -15,4 +15,10 @@ public interface IScreenReader
     /// <paramref name="atOnce"/> skips the wait, for what is tied to a moment, such as a Zeitmarke.
     /// </summary>
     void Announce(string text, bool atOnce = false);
+
+    /// <summary>
+    /// Does not say <paramref name="text"/> after all if it is still waiting: what it told about is
+    /// gone. A newer text that waits in its place is still said.
+    /// </summary>
+    void Withdraw(string text);
 }

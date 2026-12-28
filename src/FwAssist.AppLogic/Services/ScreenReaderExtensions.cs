@@ -9,8 +9,8 @@ public static class ScreenReaderExtensions
     /// <summary>
     /// Announces <paramref name="text"/> each time <paramref name="property"/> of
     /// <paramref name="source"/> changes to a text it did not have before. Null and empty are not
-    /// spoken, but they are remembered, so the same status coming back is said again. Without a
-    /// screen reader nothing is subscribed.
+    /// spoken, but they are remembered, so the same status coming back is said again, and a text
+    /// still waiting to be spoken is withdrawn. Without a screen reader nothing is subscribed.
     /// </summary>
     public static void AnnounceChanges(
         this IScreenReader? reader,
@@ -41,10 +41,15 @@ public static class ScreenReaderExtensions
                 return;
             }
 
+            var before = last;
             last = now;
             if (!string.IsNullOrEmpty(now))
             {
                 reader.Announce(now, atOnce);
+            }
+            else if (!string.IsNullOrEmpty(before))
+            {
+                reader.Withdraw(before);
             }
         };
     }
