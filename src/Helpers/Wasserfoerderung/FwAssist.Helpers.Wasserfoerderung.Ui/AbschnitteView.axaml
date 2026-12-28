@@ -29,6 +29,16 @@
     <Style Selector="Border.nummer.entnahme > TextBlock">
       <Setter Property="Foreground" Value="White" />
     </Style>
+    <Style Selector="Border.strang">
+      <Setter Property="Width" Value="4" />
+      <Setter Property="Margin" Value="14,0" />
+      <Setter Property="Background" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.schlauch">
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeHeading}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
   </UserControl.Styles>
 
   <StackPanel Spacing="16">
@@ -47,39 +57,58 @@
 
     <StackPanel Spacing="8">
       <TextBlock Classes="overline" Text="PUMPEN UND ABSCHNITTE" />
-      <ItemsControl x:Name="Liste" ItemsSource="{Binding Abschnitte}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:AbschnittZeile">
-            <Border Classes="card" Margin="0,0,0,8">
-              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                <Border Classes="nummer" Classes.entnahme="{Binding IsEntnahme}">
-                  <TextBlock Text="{Binding Nummer}" />
+      <StackPanel>
+        <ItemsControl x:Name="Liste" ItemsSource="{Binding Abschnitte}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:AbschnittZeile">
+              <StackPanel>
+                <Border Classes="card">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Border Classes="nummer" Classes.entnahme="{Binding IsEntnahme}">
+                      <TextBlock Text="{Binding Nummer}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock Classes="line" FontWeight="SemiBold" Text="{Binding Titel}" />
+                      <TextBlock Classes="secondary" TextWrapping="Wrap">
+                        <Run Text="{Binding DruckLabel, Mode=OneWay}" />
+                        <Run FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding Druck, Mode=OneWay}" />
+                      </TextBlock>
+                    </StackPanel>
+                  </Grid>
                 </Border>
-                <StackPanel Grid.Column="1" Spacing="2">
-                  <TextBlock Classes="line" FontWeight="SemiBold" Text="{Binding Titel}" />
-                  <TextBlock Classes="secondary" Text="{Binding Angaben}" TextWrapping="Wrap" />
-                  <TextBlock Classes="secondary" TextWrapping="Wrap">
-                    <Run Text="{Binding DruckLabel, Mode=OneWay}" />
-                    <Run FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding Druck, Mode=OneWay}" />
-                  </TextBlock>
-                </StackPanel>
-              </Grid>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-      <TextBlock Classes="secondary" Text="{x:Static vm:EinstellungenViewModel.Richtwerte}" TextWrapping="Wrap" />
-    </StackPanel>
-
-    <StackPanel x:Name="Rechenweg" Spacing="6">
-      <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
-      <ItemsControl ItemsSource="{Binding Rechenweg}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="x:String">
-            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" Margin="0,0,0,6" />
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+                <!-- The hose to the next entry, on a line that joins the two cards. -->
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="12,0">
+                  <Border Classes="strang" />
+                  <StackPanel Grid.Column="1" Spacing="2" Margin="0,8">
+                    <!-- Side by side, or below each other at a large text size, but never broken within one. -->
+                    <WrapPanel ItemSpacing="20">
+                      <TextBlock Classes="schlauch" Text="{Binding Schlauchweg}" />
+                      <TextBlock Classes="schlauch" Text="{Binding Schlaeuche}" />
+                    </WrapPanel>
+                    <TextBlock Classes="secondary" Text="{Binding Hoehe}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Panel IsVisible="{Binding Abgabe, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Border x:Name="Abgabe" Classes="card" DataContext="{Binding Abgabe}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <!-- As wide as the number of a pump above it. -->
+              <Viewbox Width="32" StretchDirection="DownOnly" VerticalAlignment="Top">
+                <ui:AbgabezeichenView DataContext="{Binding Marke}" />
+              </Viewbox>
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Classes="line" FontWeight="SemiBold" Text="{Binding Titel}" />
+                <TextBlock Classes="secondary" Text="{Binding Angaben}" TextWrapping="Wrap" />
+                <TextBlock x:Name="NichtErreicht" Classes="line" FontWeight="SemiBold" Text="{Binding NichtErreicht}"
+                           IsVisible="{Binding NichtErreicht, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Panel>
+      </StackPanel>
     </StackPanel>
   </StackPanel>
 </UserControl>

@@ -7,7 +7,7 @@ using Avalonia.VisualTree;
 namespace FwAssist.Helpers.Wasserfoerderung.Ui;
 
 /// <summary>
-/// The question that takes the place of a delete button at the end of a page. It is taller than the
+/// The question that takes the place of a delete button far down a page. It is taller than the
 /// button, so it scrolls itself into view when it opens, and again when the user comes back to it
 /// from another tab or the overview (#312). Its first button, the one that deletes nothing, gets the
 /// focus.

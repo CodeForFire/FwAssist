@@ -1,0 +1,1 @@
+In the Wasserförderung, PUMPEN UND ABSCHNITTE now shows the metres and the number of Schläuche between each two points of the route and ends with the Wasserabgabe and its Schaltreihe, and SO WIRD GERECHNET moved to the end of the page, so that GPX SPEICHERN and the other buttons follow the list directly (#325).
