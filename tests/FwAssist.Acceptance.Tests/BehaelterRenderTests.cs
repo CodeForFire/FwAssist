@@ -100,6 +100,9 @@ public class BehaelterRenderTests
         Assert.True(page.Abfahren.HasWeglassfrage);
         AssertInView(phone, "PumpeWeglassen");
         AssertInView(phone, "PumpeBehalten");
+
+        // The answer that changes nothing, although it is the second one (#328).
+        Assert.True(Visible(phone, "PumpeBehalten").IsFocused);
         var pumpen = page.Abfahren.Strecke.Plan?.Pumpen;
         Tap(phone, beenden);
         Assert.False(page.Abfahren.HasWeglassfrage);

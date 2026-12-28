@@ -116,5 +116,8 @@ public class AbstandsfrageRenderTests
             Assert.Null(control.FindAncestorOfType<ScrollViewer>());
             Assert.True(page.Contains(InWindow(phone, control)), $"{name} at {InWindow(phone, control)} is not within {page}.");
         }
+
+        // The button that asked is gone: without a focus of its own TalkBack starts again at the title bar (#328).
+        Assert.True(Visible(phone, "NichtSetzen").IsFocused);
     }
 }

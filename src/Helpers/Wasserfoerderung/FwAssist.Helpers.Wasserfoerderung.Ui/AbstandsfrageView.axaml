@@ -1,14 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
+             xmlns:ui="clr-namespace:FwAssist.Helpers.Wasserfoerderung.Ui"
              x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.AbstandsfrageView"
              x:DataType="vm:SchlauchstreckeViewModel">
   <!-- Asked in the place of the buttons that led here, ABBRECHEN first: that is where a second stray tap lands (#315). -->
-  <Border x:Name="Abstandsfrage" Classes="card warnung">
+  <ui:Rueckfrage x:Name="Abstandsfrage" SichereAntwort="NichtSetzen" Classes="card warnung">
     <StackPanel Spacing="8">
       <TextBlock x:Name="Frage" Classes="line" Text="{Binding Abstandsfrage}" TextWrapping="Wrap" />
       <Button x:Name="NichtSetzen" Classes="breit" Content="ABBRECHEN" Command="{Binding NichtSetzenCommand}" />
       <Button x:Name="TrotzdemSetzen" Classes="breit signal" Content="TROTZDEM SETZEN" Command="{Binding TrotzdemSetzenCommand}" />
     </StackPanel>
-  </Border>
+  </ui:Rueckfrage>
 </UserControl>

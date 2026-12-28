@@ -41,7 +41,8 @@ public sealed class AbstandsfrageTests : IDisposable
         _aufbau.PruefeSeite();
 
         Assert.Matches("^Nur (19|20)\u00A0m Schlauch bis Pumpe 2\\. Pumpe wirklich hier setzen\\?$", fahrt.Strecke.Abstandsfrage);
-        Assert.Contains(fahrt.Strecke.Abstandsfrage, _aufbau.Vorleser.SaidAtOnce);
+        Assert.Equal(fahrt.Strecke.Abstandsfrage, _aufbau.Vorleser.Said[^1]);
+        Assert.DoesNotContain(fahrt.Strecke.Abstandsfrage, _aufbau.Vorleser.SaidAtOnce);
         Assert.Equal(2, fahrt.Strecke.Geplant().Pumpen);
         Assert.True(fahrt.ZeigtFahrt);
         Assert.False(fahrt.ZeigtFahrtknoepfe);
@@ -163,7 +164,8 @@ public sealed class AbstandsfrageTests : IDisposable
         _aufbau.PruefeSeite();
         Assert.Equal(108, strecke.Geplant().Standorte[1]);
         Assert.Equal("Nur 88\u00A0m Schlauch bis zur Pumpe an der Entnahme. Pumpe wirklich hier setzen?", strecke.Abstandsfrage);
-        Assert.Contains(strecke.Abstandsfrage, _aufbau.Vorleser.SaidAtOnce);
+        Assert.Equal(strecke.Abstandsfrage, _aufbau.Vorleser.Said[^1]);
+        Assert.DoesNotContain(strecke.Abstandsfrage, _aufbau.Vorleser.SaidAtOnce);
         Assert.True(strecke.IsVersetzen);
         Assert.False(strecke.ZeigtVersetzen);
         Assert.Null(planen.Status);

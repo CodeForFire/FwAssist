@@ -32,6 +32,8 @@ public sealed partial class PlanenViewModel : ObservableObject
 
     public const string StandortSuchtText = "Suche Standort …";
 
+    public const string LoeschText = "Entnahme, Abgabe und Wegpunkte werden gelöscht.";
+
     private const string StandortErklaerung = "MEIN STANDORT braucht den Standort des Handys, um ihn auf der Karte zu zeigen. Er wird nicht gespeichert und nicht gesendet.";
 
     private const string PlanKey = WasserfoerderungModule.HelperId + ".plan";
