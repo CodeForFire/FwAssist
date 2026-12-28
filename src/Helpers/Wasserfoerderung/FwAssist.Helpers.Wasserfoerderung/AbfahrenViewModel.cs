@@ -45,7 +45,6 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     private const string KopfKey = WasserfoerderungModule.HelperId + ".fahrt";
     private const string PunkteKey = WasserfoerderungModule.HelperId + ".fahrt.punkte";
     private const string FrageKey = WasserfoerderungModule.HelperId + ".fahrt.frage";
-    private const string WeggelassenKey = WasserfoerderungModule.HelperId + ".fahrt.weggelassen";
     private const string Laufend = "laeuft";
     private const string Beendet = "beendet";
     private const string Offen = "offen";
@@ -189,11 +188,23 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     /// <summary>
     /// "Pumpe 3 reicht bis zum Behälter. Pumpe 4 weglassen?" (#304). Only at the end is it known which
     /// pump is the last one, so the alarm asked for one that a Behälter may not need. The crew was
-    /// told to put it there: it only goes when the user says so. Null while nothing is asked.
+    /// told to put it there: it only goes when the user says so. All that are not needed are one
+    /// question, so a second stray tap answers nothing unread. Null while nothing is asked.
     /// </summary>
-    public string? Weglassfrage => _fragtWeglassen && Entbehrlich is { } n
-        ? $"{(n == 2 ? "Die Pumpe an der Entnahme" : $"Pumpe {Formatting.Number(n - 1)}")} reicht bis zum Behälter. Pumpe {Formatting.Number(n)} weglassen?"
-        : null;
+    public string? Weglassfrage
+    {
+        get
+        {
+            if (!_fragtWeglassen || LetzteNoetige is not { } n || Strecke.Plan is not { } plan)
+            {
+                return null;
+            }
+
+            var reicht = n == 1 ? "Die Pumpe an der Entnahme" : $"Pumpe {Formatting.Number(n)}";
+            var weg = n + 1 == plan.Pumpen ? $"Pumpe {Formatting.Number(plan.Pumpen)}" : $"Pumpen {Formatting.Number(n + 1)} bis {Formatting.Number(plan.Pumpen)}";
+            return $"{reicht} reicht bis zum Behälter. {weg} weglassen?";
+        }
+    }
 
     public bool HasWeglassfrage => Weglassfrage is not null;
 
@@ -276,11 +287,21 @@ public sealed partial class AbfahrenViewModel : ObservableObject
 
     public string AlarmDruck => AlarmZeile is { } z ? $"{z.DruckLabel} {z.Druck}" : string.Empty;
 
-    // The number of the last pump, when the one before it already reaches the Behälter.
-    private int? Entbehrlich =>
-        IsFertig && Strecke.Plan is { ZuSteilAb: null, Verstaerkerpumpen: > 0, Auftrag.IsBehaelter: true } p && Pumpenplaner.ReichtZurAbgabe(p.Auftrag, p.Profil, p.Standorte[^2])
-            ? p.Pumpen
+    // The number of the first pump that reaches the Behälter, when others stand behind it.
+    private int? LetzteNoetige =>
+        IsFertig && Strecke.Plan is { ZuSteilAb: null, Auftrag.IsBehaelter: true } p
+            ? Enumerable.Range(1, p.Verstaerkerpumpen).Where(n => Pumpenplaner.ReichtZurAbgabe(p.Auftrag, p.Profil, p.Standorte[n - 1])).Select(n => (int?)n).FirstOrDefault()
             : null;
+
+    // Which recording and which settings the question and the pumps left out belong to.
+    private string Herkunft
+    {
+        get
+        {
+            var a = Einstellungen.Auftrag;
+            return string.Create(CultureInfo.InvariantCulture, $"{_punkte.Count};{Ablage.Meter(_pumpen)};{a.Schlauch.Art};{a.Leitungen};{a.Foerderstrom};{a.Ausgangsdruck};{a.Eingangsdruck};{a.Restdruck}");
+        }
+    }
 
     private AbschnittZeile? AlarmZeile => IsAlarm && Strecke.Abschnitte.Count > _pumpen.Count - 1 ? Strecke.Abschnitte[_pumpen.Count - 1] : null;
 
@@ -463,39 +484,35 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         Laeuft = false;
         HalteAn();
         Rechne();
-        FrageWeglassen();
-    }
-
-    /// <summary>WEGLASSEN: the last pump goes. If the one before is not needed either, it asks again.</summary>
-    [RelayCommand]
-    private void PumpeWeglassen()
-    {
-        if (!HasWeglassfrage || Strecke.Plan is not { } plan)
-        {
-            return;
-        }
-
-        // A pump marked at the very end is not in the plan, so it is not the one in the question.
-        var letzte = plan.Standorte[^1];
-        _weggelassen = [letzte, .. _weggelassen];
-        _pumpen = [.. _pumpen.Where(p => p < letzte)];
-        _bestaetigt = _pumpen.Count;
-        Rechne();
-        FrageWeglassen();
-    }
-
-    /// <summary>BEHALTEN: the last pump stays where it was marked.</summary>
-    [RelayCommand]
-    private void PumpeBehalten()
-    {
-        _fragtWeglassen = false;
+        _fragtWeglassen = LetzteNoetige is not null;
         Schreibe();
         Geaendert();
     }
 
-    private void FrageWeglassen()
+    /// <summary>WEGLASSEN: every pump behind the one that reaches the Behälter goes.</summary>
+    [RelayCommand]
+    private void PumpeWeglassen()
     {
-        _fragtWeglassen = Entbehrlich is not null;
+        if (!HasWeglassfrage || LetzteNoetige is not { } n || Strecke.Plan is not { } plan)
+        {
+            return;
+        }
+
+        // A pump marked at the very end is not in the plan, but it goes with the others.
+        var erste = plan.Standorte[n];
+        _weggelassen = [.. plan.Standorte.Skip(n).Union(_pumpen.Where(p => p > erste)).Order()];
+        _pumpen = [.. _pumpen.Where(p => p < erste)];
+        _bestaetigt = _pumpen.Count;
+        _fragtWeglassen = false;
+        Rechne();
+        Schreibe();
+    }
+
+    /// <summary>BEHALTEN: every pump stays where it was marked.</summary>
+    [RelayCommand]
+    private void PumpeBehalten()
+    {
+        _fragtWeglassen = false;
         Schreibe();
         Geaendert();
     }
@@ -554,7 +571,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         _fragtWeglassen = false;
         _weggelassen = [];
         Strecke.Zeige(null, []);
-        _deviceOnly.Set([new(KopfKey, string.Empty), new(PunkteKey, string.Empty), new(FrageKey, string.Empty), new(WeggelassenKey, string.Empty)]);
+        _deviceOnly.Set([new(KopfKey, string.Empty), new(PunkteKey, string.Empty), new(FrageKey, string.Empty)]);
         Karte.Fix = null;
         Ansicht = Ansicht.Einstellungen;
         Geaendert();
@@ -771,8 +788,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         [
             new(KopfKey, string.Join('|', Laeuft ? Laufend : Beendet, _hoehen, Ablage.Meter(_pumpen), _bestaetigt.ToString(CultureInfo.InvariantCulture))),
             new(PunkteKey, Ablage.Punkte(_punkte)),
-            new(FrageKey, _fragtWeglassen ? Offen : string.Empty),
-            new(WeggelassenKey, Ablage.Meter(_weggelassen)),
+            new(FrageKey, _fragtWeglassen || _weggelassen.Count > 0 ? string.Join('|', Herkunft, _fragtWeglassen ? Offen : string.Empty, Ablage.Meter(_weggelassen)) : string.Empty),
         ]);
     }
 
@@ -789,8 +805,13 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         _pumpen = [.. Ablage.LiesMeter(kopf[2])];
         _bestaetigt = int.TryParse(kopf[3], NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? Math.Min(n, _pumpen.Count) : _pumpen.Count;
         Laeuft = string.Equals(kopf[0], Laufend, StringComparison.Ordinal);
-        _fragtWeglassen = string.Equals(_deviceOnly.Get(FrageKey), Offen, StringComparison.Ordinal);
-        _weggelassen = [.. Ablage.LiesMeter(_deviceOnly.Get(WeggelassenKey) ?? string.Empty)];
+        var frage = (_deviceOnly.Get(FrageKey) ?? string.Empty).Split('|');
+        if (frage.Length == 3 && string.Equals(frage[0], Herkunft, StringComparison.Ordinal))
+        {
+            _fragtWeglassen = string.Equals(frage[1], Offen, StringComparison.Ordinal);
+            _weggelassen = [.. Ablage.LiesMeter(frage[2])];
+        }
+
         Ansicht = Ansicht.Karte;
         Karte.GeheZu(punkte[^1].Position);
         Rechne();

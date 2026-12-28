@@ -384,7 +384,6 @@ public sealed class BehaelterTests : IDisposable
         var pumpen = fahrt.Strecke.Geplant().Standorte;
         fahrt.BeendenCommand.Execute(null);
         fahrt.PumpeWeglassenCommand.Execute(null);
-        fahrt.PumpeWeglassenCommand.Execute(null);
         Assert.Equal([0], fahrt.Strecke.Geplant().Standorte);
         var seite = neuGestartet ? _aufbau.Oeffne().Abfahren : fahrt;
         var starts = _aufbau.Alarm.Starts;
@@ -459,10 +458,15 @@ public sealed class BehaelterTests : IDisposable
 
         Assert.False(fahrt.HasWeglassfrage);
         Assert.Equal([0], fahrt.Strecke.Geplant().Standorte);
+
+        // Both were taken away, so both come back, after a restart too.
+        var neu = _aufbau.Oeffne().Abfahren;
+        neu.FortsetzenCommand.Execute(null);
+        Assert.Equal("VERSTÄRKERPUMPEN 2 BIS 3", neu.AlarmTitel);
     }
 
     [Fact]
-    public void Two_pumps_that_are_not_needed_are_asked_about_one_after_the_other()
+    public void Several_pumps_that_are_not_needed_are_one_question_so_a_second_tap_removes_nothing_more()
     {
         var fahrt = Gefahren(200);
         fahrt.PumpeSetzenCommand.Execute(null);
@@ -470,12 +474,41 @@ public sealed class BehaelterTests : IDisposable
         fahrt.PumpeSetzenCommand.Execute(null);
         _aufbau.Fahre(400, 600);
         fahrt.BeendenCommand.Execute(null);
-        Assert.Equal("Pumpe 2 reicht bis zum Behälter. Pumpe 3 weglassen?", fahrt.Weglassfrage);
+        Assert.Equal("Die Pumpe an der Entnahme reicht bis zum Behälter. Pumpen 2 bis 3 weglassen?", fahrt.Weglassfrage);
 
         fahrt.PumpeWeglassenCommand.Execute(null);
+        _aufbau.PruefeSeite();
 
-        Assert.Equal(FrageAnDerEntnahme, fahrt.Weglassfrage);
-        fahrt.PumpeBehaltenCommand.Execute(null);
-        Assert.Equal(2, fahrt.Strecke.Geplant().Pumpen);
+        Assert.False(fahrt.HasWeglassfrage);
+        Assert.Equal([0], fahrt.Strecke.Geplant().Standorte);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void What_was_left_out_of_another_recording_or_with_other_settings_does_not_return(bool andereFahrt)
+    {
+        var fahrt = Gefahren(200);
+        fahrt.PumpeSetzenCommand.Execute(null);
+        _aufbau.Fahre(200, 400);
+        fahrt.BeendenCommand.Execute(null);
+        fahrt.PumpeWeglassenCommand.Execute(null);
+
+        // The app was killed between two writes, or an older version of it recorded another way.
+        if (andereFahrt)
+        {
+            var punkte = _aufbau.Speicher.Get("wasserfoerderung.fahrt.punkte") ?? string.Empty;
+            _aufbau.Speicher.Set("wasserfoerderung.fahrt.punkte", punkte[..punkte.LastIndexOf(';')]);
+        }
+        else
+        {
+            _aufbau.Speicher.Set("wasserfoerderung.restdruck", "0,2");
+        }
+
+        var neu = _aufbau.Oeffne().Abfahren;
+        neu.FortsetzenCommand.Execute(null);
+
+        Assert.False(neu.IsAlarm);
+        Assert.Equal([0], neu.Strecke.Geplant().Standorte);
     }
 }
