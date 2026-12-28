@@ -7,7 +7,7 @@
              x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.PlanenView"
              x:DataType="vm:PlanenViewModel">
   <Panel>
-    <Grid x:Name="Einstellungsseite" Classes="einstellungen" RowDefinitions="*,Auto" Margin="16" IsVisible="{Binding IsEinstellungen}">
+    <Grid x:Name="Einstellungsseite" ui:Seitenanfang.NimmtFokus="True" Classes="einstellungen" RowDefinitions="*,Auto" Margin="16" IsVisible="{Binding IsEinstellungen}">
       <ScrollViewer x:Name="Form" Classes="form">
         <Grid Classes="panes" ColumnDefinitions="*,*" RowDefinitions="*,Auto">
           <ScrollViewer x:Name="Eingaben" Classes="inputs">
@@ -22,7 +22,7 @@
     </Grid>
 
     <!-- The map fills the page; what the user taps sits at the bottom, in thumb reach. -->
-    <ui:Kartenteilung x:Name="Kartenseite" IsVisible="{Binding IsKarte}">
+    <ui:Kartenteilung x:Name="Kartenseite" ui:Seitenanfang.NimmtFokus="True" IsVisible="{Binding IsKarte}">
       <Panel>
         <ui:KarteView x:Name="Karte" DataContext="{Binding Karte}" />
         <Border x:Name="StatusBanner" Classes="map-banner" VerticalAlignment="Top"
@@ -34,7 +34,7 @@
           </StackPanel>
         </Border>
       </Panel>
-      <Grid RowDefinitions="*,Auto" Margin="12" MaxWidth="{StaticResource ContentMaxWidth}">
+      <Grid RowDefinitions="*,Auto" Margin="12" MaxWidth="{StaticResource ContentMaxWidth}" ui:Seitenanfang.IstAnfang="True">
         <ScrollViewer x:Name="Karteikarte" Margin="0,0,0,8" IsVisible="{Binding ZeigtStrecke}">
           <ui:StreckeView DataContext="{Binding Strecke}" />
         </ScrollViewer>
@@ -72,7 +72,7 @@
       </Grid>
     </ui:Kartenteilung>
 
-    <Grid x:Name="Abschnittsseite" RowDefinitions="*,Auto" Margin="16" MaxWidth="{StaticResource ContentMaxWidth}" IsVisible="{Binding IsAbschnitte}">
+    <Grid x:Name="Abschnittsseite" ui:Seitenanfang.NimmtFokus="True" RowDefinitions="*,Auto" Margin="16" MaxWidth="{StaticResource ContentMaxWidth}" IsVisible="{Binding IsAbschnitte}">
       <ScrollViewer>
         <StackPanel Spacing="16" Margin="0,0,8,0">
           <ui:AbschnitteView DataContext="{Binding Strecke}" />

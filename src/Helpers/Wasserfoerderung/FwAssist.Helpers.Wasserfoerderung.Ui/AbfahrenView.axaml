@@ -25,14 +25,14 @@
     </Style>
   </UserControl.Styles>
   <Panel>
-    <Grid x:Name="Einstellungsseite" Classes="einstellungen" RowDefinitions="*,Auto" Margin="16" IsVisible="{Binding IsEinstellungen}">
+    <Grid x:Name="Einstellungsseite" ui:Seitenanfang.NimmtFokus="True" Classes="einstellungen" RowDefinitions="*,Auto" Margin="16" IsVisible="{Binding IsEinstellungen}">
       <ScrollViewer x:Name="Form" Classes="form">
         <Grid Classes="panes" ColumnDefinitions="*,*" RowDefinitions="*,Auto">
           <ScrollViewer x:Name="Eingaben" Classes="inputs">
             <StackPanel Spacing="16" Margin="0,0,8,0">
               <Border Classes="card">
                 <StackPanel Spacing="4">
-                  <TextBlock Classes="overline" Text="SO GEHT ES" />
+                  <TextBlock Classes="overline" Text="SO GEHT ES" Focusable="True" />
                   <TextBlock Classes="line" Text="An der Wasserentnahme starten und den Weg der Schlauchstrecke abfahren. Bei jeder nötigen Verstärkerpumpe kommen Alarmton und Vibration." />
                   <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Die App muss dabei offen bleiben. Der Beifahrer bedient das Handy. Die Strecke bleibt auf diesem Handy, bis du sie löschst." />
                 </StackPanel>
@@ -58,7 +58,8 @@
     </Grid>
 
     <!-- The map fills the page; what the user taps sits at the bottom, in thumb reach. -->
-    <ui:Kartenteilung x:Name="Kartenseite" IsVisible="{Binding IsKarte}">
+    <!-- Not during an alarm: a focus that moves cuts off TalkBack reading the alarm out. -->
+    <ui:Kartenteilung x:Name="Kartenseite" ui:Seitenanfang.NimmtFokus="{Binding !IsAlarm}" IsVisible="{Binding IsKarte}">
       <Grid RowDefinitions="Auto,*">
         <Border x:Name="Alarm" IsVisible="{Binding IsAlarm}">
           <StackPanel Spacing="4">
@@ -82,13 +83,14 @@
         </Border>
         </Panel>
       </Grid>
-      <Grid RowDefinitions="*,Auto" Margin="12" MaxWidth="{StaticResource ContentMaxWidth}">
+      <Grid RowDefinitions="*,Auto" Margin="12" MaxWidth="{StaticResource ContentMaxWidth}" ui:Seitenanfang.IstAnfang="True">
         <ScrollViewer x:Name="Karteikarte" Margin="0,0,0,8">
           <Panel>
             <Border x:Name="Fahrt" Classes="map-banner" Margin="0" VerticalAlignment="Top" IsVisible="{Binding ZeigtFahrt}">
               <StackPanel Spacing="4">
                 <TextBlock Classes="overline" Text="{Binding FahrtTitel}" TextWrapping="Wrap" />
-                <TextBlock Classes="secondary" Text="Noch verfügbarer Druck" TextWrapping="Wrap" />
+                <!-- Takes the focus instead of the title: TalkBack would read the GPS accuracy in it out at each change. -->
+                <TextBlock Classes="secondary" Text="Noch verfügbarer Druck" TextWrapping="Wrap" Focusable="True" />
                 <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
                   <TextBlock x:Name="Rest" Classes="metric" FontSize="{DynamicResource FontSizeGiant}" Text="{Binding RestText}" />
                 </Viewbox>
@@ -140,7 +142,7 @@
       </Grid>
     </ui:Kartenteilung>
 
-    <Grid x:Name="Abschnittsseite" RowDefinitions="*,Auto" Margin="16" MaxWidth="{StaticResource ContentMaxWidth}" IsVisible="{Binding IsAbschnitte}">
+    <Grid x:Name="Abschnittsseite" ui:Seitenanfang.NimmtFokus="True" RowDefinitions="*,Auto" Margin="16" MaxWidth="{StaticResource ContentMaxWidth}" IsVisible="{Binding IsAbschnitte}">
       <ScrollViewer>
         <StackPanel Spacing="16" Margin="0,0,8,0">
           <ui:AbschnitteView DataContext="{Binding Strecke}" />
