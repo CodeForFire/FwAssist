@@ -48,6 +48,53 @@ public sealed class VersetzenTests : IDisposable
     }
 
     [Fact]
+    public async Task The_list_ends_with_the_wasserabgabe_and_the_schaltreihe_chosen()
+    {
+        var planen = await Geplant(1000);
+        var strecke = planen.Strecke;
+        var laenge = Anzeige.Meter(strecke.Geplant().Laenge);
+
+        var abgabe = Assert.IsType<AbgabeZeile>(strecke.Abgabe);
+        Assert.Equal(($"Wasserabgabe bei {laenge}", "An Pumpe · geschlossene Schaltreihe"), (abgabe.Titel, abgabe.Angaben));
+        Assert.True(abgabe.Marke.IsAbgabe);
+        Assert.Null(abgabe.NichtErreicht);
+
+        planen.Einstellungen.Abgaben[1].IsSelected = true;
+        _aufbau.PruefeSeite();
+
+        abgabe = Assert.IsType<AbgabeZeile>(strecke.Abgabe);
+        Assert.Equal(($"Wasserabgabe bei {laenge}", "In offenen Behälter · offene Schaltreihe"), (abgabe.Titel, abgabe.Angaben));
+        Assert.True(abgabe.Marke.IsBehaelter);
+    }
+
+    [Fact]
+    public void A_wasserabgabe_behind_a_cliff_is_said_not_to_be_reached()
+    {
+        // 900 m up at once: no pump gets the water there.
+        var strecke = _aufbau.Oeffne().Planen.Strecke;
+        strecke.Zeige(new Strecke([new(At(0, 0), 400), new(At(100, 0), 400), new(At(100.5, 0), 1300), new(At(200, 0), 1300)]), []);
+
+        var ab = Assert.IsType<int>(strecke.Geplant().ZuSteilAb);
+        Assert.Equal($"Nicht erreicht: Ab {Anzeige.Meter(ab)} ist die Strecke zu steil.", strecke.Abgabe?.NichtErreicht);
+    }
+
+    [Fact]
+    public void A_recording_has_its_wasserabgabe_in_the_list_once_it_is_finished()
+    {
+        var fahrt = _aufbau.MitPaket(_ => 500).OeffneUndStarte().Abfahren;
+        _aufbau.Fahre(0, 300);
+        Assert.Null(fahrt.Strecke.Abgabe);
+
+        fahrt.BeendenCommand.Execute(null);
+        _aufbau.PruefeSeite();
+        Assert.Equal($"Wasserabgabe bei {Anzeige.Meter(fahrt.Strecke.Geplant().Laenge)}", fahrt.Strecke.Abgabe?.Titel);
+
+        fahrt.FortsetzenCommand.Execute(null);
+        _aufbau.PruefeSeite();
+        Assert.Null(fahrt.Strecke.Abgabe);
+    }
+
+    [Fact]
     public void Without_a_route_there_is_no_result()
     {
         var strecke = _aufbau.Oeffne().Planen.Strecke;
@@ -56,6 +103,7 @@ public sealed class VersetzenTests : IDisposable
         Assert.Equal([string.Empty, string.Empty, string.Empty, string.Empty, string.Empty], new[] { strecke.LaengeText, strecke.PumpenText, strecke.ReserveText, strecke.FuellenText, strecke.VersetzenText });
         Assert.Null(strecke.Ansage);
         Assert.Empty(strecke.Abschnitte);
+        Assert.Null(strecke.Abgabe);
         Assert.Empty(strecke.Hinweise);
         Assert.False(strecke.VersetzenStartenCommand.CanExecute(null));
         Assert.False(strecke.NaechstePumpeCommand.CanExecute(null));

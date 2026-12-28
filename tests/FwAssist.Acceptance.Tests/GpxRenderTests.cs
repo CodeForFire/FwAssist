@@ -36,6 +36,33 @@ public class GpxRenderTests
         Assert.Equal(GpxAusgabe.GespeichertText, Assert.IsType<TextBlock>(Visible(phone, "GpxMeldung")).Text);
     }
 
+    // The calculation grows with the route, so nothing to tap stands below it (#325).
+    [AvaloniaTheory]
+    [InlineData(true, 1)]
+    [InlineData(true, 2)]
+    [InlineData(false, 1)]
+    [InlineData(false, 2)]
+    public void The_buttons_follow_the_list_and_the_calculation_is_the_last_thing_on_the_page(bool abfahren, double fontScale)
+    {
+        var phone = OpenAbschnitte(abfahren, fontScale);
+        ScrollTo(phone, "Abgabe");
+        phone.Capture($"wasserabgabe-{(abfahren ? "abfahren" : "planen")}-{fontScale}.png");
+
+        string[] order = ["Liste", "Abgabe", "GpxErklaerung", "GpxSpeichern", "Einstellungen", .. abfahren ? new[] { "Fortsetzen" } : [], "Loeschen", "Rechenweg"];
+        var tops = order.Select(name => Visible(phone, name).TranslatePoint(default, phone.Window)?.Y ?? double.NaN).ToList();
+        Assert.Equal(tops.Order(), tops);
+
+        var scroller = Assert.IsType<ScrollViewer>(Visible(phone, "Rechenweg").FindAncestorOfType<ScrollViewer>());
+        foreach (var text in Visible(phone, "Abgabe").GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible))
+        {
+            Assert.True(text.TextLayout.WidthIncludingTrailingWhitespace <= text.Bounds.Width + 0.5, $"\"{text.Text}\" is cut off.");
+        }
+
+        scroller.ScrollToEnd();
+        PhoneRender.Settle();
+        phone.Capture($"rechenweg-{(abfahren ? "abfahren" : "planen")}-{fontScale}.png");
+    }
+
     [AvaloniaFact]
     public void A_failure_is_shown_beside_the_button()
     {

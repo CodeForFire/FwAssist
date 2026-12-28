@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
+             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.AbgabezeichenView"
+             x:DataType="vm:Kartenmarke">
+  <!-- The sign of the Wasserabgabe, the same on the map and in the list; nothing for any other mark. -->
+  <Panel>
+    <!-- A square with a flag: a pump stands there. -->
+    <Border IsVisible="{Binding IsAbgabe}" Width="30" Height="30" Background="#C71E12" BorderBrush="White" BorderThickness="2">
+      <Path Data="M7,4 H9 L21,9 L9,14 V22 H7 Z" Fill="White" />
+    </Border>
+    <!-- An open basin with water in it. -->
+    <Panel IsVisible="{Binding IsBehaelter}" Width="38" Height="30">
+      <Path Data="M2,2 H36 L31,28 H7 Z" Fill="White" Stroke="White" StrokeThickness="4" />
+      <Path Data="M5,12 Q9,8 13,12 T21,12 T29,12 T33.5,12 L30,27 H8 Z" Fill="#0B57A4" />
+      <Path Data="M3,3 L8,27 H30 L35,3" Stroke="#C71E12" StrokeThickness="4" StrokeJoin="Round" StrokeLineCap="Round" />
+    </Panel>
+  </Panel>
+</UserControl>

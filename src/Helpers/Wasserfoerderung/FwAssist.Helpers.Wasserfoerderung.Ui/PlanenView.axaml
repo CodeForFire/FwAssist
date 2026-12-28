@@ -90,6 +90,7 @@
               </StackPanel>
             </ui:Loeschfrage>
           </StackPanel>
+          <ui:RechenwegView DataContext="{Binding Strecke}" />
         </StackPanel>
       </ScrollViewer>
       <Button x:Name="ZurKarte" Grid.Row="1" Classes="breit" Margin="0,12,0,0" Content="ZUR KARTE" Command="{Binding ZeigeKarteCommand}" />

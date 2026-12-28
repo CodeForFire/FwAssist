@@ -80,6 +80,7 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(FuellenText))]
     [NotifyPropertyChangedFor(nameof(Ansage))]
     [NotifyPropertyChangedFor(nameof(Abschnitte))]
+    [NotifyPropertyChangedFor(nameof(Abgabe))]
     [NotifyPropertyChangedFor(nameof(Hinweise))]
     [NotifyPropertyChangedFor(nameof(HasHinweise))]
     [NotifyPropertyChangedFor(nameof(Rechenweg))]
@@ -144,6 +145,9 @@ public sealed partial class SchlauchstreckeViewModel : ObservableObject
     public string? Ansage => HasPlan ? $"Schlauchstrecke {LaengeText}. {PumpenText}. {FuellenText}." : null;
 
     public IReadOnlyList<AbschnittZeile> Abschnitte => Plan is { } p ? [.. p.Abschnitte.Select(a => AbschnittZeile.Von(a, p))] : [];
+
+    /// <summary>Where the list ends; null without pumps, and while the route is still being driven.</summary>
+    public AbgabeZeile? Abgabe => Plan is { Pumpen: > 0 } p && Strecke is { } s && !IsOffen ? AbgabeZeile.Von(p, s) : null;
 
     public IReadOnlyList<string> Hinweise
     {

@@ -9,8 +9,9 @@ using FwAssist.Helpers.Wasserfoerderung;
 
 namespace FwAssist.Acceptance.Tests;
 
-// AUFZEICHNUNG LÖSCHEN and STRECKE LÖSCHEN are the last thing on a long page, and the question that
-// takes the button's place is taller than it: it opened below the visible part of the page (#312).
+// AUFZEICHNUNG LÖSCHEN and STRECKE LÖSCHEN are far down a long page, with only the calculation below
+// them (#325), and the question that takes the button's place is taller than it: it opened below the
+// visible part of the page (#312).
 public class LoeschfrageTests
 {
     private static readonly GeoPoint Wasserentnahme = new(48.1735, 11.2555);
@@ -149,7 +150,9 @@ public class LoeschfrageTests
         }
 
         PhoneRender.Settle();
-        Scroller(Visible(phone, "Loeschen")).ScrollToEnd();
+        Scroller(Visible(phone, "Loeschen")).ScrollToHome();
+        PhoneRender.Settle();
+        Visible(phone, "Loeschen").BringIntoView();
         PhoneRender.Settle();
         return phone;
     }

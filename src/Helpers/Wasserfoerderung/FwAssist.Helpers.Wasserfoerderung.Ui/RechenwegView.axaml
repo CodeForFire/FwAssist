@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:FwAssist.Helpers.Wasserfoerderung;assembly=FwAssist.Helpers.Wasserfoerderung"
+             x:Class="FwAssist.Helpers.Wasserfoerderung.Ui.RechenwegView"
+             x:DataType="vm:SchlauchstreckeViewModel">
+  <!-- The last thing on the page: it grows with the route, and nothing the user taps may stand below it (#325). -->
+  <StackPanel Spacing="16">
+    <TextBlock Classes="secondary" Text="{x:Static vm:EinstellungenViewModel.Richtwerte}" TextWrapping="Wrap" />
+
+    <StackPanel x:Name="Rechenweg" Spacing="6">
+      <TextBlock Classes="overline" Text="SO WIRD GERECHNET" />
+      <ItemsControl ItemsSource="{Binding Rechenweg}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding}" Margin="0,0,0,6" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

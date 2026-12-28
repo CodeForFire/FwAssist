@@ -63,6 +63,10 @@ public class BehaelterRenderTests
         page.Planen.ZeigeAbschnitteCommand.Execute(null);
         PhoneRender.Settle();
         phone.Capture($"behaelter-abschnitte-{behaelter}.png");
+        var abgabe = Visible(phone, "Abgabe").GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+        Assert.Equal(2, abgabe.Count);
+        Assert.StartsWith("Wasserabgabe bei ", abgabe[0], StringComparison.Ordinal);
+        Assert.Equal(behaelter ? "In offenen Behälter · offene Schaltreihe" : "An Pumpe · geschlossene Schaltreihe", abgabe[1]);
     }
 
     [AvaloniaTheory]
