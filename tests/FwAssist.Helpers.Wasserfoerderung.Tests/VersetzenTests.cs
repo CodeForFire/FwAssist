@@ -38,7 +38,7 @@ public sealed class VersetzenTests : IDisposable
                 Assert.True(a.IsEntnahme);
                 Assert.Equal(("1", "Wasserentnahme bei 0\u00A0m", "Eingangsdruck an Pumpe 2:", "1,5\u00A0bar"), (a.Nummer, a.Titel, a.DruckLabel, a.Druck));
                 Assert.Equal("708\u00A0m · ±0\u00A0m · 36\u00A0B-Schläuche", a.Angaben);
-                Assert.Equal(("708\u00A0m", "36\u00A0B-Längen", "Höhe ±0\u00A0m"), (a.Schlauchweg, a.Laengen, a.Hoehe));
+                Assert.Equal(("708\u00A0m", "36\u00A0B-Schläuche", "Höhe ±0\u00A0m"), (a.Schlauchweg, a.Schlaeuche, a.Hoehe));
                 Assert.Equal($"Pumpe 1. {a.Titel}. {a.Angaben}. {a.DruckLabel} {a.Druck}.", a.Name);
             },
             a =>
@@ -46,6 +46,20 @@ public sealed class VersetzenTests : IDisposable
                 Assert.False(a.IsEntnahme);
                 Assert.Equal(("2", "Verstärkerpumpe bei 708\u00A0m", "Druck an der Wasserabgabe:"), (a.Nummer, a.Titel, a.DruckLabel));
             });
+    }
+
+    [Theory]
+    [InlineData(Schlauchart.B)]
+    [InlineData(Schlauchart.A)]
+    [InlineData(Schlauchart.F)]
+    public async Task The_hose_between_two_pumps_is_named_by_the_size_chosen(Schlauchart art)
+    {
+        var planen = await Geplant(1000);
+
+        planen.Einstellungen.Schlaeuche.Single(s => s.Label == art.ToString()).IsSelected = true;
+        _aufbau.PruefeSeite();
+
+        Assert.All(planen.Strecke.Abschnitte, a => Assert.Matches($"^[0-9]+\u00A0{art}-Schl(auch|äuche)$", a.Schlaeuche));
     }
 
     [Fact]
@@ -355,8 +369,8 @@ public sealed class VersetzenTests : IDisposable
         var plan = Pumpenplaner.Plane(Auftrag(), Hoehenprofil.Durch(Formular), [350, 600, 920, 1120]);
         Assert.Equal(2, plan.Reservepumpen);
         Assert.Equal("1\u00A0B-Schlauch", Anzeige.Schlaeuche(1, Auftrag()));
-        Assert.Equal("1\u00A0B-Länge", Anzeige.Laengen(1, Auftrag()));
-        Assert.Equal("2\u00A0×\u00A025\u00A0B-Längen", Anzeige.Laengen(50, Auftrag() with { Leitungen = 2 }));
+        Assert.Equal("1\u00A0B-Schlauch", Anzeige.SchlaeucheJeLeitung(1, Auftrag()));
+        Assert.Equal("2\u00A0×\u00A025\u00A0B-Schläuche", Anzeige.SchlaeucheJeLeitung(50, Auftrag() with { Leitungen = 2 }));
         Assert.Equal("−4,5\u00A0m", Anzeige.Hoehe(-4.5m));
         Assert.Equal("−0,1\u00A0bar", Anzeige.Bar(-0.05m));
         Assert.Equal("1,2346", Anzeige.Zahl(1.23456m));

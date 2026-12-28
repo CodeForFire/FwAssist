@@ -42,13 +42,12 @@ public static class Anzeige
         return $"{Formatting.Number(anzahl)}\u00A0{auftrag.Schlauch.Art}-{(anzahl == 1 ? "Schlauch" : "Schläuche")}";
     }
 
-    /// <summary>"25 B-Längen" for one line, "2 × 25 B-Längen" for two.</summary>
-    public static string Laengen(int schlaeuche, Foerderauftrag auftrag)
+    /// <summary>"25 B-Schläuche" for one line, "2 × 25 B-Schläuche" for two.</summary>
+    public static string SchlaeucheJeLeitung(int anzahl, Foerderauftrag auftrag)
     {
         ArgumentNullException.ThrowIfNull(auftrag);
-        var jeLeitung = schlaeuche / auftrag.Leitungen;
         var leitungen = auftrag.Leitungen == 1 ? string.Empty : $"{auftrag.Leitungen}\u00A0×\u00A0";
-        return $"{leitungen}{Formatting.Number(jeLeitung)}\u00A0{auftrag.Schlauch.Art}-{(jeLeitung == 1 ? "Länge" : "Längen")}";
+        return leitungen + Schlaeuche(anzahl / auftrag.Leitungen, auftrag);
     }
 
     /// <summary>"1 Verstärkerpumpe", "4 Verstärkerpumpen".</summary>

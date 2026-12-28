@@ -67,7 +67,7 @@ public class BehaelterRenderTests
         Assert.All(page.Planen.Strecke.Abschnitte, z =>
         {
             Assert.Contains(z.Schlauchweg, liste);
-            Assert.Contains(z.Laengen, liste);
+            Assert.Contains(z.Schlaeuche, liste);
         });
         var abgabe = Visible(phone, "Abgabe").GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
         Assert.Equal(2, abgabe.Count);

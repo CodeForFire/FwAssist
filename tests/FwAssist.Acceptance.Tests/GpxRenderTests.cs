@@ -61,7 +61,7 @@ public class GpxRenderTests
             Assert.True(text.TextLayout.WidthIncludingTrailingWhitespace <= text.Bounds.Width + 0.5, $"\"{text.Text}\" is cut off.");
         }
 
-        // "29 B-Längen" stays on one line, whatever the text size.
+        // "29 B-Schläuche" stays on one line, whatever the text size.
         Assert.All(
             Visible(phone, "Liste").GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("schlauch")),
             t => Assert.Single(t.TextLayout.TextLines));
