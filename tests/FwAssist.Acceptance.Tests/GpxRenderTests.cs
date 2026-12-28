@@ -45,6 +45,9 @@ public class GpxRenderTests
     public void The_buttons_follow_the_list_and_the_calculation_is_the_last_thing_on_the_page(bool abfahren, double fontScale)
     {
         var phone = OpenAbschnitte(abfahren, fontScale);
+        var page = Assert.IsType<WasserfoerderungViewModel>(phone.Shell.Current);
+        page.Einstellungen.Leitungszahlen[1].IsSelected = !abfahren;
+        PhoneRender.Settle();
         ScrollTo(phone, "Abgabe");
         phone.Capture($"wasserabgabe-{(abfahren ? "abfahren" : "planen")}-{fontScale}.png");
 
@@ -57,6 +60,11 @@ public class GpxRenderTests
         {
             Assert.True(text.TextLayout.WidthIncludingTrailingWhitespace <= text.Bounds.Width + 0.5, $"\"{text.Text}\" is cut off.");
         }
+
+        // "29 B-Längen" stays on one line, whatever the text size.
+        Assert.All(
+            Visible(phone, "Liste").GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("schlauch")),
+            t => Assert.Single(t.TextLayout.TextLines));
 
         scroller.ScrollToEnd();
         PhoneRender.Settle();
