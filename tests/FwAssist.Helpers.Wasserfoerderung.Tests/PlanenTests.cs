@@ -163,8 +163,7 @@ public sealed class PlanenTests : IDisposable
         _aufbau.PruefeSeite();
         var vorher = planen.Strecke.Geplant();
 
-        var neu = _aufbau.Oeffne().Planen;
-        await neu.Berechnung;
+        var neu = (await _aufbau.OeffneMitStrecke()).Planen;
 
         Assert.Equal(vorher.Standorte, neu.Strecke.Geplant().Standorte);
         Assert.Equal(vorher.Laenge, neu.Strecke.Geplant().Laenge);

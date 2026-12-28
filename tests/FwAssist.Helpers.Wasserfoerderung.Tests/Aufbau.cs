@@ -68,8 +68,10 @@ internal sealed class Aufbau : IDisposable
         return this;
     }
 
+    /// <summary>The helper as it opens. One that finds a kept route again needs <see cref="OeffneMitStrecke"/>.</summary>
     public WasserfoerderungViewModel Oeffne()
     {
+        var gelesen = Pakete.RoadReads.Count;
         var seite = Assert.IsType<WasserfoerderungViewModel>(new WasserfoerderungModule().CreateViewModel(new HelperServices(
             Uhr,
             new ManualTicker(),
@@ -83,6 +85,11 @@ internal sealed class Aufbau : IDisposable
             Alarm: Alarm,
             Barometer: Barometer,
             FileSaver: OhneAblageort ? null : Ablageort)));
+
+        // Without a UI thread the route would arrive while the page is being compared.
+        Assert.True(
+            Pakete.RoadReads.Count == gelesen || Pakete.RoadsReadGate is { Task.IsCompleted: false },
+            $"A kept route is being found: open it with {nameof(OeffneMitStrecke)}, or hold it with {nameof(Pakete.RoadsReadGate)}.");
         _spiegel =
         [
             new(seite),
@@ -99,6 +106,22 @@ internal sealed class Aufbau : IDisposable
             new(seite.Abfahren.Gpx),
         ];
         seite.Enter();
+        PruefeSeite();
+        return seite;
+    }
+
+    /// <summary>The helper opened with the route kept on PLANEN: compared while the route is being found, and again once it is there.</summary>
+    public async Task<WasserfoerderungViewModel> OeffneMitStrecke()
+    {
+        var tor = new TaskCompletionSource();
+        Pakete.RoadsReadGate = tor;
+        var seite = Oeffne();
+        Assert.True(seite.Planen.IsRechnet);
+
+        Pakete.RoadsReadGate = null;
+        tor.SetResult();
+        await seite.Planen.Berechnung;
+        await seite.Planen.Strecke.Pruefung;
         PruefeSeite();
         return seite;
     }
