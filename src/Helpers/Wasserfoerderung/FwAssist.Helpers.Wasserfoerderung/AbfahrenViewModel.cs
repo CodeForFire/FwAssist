@@ -506,8 +506,11 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         _pumpen = [.. _pumpen.Except(_weggelassen)];
         _bestaetigt = _pumpen.Count;
         _fragtWeglassen = false;
+
+        // Stored before the page says so: the crew may take the pump away at once, and the app must
+        // not have forgotten that if it is killed.
+        Schreibe(sofort: true);
         Rechne();
-        Schreibe();
     }
 
     /// <summary>BEHALTEN: every pump stays where it was marked.</summary>
@@ -784,15 +787,19 @@ public sealed partial class AbfahrenViewModel : ObservableObject
         }
     }
 
-    private void Schreibe()
+    private void Schreibe(bool sofort = false)
     {
         _geschrieben = _time.GetUtcNow();
-        _deviceOnly.Set(
+        KeyValuePair<string, string>[] werte =
         [
             new(KopfKey, string.Join('|', Laeuft ? Laufend : Beendet, _hoehen, Ablage.Meter(_pumpen), _bestaetigt.ToString(CultureInfo.InvariantCulture))),
             new(PunkteKey, Ablage.Punkte(_punkte)),
             new(FrageKey, _fragtWeglassen || _weggelassen.Count > 0 ? string.Join('|', Herkunft, _fragtWeglassen ? Offen : string.Empty, Ablage.Meter(_weggelassen)) : string.Empty),
-        ]);
+        ];
+        if (!sofort || !_deviceOnly.TrySetNow(werte))
+        {
+            _deviceOnly.Set(werte);
+        }
     }
 
     // The recording as it was kept. One that was under way goes on when the page is next on screen.

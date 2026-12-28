@@ -18,7 +18,7 @@ internal sealed class Aufbau : IDisposable
 
     public FakeTimeProvider Uhr { get; } = new();
 
-    public InMemoryHelperSettings Speicher { get; init; } = new();
+    public IHelperSettings Speicher { get; init; } = new InMemoryHelperSettings();
 
     public FakeRegionPackLibrary Pakete { get; } = new();
 

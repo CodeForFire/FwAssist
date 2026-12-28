@@ -465,6 +465,40 @@ public sealed class BehaelterTests : IDisposable
         Assert.Equal("VERSTÄRKERPUMPEN 2 BIS 3", neu.AlarmTitel);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Weglassen_is_stored_before_the_page_says_so_and_handed_on_when_that_fails(bool lehntAb)
+    {
+        var speicher = new VerzoegerterSpeicher { LehntAb = lehntAb };
+        using var aufbau = new Aufbau { Speicher = speicher };
+        var seite = aufbau.MitPaket(_ => 500).Oeffne();
+        seite.Einstellungen.Abgaben[1].IsSelected = true;
+        seite.IsAbfahren = true;
+        var fahrt = seite.Abfahren;
+        fahrt.StartenCommand.Execute(null);
+        aufbau.Fix(0);
+        aufbau.Fahre(0, 800);
+        fahrt.VerstandenCommand.Execute(null);
+        fahrt.BeendenCommand.Execute(null);
+        speicher.Schreibe();
+        string? gespeichert = null;
+        fahrt.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(fahrt.Weglassfrage) && !fahrt.HasWeglassfrage)
+            {
+                gespeichert ??= speicher.AufDemHandy("wasserfoerderung.fahrt.frage");
+            }
+        };
+
+        fahrt.PumpeWeglassenCommand.Execute(null);
+
+        Assert.NotNull(gespeichert);
+        Assert.Equal(lehntAb, gespeichert.Contains("|offen|", StringComparison.Ordinal));
+        speicher.Schreibe();
+        Assert.DoesNotContain("|offen|", speicher.AufDemHandy("wasserfoerderung.fahrt.frage"), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Several_pumps_that_are_not_needed_are_one_question_so_a_second_tap_removes_nothing_more()
     {
@@ -538,5 +572,46 @@ public sealed class BehaelterTests : IDisposable
 
         Assert.False(neu.IsAlarm);
         Assert.Equal([0], neu.Strecke.Geplant().Standorte);
+    }
+
+    /// <summary>As Android's: what is set is read back at once, and stored a moment later.</summary>
+    private sealed class VerzoegerterSpeicher : IHelperSettings
+    {
+        private readonly InMemoryHelperSettings _handy = new();
+        private readonly Dictionary<string, string> _offen = new(StringComparer.Ordinal);
+
+        public bool LehntAb { get; init; }
+
+        public string? AufDemHandy(string key) => _handy.Get(key);
+
+        public void Schreibe()
+        {
+            _handy.Set([.. _offen]);
+            _offen.Clear();
+        }
+
+        public string? Get(string key) => _offen.GetValueOrDefault(key) ?? _handy.Get(key);
+
+        public void Set(string key, string value) => _offen[key] = value;
+
+        public void Set(IReadOnlyList<KeyValuePair<string, string>> values)
+        {
+            foreach (var (key, value) in values)
+            {
+                _offen[key] = value;
+            }
+        }
+
+        public bool TrySetNow(IReadOnlyList<KeyValuePair<string, string>> values)
+        {
+            if (LehntAb)
+            {
+                return false;
+            }
+
+            Set(values);
+            Schreibe();
+            return true;
+        }
     }
 }

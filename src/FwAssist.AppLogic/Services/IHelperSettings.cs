@@ -21,8 +21,8 @@ public interface IHelperSettings
     /// <summary>
     /// Sets every key in one write, as <see cref="Set(IReadOnlyList{KeyValuePair{string, string}})"/>
     /// does, and waits until it is stored. <see langword="false"/> when it could not be. This holds
-    /// up the calling thread, so it is for a one-time move that must not lose a value (#237), never
-    /// for what is typed.
+    /// up the calling thread, so it is for a one-time move that must not lose a value (#237) or a
+    /// single tap the crew acts on at once (#304), never for what is typed.
     /// </summary>
     bool TrySetNow(IReadOnlyList<KeyValuePair<string, string>> values);
 }
