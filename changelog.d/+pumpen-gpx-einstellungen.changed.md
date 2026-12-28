@@ -1,0 +1,1 @@
+In the Wasserförderung, the button below a finished Schlauchstrecke now reads PUMPEN, GPX UND EINSTELLUNGEN instead of PUMPEN UND ABSCHNITTE, so that it also points to the GPX export and the settings, and the list of abbreviations explains GPX (#324).

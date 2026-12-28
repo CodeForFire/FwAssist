@@ -3790,6 +3790,37 @@ public class DemoFlowRenderTests
         Assert.True(label.TextLayout.WidthIncludingTrailingWhitespace <= label.Bounds.Width + 0.5, "The label is cut off.");
     }
 
+    // The page behind the button also has the GPX export and the settings, so the label names them (#324).
+    [AvaloniaTheory]
+    [InlineData(true, TextSize.Mittel, 1.0)]
+    [InlineData(true, TextSize.Gross, 2.0)]
+    [InlineData(false, TextSize.Mittel, 1.0)]
+    [InlineData(false, TextSize.Gross, 2.0)]
+    public void The_button_to_the_pumps_names_the_gpx_export_and_the_settings_in_full(bool abfahren, TextSize size, double systemScale)
+    {
+        var phone = new PhoneRender();
+        phone.Shell.TextSize.Selected = size;
+        phone.Shell.TextSize.SystemScale = systemScale;
+        if (abfahren)
+        {
+            DrivenWasserfoerderung(phone, 350).Abfahren.BeendenCommand.Execute(null);
+            PhoneRender.Settle();
+        }
+        else
+        {
+            PlannedWasserfoerderung(phone);
+        }
+
+        phone.Capture($"wasserfoerderung-zu-abschnitten-{(abfahren ? "abfahren" : "planen")}-{size}.png");
+
+        // PLANEN and ABFAHREN have the same names, and only one of them is on screen.
+        var button = phone.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ZuAbschnitten" && b.IsEffectivelyVisible);
+        var label = button.GetVisualDescendants().OfType<TextBlock>().Single();
+        Assert.Equal("PUMPEN, GPX UND EINSTELLUNGEN", label.Text);
+        Assert.True(label.TextLayout.WidthIncludingTrailingWhitespace <= label.Bounds.Width + 0.5, "The label is cut off at the side.");
+        Assert.True(label.TextLayout.Height <= button.Bounds.Height + 0.5, "The label is cut off at the bottom.");
+    }
+
     [AvaloniaFact]
     public void The_wasserfoerderung_alarm_fills_the_page_until_verstanden_is_tapped()
     {

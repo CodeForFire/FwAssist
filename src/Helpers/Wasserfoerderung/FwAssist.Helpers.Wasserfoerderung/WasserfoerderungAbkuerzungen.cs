@@ -11,5 +11,6 @@ public static class WasserfoerderungAbkuerzungen
         new("EN", "Europäische Norm"),
         new("FP", "Feuerlöschkreiselpumpe nach DIN 14420"),
         new("FPN", "Feuerlöschkreiselpumpe mit Normaldruck nach EN 1028-1"),
+        new("GPX", "GPS Exchange Format, Dateiformat für Strecken und Punkte auf der Karte"),
     ];
 }

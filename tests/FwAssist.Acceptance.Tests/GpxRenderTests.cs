@@ -10,7 +10,7 @@ using FwAssist.Helpers.Wasserfoerderung;
 
 namespace FwAssist.Acceptance.Tests;
 
-// GPX SPEICHERN on the page PUMPEN UND ABSCHNITTE of both tabs (#314).
+// GPX SPEICHERN on the page behind PUMPEN, GPX UND EINSTELLUNGEN, in both tabs (#314).
 public class GpxRenderTests
 {
     private static readonly GeoPoint Wasserentnahme = new(48.1735, 11.2555);

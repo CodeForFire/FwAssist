@@ -30,7 +30,8 @@ namespace FwAssist.Acceptance.Tests;
 public class AbkuerzungenTests
 {
     // The Hydrantenkarte shows DN and FZG only with a hydrant and a vehicle on the map, the
-    // Wasserförderung FP and FPN only when a pump of the usual size does not do.
+    // Wasserförderung FP and FPN only when a pump of the usual size does not do, and GPX only with a
+    // Schlauchstrecke.
     public static TheoryData<string> HelpersWithAbbreviations =>
     [
         SchneelastModule.HelperId,

@@ -15,7 +15,7 @@
       <TextBlock Classes="secondary" Text="{Binding ReserveText}" TextWrapping="Wrap" />
       <TextBlock x:Name="Fuellen" Classes="line" FontWeight="SemiBold" Text="{Binding FuellenText}" />
       <TextBlock Classes="secondary" IsVisible="{Binding HasHinweise}" TextWrapping="Wrap"
-                 Text="Hinweise beachten: unter PUMPEN UND ABSCHNITTE." />
+                 Text="Hinweise beachten: unter PUMPEN, GPX UND EINSTELLUNGEN." />
     </StackPanel>
   </Border>
 </UserControl>
