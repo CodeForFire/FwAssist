@@ -249,8 +249,7 @@ public sealed class BehaelterTests : IDisposable
         Assert.DoesNotContain(planen.Karte.Marken, m => m.IsAbgabe);
 
         // Kept, and calculated the same when the app is opened again.
-        var neu = _aufbau.Oeffne().Planen;
-        await neu.Berechnung;
+        var neu = (await _aufbau.OeffneMitStrecke()).Planen;
         Assert.Equal(1, neu.Strecke.Geplant().Pumpen);
 
         // No way leads there: the mark is all there is.

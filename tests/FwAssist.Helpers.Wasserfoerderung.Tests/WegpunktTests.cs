@@ -324,8 +324,7 @@ public sealed class WegpunktTests : IDisposable
         await Tippe(planen, 1200, 200);
         await Tippe(planen, 1100, 200);
 
-        var neu = _aufbau.Oeffne().Planen;
-        await neu.Berechnung;
+        var neu = (await _aufbau.OeffneMitStrecke()).Planen;
 
         var wegpunkt = Assert.Single(Wegpunkte(neu));
         Assert.InRange(GeoMath.Metres(At(1100, 200), wegpunkt), 0, 1);
