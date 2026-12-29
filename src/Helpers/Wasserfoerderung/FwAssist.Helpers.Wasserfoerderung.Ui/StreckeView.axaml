@@ -9,7 +9,7 @@
   <!-- The totals of a Schlauchstrecke, under the map of both tabs. -->
   <Border Classes="map-banner" Margin="0">
     <StackPanel Spacing="4">
-      <TextBlock Classes="overline" Text="SCHLAUCHSTRECKE" />
+      <TextBlock Classes="overline" Text="SCHLAUCHSTRECKE" Focusable="True" />
       <TextBlock x:Name="Laenge" Classes="metric" Text="{Binding LaengeText}" TextWrapping="Wrap" />
       <TextBlock x:Name="Pumpen" Classes="line" FontWeight="SemiBold" Text="{Binding PumpenText}" />
       <TextBlock Classes="secondary" Text="{Binding ReserveText}" TextWrapping="Wrap" />

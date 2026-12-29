@@ -41,10 +41,11 @@
     </Style>
   </UserControl.Styles>
 
+  <!-- The headings take the focus for the page that opens (Seitenanfang). -->
   <StackPanel Spacing="16">
     <Border x:Name="Hinweise" Classes="card warnung" IsVisible="{Binding HasHinweise}">
       <StackPanel Spacing="8">
-        <TextBlock Classes="overline" Text="ACHTUNG" />
+        <TextBlock Classes="overline" Text="ACHTUNG" Focusable="True" />
         <ItemsControl ItemsSource="{Binding Hinweise}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="x:String">
@@ -56,7 +57,7 @@
     </Border>
 
     <StackPanel Spacing="8">
-      <TextBlock Classes="overline" Text="PUMPEN UND ABSCHNITTE" />
+      <TextBlock Classes="overline" Text="PUMPEN UND ABSCHNITTE" Focusable="True" />
       <StackPanel>
         <ItemsControl x:Name="Liste" ItemsSource="{Binding Abschnitte}">
           <ItemsControl.ItemTemplate>
