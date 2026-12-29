@@ -16,6 +16,58 @@ cut — see [CONTRIBUTING.md](CONTRIBUTING.md). For the commits themselves, see 
 
 <!-- towncrier release notes start -->
 
+## [0.8.0] - 2026-12-29
+
+The new Wasserförderung plans a long Schlauchstrecke on the offline map or records it while it is driven, and sounds an alarm where a Verstärkerpumpe is needed; the new Schneelast works out the snow load on a roof from weighed samples. With the road graph of a Kartenpaket loaded, the Hydrantenkarte measures the Schlauchweg along streets and paths, and the Richtungspfeil leads the way on foot. Every helper that uses abbreviations explains them behind a book button, and more helpers show the result beside the inputs on a tablet. The app asks for a disclaimer to be confirmed on the first start, and opens faster. There was no final 0.7.0: this release holds everything since 0.6.0.
+
+### Added
+
+- [#227](https://github.com/CodeForFire/FwAssist/pull/227) - Einstellungen offers STRASSENNETZ LADEN for each installed Kartenpaket whose build carries a road graph, which is downloaded, checked against the catalogue's checksum and kept beside the pack, and is fetched again with a pack update once loaded (#60).
+- [#229](https://github.com/CodeForFire/FwAssist/pull/229) - The app finds routes on foot and by vehicle on the phone itself, from a Kartenpaket's downloaded road graph, keeping to one-way streets and bollards, so the Hydrantenkarte can measure and guide along the ways a hose and a Trupp really take (#60).
+- [#233](https://github.com/CodeForFire/FwAssist/pull/233) - With the road graph loaded, the Hydrantenkarte ranks the nearest Hydranten by the Schlauchweg over streets and paths instead of the Luftlinie, counts the B-Schläuche along it, draws it on the map and shows under SO WIRD GERECHNET how each figure is worked out (#60).
+- [#234](https://github.com/CodeForFire/FwAssist/pull/234) - With the road graph loaded, the Richtungspfeil follows the way on foot to the Hydrant instead of pointing through the houses: it shows the distance left along the way with the Luftlinie beneath, names the next turn and searches the way again once the walker leaves it (#60).
+- [#275](https://github.com/CodeForFire/FwAssist/pull/275) - The Richtungspfeil shows how accurate the compass is where the phone says so, and warns with "Kompass ungenau: Handy in Achterform bewegen." when the heading cannot be trusted (#262).
+- [#286](https://github.com/CodeForFire/FwAssist/pull/286) - On the first start FwAssist shows a disclaimer that has to be ticked and confirmed before the app opens, and Info shows the same text again later (#279).
+- [#288](https://github.com/CodeForFire/FwAssist/pull/288) - Every helper whose pages use abbreviations has a book button in the title bar that lists what they stand for, those on the current tab first (#280).
+- [#303](https://github.com/CodeForFire/FwAssist/pull/303) - New helper Schneelast works out the snow load on a roof from weighed samples, compares it with the Schneelast in the building's Statik, estimates what today's norm requires from the Schneelastzone and the height, and lists the signs of collapse and the rules for measuring and clearing (#18).
+- [#305](https://github.com/CodeForFire/FwAssist/pull/305) - The new Wasserförderung helper plans a long Schlauchstrecke between two points on the offline map, or records it by GPS while it is driven and sounds an alarm where a Verstärkerpumpe is needed, with the pumps placed by friction and height, the sections, hoses, reserves, filling time and calculation shown, for which a Kartenpaket now also keeps its heights (HÖHEN LADEN for one already installed) (#14).
+- [#316](https://github.com/CodeForFire/FwAssist/pull/316) - The Wasserförderung asks before a pump is set or moved to less than 100 m of hose after the one before it, so a stray tap no longer adds a pump unnoticed (#315).
+- [#320](https://github.com/CodeForFire/FwAssist/pull/320) - The Wasserförderung saves a planned or recorded Schlauchstrecke with its pumps as a GPX file, in a folder the user picks (#314).
+- [#321](https://github.com/CodeForFire/FwAssist/pull/321) - The Wasserförderung calculates a Schlauchstrecke that ends in an open Behälter, whose last section may be longer, and asks at the end of a drive whether a pump that is no longer needed may go (#304).
+
+### Changed
+
+- [#268](https://github.com/CodeForFire/FwAssist/pull/268) - With a hydrant open, the Hydrantenkarte labels only that hydrant, shows PFEIL ZUM HYDRANTEN as the one action at the bottom, leads its card with the Schlauchweg, returns to the list of NÄCHSTE HYDRANTEN when that card is closed, which system Back now does too, puts the position's accuracy on MEIN STANDORT and keeps the map's licence line to one line with the full text behind an (i) (#261).
+- [#272](https://github.com/CodeForFire/FwAssist/pull/272) - The Hydrantenkarte measures every Schlauchweg from the vehicle that gets the water instead of from the Einsatzstelle, and STANDORT ÜBERNEHMEN sets that vehicle to the phone's current position, with a bar running while the GPS gets accurate enough, and that position is kept on the phone only, outside the backup, until it is deleted.
+- [#273](https://github.com/CodeForFire/FwAssist/pull/273) - The app opens faster from a cold start, about a third faster on the older phone it was measured on, because its code is now compiled in the build instead of on the phone at every start; the download is larger in return, by about 11 MB for an arm64 phone.
+- [#289](https://github.com/CodeForFire/FwAssist/pull/289) - The Strahlenschutz helper gives every dose under BIOLOGISCHE WIRKUNG in Sievert instead of mixing Sievert and Gray, and says how the two convert (#287).
+- [#292](https://github.com/CodeForFire/FwAssist/pull/292) - Nine helpers now spell an abbreviation out where it first appears on a tab, such as "Massenanfall von Verletzten (MANV)" on the RTH-Landeplatz, so a crew no longer has to look it up (#290).
+- [#299](https://github.com/CodeForFire/FwAssist/pull/299) - Schaummittel shows the results beside the inputs on a tablet held sideways, and hides ZURÜCKSETZEN while the soft keyboard is open, so the form has more room.
+- [#301](https://github.com/CodeForFire/FwAssist/pull/301) - Sandsack, Seilwinde, Strahlenschutz and Baustoffe im Brand now show the results beside the inputs on a tablet or a phone held sideways, as Schaummittel does, and on every device ZURÜCKSETZEN makes room for the form while the keyboard is open.
+- [#302](https://github.com/CodeForFire/FwAssist/pull/302) - The rules for contributors and coding agents are split into shorter files under `docs/agents/`, each read only when the work needs it.
+- [#308](https://github.com/CodeForFire/FwAssist/pull/308) - The room a page leaves for the soft keyboard is now decided in the shell's view model, where it is tested without a view; nothing changes on screen.
+- [#309](https://github.com/CodeForFire/FwAssist/pull/309) - The page Über FwAssist shows the app's icon and the CodeForFire helmet, and the colours, text sizes, fonts and launcher icon now come from the brand files that Lagebuch and Freizeichen use too, with no change to how they look.
+- [#310](https://github.com/CodeForFire/FwAssist/pull/310) - The Schneelast and the settings of the Wasserförderung show their results beside the inputs on a wide screen too, such as a tablet held sideways, so the result stays in view while typing.
+- [#318](https://github.com/CodeForFire/FwAssist/pull/318) - While a route is driven in the Wasserförderung, the button that ends the recording now reads WASSERABGABE SETZEN instead of AUFZEICHNUNG BEENDEN, the word the helper uses for that point everywhere else (#311).
+- [#323](https://github.com/CodeForFire/FwAssist/pull/323) - The background and the single-colour layer of the launcher icon come from the CodeForFire brand files too, with no change to how the icon looks.
+- [#326](https://github.com/CodeForFire/FwAssist/pull/326) - In the Wasserförderung, the button below a finished Schlauchstrecke now reads PUMPEN, GPX UND EINSTELLUNGEN instead of PUMPEN UND ABSCHNITTE, so that it also points to the GPX export and the settings, and the list of abbreviations explains GPX (#324).
+- [#327](https://github.com/CodeForFire/FwAssist/pull/327) - In the Wasserförderung, PUMPEN UND ABSCHNITTE now shows the metres and the number of Schläuche between each two points of the route and ends with the Wasserabgabe and its Schaltreihe, and SO WIRD GERECHNET moved to the end of the page, so that GPX SPEICHERN and the other buttons follow the list directly (#325).
+
+### Fixed
+
+- [#271](https://github.com/CodeForFire/FwAssist/pull/271) - The app no longer closes when the launcher icon it was opened with is switched off in Einstellungen.
+- [#277](https://github.com/CodeForFire/FwAssist/pull/277) - Opening a hydrant on the Hydrantenkarte now moves the map so that the whole Schlauchweg from the vehicle shows, and the hydrant's blue sign stands on the side the Schlauchweg leaves free instead of over it.
+- [#278](https://github.com/CodeForFire/FwAssist/pull/278) - Leaving the app and opening it again, or changing the phone's font size, no longer keeps every earlier window in memory, which cost about 3 MB each time (#276).
+- [#283](https://github.com/CodeForFire/FwAssist/pull/283) - The Gefahrgut - Erstmaßnahmen helper lists the zones from the inside out, Rot, Gelb, Grün, and shows them in a drawing that also compares the distances for larger amounts of explosives, and on every reference page the letters and bullets now line up with the text beside them (#281).
+- [#285](https://github.com/CodeForFire/FwAssist/pull/285) - With the first Kartenpaket the app asks whether to keep the packs current; if so, it looks for new map data when it is opened, says so on the overview and leaves the download to a tap, and a switch at the top of Einstellungen → Karten changes the choice (#284).
+- [#294](https://github.com/CodeForFire/FwAssist/pull/294) - The Motorsäge helper's Fällheberschnitt now ends with tipping the tree over with the Fällheber, and no longer mentions wedges, in the text and in the drawing (#291).
+- [#299](https://github.com/CodeForFire/FwAssist/pull/299) - On Android 14 and older, a page keeps its full height above the soft keyboard instead of losing the keyboard's height twice, which left a tablet held sideways almost nothing of the form.
+- [#313](https://github.com/CodeForFire/FwAssist/pull/313) - In the Wasserförderung, the question before AUFZEICHNUNG LÖSCHEN or STRECKE LÖSCHEN scrolls into view and takes the focus instead of opening below the visible part of the page (#312).
+- [#319](https://github.com/CodeForFire/FwAssist/pull/319) - In the Wasserförderung, a single Wegpunkt set in PLANEN can be moved and deleted, by a tap on it or with WEGPUNKT ÄNDERN, also while no route is found (#317).
+- [#329](https://github.com/CodeForFire/FwAssist/pull/329) - In the Wasserförderung, TalkBack now reads out what AUFZEICHNUNG LÖSCHEN and STRECKE LÖSCHEN delete, and stays at a question that opens instead of starting again at the title bar (#328).
+- [#330](https://github.com/CodeForFire/FwAssist/pull/330) - In the Wasserförderung, TalkBack now starts on the page that opens, such as the list of pumps, instead of at the title bar (#328).
+
+
 ## [0.6.0] - 2026-12-21
 
 Five new helpers: Baustoffe im Brand works out what is left of a burning timber member and how Stahl, Beton and Mauerwerk behave in a fire, Seilwinde works out the Zugkraft a load needs and when a lose Rolle helps, Motorsäge and Elektro carry the Fälltechniken and the rules near live parts, and Gefahrgut - Erstmaßnahmen lists the first steps at a Gefahrgut-Einsatz. Einstellungen is split into four tabs, its order shows the Bereiche as the overview does, and SYMBOLE switches every helper's icon at once. The measurements typed into a Rechner stay on the phone and out of Android's backup. Labels hold up at a large text size, and TalkBack stops once per chip, row or tile.
@@ -235,7 +287,8 @@ The first full release of FwAssist: one Android app with a Stoppuhr, a Buchstabi
 - [#11](https://github.com/CodeForFire/helfer/pull/11) - The Funkalphabet keeps the chosen spelling table when Android kills the app in the background (#10).
 
 
-[Unreleased]: https://github.com/CodeForFire/FwAssist/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/CodeForFire/FwAssist/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/CodeForFire/FwAssist/compare/v0.6.0...v0.8.0
 [0.6.0]: https://github.com/CodeForFire/FwAssist/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/CodeForFire/FwAssist/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/CodeForFire/FwAssist/compare/v0.4.0...v0.4.1

@@ -1,1 +1,0 @@
-The page Über FwAssist shows the app's icon and the CodeForFire helmet, and the colours, text sizes, fonts and launcher icon now come from the brand files that Lagebuch and Freizeichen use too, with no change to how they look.

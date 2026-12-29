@@ -1,1 +1,0 @@
-While a route is driven in the Wasserförderung, the button that ends the recording now reads WASSERABGABE SETZEN instead of AUFZEICHNUNG BEENDEN, the word the helper uses for that point everywhere else (#311).
