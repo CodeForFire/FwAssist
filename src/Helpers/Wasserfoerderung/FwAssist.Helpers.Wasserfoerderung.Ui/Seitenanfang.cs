@@ -65,7 +65,11 @@ public static class Seitenanfang
         var anfang = seite.GetVisualDescendants().OfType<Control>().FirstOrDefault(GetIstAnfang) ?? seite;
         anfang.GetVisualDescendants().OfType<InputElement>().FirstOrDefault(e => e.Focusable && e.IsEffectivelyVisible)?.Focus(NavigationMethod.Unspecified);
 
-        // The focus brings only what has it into view, not the edge of the card around it.
-        anfang.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault()?.ScrollToHome();
+        // The focus brings only what has it into view, not the edge of the card around it, and not the
+        // second of two panes.
+        foreach (var liste in anfang.GetVisualDescendants().OfType<ScrollViewer>())
+        {
+            liste.ScrollToHome();
+        }
     }
 }

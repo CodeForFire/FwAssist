@@ -60,6 +60,34 @@ public class SeitenanfangTests
         Assert.Equal(abfahren, Focused(phone) == "SO GEHT ES");
     }
 
+    // On a tablet the settings are two panes side by side, and each scrolls on its own.
+    [AvaloniaFact]
+    public void Both_panes_of_the_settings_open_at_their_top()
+    {
+        var phone = new PhoneRender();
+        (phone.Window.Width, phone.Window.Height) = (1200, 420);
+        phone.Shell.Open(WasserfoerderungModule.HelperId);
+        PhoneRender.Settle();
+        var page = Assert.IsType<WasserfoerderungViewModel>(phone.Shell.Current);
+        page.IsAbfahren = true;
+        PhoneRender.Settle();
+        string[] panes = ["Eingaben", "Ergebnisse"];
+        foreach (var name in panes)
+        {
+            var pane = Assert.IsType<ScrollViewer>(Visible(phone, name));
+            pane.ScrollToEnd();
+            PhoneRender.Settle();
+            Assert.True(pane.Offset.Y > 1, $"{name} must scroll for this test to mean anything.");
+        }
+
+        page.Abfahren.ZeigeKarteCommand.Execute(null);
+        PhoneRender.Settle();
+        page.Abfahren.ZeigeEinstellungenCommand.Execute(null);
+        PhoneRender.Settle();
+
+        Assert.All(panes, name => Assert.Equal(0, Assert.IsType<ScrollViewer>(Visible(phone, name)).Offset.Y, tolerance: 0.5));
+    }
+
     // The title above it names the GPS accuracy, and TalkBack reads a text that has its focus out at each change.
     [AvaloniaFact]
     public void A_drive_that_goes_on_starts_with_a_text_that_does_not_change()
