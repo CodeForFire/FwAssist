@@ -19,6 +19,7 @@
     { "from": "dist/icons/fwassist/android/icon_monochrome.xml", "to": "src/FwAssist.App.Android/Resources/drawable/icon_monochrome.xml" },
     { "from": "dist/icons/fwassist/tile-512.png", "to": "docs/play/icon-512.png" },
     { "from": "dist/icons/fwassist/tile-512.png", "to": "src/FwAssist.Ui/Assets/fwassist-icon.png" },
+    { "from": "dist/icons/fwassist/tile-512.png", "to": "src/FwAssist.App.Browser/wwwroot/icon.png" },
     { "from": "dist/logo/on-dark-256.png", "to": "src/FwAssist.Ui/Assets/codeforfire-helmet.png" },
     { "from": "dist/logo/on-light-256.png", "to": "src/FwAssist.Ui/Assets/codeforfire-helmet-on-light.png" }
   ]

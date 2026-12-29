@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
 
@@ -6,18 +7,21 @@ namespace FwAssist.AppLogic.ViewModels;
 
 /// <summary>
 /// How large the text is, whether the app is light or dark, which helpers get an icon of their own on the phone's home screen, the
-/// order of the helpers on the overview, and the Kartenpakete on the device: one tab each, ANZEIGE, ÜBERSICHT, SYMBOLE and KARTEN
-/// (#247).
+/// order of the helpers on the overview, the Kartenpakete on the device, and whether the web app is ready without a network: one tab
+/// each, ANZEIGE, ÜBERSICHT, SYMBOLE, KARTEN and STATUS (#247).
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
     public const string PageTitle = "Einstellungen";
 
-    public SettingsViewModel(IReadOnlyList<IHelperModule> modules, ILauncherIcons launcherIcons, MapPacksSection? maps = null, HelperOrderSection? order = null, TextSizeSection? textSize = null, IScreenReader? screenReader = null, ThemeSection? theme = null, LauncherIconsSection? icons = null)
+    private readonly IOfflineStatus? _offlineStatus;
+
+    public SettingsViewModel(IReadOnlyList<IHelperModule> modules, ILauncherIcons? launcherIcons, MapPacksSection? maps = null, HelperOrderSection? order = null, TextSizeSection? textSize = null, IScreenReader? screenReader = null, ThemeSection? theme = null, LauncherIconsSection? icons = null, IOfflineStatus? offlineStatus = null)
     {
         ArgumentNullException.ThrowIfNull(modules);
-        ArgumentNullException.ThrowIfNull(launcherIcons);
-        LauncherIcons = modules.Select(m => new LauncherIconToggleViewModel(m.Id, m.Title, launcherIcons, this)).ToList();
+        HasSymbole = launcherIcons is not null;
+        LauncherIcons = launcherIcons is null ? [] : modules.Select(m => new LauncherIconToggleViewModel(m.Id, m.Title, launcherIcons, this)).ToList();
+        _offlineStatus = offlineStatus;
         Maps = maps;
         Order = order;
         TextSize = textSize;
@@ -75,6 +79,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsUebersicht))]
     [NotifyPropertyChangedFor(nameof(IsSymbole))]
     [NotifyPropertyChangedFor(nameof(IsKarten))]
+    [NotifyPropertyChangedFor(nameof(IsStatus))]
     private SettingsPage _page;
 
     // A RadioButton also writes false when another one is chosen, and that must not change anything.
@@ -102,14 +107,26 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => Choose(value, SettingsPage.Karten);
     }
 
+    public bool IsStatus
+    {
+        get => Page == SettingsPage.Status;
+        set => Choose(value, SettingsPage.Status);
+    }
+
     /// <summary>ANZEIGE is shown when the shell keeps SCHRIFTGRÖSSE or DARSTELLUNG.</summary>
     public bool HasAnzeige => TextSize is not null || Theme is not null;
 
     /// <summary>ÜBERSICHT is shown when the shell keeps an order of the helpers.</summary>
     public bool HasUebersicht => Order is not null;
 
+    /// <summary>SYMBOLE is shown when the platform can give a helper an icon of its own; a web app cannot.</summary>
+    public bool HasSymbole { get; }
+
     /// <summary>KARTEN is shown when the platform offers Kartenpakete.</summary>
     public bool HasKarten => Maps is not null;
+
+    /// <summary>STATUS is shown when the platform has a page that says whether the app is ready without a network.</summary>
+    public bool HasStatus => _offlineStatus is not null;
 
     /// <summary>Why the last switch did not take, in German; <see langword="null"/> when it did.</summary>
     [ObservableProperty]
@@ -133,7 +150,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    // SYMBOLE is always there: every shell has helpers.
+    // Every shell keeps SCHRIFTGRÖSSE and the order; SYMBOLE is what a page without both has left.
     private SettingsPage FirstPage
     {
         get
@@ -146,6 +163,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             return HasUebersicht ? SettingsPage.Uebersicht : SettingsPage.Symbole;
         }
     }
+
+    [RelayCommand]
+    private void ShowStatus() => _offlineStatus?.Show();
 
     partial void OnPageChanged(SettingsPage value) => CheckMapPacks();
 

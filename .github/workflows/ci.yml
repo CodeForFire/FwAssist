@@ -69,10 +69,11 @@ jobs:
       # we never install. In manifest mode an unpublished manifest we do not use
       # is only a warning, and Android still updates to its latest version;
       # `--skip-manifest-update` would instead pin the SDK's GA-era baseline.
-      - name: Install Android workload
+      # wasm-tools builds the web app (src/FwAssist.App.Browser).
+      - name: Install Android and WebAssembly workloads
         run: |
           dotnet workload config --update-mode manifests
-          dotnet workload install android
+          dotnet workload install android wasm-tools
 
       # Cheap, and it guards a number that cannot be taken back: the Android versionCode is
       # derived by this script for both `make aab` and the release workflow, and Google Play
@@ -98,6 +99,48 @@ jobs:
 
       - name: Test
         run: dotnet test FwAssist.sln --configuration Release --no-build --verbosity normal
+
+  # The web app as an iPhone gets it: the built site in a real browser, with the network cut, slowed
+  # and broken (tests/web-offline/README.md). It loads one Kartenpaket from lagebuch-geodata.
+  web-offline:
+    name: web-offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install the WebAssembly workload
+        run: |
+          dotnet workload config --update-mode manifests
+          dotnet workload install wasm-tools
+      - name: Install numpy for the Kartenpaket
+        run: pip install --require-hashes -r .github/requirements-web.txt
+      - name: Heights self-test
+        run: python3 scripts/web/coarse_heights.py
+      - name: Install Playwright and its Chromium
+        working-directory: tests/web-offline
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Build the site and run the offline tests
+        run: make web-offline-test
+      - name: Keep the screenshots of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-offline-shots
+          path: out/web-offline-shots
+          if-no-files-found: ignore
 
   # The files listed in brand.json are copies from CodeForFire/brand. This fails if
   # somebody edited one here; AGENTS.md, "Brand files", says how to change them.

@@ -35,6 +35,9 @@ public sealed partial class StoppuhrViewModel : ObservableObject, IMitAbkuerzung
     /// <summary>What a screen reader hears before the time that RÜCKGÄNGIG brought back.</summary>
     public const string WiederhergestelltText = "Zeit wiederhergestellt.";
 
+    /// <summary>Shown where the tone is heard only while the app is in front, as in the web app.</summary>
+    public const string TonNurVorneText = "Kein Ton, wenn das Telefon gesperrt oder lautlos ist oder die App im Hintergrund.";
+
     /// <summary>Where the run is kept, as <see cref="StopwatchState.Persisted"/> writes it.</summary>
     public const string LaufKey = StoppuhrModule.HelperId + ".lauf";
 
@@ -146,6 +149,9 @@ public sealed partial class StoppuhrViewModel : ObservableObject, IMitAbkuerzung
 
         Refresh();
     }
+
+    /// <summary>Whether the page says when the tone does not sound: see <see cref="TonNurVorneText"/>.</summary>
+    public bool ZeigtTonNurVorne => _signal?.OnlyInFront ?? false;
 
     /// <summary>The selector: the Leistungsprüfungen, then EIGENE, then OHNE.</summary>
     public IReadOnlyList<VorgabeOption> Vorgaben { get; }

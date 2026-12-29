@@ -48,12 +48,14 @@ internal sealed class PhoneRender
     /// <param name="roads">Whether the pack's road graph is on the phone, as after STRASSENNETZ LADEN.</param>
     /// <param name="mapUpdate">Whether the catalogue offers a newer edition of the installed pack.</param>
     /// <param name="firstStart">Whether the app stays at the disclaimer of the first start (#279).</param>
-    public PhoneRender(bool roads = true, bool mapUpdate = false, bool firstStart = false)
+    /// <param name="web">Whether the platform is a browser: no icons of the helpers' own, a STATUS page, and a tone only while the app is in front.</param>
+    public PhoneRender(bool roads = true, bool mapUpdate = false, bool firstStart = false, bool web = false)
     {
+        Signal = new FakeAttentionSignal { OnlyInFront = web };
         Maps = new RegionPackLibrary(mapUpdate ? HttpWithUpdate : Http, roads ? MapRoot.Value : MapRootWithoutRoads.Value);
         Shell = CompositionRoot.CreateShell(
-            new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader, SystemSettings: SystemSettings, Awake: Awake, Documents: Documents, DocumentViewer: DocumentViewer, QrScanner: QrScanner, Dialer: Dialer, Alarm: Alarm, FileSaver: FileSaver),
-            Icons,
+            new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader, SystemSettings: SystemSettings, Awake: Awake, Documents: Documents, DocumentViewer: DocumentViewer, QrScanner: QrScanner, Dialer: Dialer, Alarm: Alarm, FileSaver: web ? null : FileSaver, OfflineStatus: web ? OfflineStatus : null),
+            web ? null : Icons,
             new FakeExternalLinks(),
             "0.1.0");
         if (!firstStart)
@@ -113,7 +115,9 @@ internal sealed class PhoneRender
 
     public FakeScreenAwake Awake { get; } = new();
 
-    public FakeAttentionSignal Signal { get; } = new();
+    public FakeAttentionSignal Signal { get; }
+
+    public FakeOfflineStatus OfflineStatus { get; } = new();
 
     public FakeAlarmSignal Alarm { get; } = new();
 

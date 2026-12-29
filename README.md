@@ -9,7 +9,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/CodeForFire/FwAssist" alt="MIT" /></a>
 </p>
 
-FwAssist ist eine Android-App mit kleinen Werkzeugen für Feuerwehrangehörige.
+FwAssist ist eine Android-App mit kleinen Werkzeugen für Feuerwehrangehörige;
+fürs iPhone gibt es sie [als Web-App](#fwassist-auf-dem-iphone).
 Jedes Werkzeug – ein *Helfer* – macht genau eine Sache, funktioniert ohne Netz
 und lässt sich mit einem eigenen Symbol direkt vom Startbildschirm öffnen.
 
@@ -17,7 +18,8 @@ FwAssist kommt von [CodeForFire](https://codeforfire.github.io/), von denselben
 Leuten wie [Lagebuch](https://github.com/CodeForFire/lagebuch), und sieht
 deshalb auch so aus.
 
-*English speakers: the developer documentation starts at [For developers](#for-developers).*
+*English speakers: the developer documentation starts at [For developers](#for-developers),
+the iPhone guide at [FwAssist on an iPhone](#fwassist-on-an-iphone).*
 
 ## Die Helfer
 
@@ -121,10 +123,44 @@ Die neue App installiert sich daneben. Die alte App einmalig deinstallieren;
 ihre Einstellungen und Schaummittel-Eingaben werden nicht übernommen. Danach
 installieren sich neue Versionen einfach darüber.
 
+### FwAssist auf dem iPhone
+
+Fürs iPhone gibt es FwAssist als Web-App, ohne App Store und ohne Konto. Einmal
+eingerichtet startet sie auch ohne Netz.
+
+1. <https://codeforfire.github.io/fwassist-app/> in **Safari** öffnen und warten,
+   bis die Übersicht erscheint.
+2. Auf **Teilen** tippen (ab iOS 26 hinter den drei Punkten neben der
+   Adresszeile), dann **Zum Home-Bildschirm**. Steht dort **Als Web-App öffnen**,
+   bleibt es eingeschaltet.
+3. FwAssist über das neue Symbol öffnen und **erst dort** unter
+   **Einstellungen** → **Karten** die Kartenpakete laden. Was in Safari geladen
+   wurde, gilt nicht für die App auf dem Home-Bildschirm.
+4. Unter **Einstellungen** → **Status** auf **STATUS PRÜFEN** tippen: Dort steht,
+   ob das iPhone ohne Netz bereit ist und was sonst noch fehlt. Am besten auch
+   vor jedem Dienst.
+
+Was anders ist als auf Android:
+
+- Der Helfer **Dokumente** fehlt, ebenso eigene Symbole für einzelne Helfer und
+  **GPX SPEICHERN** in der Wasserförderung.
+- **Ton** gibt es nur, solange die App offen und das iPhone entsperrt ist. Die
+  Stoppuhr bleibt bei stummgeschaltetem iPhone still. Vibration gibt es nicht.
+- Der Bildschirm bleibt erst ab iOS 18.4 von selbst an, etwa beim Richtungspfeil.
+- Die Höhen für die Wasserförderung sind auf ein Raster von 20 m gemittelt.
+- **Mit VoiceOver lässt sich die App nicht bedienen:** Sie zeichnet alles in ein
+  einziges Bild, VoiceOver findet darin keine Knöpfe. Im Test auf dem iPhone sagte
+  es auf der Übersicht nur „Textfeld“ an, weiter ging es nicht.
+- Wird das Symbol gelöscht, sind auch Karten und Eingaben weg.
+
+Ausprobiert ist die Web-App bisher auf einem iPhone 15 Pro und einem iPhone 8 mit
+iOS 16.7. Rückmeldungen von anderen Modellen gerne unter
+[Discussions](https://github.com/CodeForFire/FwAssist/discussions).
+
 ### Downloads prüfen
 
 Jedem Release liegt `SHA256SUMS.txt` bei, und die APK trägt einen
-Sigstore-Herkunftsnachweis. Die Prüfsummen decken APK und SBOM ab; beide
+Sigstore-Herkunftsnachweis. Die Prüfsummen decken APK, Web-App und die SBOMs ab; alle
 gehören zum Prüfen in denselben Ordner wie `SHA256SUMS.txt`:
 
 ```
@@ -264,6 +300,28 @@ requests and commit messages; the UI is German. Conventions are in
 [CONTRIBUTING.md](CONTRIBUTING.md) and, in full, in [AGENTS.md](AGENTS.md) and the
 [docs/agents/](docs/agents) files it points to.
 
+### FwAssist on an iPhone
+
+FwAssist runs on an iPhone as a web app, without the App Store and without an account. Once
+set up, it starts without a network. Its UI is German.
+
+1. Open <https://codeforfire.github.io/fwassist-app/> in **Safari** and wait for the overview.
+2. Tap **Share** (from iOS 26 on behind the three dots beside the address bar), then **Add to Home
+   Screen**. If it offers **Open as Web App**, leave that on.
+3. Open FwAssist from its new icon and load the maps **there**, under **Einstellungen** →
+   **Karten**. What was loaded in Safari does not count for the installed app.
+4. **Einstellungen** → **Status** → **STATUS PRÜFEN** says whether the iPhone is ready without a
+   network. Check it before every shift.
+
+What differs from Android: there is no Dokumente helper, no icon per helper and no
+GPX SPEICHERN in the Wasserförderung. Tones play
+only while the app is open and the iPhone unlocked, the Stoppuhr stays quiet on a silenced
+iPhone, and nothing vibrates. The screen stays on by itself only from iOS 18.4 on. The
+Wasserförderung's heights are averaged to a 20 m grid. **VoiceOver cannot operate the app:** it
+draws into a single canvas in which VoiceOver finds no buttons. Tried on an iPhone, it said only
+„Textfeld“ on the overview, and there was no way on. Deleting the icon deletes the maps and everything entered. So far it has been
+tried on an iPhone 15 Pro and an iPhone 8 with iOS 16.7.
+
 ### Layout
 
 ```
@@ -273,6 +331,7 @@ src/FwAssist.Ui/              Avalonia App, theme, shell views
 src/Helpers/<Name>/         one helper: FwAssist.Helpers.<Name> (logic) + .Ui (views)
 src/FwAssist.Composition/     the list of helpers, wired by hand
 src/FwAssist.App.Android/     thin Android head, one launcher alias per helper
+src/FwAssist.App.Browser/     thin browser head, the web app for iPhones
 ```
 
 Adding a helper is a checklist: see
@@ -291,13 +350,14 @@ make run-android             # boot the emulator, install and launch
 make phone-screenshots       # render every screen to out/phone-screenshots
 make screenshots             # regenerate docs/screenshots
 make mutate PROJECT=Helpers.Stoppuhr SINCE=origin/main
+make web-offline-test        # build the web app and test it without a network
 ```
 
 Run `make` for the full list.
 
 ### Releasing
 
-Pushing a version tag builds the APK and publishes it as a GitHub release; the
+Pushing a version tag builds the APK and the web app and publishes both as a GitHub release; the
 Google Play bundle is built locally with the upload key. See
 [docs/releasing.md](docs/releasing.md).
 

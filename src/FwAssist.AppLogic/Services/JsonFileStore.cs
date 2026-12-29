@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 
 namespace FwAssist.AppLogic.Services;
 
@@ -16,8 +17,15 @@ namespace FwAssist.AppLogic.Services;
 internal sealed class JsonFileStore<T>
 {
     private readonly string _path;
+    private readonly JsonTypeInfo<T> _type;
 
-    public JsonFileStore(string path) => _path = path;
+    /// <param name="path">The file.</param>
+    /// <param name="type">How the payload is read and written, from <see cref="JsonFileContext"/>.</param>
+    public JsonFileStore(string path, JsonTypeInfo<T> type)
+    {
+        _path = path;
+        _type = type;
+    }
 
     /// <summary>
     /// Reads the stored payload, or returns <c>false</c> when the file is missing, unparseable, or
@@ -33,7 +41,7 @@ internal sealed class JsonFileStore<T>
 
         try
         {
-            value = JsonSerializer.Deserialize<T>(File.ReadAllText(_path));
+            value = JsonSerializer.Deserialize(File.ReadAllText(_path), _type);
         }
         catch (JsonException)
         {
@@ -51,7 +59,7 @@ internal sealed class JsonFileStore<T>
     public void Write(T value)
     {
         var tmpPath = _path + ".tmp";
-        File.WriteAllText(tmpPath, JsonSerializer.Serialize(value));
+        File.WriteAllText(tmpPath, JsonSerializer.Serialize(value, _type));
         File.Move(tmpPath, _path, overwrite: true);
     }
 }

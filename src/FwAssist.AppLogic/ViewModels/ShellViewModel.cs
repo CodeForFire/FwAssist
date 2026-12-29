@@ -41,13 +41,12 @@ public sealed partial class ShellViewModel : ObservableObject
     public ShellViewModel(
         IReadOnlyList<IHelperModule> modules,
         HelperServices services,
-        ILauncherIcons launcherIcons,
+        ILauncherIcons? launcherIcons,
         IExternalLinks externalLinks,
         string appVersion)
     {
         ArgumentNullException.ThrowIfNull(modules);
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(launcherIcons);
         ArgumentNullException.ThrowIfNull(externalLinks);
         ArgumentNullException.ThrowIfNull(appVersion);
 
@@ -60,8 +59,8 @@ public sealed partial class ShellViewModel : ObservableObject
         var order = new HelperOrderSection(modules, settings, Home.Arrange, services.ScreenReader);
         TextSize = new TextSizeSection(settings);
         Theme = new ThemeSection(settings);
-        var icons = new LauncherIconsSection(modules, launcherIcons, settings);
-        _settings = new SettingsViewModel(modules, launcherIcons, _maps, order, TextSize, services.ScreenReader, Theme, icons);
+        var icons = launcherIcons is null ? null : new LauncherIconsSection(modules, launcherIcons, settings);
+        _settings = new SettingsViewModel(modules, launcherIcons, _maps, order, TextSize, services.ScreenReader, Theme, icons, services.OfflineStatus);
         _externalLinks = externalLinks;
         _about = new AboutViewModel(externalLinks, appVersion);
 

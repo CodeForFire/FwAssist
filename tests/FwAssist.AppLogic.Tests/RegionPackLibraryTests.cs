@@ -51,6 +51,30 @@ public sealed class RegionPackLibraryTests : IDisposable
         Assert.False(listed.LacksHeights);
     }
 
+    // The web app has the browser hash the files: what it says decides, for the zip and for each file in it.
+    [Fact]
+    public async Task A_hash_brought_along_checks_the_zip_and_then_each_file_with_the_zip_gone()
+    {
+        var zip = PackZip();
+        _handler.Respond(_ => Ok(zip));
+        var hashed = new List<string>();
+        var zipThere = new List<bool>();
+        var library = new RegionPackLibrary(_http, Root, sha256: async (path, cancellationToken) =>
+        {
+            hashed.Add(Path.GetFileName(path));
+            zipThere.Add(File.Exists(Path.Join(Root, ".ffb.download")));
+            return SHA256.HashData(await File.ReadAllBytesAsync(path, cancellationToken));
+        });
+
+        await library.InstallAsync(Pack(zip));
+
+        Assert.Equal([".ffb.download", "boundary.geojson", "elevation.tif", "map.pmtiles", "water.geojson"], hashed.Order(StringComparer.Ordinal));
+        Assert.Equal([true, false, false, false, false], zipThere);
+
+        var refusing = new RegionPackLibrary(_http, Root, sha256: (_, _) => Task.FromResult(new byte[32]));
+        await Assert.ThrowsAsync<RegionPackException>(() => refusing.InstallAsync(Pack(zip)));
+    }
+
     // A pack from before the app kept the heights still draws its map; it only has to say what it lacks (#14).
     [Fact]
     public async Task A_pack_folder_without_heights_is_listed_and_says_that_it_lacks_them()

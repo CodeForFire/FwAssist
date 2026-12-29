@@ -2,7 +2,8 @@ name: Release
 
 # Pushing a version tag (v0.2.0) builds the APK and the bundle, both signed with the Google Play
 # upload key, publishes the APK as a GitHub release and hands the bundle to Google Play as a draft
-# (docs/releasing.md, "Google Play").
+# (docs/releasing.md, "Google Play"). The release also carries the web app as a zip, which
+# CodeForFire/fwassist-app fetches and publishes (docs/releasing.md, "The web app").
 on:
   push:
     tags: ['v*']
@@ -197,8 +198,50 @@ jobs:
           path: play/*.aab
           if-no-files-found: error
 
+  # The web app without Kartenpakete: CodeForFire/fwassist-app adds the current ones when it
+  # publishes, so new map data needs no release.
+  web:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install the WebAssembly workload
+        run: |
+          dotnet workload config --update-mode manifests
+          dotnet workload install wasm-tools
+      - name: Build the site
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          PACK='' scripts/web/build.sh out/web
+          mkdir -p dist
+          (cd out/web/site && zip -qr -X "$GITHUB_WORKSPACE/dist/fwassist-web-${VERSION}.zip" .)
+      - name: Write the web SBOM
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          dotnet tool restore
+          mkdir -p sbom
+          scripts/sbom.sh src/FwAssist.App.Browser/FwAssist.App.Browser.csproj fwassist-web "$VERSION" \
+            "sbom/fwassist-${VERSION}-web.cdx.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web
+          path: dist/*.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-web
+          path: sbom/*.cdx.json
+          if-no-files-found: error
+
   release:
-    needs: [version, android]
+    needs: [version, android, web]
     runs-on: ubuntu-latest
     permissions:
       contents: write # create the release and upload its assets
@@ -208,11 +251,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Only the package a user installs and its SBOM. Without a pattern this pulls every
+      # Only the package a user installs, the web app and their SBOMs. Without a pattern this pulls every
       # artifact of the run, and the CI-debug-signed .aab ended up on Lagebuch releases.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: '{apk,sbom}'
+          pattern: '{apk,sbom,web,sbom-web}'
           path: dist
       # download-artifact nests each artifact in its own directory (dist/apk/...),
       # but on the release page the assets sit side by side. Flatten first, so the
@@ -222,12 +265,14 @@ jobs:
         run: |
           find dist -mindepth 2 -type f -exec mv -t dist {} +
           find dist -mindepth 1 -type d -empty -delete
-          # Exactly the APK and its SBOM, so a pattern that matches too much or too little fails
+          # Exactly the APK, the web app and their SBOMs, so a pattern that matches too much or too little fails
           # here instead of publishing a release with a missing or stray file.
           ls -l dist
           test "$(find dist -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 1 || { echo "::error::Expected exactly one .apk in dist/"; exit 1; }
           test "$(find dist -maxdepth 1 -type f -name '*-android.cdx.json' | wc -l)" -eq 1 || { echo "::error::Expected exactly one SBOM in dist/"; exit 1; }
-          test "$(find dist -maxdepth 1 -type f | wc -l)" -eq 2 || { echo "::error::Unexpected files in dist/ - only the .apk and its SBOM belong on the release"; exit 1; }
+          test "$(find dist -maxdepth 1 -type f -name 'fwassist-web-*.zip' | wc -l)" -eq 1 || { echo "::error::Expected exactly one web app zip in dist/"; exit 1; }
+          test "$(find dist -maxdepth 1 -type f -name '*-web.cdx.json' | wc -l)" -eq 1 || { echo "::error::Expected exactly one web SBOM in dist/"; exit 1; }
+          test "$(find dist -maxdepth 1 -type f | wc -l)" -eq 4 || { echo "::error::Unexpected files in dist/ - only the .apk, the web app and their SBOMs belong on the release"; exit 1; }
           cd dist
           sha256sum -- * > "${RUNNER_TEMP}/SHA256SUMS.txt"
           mv "${RUNNER_TEMP}/SHA256SUMS.txt" SHA256SUMS.txt
@@ -235,16 +280,22 @@ jobs:
       # Sigstore-backed build provenance: proves these exact bytes came out of this
       # workflow, from this commit. Android does not know about it, but
       # `gh attestation verify` does, and it is what a Datenschutzbeauftragter can
-      # check for the sideloaded APK.
+      # check for the sideloaded APK. CodeForFire/fwassist-app publishes no web app without it.
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/*.apk
+          subject-path: |
+            dist/*.apk
+            dist/fwassist-web-*.zip
       # The SBOM, signed and bound to the package it describes, so `gh attestation verify`
       # can show what the package was built from, not only where.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist/*.apk
           sbom-path: dist/fwassist-${{ needs.version.outputs.version }}-android.cdx.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/fwassist-web-*.zip
+          sbom-path: dist/fwassist-${{ needs.version.outputs.version }}-web.cdx.json
       - name: Build release notes
         env:
           VERSION: ${{ needs.version.outputs.version }}
@@ -289,6 +340,12 @@ jobs:
           \`\`\`
           gh attestation verify <Datei> --repo CodeForFire/FwAssist --predicate-type https://cyclonedx.org/bom
           \`\`\`
+
+          **Fürs iPhone** gibt es FwAssist als Web-App unter
+          <https://codeforfire.github.io/fwassist-app/>; die Anleitung steht in der
+          [README](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}#fwassist-auf-dem-iphone).
+          \`fwassist-web-${VERSION}.zip\` ist dieselbe Web-App ohne Kartenpakete, für den eigenen
+          Webserver. Eine Vorabversion kommt nicht auf die Adresse.
 
           **Installation ohne Play Store.** Aktiviere einmalig *Installation aus unbekannten
           Quellen* für den Browser oder Dateimanager, mit dem die APK geöffnet wird.

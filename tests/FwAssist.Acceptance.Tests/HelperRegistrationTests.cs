@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using Avalonia.Headless.XUnit;
 using FwAssist.AppLogic.Helpers;
 using FwAssist.AppLogic.Services;
+using FwAssist.AppLogic.ViewModels;
 using FwAssist.Composition;
 using FwAssist.Helpers.Stoppuhr;
 using FwAssist.Helpers.Stoppuhr.Tests;
@@ -174,5 +175,29 @@ public class HelperRegistrationTests
         Assert.All(keys.Where(k => k != "baustoffe.breite"), key => Assert.Equal("12", deviceOnly.Get(key)));
         Assert.Equal("9", deviceOnly.Get("baustoffe.breite"));
         Assert.Equal("50", backedUp.Get("seilwinde.nennzugkraft"));
+    }
+
+    // The web app leaves the Dokumente out. What is left out is not on the overview, and nothing of
+    // it is touched: its keys stay where they are.
+    [Fact]
+    public void A_head_can_leave_a_helper_out_and_do_without_launcher_icons()
+    {
+        var backedUp = new InMemoryHelperSettings();
+        backedUp.Set("sandsack.laenge", "12");
+        var left = CompositionRoot.Modules.Where(m => m.Id != "sandsack").ToList();
+
+        var shell = CompositionRoot.CreateShell(
+            new HelperServices(new FakeTimeProvider(), new ManualTicker(), backedUp, DeviceOnlySettings: new InMemoryHelperSettings()),
+            launcherIcons: null,
+            new FakeExternalLinks(),
+            "0.1.0",
+            left).PastDisclaimer();
+
+        shell.Open("sandsack");
+        Assert.True(shell.IsHome);
+        shell.Open("schneelast");
+        Assert.False(shell.IsHome);
+        Assert.Equal("12", backedUp.Get("sandsack.laenge"));
+        Assert.Null(backedUp.Get(LauncherIconsSection.KnownKey));
     }
 }

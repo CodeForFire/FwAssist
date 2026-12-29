@@ -245,4 +245,36 @@ public class SettingsViewModelTests
         Assert.False(settings.HasKarten);
         Assert.Equal(SettingsPage.Symbole, settings.Page);
     }
+
+    // A web app has one icon on the home screen, so no helper can have its own.
+    [Fact]
+    public void Where_the_platform_has_no_launcher_icons_there_is_no_symbole_tab()
+    {
+        var settings = new SettingsViewModel(
+            [new TestModule("stoppuhr", "Stoppuhr")],
+            launcherIcons: null,
+            textSize: new TextSizeSection(new InMemoryHelperSettings()));
+
+        Assert.False(settings.HasSymbole);
+        Assert.Empty(settings.LauncherIcons);
+        Assert.Equal(SettingsPage.Anzeige, settings.Page);
+        Assert.True(Full().HasSymbole);
+    }
+
+    [Fact]
+    public void Status_is_a_tab_only_where_the_platform_has_a_page_for_it_and_its_button_opens_that()
+    {
+        var status = new FakeOfflineStatus();
+        var settings = new SettingsViewModel([new TestModule("stoppuhr", "Stoppuhr")], _icons, offlineStatus: status);
+        Assert.True(settings.HasStatus);
+        Assert.False(settings.IsStatus);
+
+        settings.IsStatus = true;
+        Assert.Equal(SettingsPage.Status, settings.Page);
+        Assert.Equal(0, status.Shown);
+
+        settings.ShowStatusCommand.Execute(null);
+        Assert.Equal(1, status.Shown);
+        Assert.False(Settings().HasStatus);
+    }
 }

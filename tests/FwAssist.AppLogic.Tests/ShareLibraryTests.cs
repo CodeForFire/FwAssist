@@ -757,7 +757,7 @@ public sealed class ShareLibraryTests : IDisposable
         var index = Assert.IsType<ShareIndex>(library.Current);
         var old = new SharedDocument("Dienstplan.docx", "Dienstplan.docx", 4, DateTimeOffset.MinValue, "g", new string('b', 64) + ".docx");
         await System.IO.File.WriteAllTextAsync(Path.Join(_root, old.LocalFile), "docx");
-        new FwAssist.AppLogic.Services.JsonFileStore<ShareIndex>(Path.Join(_root, "index.json")).Write(index with { Documents = [.. index.Documents, old] });
+        new FwAssist.AppLogic.Services.JsonFileStore<ShareIndex>(Path.Join(_root, "index.json"), FwAssist.AppLogic.Services.JsonFileContext.Default.ShareIndex).Write(index with { Documents = [.. index.Documents, old] });
         library = Library();
         Assert.Equal(2, Assert.IsType<ShareIndex>(library.Current).Documents.Count);
         ShareA["Dienstplan.docx"] = Text("g", "docx");

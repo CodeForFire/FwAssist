@@ -45,7 +45,8 @@ what they cannot see.
     xunit.v3 stack). The Android head's packages live in the root file on
     purpose, so Dependabot's Avalonia group moves `Avalonia.Android` with
     `Avalonia`: Lagebuch's separate file left it on 12.1.1, which hangs.
-  - Every project except the Android head commits a `packages.lock.json`, and
+  - Every project except the two heads, Android and browser, commits a
+    `packages.lock.json`, and
     CI restores with `--locked-mode`. A package change commits every lock file
     `dotnet restore --force-evaluate` rewrites; CI fails with `NU1004`
     otherwise.

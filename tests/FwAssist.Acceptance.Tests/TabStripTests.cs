@@ -258,8 +258,9 @@ public class TabStripTests
         return (phone, tabs);
     }
 
+    // Einstellungen hides the tabs the platform has no use for; a tab hidden by mistake is missing from the count.
     private static List<RadioButton> Tabs(Border tabs) =>
-        [.. tabs.GetVisualDescendants().OfType<RadioButton>().Where(r => r.Classes.Contains("tab"))];
+        [.. tabs.GetVisualDescendants().OfType<RadioButton>().Where(r => r.Classes.Contains("tab") && r.IsVisible)];
 
     private static string Label(RadioButton tab) =>
         string.Concat(tab.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));

@@ -14,4 +14,7 @@ public enum SettingsPage
 
     /// <summary>The Kartenpakete.</summary>
     Karten,
+
+    /// <summary>Whether the web app is ready without a network; an installed app has no such page.</summary>
+    Status,
 }

@@ -7,5 +7,7 @@ internal sealed class FakeAttentionSignal : IAttentionSignal
 {
     public int Played { get; private set; }
 
+    public bool OnlyInFront { get; init; }
+
     public void Play() => Played++;
 }

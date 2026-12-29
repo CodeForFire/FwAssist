@@ -7,6 +7,12 @@ namespace FwAssist.AppLogic.Services;
 /// </summary>
 public interface IAttentionSignal
 {
+    /// <summary>
+    /// Whether the signal is heard only while the app is open in front, as in a browser. A page that
+    /// rings then says so: whoever locks the phone would wait for a tone that does not come.
+    /// </summary>
+    bool OnlyInFront => false;
+
     /// <summary>Plays the signal once and returns at once; it never waits for the tone to end.</summary>
     void Play();
 }

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- FwAssist as a web app, for iPhones: a thin host like FwAssist.App.Android. In FwAssist.sln, not
+       in FwAssist.Host.slnf, because it only builds with the wasm-tools workload. See README.md. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <!-- Skia, HarfBuzz and SQLite are linked into the runtime; that needs the wasm-tools workload,
+         and without this line a build without it succeeds and fails at the first drawing. -->
+    <WasmBuildNative>true</WasmBuildNative>
+    <!-- The code generated for JSImport uses pointers. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- No packages.lock.json for this head, as for the Android head: the WebAssembly SDK injects
+         Microsoft.NET.ILLink.Tasks and its own packages at the version of whichever SDK runs the
+         restore, so a lock file here would fail CI's locked restore on every SDK patch release.
+         Its explicit packages are still pinned centrally. -->
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Browser" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FwAssist.Composition\FwAssist.Composition.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,1 @@
+FwAssist runs as a web app that an iPhone installs from Safari and that starts without a network, with every helper but the Dokumente, the Kartenpakete kept on the device and a STATUS page in the Einstellungen that says whether the phone is ready for an Einsatz.
