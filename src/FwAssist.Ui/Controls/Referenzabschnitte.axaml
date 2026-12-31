@@ -14,7 +14,7 @@
     <!-- A key is one short word and never breaks inside it, at any text size: its column grows. -->
     <Style Selector="TextBlock.key">
       <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="TextWrapping" Value="NoWrap" />
     </Style>
     <!-- A section's lines. The keys of one section share one column width, and

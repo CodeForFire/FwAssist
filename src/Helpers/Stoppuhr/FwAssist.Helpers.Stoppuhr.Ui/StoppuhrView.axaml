@@ -12,7 +12,7 @@
     </Style>
     <Style Selector="TextBlock.alarm">
       <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="FontSize" Value="{DynamicResource FontSizeLarge}" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="TextAlignment" Value="Center" />
