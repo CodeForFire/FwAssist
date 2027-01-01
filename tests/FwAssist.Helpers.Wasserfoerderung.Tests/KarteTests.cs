@@ -39,7 +39,7 @@ public sealed class KarteTests : IDisposable
         var karte = _aufbau.MitPaket(_ => 500, Strasse).Oeffne().Planen.Karte;
         Assert.Empty(karte.Standort);
         karte.GeheZu(At(0, 0));
-        Assert.Equal(KarteViewModel.NaheZoom, karte.Map.Zoom);
+        Assert.Equal(KarteViewModel.NaheZoom, karte.Map.Zoom, precision: 6);
         var meterJePixel = karte.Meter(1, At(0, 0));
 
         karte.Fix = new GeoFix(At(0, 0), 10 * meterJePixel, DateTimeOffset.UnixEpoch);
@@ -63,7 +63,7 @@ public sealed class KarteTests : IDisposable
 
         karte.GeheZu(At(100, 0));
 
-        Assert.Equal(18, karte.Map.Zoom);
+        Assert.Equal(18, karte.Map.Zoom, precision: 6);
         Assert.Equal(At(100, 0), karte.Map.Center);
     }
 

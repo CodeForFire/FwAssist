@@ -117,7 +117,7 @@ public sealed partial class KarteViewModel : ObservableObject
         return pixel * WebMercator.MetresPerPixel(punkt.Latitude, Map.Zoom);
     }
 
-    private void Bewege(GeoPoint punkt, int zoom)
+    private void Bewege(GeoPoint punkt, double zoom)
     {
         _bewegtSelbst = true;
         Map.ChangeViewCommand.Execute(new MapViewChange(punkt, zoom));

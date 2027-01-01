@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Media.TextFormatting;
 using FwAssist.AppLogic.Services.Map;
 using FwAssist.Core.Map;
 
@@ -124,10 +125,12 @@ public static class WaterPointMarkers
     /// drawn: by <see cref="WaterPointLayer.StackRank"/>, and the one whose card is open last.
     /// Below <see cref="WaterPointLayer.MinZoom"/> only the one whose card is open. While a card is
     /// open the flags carry no text and its Hydrantenschild is the one label (#261), on the side
-    /// the <paramref name="route"/> to it leaves free.
+    /// the <paramref name="route"/> to it leaves free. Their texts
+    /// come from <paramref name="texts"/>, which the control keeps from frame to frame.
     /// </summary>
-    internal static List<Marker> LayOut(IReadOnlyList<WaterPoint> points, GeoPoint center, int zoom, Size size, WaterPoint? selected, double rotation, IReadOnlyDictionary<WaterPoint, int>? numbers = null, IReadOnlyList<GeoPoint>? route = null)
+    internal static List<Marker> LayOut(MarkerTextCache texts, IReadOnlyList<WaterPoint> points, GeoPoint center, double zoom, Size size, WaterPoint? selected, double rotation, IReadOnlyDictionary<WaterPoint, int>? numbers = null, IReadOnlyList<GeoPoint>? route = null)
     {
+        texts.Trim();
         var markers = new List<Marker>();
         if (WaterPointLayer.LevelAt(zoom) is null)
         {
@@ -160,7 +163,7 @@ public static class WaterPointMarkers
 
             var at = MapDrawing.ToScreen(center, zoom, size, p, rotation);
             int? number = numbers is not null && numbers.TryGetValue(point, out var n) ? n : null;
-            var marker = Marker.For(point, level, at, ReferenceEquals(point, selected), number, bare);
+            var marker = Marker.For(texts, point, level, at, ReferenceEquals(point, selected), number, bare);
             markers.Add(marker.IsSelected && route is not null
                 ? marker.ClearOf([.. route.Select(r => MapDrawing.ToScreen(center, zoom, size, r, rotation))])
                 : marker);
@@ -201,7 +204,7 @@ public static class WaterPointMarkers
             var sign = marker.Sign;
             context.DrawRectangle(null, SignHalo, sign, 5, 5);
             context.DrawRectangle(Brushes.White, new ImmutablePen(SignBrush, SignFrame), sign.Deflate(SignFrame / 2), 4, 4);
-            context.DrawText(code, new Point(sign.Center.X - (code.Width / 2), sign.Center.Y - (code.Height / 2)));
+            code.Draw(context, new Point(sign.Center.X - (code.Width / 2), sign.Center.Y - (code.Height / 2)));
         }
     }
 
@@ -251,7 +254,7 @@ public static class WaterPointMarkers
             // The number's own field after the glyph's, closed off from the text by a line in the
             // marker's colour, so "1" and "DN 100" never read as one figure.
             var cell = new Rect(field.Right, body.Top, marker.NumberWidth, body.Height);
-            context.DrawText(number, new Point(cell.Center.X - (number.Width / 2), cell.Center.Y - (number.Height / 2)));
+            number.Draw(context, new Point(cell.Center.X - (number.Width / 2), cell.Center.Y - (number.Height / 2)));
             context.DrawLine(new ImmutablePen(colour, 1.5), new Point(cell.Right, body.Top + 3), new Point(cell.Right, body.Bottom - 3));
         }
 
@@ -259,12 +262,12 @@ public static class WaterPointMarkers
         if (marker.Secondary is { } secondary)
         {
             var top = body.Top + ((body.Height - marker.Primary.Height - secondary.Height) / 2);
-            context.DrawText(marker.Primary, new Point(text, top));
-            context.DrawText(secondary, new Point(text, top + marker.Primary.Height));
+            marker.Primary.Draw(context, new Point(text, top));
+            secondary.Draw(context, new Point(text, top + marker.Primary.Height));
         }
         else
         {
-            context.DrawText(marker.Primary, new Point(text, body.Top + ((body.Height - marker.Primary.Height) / 2)));
+            marker.Primary.Draw(context, new Point(text, body.Top + ((body.Height - marker.Primary.Height) / 2)));
         }
 
         if (marker.Point.IsOutOfService)
@@ -289,7 +292,7 @@ public static class WaterPointMarkers
     /// flag its <see cref="Body"/>, as wide as its longest line of text, and its
     /// <see cref="Number"/> when it carries one.
     /// </summary>
-    internal sealed record Marker(WaterPoint Point, WaterPointDetailLevel Level, Point At, bool IsSelected, Rect Body, double FieldWidth, FormattedText Primary, FormattedText? Secondary, FormattedText? SignText, FormattedText? Number = null, double NumberWidth = 0, bool SignBelow = false)
+    internal sealed record Marker(WaterPoint Point, WaterPointDetailLevel Level, Point At, bool IsSelected, Rect Body, double FieldWidth, TextLayout Primary, TextLayout? Secondary, TextLayout? SignText, TextLayout? Number = null, double NumberWidth = 0, bool SignBelow = false)
     {
         // The Hydrantenschild (#105): its height, the room either side of its letters, how far it
         // keeps from the marker, and how wide its shaft is where it leaves the sign. The shaft narrows
@@ -396,29 +399,26 @@ public static class WaterPointMarkers
             return course.Count(below.SignReach.Contains) < course.Count(SignReach.Contains) ? below : this;
         }
 
-        public static Marker For(WaterPoint point, WaterPointDetailLevel level, Point at, bool isSelected, int? number = null, bool bare = false)
+        public static Marker For(MarkerTextCache texts, WaterPoint point, WaterPointDetailLevel level, Point at, bool isSelected, int? number = null, bool bare = false)
         {
             var primaryText = bare ? string.Empty : WaterPointMarking.PrimaryText(point);
-            var sign = isSelected ? Text(WaterPointMarking.SignText(point), SignFontSize, SignBrush, Bold) : null;
+            var sign = isSelected ? texts.Get(WaterPointMarking.SignText(point), SignFontSize, SignBrush, Bold) : null;
             if (WaterPointLayer.FlagFor(level) is not { } flag)
             {
-                return new Marker(point, level, at, isSelected, default, 0, Text(primaryText, 12, Ink), null, sign);
+                return new Marker(point, level, at, isSelected, default, 0, texts.Get(primaryText, 12, Ink, Regular), null, sign);
             }
 
             var fieldWidth = flag.FieldWidth;
             var full = level == WaterPointDetailLevel.Voll;
-            var primary = Text(primaryText, full ? 14 : 13, Ink);
+            var primary = texts.Get(primaryText, full ? 14 : 13, Ink, Regular);
             var secondaryText = full && !bare ? WaterPointMarking.SecondaryText(point) : string.Empty;
-            var secondary = secondaryText.Length > 0 ? Text(secondaryText, 10, Ink) : null;
-            var numberText = number is { } n ? Text(n.ToString(De), full ? FullNumberFontSize : NumberFontSize, Ink, Bold) : null;
+            var secondary = secondaryText.Length > 0 ? texts.Get(secondaryText, 10, Ink, Regular) : null;
+            var numberText = number is { } n ? texts.Get(n.ToString(De), full ? FullNumberFontSize : NumberFontSize, Ink, Bold) : null;
             var numberWidth = numberText is null ? 0 : flag.NumberWidth;
             var textWidth = Math.Max(primary.Width, secondary?.Width ?? 0);
             var width = textWidth > 0 ? Math.Ceiling(fieldWidth + numberWidth + 5 + textWidth + 6) : fieldWidth + numberWidth + WaterPointFlag.EmptyTextWidth;
             var body = new Rect(at.X, at.Y - flag.MastLength - flag.BodyHeight, width, flag.BodyHeight);
             return new Marker(point, level, at, isSelected, body, fieldWidth, primary, secondary, sign, numberText, numberWidth);
         }
-
-        private static FormattedText Text(string text, double size, IImmutableBrush ink, Typeface? typeface = null) =>
-            new(text, De, FlowDirection.LeftToRight, typeface ?? Regular, size, ink);
     }
 }

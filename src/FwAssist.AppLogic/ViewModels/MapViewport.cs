@@ -22,6 +22,10 @@ public sealed partial class MapViewport : ObservableObject
     /// </summary>
     public const int MaxZoom = 21;
 
+    // A whole level nearer than this is passed over by a zoom step: going there would change the
+    // map by a few percent, and the button would look dead.
+    private const double NearLevel = 0.2;
+
     // Closer to north than this, in degrees, the map counts as north up.
     private const double NorthTolerance = 0.5;
 
@@ -41,7 +45,7 @@ public sealed partial class MapViewport : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ZoomInCommand))]
     [NotifyCanExecuteChangedFor(nameof(ZoomOutCommand))]
-    private int _zoom = 13;
+    private double _zoom = 13;
 
     /// <summary>
     /// How far the map is turned clockwise, in degrees from 0 up to 360. At 0 north is up; at 90
@@ -111,7 +115,11 @@ public sealed partial class MapViewport : ObservableObject
         }
 
         Center = change.Center;
-        Zoom = Math.Clamp(change.Zoom, MinZoom, MaxZoom);
+        if (double.IsFinite(change.Zoom))
+        {
+            Zoom = Math.Clamp(change.Zoom, MinZoom, MaxZoom);
+        }
+
         if (change.Rotation is { } rotation && double.IsFinite(rotation))
         {
             Rotation = Normalize(rotation);
@@ -128,13 +136,22 @@ public sealed partial class MapViewport : ObservableObject
     [RelayCommand(CanExecute = nameof(IsRotated))]
     private void FaceNorth() => Rotation = 0;
 
+    /// <summary>
+    /// The whole level one step closer than <paramref name="zoom"/>, which a pinch can leave between
+    /// two levels; the one after it when the next is too near to make a visible step.
+    /// </summary>
+    public static double NextLevelIn(double zoom) => Math.Min(Math.Floor(zoom + NearLevel) + 1, MaxZoom);
+
+    /// <summary>The whole level one step further out than <paramref name="zoom"/>, as <see cref="NextLevelIn"/>.</summary>
+    public static double NextLevelOut(double zoom) => Math.Max(Math.Ceiling(zoom - NearLevel) - 1, MinZoom);
+
     private bool CanZoomIn => Zoom < MaxZoom;
 
     [RelayCommand(CanExecute = nameof(CanZoomIn))]
-    private void ZoomIn() => Zoom++;
+    private void ZoomIn() => Zoom = NextLevelIn(Zoom);
 
     private bool CanZoomOut => Zoom > MinZoom;
 
     [RelayCommand(CanExecute = nameof(CanZoomOut))]
-    private void ZoomOut() => Zoom--;
+    private void ZoomOut() => Zoom = NextLevelOut(Zoom);
 }
