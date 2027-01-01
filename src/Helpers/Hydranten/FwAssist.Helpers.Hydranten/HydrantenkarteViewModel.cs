@@ -209,6 +209,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     private IReadOnlyList<WaterPoint> _hydranten = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPanel))]
     [NotifyPropertyChangedFor(nameof(Status))]
     [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
     [NotifyPropertyChangedFor(nameof(HasFahrzeug))]
@@ -222,6 +223,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     /// <summary>The next tap on the map sets the vehicle.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPanel))]
     [NotifyPropertyChangedFor(nameof(Status))]
     [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
     [NotifyPropertyChangedFor(nameof(ShowsAbbrechen))]
@@ -239,6 +241,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// until the vehicle is set or the user does something else.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPanel))]
     [NotifyPropertyChangedFor(nameof(ShowsAbbrechen))]
     [NotifyCanExecuteChangedFor(nameof(FahrzeugHierCommand))]
     [NotifyCanExecuteChangedFor(nameof(VerschiebenAbbrechenCommand))]
@@ -246,6 +249,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     /// <summary>FZG LÖSCHEN was tapped and waits for WIRKLICH LÖSCHEN or BEHALTEN.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPanel))]
     [NotifyPropertyChangedFor(nameof(ShowsActions))]
     private bool _isConfirmingLoeschen;
 
@@ -266,6 +270,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// <summary>The hydrant whose card is open; null for none.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelected))]
+    [NotifyPropertyChangedFor(nameof(ShowsPanel))]
     [NotifyPropertyChangedFor(nameof(KartenTitel))]
     [NotifyPropertyChangedFor(nameof(KartenLage))]
     [NotifyPropertyChangedFor(nameof(WeitereAngaben))]
@@ -297,6 +302,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     /// <summary>MEIN STANDORT, STANDORT ÜBERNEHMEN or the opening of the page waits for a fix.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPanel))]
     [NotifyPropertyChangedFor(nameof(StandortBadge))]
     [NotifyPropertyChangedFor(nameof(StandortName))]
     [NotifyCanExecuteChangedFor(nameof(StandortZeigenCommand))]
@@ -325,6 +331,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     /// <summary>The hydrants nearest the vehicle, closest first; empty until asked for.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPanel))]
     [NotifyPropertyChangedFor(nameof(HasNearest))]
     [NotifyPropertyChangedFor(nameof(Nummern))]
     private IReadOnlyList<HydrantRow> _nearest = [];
@@ -358,6 +365,12 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     /// <summary>PFEIL ZUM HYDRANTEN in the bar: a hydrant is open and the platform can tell where the phone is (#261).</summary>
     public bool ShowsPfeil => HasSelected && CanGuide;
+
+    /// <summary>
+    /// The card, the list or a button is there. Without a Kartenpaket and a vehicle none is, and
+    /// the map takes the whole page (#337).
+    /// </summary>
+    public bool ShowsPanel => HasSelected || HasNearest || IsConfirmingLoeschen || ShowsActions || ShowsFahrzeugHier || ShowsAbbrechen;
 
     /// <summary>The vehicle as a list of one, for the pin layer over the map; empty without one.</summary>
     public IReadOnlyList<GeoPoint> FahrzeugMarks => Fahrzeug is { } e ? [e] : [];
@@ -1283,6 +1296,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
         Map.ShowAll(_packs, centerOnPacks: Fahrzeug is null);
         OnPropertyChanged(nameof(HasMap));
         OnPropertyChanged(nameof(ShowsFahrzeugHier));
+        OnPropertyChanged(nameof(ShowsPanel));
         FahrzeugHierCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(Status));
         OnPropertyChanged(nameof(StatusActionLabel));

@@ -7,7 +7,8 @@ namespace FwAssist.Ui.Controls;
 /// The map, its first child, and what belongs to it, the second. On a phone held upright the second
 /// lies under the map and takes at most <see cref="AnteilUnten"/> of the page, so the map stays usable
 /// at a large font too. On a phone or tablet held sideways, as in a holder in the vehicle, it stands
-/// beside the map (#129), no wider than its buttons need, so the map gets the rest (#337).
+/// beside the map (#129), no wider than its buttons need, so the map gets the rest, and all
+/// of the page while the second is hidden (#337).
 /// </summary>
 public sealed class Kartenteilung : Panel
 {
@@ -32,7 +33,7 @@ public sealed class Kartenteilung : Panel
 
         if (IstQuer(availableSize))
         {
-            var breite = BreiteDaneben(availableSize);
+            var breite = BreiteDaneben(availableSize, daneben);
             daneben.Measure(new Size(breite, availableSize.Height));
             karte.Measure(new Size(availableSize.Width - breite, availableSize.Height));
         }
@@ -56,7 +57,7 @@ public sealed class Kartenteilung : Panel
 
         if (IstQuer(finalSize))
         {
-            var breite = BreiteDaneben(finalSize);
+            var breite = BreiteDaneben(finalSize, daneben);
             karte.Arrange(new Rect(0, 0, finalSize.Width - breite, finalSize.Height));
             daneben.Arrange(new Rect(finalSize.Width - breite, 0, breite, finalSize.Height));
         }
@@ -70,5 +71,6 @@ public sealed class Kartenteilung : Panel
         return finalSize;
     }
 
-    private static double BreiteDaneben(Size size) => Math.Min(MaxDaneben, size.Width * AnteilDaneben);
+    private static double BreiteDaneben(Size size, Control daneben) =>
+        daneben.IsVisible ? Math.Min(MaxDaneben, size.Width * AnteilDaneben) : 0;
 }

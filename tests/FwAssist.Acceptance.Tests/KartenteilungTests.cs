@@ -102,6 +102,22 @@ public class KartenteilungTests
         phone.Capture($"hydrantenkarte-quer-liste-{width}.png");
     }
 
+    // A new tablet has no Kartenpaket and no vehicle: no button applies, and the column stood empty.
+    [AvaloniaTheory]
+    [InlineData(1280, 800)]
+    [InlineData(412, 915)]
+    public void Without_anything_in_the_panel_the_map_takes_the_whole_page(int width, int height)
+    {
+        var phone = new PhoneRender(mapPack: false);
+        phone.Window.Width = width;
+        phone.Window.Height = height;
+        phone.Shell.Open(HydrantenModule.HelperId);
+        PhoneRender.Settle();
+        phone.Capture($"hydrantenkarte-ohne-paket-{width}.png");
+
+        Assert.Equal(Page(phone), InWindow(phone, Named(phone, "MapArea")));
+    }
+
     [AvaloniaFact]
     public void On_a_wide_screen_at_a_large_font_the_list_scrolls_and_the_buttons_stay()
     {
