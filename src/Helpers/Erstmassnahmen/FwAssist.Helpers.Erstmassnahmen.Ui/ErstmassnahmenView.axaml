@@ -15,7 +15,7 @@
   <!-- The pages are tabs at the top, under the title bar, as in every helper with pages (#100). -->
   <DockPanel Margin="16">
     <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
-      <ctl:TabGrid Columns="3">
+      <ctl:TabGrid>
         <RadioButton x:Name="GamsTab" Classes="tab" GroupName="Seite" Content="GAMS"
                      IsChecked="{Binding IsGams}" IsCheckedChanged="OnSeiteChanged" />
         <RadioButton x:Name="AbsperrenTab" Classes="tab" GroupName="Seite" Content="ABSPERREN"

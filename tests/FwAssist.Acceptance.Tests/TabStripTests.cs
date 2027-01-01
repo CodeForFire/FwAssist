@@ -56,6 +56,21 @@ public class TabStripTests
         { Einstellungen, 4 },
     };
 
+    public static TheoryData<string, int, int, int> HelpersWithPagesOnATablet
+    {
+        get
+        {
+            var data = new TheoryData<string, int, int, int>();
+            foreach (var (helperId, count) in HelpersWithPages.Select(row => row.Data))
+            {
+                data.Add(helperId, count, 800, 1280);
+                data.Add(helperId, count, 1280, 800);
+            }
+
+            return data;
+        }
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(HelpersWithPages))]
     public void The_tabs_sit_right_under_the_title_bar_edge_to_edge_and_never_scroll(string helperId, int count)
@@ -95,6 +110,31 @@ public class TabStripTests
         }
     }
 
+    // On a tablet three columns cost Elektro three rows for seven tabs that fit one (#335).
+    [AvaloniaTheory]
+    [MemberData(nameof(HelpersWithPagesOnATablet))]
+    public void On_a_tablet_every_strip_takes_one_row(string helperId, int count, int width, int height)
+    {
+        var (phone, tabs) = Open(helperId, width, height: height);
+        phone.Capture($"tabs-{width}-{helperId}.png");
+
+        Assert.Equal(count, Tabs(tabs).Count);
+        Assert.Single(Tabs(tabs).Select(t => Math.Round(t.Bounds.Top)).Distinct());
+        AssertLabelsAreWhole(helperId, tabs);
+    }
+
+    // With Android's font size at 130 % a strip may need a second row again, but no label breaks.
+    [AvaloniaTheory]
+    [MemberData(nameof(HelpersWithPagesOnATablet))]
+    public void On_a_tablet_with_larger_text_no_label_breaks_inside_a_word(string helperId, int count, int width, int height)
+    {
+        var (phone, tabs) = Open(helperId, width, systemScale: 1.3, height: height, textSize: TextSize.Mittel);
+        phone.Capture($"tabs-{width}-130-{helperId}.png");
+
+        Assert.Equal(count, Tabs(tabs).Count);
+        AssertLabelsAreWhole(helperId, tabs);
+    }
+
     // At SCHRIFTGRÖSSE GROSS with Android's font size at 200 % on a 320 dp phone a strip that keeps
     // its columns breaks "FLUGUNFALL" into "FLUGUN" and "FALL" and loses letters. It takes fewer
     // columns instead, so every label is whole and breaks only between words (#200).
@@ -110,23 +150,9 @@ public class TabStripTests
             var at = tab.TranslatePoint(default, phone.Window) ?? throw new InvalidOperationException("The tab is not in the window.");
             Assert.True(at.X >= -0.5 && at.X + tab.Bounds.Width <= 320 + 0.5, $"{helperId}: {Label(tab)} runs off the screen.");
             Assert.True(tab.Bounds.Height >= 48 - 0.5, $"{helperId}: {Label(tab)} is {tab.Bounds.Height} high.");
-            foreach (var text in tab.GetVisualDescendants().OfType<TextBlock>())
-            {
-                Assert.True(
-                    text.TextLayout.WidthIncludingTrailingWhitespace <= text.Bounds.Width + 0.5,
-                    $"{helperId}: {text.Text} needs {text.TextLayout.WidthIncludingTrailingWhitespace} but has {text.Bounds.Width}.");
-                Assert.True(
-                    text.TextLayout.Height <= text.Bounds.Height + 0.5,
-                    $"{helperId}: {text.Text} needs {text.TextLayout.Height} high but has {text.Bounds.Height}.");
-                var label = text.Text ?? string.Empty;
-                Assert.All(
-                    text.TextLayout.TextLines.Skip(1),
-                    line => Assert.True(
-                        line.FirstTextSourceIndex > 0 && label[line.FirstTextSourceIndex - 1] is ' ' or '-',
-                        $"{helperId}: {label} breaks inside a word at {line.FirstTextSourceIndex}."));
-            }
         }
 
+        AssertLabelsAreWhole(helperId, tabs);
         phone.Capture($"tabs-320-200-{helperId}.png");
     }
 
@@ -230,7 +256,7 @@ public class TabStripTests
         Assert.All(underlines, u => Assert.Equal(u.IsChecked == true, u.Brush is Avalonia.Media.ISolidColorBrush { Color.A: > 0 }));
     }
 
-    private static (PhoneRender Phone, Border Tabs) Open(string helperId, double? width = null, double? systemScale = null)
+    private static (PhoneRender Phone, Border Tabs) Open(string helperId, double? width = null, double? systemScale = null, double? height = null, TextSize textSize = TextSize.Gross)
     {
         var phone = new PhoneRender();
         if (width is { } w)
@@ -238,9 +264,14 @@ public class TabStripTests
             phone.Window.Width = w;
         }
 
+        if (height is { } h)
+        {
+            phone.Window.Height = h;
+        }
+
         if (systemScale is { } scale)
         {
-            phone.Shell.TextSize.Selected = TextSize.Gross;
+            phone.Shell.TextSize.Selected = textSize;
             phone.Shell.TextSize.SystemScale = scale;
         }
 
@@ -256,6 +287,25 @@ public class TabStripTests
         PhoneRender.Settle();
         var tabs = phone.Window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Tabs");
         return (phone, tabs);
+    }
+
+    private static void AssertLabelsAreWhole(string helperId, Border tabs)
+    {
+        foreach (var text in tabs.GetVisualDescendants().OfType<TextBlock>())
+        {
+            Assert.True(
+                text.TextLayout.WidthIncludingTrailingWhitespace <= text.Bounds.Width + 0.5,
+                $"{helperId}: {text.Text} needs {text.TextLayout.WidthIncludingTrailingWhitespace} but has {text.Bounds.Width}.");
+            Assert.True(
+                text.TextLayout.Height <= text.Bounds.Height + 0.5,
+                $"{helperId}: {text.Text} needs {text.TextLayout.Height} high but has {text.Bounds.Height}.");
+            var label = text.Text ?? string.Empty;
+            Assert.All(
+                text.TextLayout.TextLines.Skip(1),
+                line => Assert.True(
+                    line.FirstTextSourceIndex > 0 && label[line.FirstTextSourceIndex - 1] is ' ' or '-',
+                    $"{helperId}: {label} breaks inside a word at {line.FirstTextSourceIndex}."));
+        }
     }
 
     private static List<RadioButton> Tabs(Border tabs) =>

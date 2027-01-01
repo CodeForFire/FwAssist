@@ -35,7 +35,7 @@
        pages (#113). The page scrolls, so the soft keyboard leaves the field being typed into visible. -->
   <DockPanel Margin="16">
     <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
-      <ctl:TabGrid Columns="3">
+      <ctl:TabGrid>
         <RadioButton x:Name="EinsatzMode" Classes="tab" GroupName="Modus" Content="EINSATZ"
                      IsChecked="{Binding IsEinsatz}" />
         <RadioButton x:Name="StrahlungMode" Classes="tab" GroupName="Modus" Content="STRAHLUNG"

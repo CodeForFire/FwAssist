@@ -42,7 +42,7 @@
   <!-- The pages are tabs at the top, under the title bar, as in every helper with pages (#100). -->
   <DockPanel Margin="16">
     <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
-      <ctl:TabGrid Columns="3">
+      <ctl:TabGrid>
         <RadioButton x:Name="StufenTab" Classes="tab" GroupName="Seite" Content="STUFEN"
                      IsChecked="{Binding IsStufen}" IsCheckedChanged="OnSeiteChanged" />
         <RadioButton x:Name="AnfordernTab" Classes="tab" GroupName="Seite" Content="ANFORDERN"

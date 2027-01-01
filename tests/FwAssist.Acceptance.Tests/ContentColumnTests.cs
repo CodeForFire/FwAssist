@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using FwAssist.Composition;
+using FwAssist.Helpers.Funkalphabet;
 using FwAssist.Helpers.Hydranten;
 using FwAssist.Helpers.Sandsack;
 using FwAssist.Helpers.Schaummittel;
@@ -56,11 +57,17 @@ public class ContentColumnTests
         return phone;
     }
 
-    // The view the shell shows for the current page, and where it lies in the window.
-    private static Rect PageBounds(PhoneRender phone)
+    // The view the shell shows for the current page.
+    private static UserControl PageView(PhoneRender phone)
     {
         var page = phone.Window.GetVisualDescendants().OfType<ContentControl>().Single(c => c.Name == "Page");
-        var view = page.GetVisualDescendants().OfType<UserControl>().First();
+        return page.GetVisualDescendants().OfType<UserControl>().First();
+    }
+
+    // Where that view lies in the window.
+    private static Rect PageBounds(PhoneRender phone)
+    {
+        var view = PageView(phone);
         var at = view.TranslatePoint(default, phone.Window) ?? throw new InvalidOperationException("The page is not in the window.");
         return new Rect(at, view.Bounds.Size);
     }
@@ -87,6 +94,25 @@ public class ContentColumnTests
 
         Assert.Equal(412, bounds.Width, precision: 0);
         Assert.Equal(0, bounds.X, precision: 0);
+    }
+
+    // A page with the class "flaeche" lays itself out on a tablet, up to 1280 dp (#335). No page has
+    // it yet, so the test gives it to one that is otherwise a column.
+    [AvaloniaTheory]
+    [InlineData(412, 412)]
+    [InlineData(Tablet, Tablet)]
+    [InlineData(1280, 1280)]
+    [InlineData(1600, 1280)]
+    public void On_a_tablet_a_page_with_its_own_layout_uses_the_width(int window, int expected)
+    {
+        var phone = Open(FunkalphabetModule.HelperId, window);
+        PageView(phone).Classes.Add("flaeche");
+        PhoneRender.Settle();
+
+        var bounds = PageBounds(phone);
+
+        Assert.Equal(expected, bounds.Width, precision: 0);
+        Assert.Equal((window - expected) / 2.0, bounds.X, precision: 0);
     }
 
     [AvaloniaTheory]

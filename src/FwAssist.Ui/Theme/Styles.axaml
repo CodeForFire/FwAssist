@@ -429,10 +429,12 @@
   <!-- =========================================================
        SECONDARY TABS — the pages of one helper (#100)
        A helper with several pages docks a Border.tabs at the top of its root DockPanel, ahead of
-       everything else, holding a UniformGrid of RadioButton.tab: the same place in every helper,
+       everything else, holding a ctl:TabGrid of RadioButton.tab: the same place in every helper,
        directly under the title bar and outside the scrolling content. The Border cancels the
        root's 16 px margin, so the strip runs edge to edge under the title bar. Every tab stays
        visible: a strip that does not fit one row at 412 dp takes a second row of the grid.
+       From 600 dp on it takes one row (#335), unless the view sets Columns itself: a strip of two
+       or four tabs does, and a local value wins over this style.
        RadioButtons, restyled as text with an underline: a screen reader still hears which tab is
        selected.
        ========================================================= -->
@@ -443,6 +445,11 @@
     <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
   </Style>
+  <ContainerQuery Name="fenster" Query="min-width:600">
+    <Style Selector="Border.tabs ctl|TabGrid">
+      <Setter Property="Columns" Value="7" />
+    </Style>
+  </ContainerQuery>
   <Style Selector="RadioButton.tab">
     <!-- Every tab of a row is as tall as the row, so the underlines of a row line up. -->
     <Setter Property="HorizontalAlignment" Value="Stretch" />

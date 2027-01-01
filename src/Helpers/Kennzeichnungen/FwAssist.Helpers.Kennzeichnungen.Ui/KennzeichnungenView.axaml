@@ -45,7 +45,7 @@
     <!-- Six groups do not fit one row at 412 dp, so they take two rows of three: every tab stays
          visible. -->
     <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
-      <ctl:TabGrid Columns="3">
+      <ctl:TabGrid>
         <RadioButton x:Name="WarntafelGroup" Classes="tab" GroupName="Gruppe" Content="WARNTAFEL"
                      IsChecked="{Binding IsWarntafel}"
                      IsCheckedChanged="OnGruppeChanged" />
