@@ -155,6 +155,21 @@
       <Setter Property="Fill" Value="{DynamicResource IncomingBrush}" />
       <Setter Property="Opacity" Value="0.2" />
     </Style>
+    <!-- A symbol of the map in its explanation: the coloured field of a flag with its glyph. -->
+    <Style Selector="Border.zeichen">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="5" />
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector="Path.zeichen">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="Stroke" Value="White" />
+      <Setter Property="StrokeThickness" Value="1.4" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
     <Style Selector="Viewbox.pfeil">
       <Setter Property="MaxWidth" Value="320" />
       <Setter Property="MaxHeight" Value="320" />
@@ -480,6 +495,63 @@
           </ItemsControl>
         </StackPanel>
       </StackPanel>
+      <!-- Beside the map the panel has room to spare until a list or a card is open: what to do next
+           and what the map's symbols mean, drawn as on the map (#337). Upright the map needs the room. -->
+      <Panel IsVisible="{Binding #PageRoot.Bounds, Converter={x:Static local:HydrantenkarteView.IstDaneben}}">
+        <StackPanel x:Name="Anleitung" Spacing="12" IsVisible="{Binding ShowsAnleitung}">
+          <TextBlock Classes="overline" Text="SO GEHT ES" />
+          <ItemsControl ItemsSource="{Binding Anleitung}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock TextWrapping="Wrap" Text="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="overline" Margin="0,8,0,0" Text="ZEICHEN AUF DER KARTE" />
+          <Grid ColumnDefinitions="40,12,*">
+            <Border Classes="zeichen" Background="{x:Static map:WaterPointMarkers.MainsBrush}">
+              <Viewbox>
+                <Path Classes="zeichen" Data="{x:Static map:WaterPointMarkers.UnterflurhydrantGlyph}" />
+              </Viewbox>
+            </Border>
+            <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="Unterflurhydrant, DN ist die Nennweite in mm" />
+          </Grid>
+          <Grid ColumnDefinitions="40,12,*">
+            <Border Classes="zeichen" Background="{x:Static map:WaterPointMarkers.MainsBrush}">
+              <Viewbox>
+                <Path Classes="zeichen" Data="{x:Static map:WaterPointMarkers.UeberflurhydrantGlyph}" />
+              </Viewbox>
+            </Border>
+            <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="Überflurhydrant" />
+          </Grid>
+          <Grid ColumnDefinitions="40,12,*">
+            <Border Classes="zeichen" Background="{x:Static map:WaterPointMarkers.IndependentBrush}">
+              <Viewbox>
+                <Path Classes="zeichen" Data="{x:Static map:WaterPointMarkers.SaugstelleGlyph}" />
+              </Viewbox>
+            </Border>
+            <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="Blau: unabhängig vom Trinkwassernetz, hier eine Saugstelle" />
+          </Grid>
+          <Grid ColumnDefinitions="40,12,*">
+            <Viewbox Height="40">
+              <Panel Classes="fzg-pin" Height="50">
+                <Path Data="M20,48 L5.8,26.3 A17,17 0 1 1 34.2,26.3 Z" />
+                <PathIcon Data="{StaticResource FahrzeugIcon}" />
+              </Panel>
+            </Viewbox>
+            <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="Fahrzeug, das das Wasser bekommt" />
+          </Grid>
+          <Grid ColumnDefinitions="40,12,*" IsVisible="{Binding CanGuide}">
+            <Ellipse Classes="standort-dot" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" Text="Dein Standort, der Kreis zeigt die Genauigkeit" />
+          </Grid>
+        </StackPanel>
+      </Panel>
       </StackPanel>
       </ScrollViewer>
 

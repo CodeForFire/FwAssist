@@ -34,6 +34,9 @@ public partial class HydrantenkarteView : UserControl
         return Math.Max(LeastPanel, page - actions - Around - share);
     });
 
+    /// <summary>From the page's bounds: whether the panel stands beside the map, where it has room to explain it.</summary>
+    public static readonly IValueConverter IstDaneben = new FuncValueConverter<Rect, bool>(page => Kartenteilung.IstQuer(page.Size));
+
     /// <summary>A hydrant's colour on the map, for the frame of its number in the list (#213).</summary>
     public static readonly IValueConverter SourceColour = new FuncValueConverter<WaterPoint?, IBrush?>(point => point is null ? null : WaterPointMarkers.SourceBrush(point));
 

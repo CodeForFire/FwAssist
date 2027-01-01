@@ -55,6 +55,9 @@ public class KartenteilungTests
     private static Control Named(PhoneRender phone, string name) =>
         phone.Window.GetVisualDescendants().OfType<Control>().First(c => c.Name == name && c.IsEffectivelyVisible);
 
+    private static bool IsShown(PhoneRender phone, string name) =>
+        phone.Window.GetVisualDescendants().OfType<Control>().Any(c => c.Name == name && c.IsEffectivelyVisible);
+
     private static Rect InWindow(PhoneRender phone, Control control)
     {
         var at = control.TranslatePoint(default, phone.Window) ?? throw new InvalidOperationException($"{control.Name} is not in the window.");
@@ -100,6 +103,52 @@ public class KartenteilungTests
         Assert.Equal(whole.Top + 12, list.Top, precision: 0);
         Assert.Equal(whole.Bottom - 12, actions.Bottom, precision: 0);
         phone.Capture($"hydrantenkarte-quer-liste-{width}.png");
+    }
+
+    // The space over the buttons stood empty until a list or a card was open.
+    [AvaloniaTheory]
+    [InlineData("setzen", true)]
+    [InlineData("fahrzeug", true)]
+    [InlineData("loeschen", true)]
+    [InlineData("liste", false)]
+    [InlineData("karte", false)]
+    public void On_a_wide_screen_the_free_space_over_the_buttons_explains_the_map(string state, bool explains)
+    {
+        var (phone, page) = OpenHydrantenkarte(1280, 800);
+
+        Show(page, state);
+
+        Assert.Equal(explains, IsShown(phone, "Anleitung"));
+        phone.Capture($"hydrantenkarte-anleitung-{state}.png");
+    }
+
+    [AvaloniaTheory]
+    [InlineData(412, 915)]
+    [InlineData(800, 1280)]
+    public void Upright_the_room_belongs_to_the_map_and_not_to_an_explanation(int width, int height)
+    {
+        var (phone, page) = OpenHydrantenkarte(width, height);
+
+        Show(page, "fahrzeug");
+
+        Assert.False(IsShown(phone, "Anleitung"));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1280, 800)]
+    [InlineData(915, 412)]
+    public void The_explanation_scrolls_at_a_large_font_and_the_buttons_stay(int width, int height)
+    {
+        var (phone, page) = OpenHydrantenkarte(width, height, fontScale: 2);
+
+        Show(page, "fahrzeug");
+
+        var scroll = InWindow(phone, Named(phone, "PanelScroll"));
+        var actions = InWindow(phone, Named(phone, "Actions"));
+        Assert.True(IsShown(phone, "Anleitung"));
+        Assert.True(scroll.Bottom <= actions.Top, "The explanation ends above the buttons.");
+        Assert.Equal(Page(phone).Bottom - 12, actions.Bottom, precision: 0);
+        phone.Capture($"hydrantenkarte-anleitung-gross-{width}.png");
     }
 
     // A new tablet has no Kartenpaket and no vehicle: no button applies, and the column stood empty.

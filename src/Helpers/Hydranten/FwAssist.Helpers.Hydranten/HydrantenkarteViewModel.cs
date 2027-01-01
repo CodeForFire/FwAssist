@@ -223,6 +223,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     /// <summary>The next tap on the map sets the vehicle.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Anleitung))]
     [NotifyPropertyChangedFor(nameof(ShowsPanel))]
     [NotifyPropertyChangedFor(nameof(Status))]
     [NotifyPropertyChangedFor(nameof(StatusActionLabel))]
@@ -270,6 +271,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// <summary>The hydrant whose card is open; null for none.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelected))]
+    [NotifyPropertyChangedFor(nameof(ShowsAnleitung))]
     [NotifyPropertyChangedFor(nameof(ShowsPanel))]
     [NotifyPropertyChangedFor(nameof(KartenTitel))]
     [NotifyPropertyChangedFor(nameof(KartenLage))]
@@ -331,6 +333,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
 
     /// <summary>The hydrants nearest the vehicle, closest first; empty until asked for.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsAnleitung))]
     [NotifyPropertyChangedFor(nameof(ShowsPanel))]
     [NotifyPropertyChangedFor(nameof(HasNearest))]
     [NotifyPropertyChangedFor(nameof(Nummern))]
@@ -371,6 +374,15 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     /// the map takes the whole page (#337).
     /// </summary>
     public bool ShowsPanel => HasSelected || HasNearest || IsConfirmingLoeschen || ShowsActions || ShowsFahrzeugHier || ShowsAbbrechen;
+
+    /// <summary>
+    /// The explanation of the map may stand in the panel: neither a card nor the list needs the
+    /// room. The view shows it only beside the map, never at the cost of its height.
+    /// </summary>
+    public bool ShowsAnleitung => !HasSelected && !HasNearest;
+
+    /// <summary>What to do next on the map, in German.</summary>
+    public IReadOnlyList<string> Anleitung => IsPlacing ? HydrantenAnleitung.Setzen : HydrantenAnleitung.Suchen;
 
     /// <summary>The vehicle as a list of one, for the pin layer over the map; empty without one.</summary>
     public IReadOnlyList<GeoPoint> FahrzeugMarks => Fahrzeug is { } e ? [e] : [];

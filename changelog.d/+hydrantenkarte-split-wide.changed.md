@@ -1,1 +1,1 @@
-The Hydrantenkarte puts the list and the buttons beside the map when the tablet or phone is held sideways, and there the panel of the Wasserförderung is no wider than it needs, so both maps get more room (#337).
+The Hydrantenkarte puts the list and the buttons beside the map when the tablet or phone is held sideways and explains the map there until a list or a hydrant is open, and the panel of the Wasserförderung is no wider than it needs, so both maps get more room (#337).
