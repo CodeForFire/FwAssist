@@ -669,7 +669,7 @@ public sealed class ShareLibraryTests : IDisposable
 
         var e = await Assert.ThrowsAsync<ShareException>(() => Library().SyncAsync(Link()));
 
-        Assert.Equal("Die Freigabe ist zu groß für das Telefon.", e.Message);
+        Assert.Equal("Die Freigabe ist zu groß für das Gerät.", e.Message);
         Assert.Empty(_gets);
     }
 
@@ -924,7 +924,7 @@ public sealed class ShareLibraryTests : IDisposable
 
         var e = await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
 
-        Assert.Equal("Die Freigabe ist zu groß für das Telefon.", e.Message);
+        Assert.Equal("Die Freigabe ist zu groß für das Gerät.", e.Message);
         Assert.Null(library.Current);
         Assert.Empty(RootFiles());
     }
@@ -1141,7 +1141,7 @@ public sealed class ShareLibraryTests : IDisposable
 
         var e = await Assert.ThrowsAsync<ShareException>(() => library.SyncAsync(Link()));
 
-        Assert.Equal("Die Freigabe ist zu groß für das Telefon.", e.Message);
+        Assert.Equal("Die Freigabe ist zu groß für das Gerät.", e.Message);
         AssertSameIndex(before, library.Current);
         AssertSameIndex(before, Library().Current);
         Assert.Equal(filesBefore, RootFiles());

@@ -667,13 +667,13 @@ public class DokumenteViewModelTests
     {
         var vm = WithShare(Doc("Hinweis.pdf"));
         vm.IsDokumenteSelected = true;
-        _shelf.RemoveFailure = new ShareException("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.");
+        _shelf.RemoveFailure = new ShareException("Die Dokumente konnten nicht auf dem Gerät gespeichert werden.");
         var row = vm.Sources[0];
         vm.RemoveCommand.Execute(row);
 
         vm.ConfirmRemoveCommand.Execute(row);
 
-        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", vm.Status);
+        Assert.Equal("Die Dokumente konnten nicht auf dem Gerät gespeichert werden.", vm.Status);
         Assert.True(vm.IsError);
         Assert.False(vm.HasWehr);
         Assert.Empty(vm.Sources);
@@ -685,14 +685,14 @@ public class DokumenteViewModelTests
     public void Remove_that_fails_before_unlisting_keeps_the_wehr_and_closes_the_confirm()
     {
         var vm = WithShare(Doc("Hinweis.pdf"));
-        _shelf.RemoveFailure = new ShareException("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.");
+        _shelf.RemoveFailure = new ShareException("Die Dokumente konnten nicht auf dem Gerät gespeichert werden.");
         _shelf.RemoveFailureKeepsWehr = true;
         var row = vm.Sources[0];
         vm.RemoveCommand.Execute(row);
 
         vm.ConfirmRemoveCommand.Execute(row);
 
-        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", vm.Status);
+        Assert.Equal("Die Dokumente konnten nicht auf dem Gerät gespeichert werden.", vm.Status);
         Assert.True(vm.IsError);
         Assert.True(vm.HasWehr);
         Assert.Single(vm.Sources);
@@ -710,7 +710,7 @@ public class DokumenteViewModelTests
 
         vm.ConfirmRemoveCommand.Execute(row);
 
-        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", vm.Status);
+        Assert.Equal("Die Dokumente konnten nicht auf dem Gerät gespeichert werden.", vm.Status);
         Assert.True(vm.IsError);
         Assert.False(vm.Sources[0].IsConfirming);
     }
@@ -724,7 +724,7 @@ public class DokumenteViewModelTests
 
         await vm.AddWehrCommand.ExecuteAsync(null);
 
-        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", vm.Status);
+        Assert.Equal("Die Dokumente konnten nicht auf dem Gerät gespeichert werden.", vm.Status);
         Assert.True(vm.IsError);
         Assert.False(vm.IsSyncing);
     }
@@ -737,7 +737,7 @@ public class DokumenteViewModelTests
 
         await vm.SyncCommand.ExecuteAsync(null);
 
-        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", vm.Status);
+        Assert.Equal("Die Dokumente konnten nicht auf dem Gerät gespeichert werden.", vm.Status);
         Assert.True(vm.IsError);
     }
 
@@ -797,7 +797,7 @@ public class DokumenteViewModelTests
 
         vm.OpenDocumentCommand.Execute(row);
 
-        Assert.Equal("Dieses Dokument ist nicht mehr auf dem Telefon.", vm.Status);
+        Assert.Equal("Dieses Dokument ist nicht mehr auf dem Gerät.", vm.Status);
         Assert.True(vm.IsError);
         Assert.Empty(_viewer.Opened);
         Assert.Empty(vm.Documents);
@@ -920,7 +920,7 @@ public class DokumenteViewModelTests
 
         Assert.Equal(["Einsatzunterlagen · a.example", "Einsatzunterlagen · b.example"], vm.Wehren.Select(w => w.Name));
         Assert.Equal(["Einsatzunterlagen · a.example", "Einsatzunterlagen · b.example"], vm.Sources.Select(s => s.Name));
-        Assert.StartsWith("Einsatzunterlagen · b.example vom Telefon löschen?", vm.Sources[1].ConfirmText, StringComparison.Ordinal);
+        Assert.StartsWith("Einsatzunterlagen · b.example vom Gerät löschen?", vm.Sources[1].ConfirmText, StringComparison.Ordinal);
 
         vm.OpenWehrCommand.Execute(vm.Wehren[0]);
         vm.OpenFolderCommand.Execute(vm.Folders[0]);
@@ -1023,12 +1023,12 @@ public class DokumenteViewModelTests
     [Fact]
     public async Task Scanning_a_wehr_already_there_shows_the_shelf_message()
     {
-        _shelf.NextAdd = (_, _, _) => throw new ShareException("Diese Wehr ist schon auf dem Telefon.");
+        _shelf.NextAdd = (_, _, _) => throw new ShareException("Diese Wehr ist schon auf dem Gerät.");
         var vm = CreateScanning(new FakeQrScanner { Result = LinkA });
 
         await vm.ScanCommand.ExecuteAsync(null);
 
-        Assert.Equal("Diese Wehr ist schon auf dem Telefon.", vm.Status);
+        Assert.Equal("Diese Wehr ist schon auf dem Gerät.", vm.Status);
         Assert.True(vm.IsError);
     }
 

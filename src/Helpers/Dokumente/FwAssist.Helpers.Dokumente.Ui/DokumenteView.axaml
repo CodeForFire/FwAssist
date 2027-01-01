@@ -128,7 +128,7 @@
     <ScrollViewer x:Name="QuelleScroller" Grid.Row="1" IsVisible="{Binding IsQuelleSelected}">
       <StackPanel Spacing="12">
         <StackPanel x:Name="ShareInfo" Spacing="12" IsVisible="{Binding HasWehr}">
-          <TextBlock Classes="overline" Text="AUF DIESEM TELEFON" />
+          <TextBlock Classes="overline" Text="AUF DIESEM GERÄT" />
           <ItemsControl x:Name="SourceRows" ItemsSource="{Binding Sources}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:WehrSourceRow">

@@ -240,7 +240,7 @@ public sealed partial class DokumenteViewModel : ObservableObject
         catch (InvalidOperationException)
         {
             // The Wehr or the file left the phone since the row was listed; the rows are listed again.
-            Say("Dieses Dokument ist nicht mehr auf dem Telefon.", isError: true);
+            Say("Dieses Dokument ist nicht mehr auf dem Gerät.", isError: true);
             Rebuild();
             return;
         }

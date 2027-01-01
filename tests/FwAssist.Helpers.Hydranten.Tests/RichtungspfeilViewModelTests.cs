@@ -550,7 +550,7 @@ public class RichtungspfeilViewModelTests
         Assert.Null(pfeil.KompassHinweis);
 
         _compass.Turn(90, 31);
-        Assert.Equal("Kompass ungenau: Handy in Achterform bewegen.", pfeil.KompassHinweis);
+        Assert.Equal("Kompass ungenau: Gerät in Achterform bewegen.", pfeil.KompassHinweis);
         Assert.True(pfeil.ShowsArrow);
 
         _compass.Turn(90, 26);

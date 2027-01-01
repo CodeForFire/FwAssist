@@ -36,7 +36,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
 
     public const string OhneHoehenText = "Ohne Höhen gerechnet, als wäre alles eben. Bergauf früher eine Pumpe setzen.";
 
-    public const string BarometerText = "Höhenunterschiede vom Barometer des Handys: Fenster und Lüftung beim Fahren nicht verstellen.";
+    public const string BarometerText = "Höhenunterschiede vom Barometer des Geräts: Fenster und Lüftung beim Fahren nicht verstellen.";
 
     public const string UngenauText = "GPS zu ungenau. Die Strecke wächst erst weiter, wenn es besser wird.";
 
@@ -44,7 +44,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
 
     public const string LoeschText = "Die aufgezeichnete Strecke mit allen Pumpen wird gelöscht.";
 
-    private const string StandortErklaerung = "Die Aufzeichnung braucht den Standort des Handys. Die Strecke bleibt auf diesem Handy, bis du sie löschst, und wird nicht gesendet.";
+    private const string StandortErklaerung = "Die Aufzeichnung braucht den Standort des Geräts. Die Strecke bleibt auf diesem Gerät, bis du sie löschst, und wird nicht gesendet.";
 
     private const string KopfKey = WasserfoerderungModule.HelperId + ".fahrt";
     private const string PunkteKey = WasserfoerderungModule.HelperId + ".fahrt.punkte";
@@ -735,7 +735,7 @@ public sealed partial class AbfahrenViewModel : ObservableObject
     {
         // No list but its own: the route on the map must not change under it.
         var strecke = _punkte.Count > 0 ? new Strecke([.. _punkte]) : null;
-        Strecke.Zeige(strecke, _pumpen, zusatz: IsFertig && _hoehen == Hoehenquelle.Barometer ? ["Die Höhen kommen vom Barometer des Handys."] : null, offen: Laeuft);
+        Strecke.Zeige(strecke, _pumpen, zusatz: IsFertig && _hoehen == Hoehenquelle.Barometer ? ["Die Höhen kommen vom Barometer des Geräts."] : null, offen: Laeuft);
 
         // Every pump the pressure asked for is fixed where it was marked: the crew was told so, and
         // what is driven after must not move it.

@@ -12,9 +12,9 @@ public sealed partial class ShareLibrary
 {
     private const string IndexName = "index.json";
     private const string TempSuffix = ".tmp";
-    private const string TooBig = "Die Freigabe ist zu groß für das Telefon.";
+    private const string TooBig = "Die Freigabe ist zu groß für das Gerät.";
     private const string Incomplete = "Nicht alle Dokumente konnten geladen werden. Die vorhandenen Dokumente bleiben erhalten.";
-    private const string TooBigTogether = "Zusammen mit den anderen Wehren ist das zu viel für das Telefon (höchstens 1 GB).";
+    private const string TooBigTogether = "Zusammen mit den anderen Wehren ist das zu viel für das Gerät (höchstens 1 GB).";
 
     private ShareIndex? _current;
     private bool _loaded;

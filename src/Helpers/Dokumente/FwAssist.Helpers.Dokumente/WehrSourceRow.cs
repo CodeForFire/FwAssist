@@ -20,7 +20,7 @@ public sealed partial class WehrSourceRow(string id, string name, string host, s
     public string StandText { get; } = standText;
 
     /// <summary>The text asked before the copy goes.</summary>
-    public string ConfirmText => $"{Name} vom Telefon löschen? Zum erneuten Laden wird Netz gebraucht.";
+    public string ConfirmText => $"{Name} vom Gerät löschen? Zum erneuten Laden wird Netz gebraucht.";
 
     [ObservableProperty]
     private bool _isConfirming;

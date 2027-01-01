@@ -182,7 +182,7 @@ public sealed class ShareShelfTests : IDisposable
 
         var e = await Assert.ThrowsAsync<ShareException>(() => shelf.AddAsync(Link("TokenAlpha0001")));
 
-        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", e.Message);
+        Assert.Equal("Die Dokumente konnten nicht auf dem Gerät gespeichert werden.", e.Message);
         Assert.Empty(shelf.Wehren);
         Assert.Empty(Directory.EnumerateFileSystemEntries(_root));
     }
@@ -344,7 +344,7 @@ public sealed class ShareShelfTests : IDisposable
 
         var e = await Assert.ThrowsAsync<ShareException>(() => shelf.AddAsync(Link("TokenBeta00002")));
 
-        Assert.Equal("Zusammen mit den anderen Wehren ist das zu viel für das Telefon (höchstens 1 GB).", e.Message);
+        Assert.Equal("Zusammen mit den anderen Wehren ist das zu viel für das Gerät (höchstens 1 GB).", e.Message);
         Assert.Equal("Alpha", Assert.Single(shelf.Wehren).Index.Name);
         Assert.Single(Directory.GetDirectories(_root));
     }
@@ -359,7 +359,7 @@ public sealed class ShareShelfTests : IDisposable
 
         var e = await Assert.ThrowsAsync<ShareException>(() => shelf.AddAsync(Link("TokenBeta00002")));
 
-        Assert.Equal("Die Freigabe ist zu groß für das Telefon.", e.Message);
+        Assert.Equal("Die Freigabe ist zu groß für das Gerät.", e.Message);
     }
 
     [Fact]
@@ -376,7 +376,7 @@ public sealed class ShareShelfTests : IDisposable
 
         var failure = Assert.Single(report.Failed);
         Assert.Equal("Beta", failure.Name);
-        Assert.Equal("Zusammen mit den anderen Wehren ist das zu viel für das Telefon (höchstens 1 GB).", failure.Message);
+        Assert.Equal("Zusammen mit den anderen Wehren ist das zu viel für das Gerät (höchstens 1 GB).", failure.Message);
         Assert.Single(shelf.Wehren.Single(w => w.Index.Name == "Beta").Index.Documents);
     }
 
@@ -641,7 +641,7 @@ public sealed class ShareShelfTests : IDisposable
 
         var failure = Assert.Single(report.Failed);
         Assert.Equal("Alpha", failure.Name);
-        Assert.Equal("Die Dokumente konnten nicht auf dem Telefon gespeichert werden.", failure.Message);
+        Assert.Equal("Die Dokumente konnten nicht auf dem Gerät gespeichert werden.", failure.Message);
         Assert.Equal(1, report.Downloaded);
         Assert.Equal(2, shelf.Wehren.Single(w => w.Index.Name == "Beta").Index.Documents.Count);
     }
