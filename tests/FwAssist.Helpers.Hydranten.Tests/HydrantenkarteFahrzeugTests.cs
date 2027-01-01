@@ -593,4 +593,19 @@ public class HydrantenkarteFahrzeugTests
         vm.FahrzeugWirklichLoeschenCommand.Execute(null);
         Assert.False(vm.ShowsPanel);
     }
+
+    [Fact]
+    public async Task Without_a_location_service_and_a_vehicle_an_open_hydrant_brings_the_panel()
+    {
+        _library.WaterPoints["ffb"] = [Hydrant];
+        _library.Preinstall(FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck"));
+        var vm = new HydrantenkarteViewModel(_library, _settings);
+        await vm.Loading;
+
+        vm.Selected = vm.Hydranten[0];
+        Assert.True(vm.ShowsPanel);
+
+        vm.KarteSchliessenCommand.Execute(null);
+        Assert.False(vm.ShowsPanel);
+    }
 }
