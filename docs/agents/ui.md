@@ -29,6 +29,9 @@ first and checked on a tablet second (`make emulator-tablet`).
   page that needs the screen, as the Hydrantenkarte does, has the class `wide`.
   A page that lays itself out on a tablet has the class `flaeche` and may be `FlaecheMaxWidth` wide
   (1280 dp); it then sees to it itself that no line of text runs across the whole screen (#335).
+  A page with a map lays it out in a `ctl:Kartenteilung`: upright the list and the buttons lie under
+  the map, and on a page wider than high they stand to its right, half as wide as the page but at most
+  420 dp (#337). `KartenteilungTests` holds both.
   A Rechner shows its inputs and its results side by side from 840 dp on: its page has the class
   `two-pane` and may then be `TwoPaneMaxWidth` wide, and its form is laid out with the classes
   `form`, `panes`, `inputs` and `results` from `Theme/Styles.axaml`. Below 840 dp it is a column like the

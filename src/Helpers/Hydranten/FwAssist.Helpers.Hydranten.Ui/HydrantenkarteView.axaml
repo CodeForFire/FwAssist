@@ -175,9 +175,11 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- The map fills the page; what the user taps sits at the bottom, in thumb reach. -->
-  <Grid x:Name="PageRoot" RowDefinitions="*,Auto">
-    <Grid x:Name="MapArea" Grid.Row="0" ClipToBounds="True">
+  <Panel>
+  <!-- The map fills the page; what the user taps sits at the bottom, in thumb reach, or on a wide
+       screen beside the map (#337). Upright PanelRoom keeps the map's share, so nothing else limits the panel. -->
+  <ctl:Kartenteilung x:Name="PageRoot" AnteilUnten="1">
+    <Grid x:Name="MapArea" ClipToBounds="True">
       <map:MapCanvasControl x:Name="Map"
                             AutomationProperties.Name="Hydrantenkarte"
                             TileSource="{Binding Map.TileSource}"
@@ -350,15 +352,16 @@
       </Border>
     </Grid>
 
-    <StackPanel Grid.Row="1" Margin="12" Spacing="8">
+    <Grid RowDefinitions="*,Auto" Margin="12">
       <!-- The card or the list gets what the page has left once the actions below and a share
-           for the map are taken, and scrolls past that. So the map and its buttons stay in reach
+           for the map above it are taken, and scrolls past that. So the map and its buttons stay in reach
            on a small phone and at a large font (#129). The actions stay put. -->
       <ScrollViewer x:Name="PanelScroll">
         <ScrollViewer.MaxHeight>
           <MultiBinding Converter="{x:Static local:HydrantenkarteView.PanelRoom}">
             <Binding Path="#PageRoot.Bounds.Height" />
             <Binding Path="#Actions.Bounds.Height" />
+            <Binding Path="#PageRoot.Bounds.Width" />
           </MultiBinding>
         </ScrollViewer.MaxHeight>
       <StackPanel Spacing="8">
@@ -480,7 +483,7 @@
       </StackPanel>
       </ScrollViewer>
 
-      <StackPanel x:Name="Actions" Spacing="8">
+      <StackPanel x:Name="Actions" Grid.Row="1" Margin="0,8,0,0" Spacing="8">
       <!-- The person at the vehicle need not find it on the map; a tap on the map does it too. -->
       <Button x:Name="FahrzeugHier" Classes="signal" HorizontalAlignment="Stretch"
               AutomationProperties.Name="Standort übernehmen als Position des Fahrzeugs"
@@ -523,7 +526,8 @@
         </Grid>
       </StackPanel>
       </StackPanel>
-    </StackPanel>
+    </Grid>
+  </ctl:Kartenteilung>
 
     <!-- The Richtungspfeil covers the whole page while it guides: one large arrow from the phone to
          the hydrant, or along the way to it, the distance and the next turn under it, and BEENDEN
@@ -531,7 +535,7 @@
          compass, so it points the right way however the phone is held. At the hydrant AM HYDRANTEN
          stands over it in large letters, readable at arm's length, and the arrow shrinks but stays
          for the last metres. -->
-    <Panel Grid.RowSpan="2" IsVisible="{Binding HasPfeil}" Background="{DynamicResource SurfaceBrush}">
+    <Panel IsVisible="{Binding HasPfeil}" Background="{DynamicResource SurfaceBrush}">
       <Grid x:Name="Richtungspfeil" DataContext="{Binding Pfeil}" x:DataType="vm:RichtungspfeilViewModel"
             RowDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" Margin="16">
         <TextBlock Grid.Row="0" HorizontalAlignment="Center" FontSize="{DynamicResource FontSizeHeading}" Text="{Binding Target.Title, StringFormat='Zum {0}'}" />
@@ -588,5 +592,5 @@
                 Command="{Binding $parent[UserControl].((vm:HydrantenkarteViewModel)DataContext).PfeilBeendenCommand}" />
       </Grid>
     </Panel>
-  </Grid>
+  </Panel>
 </UserControl>
