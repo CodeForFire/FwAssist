@@ -74,7 +74,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     public const string GesetztText = "Fahrzeug gesetzt.";
 
     /// <summary><see cref="StandortErklaerungText"/> for STANDORT ÜBERNEHMEN, which does store the spot.</summary>
-    public const string FahrzeugErklaerungText = "STANDORT ÜBERNEHMEN braucht den Standort des Handys. Er wird nur als Fahrzeugposition auf diesem Handy gespeichert, bis du sie löschst, und nicht gesendet.";
+    public const string FahrzeugErklaerungText = "STANDORT ÜBERNEHMEN braucht den Standort des Geräts. Er wird nur als Fahrzeugposition auf diesem Gerät gespeichert, bis du sie löschst, und nicht gesendet.";
 
     /// <summary>Said when only the approximate position is granted: too far off to measure a Schlauchweg from.</summary>
     public const string FahrzeugUngefaehrText = "Nur der ungefähre Standort ist freigegeben, zu ungenau für das Fahrzeug. Tippe auf die Karte oder erlaube den genauen Standort in den Android-Einstellungen.";
@@ -86,7 +86,7 @@ public sealed partial class HydrantenkarteViewModel : ObservableObject, IHelperP
     public const string StandortAusText = "Standort ist ausgeschaltet. In den Android-Einstellungen einschalten.";
 
     /// <summary>Said before the permission is asked for a second time, as Android wants it.</summary>
-    public const string StandortErklaerungText = "MEIN STANDORT braucht den Standort des Handys, um ihn auf der Karte zu zeigen. Er wird nicht gespeichert und nicht gesendet.";
+    public const string StandortErklaerungText = "MEIN STANDORT braucht den Standort des Geräts, um ihn auf der Karte zu zeigen. Er wird nicht gespeichert und nicht gesendet.";
 
     /// <summary>Said under the dot when only the approximate position is granted.</summary>
     public const string StandortUngefaehrText = "Nur der ungefähre Standort ist freigegeben: der Punkt kann weit daneben liegen. Genauen Standort in den Android-Einstellungen erlauben.";

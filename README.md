@@ -52,14 +52,14 @@ klappt ein Tipp auf seine Überschrift zu und wieder auf; die App merkt sich das
 | **Kennzeichnungen** | Orange Warntafeln, A-Schild für Abfall, LQ-Kennzeichen für begrenzte Mengen, Warnkennzeichen für Begasung, Gefahrzettel nach ADR samt den Kennzeichen für umweltgefährdende Stoffe und Batterien, GHS-Piktogramme, die Farben von Rohrleitungen und die Schulterfarben von Gasflaschen mit Bild und Bedeutung, offline und durchsuchbar. Die obere Nummer einer Warntafel wird Ziffer für Ziffer erklärt, das X für die Gefahr mit Wasser eingeschlossen. Die untere, die UN-Nummer, nennt den Stoff mit Klasse, Gefahrzettel und passender oberer Nummer nach Tabelle A des ADR 2025; auch die Suche nach dem Namen des Stoffs geht. |
 | **Strahlenschutz** | Die Dosisleistung aus der Transportkennzahl (TKZ) eines Versandstücks als Richtwert, dazu die Kategorien der Versandstücke. Zum Nachschlagen nach FwDV 500 und Bundesamt für Strahlenschutz: Referenzwerte, 4A-Regel, Gefahrengruppen, Grundsätze, Sonderausrüstung, Strahlenarten, Abstandsgesetz und Wirkung. Ersetzt keine Messung. |
 | **Dekon-Platz** | Dekon-Stufen I bis III: Sofortmaßnahmen, Aufbau und Plan für Stufe II, Technik und Ablauf für Stufe III. |
-| **TUIS** | Das Transport-Unfall-Informations- und Hilfeleistungssystem der chemischen Industrie nach dem Faltblatt des VCI: die drei Stufen der Hilfe, das National Response Center und die übrigen TUIS-Notrufzentralen mit ANRUFEN, und ein Formular für die Angaben zum Anruf, abzuhaken beim Durchgeben. Was eingetragen ist, bleibt nur auf dem Telefon und übersteht auch einen Neustart der App. |
+| **TUIS** | Das Transport-Unfall-Informations- und Hilfeleistungssystem der chemischen Industrie nach dem Faltblatt des VCI: die drei Stufen der Hilfe, das National Response Center und die übrigen TUIS-Notrufzentralen mit ANRUFEN, und ein Formular für die Angaben zum Anruf, abzuhaken beim Durchgeben. Was eingetragen ist, bleibt nur auf dem Gerät und übersteht auch einen Neustart der App. |
 
 ### Allgemein
 
 | Helfer | Was er tut |
 |---|---|
 | **Stoppuhr** | Zeit messen, zum Beispiel bei einer Übung. Läuft weiter, während ein anderer Helfer offen ist. Für die Leistungsprüfung Brand oder THL (Bayern) mit den Zeitansagen und der Höchstzeit der Richtlinie, oder mit eigenen Zeitmarken: Ton und Vibration an jeder Marke, über der Höchstzeit rot mit ZEIT ÜBERSCHRITTEN. |
-| **Dokumente** | Die Unterlagen einer oder mehrerer eurer Wehren – SER, Alarmpläne, Dienstanweisungen –, einmal im Gerätehaus geladen und dann ohne Netz lesbar. Geladen werden nur PDFs, Bilder und Videos; geöffnet wird im passenden Betrachter des Telefons. |
+| **Dokumente** | Die Unterlagen einer oder mehrerer eurer Wehren – SER, Alarmpläne, Dienstanweisungen –, einmal im Gerätehaus geladen und dann ohne Netz lesbar. Geladen werden nur PDFs, Bilder und Videos; geöffnet wird im passenden Betrachter des Geräts. |
 | **Buchstabieralphabet** | Wörter für den Funk buchstabieren, wahlweise mit der alten Tafel (Anton, Berta, …), nach DIN 5009:2022 (Aachen, Berlin, …) oder mit dem NATO-Alphabet (Alfa, Bravo, …). |
 | **ZMZ** | Zivil-Militärische Zusammenarbeit nach dem Handbuch von AGBF bund und DFV: die Taschenkarten für Einsätze mit der Bundeswehr – vom Militärfahrzeug und der Kolonne bis zu Truppenübungsplatz, Kaserne und Flugfeld –, die Verhaltensregeln, die militärischen Begriffe und die Rufnummer der Feldjäger. Dazu die allgemeinen Hinweise der Bundeswehr zum Flugunfall und die Warnsignale der INSARAG für Räumen, Ruhe und Weiterarbeiten. |
 
@@ -69,7 +69,7 @@ Weitere Helfer folgen. Welcher fehlt euch? Schreibt es unter
 ## Ein Symbol pro Helfer
 
 Nach der Installation hat jeder Helfer ein eigenes Symbol in der App-Übersicht
-des Handys und öffnet sich damit direkt. Wer einen Helfer nicht braucht,
+des Geräts und öffnet sich damit direkt. Wer einen Helfer nicht braucht,
 schaltet sein Symbol unter **Einstellungen** → **Symbole** aus – der Helfer bleibt in der App
 erreichbar.
 Ein Schalter darüber nimmt alle Symbole auf einmal weg und bringt beim
@@ -86,7 +86,7 @@ keine Werbung. Die App nutzt vier Berechtigungen:
   (dann prüft die App beim Öffnen, ob es neue Kartendaten gibt, und lädt sie erst auf Tipp) oder der Helfer **Dokumente** die
   Nextcloud-Freigaben eurer Wehren abgleicht, deren Link ihr eingebt. Dabei wird
   nichts über euch oder einen Einsatz gesendet; Karte und Dokumente
-  funktionieren danach ohne Netz. Die Dokumente liegen nur auf dem Handy und
+  funktionieren danach ohne Netz. Die Dokumente liegen nur auf dem Gerät und
   nicht in der Datensicherung.
 - **Standort**, erst wenn in der Hydrantenkarte der Richtungspfeil,
   **Mein Standort** oder **STANDORT ÜBERNEHMEN** zum ersten Mal benutzt wird, und nur solange der Pfeil offen
@@ -94,7 +94,7 @@ keine Werbung. Die App nutzt vier Berechtigungen:
   auch beim Öffnen, solange kein Fahrzeug gesetzt ist. Der Standort wird
   nicht gesendet. Gespeichert wird er nur, wenn ihr ihn mit **STANDORT
   ÜBERNEHMEN** als Fahrzeugposition setzt oder in der Wasserförderung mit
-  **AUFZEICHNUNG STARTEN** eine Schlauchstrecke aufzeichnet: nur auf dem Handy,
+  **AUFZEICHNUNG STARTEN** eine Schlauchstrecke aufzeichnet: nur auf dem Gerät,
   nicht in der Datensicherung, bis ihr ihn löscht. Mit **GPX SPEICHERN** legt ihr
   eine Kopie der Strecke in einen Ordner eurer Wahl; sie bleibt bestehen, wenn
   ihr die Strecke in der App löscht.
@@ -106,7 +106,7 @@ keine Werbung. Die App nutzt vier Berechtigungen:
   kurzen Ton.
 
 Die Angaben für den TUIS-Anruf und die Messwerte in den Rechnern bleiben nur auf
-dem Handy und nicht in der Datensicherung.
+dem Gerät und nicht in der Datensicherung.
 
 ## Installation
 

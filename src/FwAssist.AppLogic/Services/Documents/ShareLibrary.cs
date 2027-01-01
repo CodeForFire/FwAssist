@@ -30,7 +30,7 @@ public sealed partial class ShareLibrary
     public const long MaxTotalBytes = 1_073_741_824;
 
     /// <summary>What any failure of the phone's own storage says on screen.</summary>
-    public const string DiskError = "Die Dokumente konnten nicht auf dem Telefon gespeichert werden.";
+    public const string DiskError = "Die Dokumente konnten nicht auf dem Gerät gespeichert werden.";
 
     internal const string NotFoundMessage = "Freigabe nicht gefunden – ist der Link noch gültig?";
 

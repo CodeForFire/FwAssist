@@ -2852,7 +2852,7 @@ public class DemoFlowRenderTests
 
         Assert.Equal("GPS ± 6 m · Kompass ± 45°", ((TextBlock)Named(phone, "PfeilGenauigkeit")).Text);
         Assert.True(Named(phone, "PfeilKompass").IsEffectivelyVisible);
-        Assert.Equal("Kompass ungenau: Handy in Achterform bewegen.", ((TextBlock)Named(phone, "PfeilKompass")).Text);
+        Assert.Equal("Kompass ungenau: Gerät in Achterform bewegen.", ((TextBlock)Named(phone, "PfeilKompass")).Text);
         Assert.True(Named(phone, "Arrow").IsEffectivelyVisible);
 
         phone.Capture("kompass-ungenau.png");

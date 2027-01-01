@@ -41,7 +41,7 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
 
     public const string VerlorenText = "GPS-Signal verloren. Die Richtung kann veraltet sein.";
 
-    public const string OhneKompassText = "Dieses Handy hat keinen Kompass. Richtung nach Himmelsrichtung gehen.";
+    public const string OhneKompassText = "Dieses Gerät hat keinen Kompass. Richtung nach Himmelsrichtung gehen.";
 
     /// <summary>An estimate worse than this, in degrees, makes the compass count as inaccurate.</summary>
     public const double KompassUngenauGrad = 30;
@@ -50,13 +50,13 @@ public sealed partial class RichtungspfeilViewModel : ObservableObject
     public const double KompassGenauGrad = 25;
 
     /// <summary>Said under the arrow while the compass cannot be trusted; the movement calibrates it.</summary>
-    public const string KompassUngenauText = "Kompass ungenau: Handy in Achterform bewegen.";
+    public const string KompassUngenauText = "Kompass ungenau: Gerät in Achterform bewegen.";
 
     /// <summary>What a screen reader says once the compass can be trusted again.</summary>
     public const string KompassGenauText = "Kompass wieder genau.";
 
     /// <summary>Said before the permission is asked for a second time, as Android wants it.</summary>
-    public const string ErklaerungText = "Der Pfeil braucht den Standort des Handys, um zum Hydranten zu führen. Er wird nicht gespeichert und nicht gesendet.";
+    public const string ErklaerungText = "Der Pfeil braucht den Standort des Geräts, um zum Hydranten zu führen. Er wird nicht gespeichert und nicht gesendet.";
 
     /// <summary>Said under the arrow when only the approximate position is granted.</summary>
     public const string UngefaehrText = "Nur der ungefähre Standort ist freigegeben. Der Pfeil kann weit daneben zeigen.";

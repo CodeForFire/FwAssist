@@ -34,7 +34,7 @@
                 <StackPanel Spacing="4">
                   <TextBlock Classes="overline" Text="SO GEHT ES" Focusable="True" />
                   <TextBlock Classes="line" Text="An der Wasserentnahme starten und den Weg der Schlauchstrecke abfahren. Bei jeder nötigen Verstärkerpumpe kommen Alarmton und Vibration." />
-                  <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Die App muss dabei offen bleiben. Der Beifahrer bedient das Handy. Die Strecke bleibt auf diesem Handy, bis du sie löschst." />
+                  <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Die App muss dabei offen bleiben. Der Beifahrer bedient das Gerät. Die Strecke bleibt auf diesem Gerät, bis du sie löschst." />
                 </StackPanel>
               </Border>
               <ui:EingabenView DataContext="{Binding Einstellungen}" />

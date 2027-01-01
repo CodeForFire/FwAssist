@@ -250,7 +250,7 @@ public sealed class AufzeichnungTests : IDisposable
         Assert.DoesNotContain(fahrt.Strecke.Hinweise, h => h.Contains("Barometer", StringComparison.Ordinal));
         fahrt.BeendenCommand.Execute(null);
 
-        Assert.Contains("Die Höhen kommen vom Barometer des Handys.", fahrt.Strecke.Hinweise);
+        Assert.Contains("Die Höhen kommen vom Barometer des Geräts.", fahrt.Strecke.Hinweise);
         Assert.Null(fahrt.Status);
     }
 
