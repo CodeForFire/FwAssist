@@ -9,7 +9,7 @@
        scrolls below, so the soft keyboard never covers what is being typed. -->
   <DockPanel Margin="16">
     <Border x:Name="Tabs" Classes="tabs" DockPanel.Dock="Top">
-      <ctl:TabGrid Columns="3">
+      <ctl:TabGrid>
         <RadioButton x:Name="AltTable" Classes="tab" GroupName="Table" Content="BOS"
                      IsChecked="{Binding IsAlt}" />
         <RadioButton x:Name="Din2022Table" Classes="tab" GroupName="Table" Content="DIN 2022"

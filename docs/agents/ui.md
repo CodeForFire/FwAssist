@@ -17,7 +17,8 @@ first and checked on a tablet second (`make emulator-tablet`).
   them as secondary tabs, text only, the selected one underlined, in the same
   place in every helper: directly under the title bar, outside the scrolling
   content. Every tab stays visible; a strip that does not fit one row at 412 dp
-  takes a second. Use `Border.tabs` with `RadioButton.tab` from
+  takes a second. From 600 dp on a strip takes one row, through the theme, so a strip of three tabs
+  or more than four sets no `Columns` of its own: a local value wins over the style (#335). Use `Border.tabs` with `RadioButton.tab` from
   `Theme/Styles.axaml`, docked first at the top of the root `DockPanel`, and lay
   the tabs out in a `ctl:TabGrid`, not a `UniformGrid`: it takes fewer columns
   once a label's longest word no longer fits, so a label never breaks inside a
@@ -26,6 +27,8 @@ first and checked on a tablet second (`make emulator-tablet`).
 - **Width.** A page is at most `ContentMaxWidth` wide (640 dp, `Theme/Tokens.axaml`) and sits in
   the middle of a tablet or a phone held sideways; `ShellView` sees to that, a view does not. A
   page that needs the screen, as the Hydrantenkarte does, has the class `wide`.
+  A page that lays itself out on a tablet has the class `flaeche` and may be `FlaecheMaxWidth` wide
+  (1280 dp); it then sees to it itself that no line of text runs across the whole screen (#335).
   A Rechner shows its inputs and its results side by side from 840 dp on: its page has the class
   `two-pane` and may then be `TwoPaneMaxWidth` wide, and its form is laid out with the classes
   `form`, `panes`, `inputs` and `results` from `Theme/Styles.axaml`. Below 840 dp it is a column like the
