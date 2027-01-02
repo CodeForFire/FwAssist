@@ -41,6 +41,8 @@ internal sealed class PhoneRender
 
     private static readonly Lazy<string> MapRootWithoutRoads = new(() => InstallMaps(roads: false));
 
+    private static readonly Lazy<string> EmptyMapRoot = new(() => Path.Join(Directory.CreateTempSubdirectory("fwassist-phone-").FullName, "maps"));
+
     private static readonly HttpClient Http = new(new FictionalCatalogue());
 
     private static readonly HttpClient HttpWithUpdate = new(new FictionalCatalogue(hasUpdate: true));
@@ -48,9 +50,11 @@ internal sealed class PhoneRender
     /// <param name="roads">Whether the pack's road graph is on the phone, as after STRASSENNETZ LADEN.</param>
     /// <param name="mapUpdate">Whether the catalogue offers a newer edition of the installed pack.</param>
     /// <param name="firstStart">Whether the app stays at the disclaimer of the first start (#279).</param>
-    public PhoneRender(bool roads = true, bool mapUpdate = false, bool firstStart = false)
+    /// <param name="mapPack">Whether a Kartenpaket is installed; a new phone has none.</param>
+    public PhoneRender(bool roads = true, bool mapUpdate = false, bool firstStart = false, bool mapPack = true)
     {
-        Maps = new RegionPackLibrary(mapUpdate ? HttpWithUpdate : Http, roads ? MapRoot.Value : MapRootWithoutRoads.Value);
+        var mapRoot = !mapPack ? EmptyMapRoot : roads ? MapRoot : MapRootWithoutRoads;
+        Maps = new RegionPackLibrary(mapUpdate ? HttpWithUpdate : Http, mapRoot.Value);
         Shell = CompositionRoot.CreateShell(
             new HelperServices(Time, Ticker, Maps: Maps, Location: Location, Compass: Compass, Signal: Signal, ScreenReader: ScreenReader, SystemSettings: SystemSettings, Awake: Awake, Documents: Documents, DocumentViewer: DocumentViewer, QrScanner: QrScanner, Dialer: Dialer, Alarm: Alarm, FileSaver: FileSaver),
             Icons,

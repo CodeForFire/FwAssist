@@ -22,7 +22,7 @@
     </Grid>
 
     <!-- The map fills the page; what the user taps sits at the bottom, in thumb reach. -->
-    <ui:Kartenteilung x:Name="Kartenseite" ui:Seitenanfang.NimmtFokus="True" IsVisible="{Binding IsKarte}">
+    <ctl:Kartenteilung x:Name="Kartenseite" ui:Seitenanfang.NimmtFokus="True" IsVisible="{Binding IsKarte}">
       <Panel>
         <ui:KarteView x:Name="Karte" DataContext="{Binding Karte}" />
         <Border x:Name="StatusBanner" Classes="map-banner" VerticalAlignment="Top"
@@ -70,7 +70,7 @@
           </Panel>
         </StackPanel>
       </Grid>
-    </ui:Kartenteilung>
+    </ctl:Kartenteilung>
 
     <Grid x:Name="Abschnittsseite" ui:Seitenanfang.NimmtFokus="True" RowDefinitions="*,Auto" Margin="16" MaxWidth="{StaticResource ContentMaxWidth}" IsVisible="{Binding IsAbschnitte}">
       <ScrollViewer>

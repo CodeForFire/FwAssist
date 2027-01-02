@@ -557,4 +557,83 @@ public class HydrantenkarteFahrzeugTests
         Assert.Contains(nameof(HydrantenkarteViewModel.ShowsFahrzeugHier), heard);
         Assert.True(canExecuteChanged > 0, "The button is not told that it can be tapped now.");
     }
+
+    // An empty panel took its place beside the map on a tablet held sideways (#337).
+    [Fact]
+    public async Task The_panel_is_there_as_soon_as_it_has_something_to_show()
+    {
+        var vm = new HydrantenkarteViewModel(_library, _settings, _location);
+        Assert.False(vm.ShowsPanel);
+        var heard = new List<string?>();
+        vm.PropertyChanged += (_, e) => heard.Add(e.PropertyName);
+
+        await _library.InstallAsync(FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck"));
+
+        Assert.True(vm.ShowsPanel);
+        Assert.Contains(nameof(HydrantenkarteViewModel.ShowsPanel), heard);
+    }
+
+    [Fact]
+    public async Task Without_a_location_service_the_panel_comes_with_the_vehicle_and_goes_with_it()
+    {
+        _library.Preinstall(FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck"));
+        var vm = new HydrantenkarteViewModel(_library, _settings);
+        await vm.Loading;
+        Assert.False(vm.ShowsPanel);
+        var heard = new List<string?>();
+        vm.PropertyChanged += (_, e) => heard.Add(e.PropertyName);
+
+        vm.TapCommand.Execute(Marktplatz);
+        Assert.True(vm.ShowsPanel);
+        Assert.Contains(nameof(HydrantenkarteViewModel.ShowsPanel), heard);
+
+        vm.FahrzeugLoeschenCommand.Execute(null);
+        Assert.True(vm.ShowsPanel);
+
+        vm.FahrzeugWirklichLoeschenCommand.Execute(null);
+        Assert.False(vm.ShowsPanel);
+    }
+
+    [Fact]
+    public async Task The_explanation_says_what_comes_next_and_makes_way_for_the_list_and_the_card()
+    {
+        var vm = await Open();
+        Assert.True(vm.ShowsAnleitung);
+        Assert.Equal(HydrantenAnleitung.Setzen, vm.Anleitung);
+        var heard = new List<string?>();
+        vm.PropertyChanged += (_, e) => heard.Add(e.PropertyName);
+
+        vm.TapCommand.Execute(Marktplatz);
+        Assert.True(vm.ShowsAnleitung);
+        Assert.Equal(HydrantenAnleitung.Suchen, vm.Anleitung);
+        Assert.Contains(nameof(HydrantenkarteViewModel.Anleitung), heard);
+        heard.Clear();
+
+        vm.NaechsteHydrantenCommand.Execute(null);
+        Assert.False(vm.ShowsAnleitung);
+        Assert.Contains(nameof(HydrantenkarteViewModel.ShowsAnleitung), heard);
+
+        vm.ListeSchliessenCommand.Execute(null);
+        Assert.True(vm.ShowsAnleitung);
+        heard.Clear();
+
+        vm.Selected = vm.Hydranten[0];
+        Assert.False(vm.ShowsAnleitung);
+        Assert.Contains(nameof(HydrantenkarteViewModel.ShowsAnleitung), heard);
+    }
+
+    [Fact]
+    public async Task Without_a_location_service_and_a_vehicle_an_open_hydrant_brings_the_panel()
+    {
+        _library.WaterPoints["ffb"] = [Hydrant];
+        _library.Preinstall(FakeRegionPackLibrary.Pack("ffb", "Landkreis Fürstenfeldbruck"));
+        var vm = new HydrantenkarteViewModel(_library, _settings);
+        await vm.Loading;
+
+        vm.Selected = vm.Hydranten[0];
+        Assert.True(vm.ShowsPanel);
+
+        vm.KarteSchliessenCommand.Execute(null);
+        Assert.False(vm.ShowsPanel);
+    }
 }
